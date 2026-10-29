@@ -116,3 +116,66 @@ def test_helpers():
     assert seniority("Head of Product") == "executive"
     assert seniority("Software Engineer Intern") == "intern"
     assert seniority("Accountant") == "mid"
+
+
+def test_remote_jobs_in_different_countries_stay_separate(tmp_path):
+    conn = connect(tmp_path / "j.db")
+    migrate(conn)
+    conn.execute("INSERT INTO sources(id, kind) VALUES ('a', 'ats')")
+    desc_us = "Fictional posting. " + " ".join(f"usword{i}" for i in range(60))
+    desc_de = "Fiktive Stelle. " + " ".join(f"deword{i}" for i in range(60))
+    us = RawJob("a", "acme:1", "Account Executive", "Acme", "Remote - United States", desc_us)
+    de = RawJob("a", "acme:2", "Account Executive", "Acme", "Remote - Germany", desc_de)
+    s = upsert_jobs(conn, [normalize(us), normalize(de)])
+    assert s.new == 2
+    assert conn.execute("SELECT count(DISTINCT fingerprint) FROM jobs").fetchone()[0] == 2
+
+
+def test_mark_gone_prefix_is_literal(tmp_path):
+    from joblens.ingest.store import mark_gone
+
+    conn = connect(tmp_path / "j.db")
+    migrate(conn)
+    conn.execute("INSERT INTO sources(id, kind) VALUES ('w', 'ats')")
+    a = RawJob("w", "ab_c:1", "Nurse", "Fictional Health", "Austin, TX", "x")
+    b = RawJob("w", "abXc:2", "Teacher", "Fictional School", "Austin, TX", "y")
+    upsert_jobs(conn, [normalize(a), normalize(b)])
+    # A complete fetch of board 'ab_c' that saw nothing must not touch board 'abXc'.
+    assert mark_gone(conn, "w", set(), "ab_c", "2026-10-29T00:00:00Z") == 1
+    assert conn.execute("SELECT closed_at FROM jobs WHERE title = 'Teacher'").fetchone()[0] is None
+
+
+def test_per_host_block_skips_target_then_pauses(tmp_path, monkeypatch):
+    from joblens.ingest import run as runmod
+    from joblens.ingest.http import SourceBlocked
+    from joblens.ingest.models import FetchResult
+
+    class Fake:
+        source_id = "fakeph"
+        kind = "ats"
+        rate_limit_per_min = None
+        daily_cap = None
+        per_host_block = True
+
+        def targets(self):
+            return ["ok1", "bad1", "ok2", "bad2", "bad3", "ok3"]
+
+        def fetch(self, client, target):
+            if target.startswith("bad"):
+                raise SourceBlocked(f"{target}.example", 429)
+            return FetchResult(
+                jobs=[
+                    RawJob("fakeph", f"{target}:1", f"Chef {target}", "Fictional Diner", "Lyon, France", "x")
+                ]
+            )
+
+    monkeypatch.setattr(runmod, "get_connector", lambda sid: Fake())
+    conn = connect(tmp_path / "j.db")
+    migrate(conn)
+    one = runmod.run_source(
+        conn, "fakeph", targets=["ok1", "bad1", "ok2"], client=PoliteClient(min_interval=0)
+    )
+    assert one["blocked"] is False and one["new"] == 2 and one["error_targets"] == 1
+    many = runmod.run_source(conn, "fakeph", client=PoliteClient(min_interval=0))
+    assert many["blocked"] is True
+    assert conn.execute("SELECT paused_until FROM sources WHERE id = 'fakeph'").fetchone()[0]

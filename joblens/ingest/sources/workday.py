@@ -108,6 +108,7 @@ def clean_company(name: str | None, tenant: str = "") -> str | None:
 class Workday:
     source_id = "workday"
     kind = "ats"
+    per_host_block = True
     rate_limit_per_min = 60.0
     daily_cap = None
     client_options = {"min_interval": 1.0}  # per host = per tenant

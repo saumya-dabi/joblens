@@ -1,0 +1,17 @@
+[Unit]
+Description=JobLens ingestion: %i source group
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+User=opc
+WorkingDirectory=/home/opc/projects/joblens
+Environment=JOBLENS_LOG_LEVEL=WARNING
+Environment=PYTHONUNBUFFERED=1
+# SELinux: code under /home must be exec'd through bash.
+ExecStart=/bin/bash -c 'exec /home/opc/projects/joblens/.venv/bin/joblens ingest-group %i --workers 6'
+Nice=10
+IOSchedulingClass=idle
+MemoryMax=2G
+TimeoutStartSec=4h

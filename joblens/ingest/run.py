@@ -17,6 +17,7 @@ from joblens.ingest.store import UpsertStats, ensure_source, mark_gone, now_iso,
 log = logging.getLogger("joblens.ingest")
 
 BLOCK_PAUSE = timedelta(hours=6)
+MAX_HOST_BLOCKS = 3  # per-host-block sources: this many 429s in one run pauses the whole source
 
 
 def source_paused(conn: sqlite3.Connection, source_id: str) -> bool:
@@ -33,7 +34,11 @@ def _fetch(connector, client: PoliteClient, target: str):
     started = now_iso()
     try:
         return target, started, connector.fetch(client, target), None, sum(client.requests.values()) - before
-    except SourceBlocked:
+    except SourceBlocked as exc:
+        # Sources whose boards live on separate hosts (Recruitee subdomains, Workday tenants) block per host:
+        # record the target as failed and keep going; run_source pauses the source after several blocks.
+        if getattr(connector, "per_host_block", False):
+            return target, started, None, exc, sum(client.requests.values()) - before
         raise
     except Exception as exc:
         return target, started, None, exc, sum(client.requests.values()) - before
@@ -94,6 +99,7 @@ def run_source(
     ok_targets = err_targets = 0
     t0 = time.monotonic()
     blocked = None
+    host_blocks = 0
     try:
         with ThreadPoolExecutor(max(1, workers)) as ex:
             futures = [ex.submit(_fetch, connector, client, t) for t in tlist]
@@ -105,6 +111,14 @@ def run_source(
                     for f in futures:
                         f.cancel()
                     break
+                if isinstance(exc, SourceBlocked):
+                    host_blocks += 1
+                    if host_blocks >= MAX_HOST_BLOCKS:
+                        blocked = exc
+                        for f in futures:
+                            f.cancel()
+                        _write(conn, connector, target, started, result, exc, n)
+                        break
                 s = _write(conn, connector, target, started, result, exc, n)
                 if exc is None and result is not None and not result.error:
                     ok_targets += 1

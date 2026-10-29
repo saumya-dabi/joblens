@@ -51,6 +51,7 @@ def _workplace(o: dict) -> str | None:
 class Recruitee:
     source_id = "recruitee"
     kind = "ats"
+    per_host_block = True
     rate_limit_per_min = 60.0
     daily_cap = None
     client_options = {"min_interval": 1.0}

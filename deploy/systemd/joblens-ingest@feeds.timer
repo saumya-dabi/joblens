@@ -1,0 +1,11 @@
+[Unit]
+Description=JobLens ingestion timer: feeds (every 2 hours)
+
+[Timer]
+OnCalendar=*-*-* 00/2:10:00
+RandomizedDelaySec=300
+Persistent=true
+Unit=joblens-ingest@feeds.service
+
+[Install]
+WantedBy=timers.target

@@ -54,23 +54,23 @@ def current_version(conn: sqlite3.Connection) -> int:
 
 
 def migrate(conn: sqlite3.Connection) -> list[int]:
-    """Apply every migration newer than the current version, each in its own transaction."""
+    """Apply every migration newer than the current version, each in its own transaction. Safe when several
+    processes start at once: the version is re-read after taking the write lock."""
     applied = []
-    version = current_version(conn)
+    current_version(conn)  # ensures schema_migrations exists
     for num, name, path in available_migrations():
-        if num <= version:
-            continue
-        sql = path.read_text(encoding="utf-8")
         conn.execute("BEGIN IMMEDIATE")
         try:
-            for statement in _split_sql(sql):
-                conn.execute(statement)
-            conn.execute("INSERT INTO schema_migrations(version, name) VALUES (?, ?)", (num, name))
+            done = conn.execute("SELECT 1 FROM schema_migrations WHERE version = ?", (num,)).fetchone()
+            if not done:
+                for statement in _split_sql(path.read_text(encoding="utf-8")):
+                    conn.execute(statement)
+                conn.execute("INSERT INTO schema_migrations(version, name) VALUES (?, ?)", (num, name))
+                applied.append(num)
         except BaseException:
             conn.execute("ROLLBACK")
             raise
         conn.execute("COMMIT")
-        applied.append(num)
     return applied
 
 

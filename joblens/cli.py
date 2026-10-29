@@ -69,6 +69,40 @@ def cmd_ingest(args: argparse.Namespace) -> int:
     return 0
 
 
+GROUPS = {
+    # Feeds that only expose recent postings: poll often.
+    "feeds": ["himalayas", "themuse", "arbeitnow", "jobicy", "remoteok", "adzuna", "jooble", "usajobs"],
+    # Company ATS boards: full snapshots, so closures are detected.
+    "ats": ["greenhouse", "lever", "ashby", "workable", "recruitee", "smartrecruiters"],
+    "workday": ["workday"],
+}
+
+
+def cmd_ingest_group(args: argparse.Namespace) -> int:
+    """Run every source of a group in parallel threads (different hosts), one SQLite connection per thread."""
+    import json
+    from concurrent.futures import ThreadPoolExecutor
+
+    from joblens.ingest.run import run_source
+
+    settings = get_settings()
+    migrate(connect(settings.db_path))
+
+    def one(sid: str) -> dict:
+        conn = connect(settings.db_path)
+        try:
+            return run_source(conn, sid, limit=args.limit, workers=args.workers)
+        except Exception as exc:  # one broken source must not stop the group
+            return {"source": sid, "error": repr(exc)}
+        finally:
+            conn.close()
+
+    with ThreadPoolExecutor(len(GROUPS[args.group])) as ex:
+        for out in ex.map(one, GROUPS[args.group]):
+            print(json.dumps(out), flush=True)
+    return 0
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(prog="joblens")
     sub = parser.add_subparsers(dest="cmd", required=True)
@@ -84,6 +118,11 @@ def main(argv: list[str] | None = None) -> int:
     ing.add_argument("--limit", type=int, help="first N targets only")
     ing.add_argument("--workers", type=int, default=4)
     ing.set_defaults(func=cmd_ingest)
+    grp = sub.add_parser("ingest-group", help="run a source group in parallel: " + ", ".join(GROUPS))
+    grp.add_argument("group", choices=sorted(GROUPS))
+    grp.add_argument("--limit", type=int)
+    grp.add_argument("--workers", type=int, default=4)
+    grp.set_defaults(func=cmd_ingest_group)
     args = parser.parse_args(argv)
     return args.func(args)
 
