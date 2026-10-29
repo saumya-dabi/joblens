@@ -67,9 +67,62 @@ cross-source merge is touched. The cost is recall: #26 and #33 (true reposts wit
 remote multi-city listings (different regions) would be split again. On the 140 labelled pairs, the vetoes keep
 precision at 1.000 and cut one true duplicate (holdout, Austin TX lab operator, J 0.88): recall 0.931 → 0.897.
 
-Caveats: the vetoes apply to new merges. Jobs merged before this change stay merged until their badges are re-created; a
-re-split pass over existing multi-badge jobs is not built. The 18% estimate comes from 25 jobs per stratum, so its
-uncertainty is wide (roughly ±8 pp).
+Caveats: the vetoes apply to new merges. Jobs merged before this change stay merged until their badges are re-created
+(see "After re-split (run 4)" below for the pass that fixes this). The 18% estimate comes from 25 jobs per stratum, so
+its uncertainty is wide (roughly ±8 pp).
 
 Since this change, `job_sources.raw_json` keeps a `_badge` snapshot (each source's own title, place, date and first 200
 characters of text), so the next spot-check can run offline without re-fetching.
+
+## After re-split (run 4)
+
+`joblens resplit` (`joblens/ingest/resplit.py`) re-judges every public job that has two or more badges against the
+current store rules (`is_duplicate`, then the vetoes above). It moves badges that would no longer merge into new jobs
+rows, and the first-inserted badge keeps the job id. Most badges had no `_badge` snapshot: the ATS run that wrote them
+started before snapshots existed, and Greenhouse, Workable and Recruitee badges had `raw_json` NULL. So each needed
+board was re-fetched once and re-normalized through its connector into `.cache/resplit/`, giving every badge its own
+title, place, requisition id and full text. A badge only moves on positive evidence. A "no" that missing text could
+have turned into a "yes" leaves the merge as it is.
+
+Live DB, 2026-10-29 (the workday ingest unit was running during the real run):
+
+| Step | Command | Result |
+|---|---|---|
+| dry run, stored data only | `joblens resplit --dry-run` | 10,720 jobs checked; 701 would split, 1,122 badges into 1,096 new jobs. Only requisition ids were usable (views: 26,788 inherited, 1,952 snapshot): SmartRecruiters 898, Workday 222, The Muse 2 |
+| re-fetch | `refetch_boards` (= `resplit --refetch`) | 1,893 boards (Greenhouse 1,117, Ashby 476, Workable 181, Lever 111, Recruitee 8), 23,864 postings, 0 errors, 0 blocks (429/999), 1,558 s at ≥ 1 s per host |
+| dry run with re-fetched views | `joblens resplit --dry-run` | 10,720 checked; 4,550 would split; 8,631 badges into 8,002 new jobs (views: 23,864 re-fetched, 1,952 snapshot, 2,924 inherited) |
+| **real run** (21:23 UTC) | `joblens resplit --audit logs/resplit-run.jsonl` | the same 4,550 jobs split, 8,631 badges moved, 8,002 new jobs, 0 skipped for concurrent changes, 100 s |
+| re-run | `joblens resplit --dry-run` | 6,937 multi-badge jobs checked, 0 splits (idempotent) |
+
+Jobs went from 299,263 to 307,265 and FTS rows (`jobs_fts_docsize`) to 307,265. No public job was left without a badge.
+
+Why the 8,002 new jobs split off:
+
+| Reason | New jobs | What it is |
+|---|---|---|
+| different region | 4,906 | Mostly one role posted once per state, city or region. Aogarciaagency (1,782) and Bluelightconsulting (587) post one remote role under many city names (the #28–#50 pattern). Allarahealth (216) and Talkiatry (136) post remote telehealth roles once per US state, and Veeva (162) posts Account Partner roles once per region |
+| same board, text not identical | 1,554 | Same title and place, but a different team or requisition (text J < 0.9), as in #17 and #45 |
+| different requisition id on one board | 1,107 | No text (SmartRecruiters, Workday) and different requisitions, as in #49 |
+| different non-Latin title words | 323 | Store and site names, as in #30 |
+| different location | 93 | Workable postings whose city no longer matches (92) |
+| same title but text differs / different title | 17 / 2 | |
+
+**Prod check after** (`.venv/bin/python evals/dedupe/prod_check.py`, same 50 job ids):
+
+| | Before | After |
+|---|---|---|
+| False merges (rule in README.md) | 6 / 50 | **0 / 50** |
+| False merges, strict reading of rule 2 (remote role under many city names counts as many openings) | 16 / 50 | 0 / 50 |
+| True duplicates split apart (lenient reading) | 0 | 12: #26 and #33 (reposts with edited text, J 0.70 / 0.87) and the 10 remote multi-city listings |
+
+- All six false merges are fixed: #30, #34, #43, #45 and #49 now hold one badge each. #17 went from 7 badges to 2: the
+  five other Faculty units each became their own job (J 0.69–0.76). The job keeps its Arbeitnow copy plus one Ashby
+  posting, judged the same title and place with no text to compare. Which unit the Arbeitnow copy came from can't be
+  told from its snapshot.
+- The 24 cross-source jobs other than #17 are unchanged (2 badges each). The rule-5 pairs #38 and #46 (identical text
+  under two requisitions) stay merged, and so do #27, #35, #36, #39, #47 and #48.
+- The cost is the recall loss the vetoes already accepted: #26 and #33, plus the remote multi-city listings, which are
+  now one job per city.
+
+Labelled pairs, unchanged (`.venv/bin/python evals/dedupe/eval.py` measures `is_duplicate` without the store vetoes):
+pairs P=1.000 R=0.941, holdout P=1.000 R=0.917, combined P=1.000 R=0.931 (F1 0.964).

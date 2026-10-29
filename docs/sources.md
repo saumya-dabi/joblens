@@ -1,7 +1,8 @@
 # Sources
 
 Every connector lives in `joblens/ingest/sources/`. Timer groups are in `joblens/cli.py` (`GROUPS`) and
-`deploy/systemd/`: **ats** every 6 h, **workday** daily, **feeds** every 2 h (the feeds run ends with `joblens expire`).
+`deploy/systemd/`: **ats** every 6 h, **workday** daily, **feeds** every 2 h (the feeds run ends with `joblens expire`,
+then `joblens retain`).
 LinkedIn guest runs only on demand (`joblens fanout`, on a user's titles and locations). ToS notes come from spike S1
 (`spikes/001-source-reachability/README.md`). Health: `joblens sources`; acceptance metrics: `joblens stats`.
 
@@ -13,6 +14,40 @@ the default view hides them anyway (`run._write`).
 
 **Visibility.** The `visible_jobs` view (migration 0005): open, and `COALESCE(posted_at, first_seen_at)` within 45
 days. The store clamps a future `posted_at` to first sight and drops dates before 2000.
+
+**Retention.** `joblens retain [--dry-run] [--checkpoint]` (`joblens/ingest/retention.py`); the feeds group run ends
+with it, after `expire` (about 1 s on the live DB). It deletes public jobs closed more than 30 days ago unless a user
+saved them (`saved_jobs` keeps pointing at a live row; private `owner_user_id` jobs are never touched). FTS rows go
+through the `jobs_ad` trigger, and badges and `match_cache` rows through `ON DELETE CASCADE` (migration 0006 indexes
+`saved_jobs(job_id)` and `match_cache(job_id)` for this). Badges gone more than 7 days keep only the `raw_json` keys
+the code reads: requisition ids, which the store's same-board veto still reads on closed candidates, and the `_badge`
+snapshot. `source_runs` and `request_budget` rows older than 30 days and `fanout_cache` entries older than 7 days are
+pruned. Deletes free pages inside the file. Only `VACUUM` returns them to the OS, and it rewrites the whole file under
+an exclusive lock, so don't run it while an ingest unit is running. `retain` reports what it would reclaim
+(`vacuum_would_reclaim_bytes` = freelist pages × page size).
+
+Where the space goes (live DB, 2026-10-29 ~20:50 UTC, 2.68 GB plus a 479 MB WAL, `dbstat`):
+
+| Object | MB | Note |
+|---|---|---|
+| `jobs` | 1,755 | `description_text` is 1,419 MB of it: 684 MB on the 143,930 visible jobs, 736 MB on the 155,309 open jobs older than 45 days (122 MB older than a year) |
+| `jobs_fts` (data) | 729 | full-text index over title, company, location and description |
+| `job_sources` | 67 | `raw_json` 11.5 MB |
+| indexes | ~120 | largest: `idx_jobs_canonical` 25 MB |
+
+Only 24 jobs were closed and 84 badges gone on day one, so retention reclaims nothing yet: it stops growth. The first
+live run (2026-10-29 21:26 UTC) deleted and trimmed nothing in 0.69 s. A `PRAGMA wal_checkpoint(TRUNCATE)` after it
+(no ingest writer was mid-transaction) took the WAL from 479 MB to 0. The freelist is 64 KB, so `VACUUM` would reclaim
+almost nothing today. ATS snapshots close postings every run, and without retention closed rows would stay forever.
+Options for the bigger win
+(not done, since each needs a product decision): drop descriptions of open jobs that the default view hides (older
+than 45 days, ~736 MB plus their FTS share), or keep descriptions out of the FTS index.
+
+**Re-split.** `joblens resplit [--dry-run] [--limit N] [--refetch] [--audit FILE]` (`joblens/ingest/resplit.py`) is
+a one-off pass. It re-judges jobs merged before the store vetoes existed (`evals/dedupe/PROD_CHECK.md`) and is safe
+to run again. `--refetch` first fetches each needed board once (Greenhouse, Lever, Ashby, Workable and Recruitee
+return a whole board per request) into `.cache/resplit/`, so each badge's own title, place, requisition id and full
+text are known.
 
 | Source | Endpoint | Auth | Group / cadence | Rate limit (ours) | Closure | Posting date used | ToS / attribution |
 |---|---|---|---|---|---|---|---|
