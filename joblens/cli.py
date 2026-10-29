@@ -69,6 +69,19 @@ def cmd_ingest(args: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_fanout(args: argparse.Namespace) -> int:
+    import json
+
+    from joblens.ingest.fanout import DEFAULT_SOURCES, fanout
+
+    settings = get_settings()
+    conn = connect(settings.db_path)
+    migrate(conn)
+    sources = tuple(args.source) if args.source else DEFAULT_SOURCES
+    print(json.dumps(fanout(conn, [(args.query, args.location)], sources=sources)))
+    return 0
+
+
 GROUPS = {
     # Feeds that only expose recent postings: poll often.
     "feeds": ["himalayas", "themuse", "arbeitnow", "jobicy", "remoteok", "adzuna", "jooble", "usajobs"],
@@ -118,6 +131,11 @@ def main(argv: list[str] | None = None) -> int:
     ing.add_argument("--limit", type=int, help="first N targets only")
     ing.add_argument("--workers", type=int, default=4)
     ing.set_defaults(func=cmd_ingest)
+    fan = sub.add_parser("fanout", help="on-demand search fan-out for one query/location (cached 6 h)")
+    fan.add_argument("query")
+    fan.add_argument("location")
+    fan.add_argument("--source", action="append")
+    fan.set_defaults(func=cmd_fanout)
     grp = sub.add_parser("ingest-group", help="run a source group in parallel: " + ", ".join(GROUPS))
     grp.add_argument("group", choices=sorted(GROUPS))
     grp.add_argument("--limit", type=int)
