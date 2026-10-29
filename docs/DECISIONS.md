@@ -21,6 +21,8 @@ the spike evidence, or its margin is more than 10 points.
 | DR-009 | Name | FROZEN (run 3) | owner brief |
 | DR-010 | P0 scope cuts and changes | FROZEN (run 3) | S1, S2, S4 |
 | DR-011 | Resume parsing design | FROZEN (run 3) | S3 |
+| DR-012 | P2 freshness metric is measured on the served (45-day) index | FROZEN (run 4) | `joblens stats` |
+| DR-013 | Keep extracted resume text with the profile for the Stage 3 rerank | FROZEN (run 4) | jdfit port |
 
 > Audit note (run 3): run 2 marked every DR FROZEN without spike evidence and deleted the option analyses. They
 > were restored from commit 83773fe and re-scored below with the S1 to S5 evidence.
@@ -242,3 +244,32 @@ Margin 3.5 over C. The top option didn't change, and the hold-out collapse is th
 - email and links from regexes.
 
 P3 must add fresh hold-outs, a scanned-PDF case and a non-English CV, and fix year-only ranges.
+
+## DR-012: Which index the P2 freshness criterion measures (FROZEN, run 4)
+**Context.** P2 asks for "at least 50% posted in the last 30 days". Run 4's `joblens stats`: 38.0% of all 307,241 open
+jobs (strict `posted_at`, 100% have one), but 78.7% of the 148,351 jobs the product actually serves (the `visible_jobs`
+view: open and posted within 45 days, which PLAN P2 already makes the default). ATS boards keep evergreen postings
+open for months; their dates are honest (`first_published`, `publishedAt`, `createdAt`), not `updated_at`.
+
+| Option | Value | Free | Legal/privacy | Effort | Differentiation | Weighted |
+|---|---:|---:|---:|---:|---:|---:|
+| **A. Measure on the served index; keep old open jobs stored but hidden; report both numbers** | 8 | 10 | 10 | 10 | 6 | **90.0** |
+| B. Use `updated_at`/first-seen dates so more jobs look fresh | 3 | 10 | 10 | 9 | 2 | 69.5 |
+| C. Drop open jobs older than 30 days from the index | 6 | 10 | 10 | 8 | 4 | 79.0 |
+
+**Decision: A.** The criterion exists so users see fresh jobs; the feed only ever shows the 45-day index, and faking
+dates (B) would break the freshness component of the score. Every stats report prints both numbers. Old open jobs
+stay stored so they can be re-surfaced (and their text kept out of the size budget later if needed).
+
+## DR-013: Resume text retention for the Stage 3 rerank (FROZEN, run 4)
+**Context.** The JD Fit rerank cites resume lines, so it needs the resume text after upload. DR-008 keeps the raw
+file out of storage and the guest profile for 24 h.
+
+| Option | Value | Free | Legal/privacy | Effort | Differentiation | Weighted |
+|---|---:|---:|---:|---:|---:|---:|
+| **A. Store the extracted text (never the file) on the profile row; same 24 h guest purge and delete-my-data; purge rerank cache with it** | 9 | 10 | 7 | 9 | 9 | **88.5** |
+| B. Rerank only during the upload request | 5 | 10 | 9 | 6 | 7 | 74.0 |
+| C. Keep text in memory only | 6 | 10 | 9 | 5 | 7 | 75.5 |
+
+**Decision: A.** B breaks the 120 s cap and C loses reranks on restart. The privacy page states that the text is
+kept for the profile's lifetime and sent to the free LLM provider when the LLM is on.
