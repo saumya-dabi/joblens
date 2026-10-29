@@ -18,3 +18,6 @@ data/*.db-*
 *.tunnel.log
 .vercel/
 uploads/
+!.env.example
+*.egg-info/
+spikes/*/.venv/

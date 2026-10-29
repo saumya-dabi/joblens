@@ -1,0 +1,70 @@
+"""`joblens` command line: migrate, serve, sources."""
+
+from __future__ import annotations
+
+import argparse
+import sys
+
+from joblens.config import get_settings
+from joblens.db import connect, current_version, migrate
+
+
+def cmd_migrate(_: argparse.Namespace) -> int:
+    settings = get_settings()
+    conn = connect(settings.db_path)
+    applied = migrate(conn)
+    print(f"db={settings.db_path} applied={applied} version={current_version(conn)}")
+    return 0
+
+
+def cmd_serve(args: argparse.Namespace) -> int:
+    import uvicorn
+
+    settings = get_settings()
+    uvicorn.run(
+        "joblens.main:app",
+        host=args.host or settings.host,
+        port=args.port or settings.port,
+        proxy_headers=True,
+        forwarded_allow_ips="127.0.0.1",
+        log_config=None,
+    )
+    return 0
+
+
+def cmd_sources(_: argparse.Namespace) -> int:
+    settings = get_settings()
+    conn = connect(settings.db_path)
+    migrate(conn)
+    rows = conn.execute(
+        "SELECT s.id, s.kind, s.enabled, s.last_success_at, s.last_error,"
+        " (SELECT COUNT(DISTINCT js.job_id) FROM job_sources js JOIN jobs j ON j.id = js.job_id"
+        "   WHERE js.source_id = s.id AND j.closed_at IS NULL) AS open_jobs"
+        " FROM sources s ORDER BY s.id"
+    ).fetchall()
+    print(f"{'source':<20}{'kind':<12}{'on':<4}{'open_jobs':>10}  last_success          last_error")
+    for r in rows:
+        print(
+            f"{r['id']:<20}{r['kind']:<12}{r['enabled']:<4}{r['open_jobs']:>10}  "
+            f"{(r['last_success_at'] or '-'):<22}{(r['last_error'] or '')[:60]}"
+        )
+    if not rows:
+        print("(no sources registered yet)")
+    return 0
+
+
+def main(argv: list[str] | None = None) -> int:
+    parser = argparse.ArgumentParser(prog="joblens")
+    sub = parser.add_subparsers(dest="cmd", required=True)
+    sub.add_parser("migrate", help="apply database migrations").set_defaults(func=cmd_migrate)
+    serve = sub.add_parser("serve", help="run the API")
+    serve.add_argument("--host")
+    serve.add_argument("--port", type=int)
+    serve.set_defaults(func=cmd_serve)
+    sub.add_parser("sources", help="source health table").set_defaults(func=cmd_sources)
+    args = parser.parse_args(argv)
+    return args.func(args)
+
+
+if __name__ == "__main__":
+    sys.exit(main())

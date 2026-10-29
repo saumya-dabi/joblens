@@ -1,7 +1,11 @@
-fastapi==0.110.0
-uvicorn==0.28.0
-pydantic==2.6.4
-requests==2.31.0
-pytest==8.1.1
-jinja2==3.1.3
-python-multipart==0.0.9
+# Runtime (Python 3.12, see DR-007). Install: make venv
+fastapi>=0.115
+uvicorn[standard]>=0.30
+pydantic>=2.7
+pydantic-settings>=2.3
+httpx>=0.27
+jinja2>=3.1
+python-multipart>=0.0.9
+# Dev
+pytest>=8
+ruff>=0.6

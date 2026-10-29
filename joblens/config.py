@@ -1,0 +1,46 @@
+"""Settings come from the environment (and an optional .env). Never hard-code secrets."""
+
+from __future__ import annotations
+
+from functools import lru_cache
+from pathlib import Path
+from urllib.parse import urljoin
+
+from pydantic import AliasChoices, Field, field_validator
+from pydantic_settings import BaseSettings, SettingsConfigDict
+
+PROJECT_ROOT = Path(__file__).resolve().parent.parent
+
+
+class Settings(BaseSettings):
+    model_config = SettingsConfigDict(env_file=".env", env_file_encoding="utf-8", extra="ignore")
+
+    public_base_url: str = Field(
+        default="https://getjoblens.vercel.app",
+        validation_alias=AliasChoices("PUBLIC_BASE_URL", "JOBLENS_PUBLIC_BASE_URL"),
+    )
+    db_path: Path = Field(default=PROJECT_ROOT / "data" / "joblens.db", validation_alias="JOBLENS_DB_PATH")
+    host: str = Field(default="127.0.0.1", validation_alias="JOBLENS_HOST")
+    port: int = Field(default=8710, validation_alias="JOBLENS_PORT")
+    log_level: str = Field(default="INFO", validation_alias="JOBLENS_LOG_LEVEL")
+    log_json: bool = Field(default=True, validation_alias="JOBLENS_LOG_JSON")
+    llm_enabled: bool = Field(default=True, validation_alias="JOBLENS_LLM_ENABLED")
+    source_linkedin_guest: bool = Field(default=True, validation_alias="SOURCE_LINKEDIN_GUEST")
+    max_upload_mb: int = Field(default=5, validation_alias="JOBLENS_MAX_UPLOAD_MB")
+
+    @field_validator("public_base_url")
+    @classmethod
+    def _strip_slash(cls, v: str) -> str:
+        v = v.strip().rstrip("/")
+        if not v.startswith(("http://", "https://")):
+            raise ValueError("PUBLIC_BASE_URL must be an absolute http(s) URL")
+        return v
+
+    def absolute_url(self, path: str) -> str:
+        """Build an absolute URL from PUBLIC_BASE_URL only (DR-003): never from the Host header."""
+        return urljoin(self.public_base_url + "/", path.lstrip("/"))
+
+
+@lru_cache
+def get_settings() -> Settings:
+    return Settings()

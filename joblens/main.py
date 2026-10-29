@@ -1,0 +1,92 @@
+"""FastAPI application factory."""
+
+from __future__ import annotations
+
+import logging
+import time
+import uuid
+from contextlib import asynccontextmanager
+
+from fastapi import FastAPI, Request
+from fastapi.responses import HTMLResponse, JSONResponse
+
+from joblens import __version__
+from joblens.config import Settings, get_settings
+from joblens.db import connect, current_version, migrate
+from joblens.logging import setup_logging
+
+log = logging.getLogger("joblens.api")
+
+
+def create_app(settings: Settings | None = None) -> FastAPI:
+    settings = settings or get_settings()
+    setup_logging(settings.log_level, settings.log_json)
+
+    @asynccontextmanager
+    async def lifespan(app: FastAPI):
+        conn = connect(settings.db_path)
+        applied = migrate(conn)
+        app.state.db = conn
+        log.info("startup", extra={"db": str(settings.db_path), "migrations_applied": applied})
+        yield
+        conn.close()
+
+    # redirect_slashes=False: the slash redirect builds an absolute URL from Host and leaks the tunnel
+    # host behind the Vercel proxy (S4).
+    app = FastAPI(title="JobLens", version=__version__, lifespan=lifespan, redirect_slashes=False)
+    app.state.settings = settings
+
+    @app.middleware("http")
+    async def request_context(request: Request, call_next):
+        start = time.perf_counter()
+        request_id = request.headers.get("x-vercel-id") or uuid.uuid4().hex[:16]
+        response = await call_next(request)
+        # Dynamic responses must never be cached by the Vercel edge (S4).
+        response.headers.setdefault("Cache-Control", "no-store")
+        response.headers["X-Request-Id"] = request_id
+        log.info(
+            "request",
+            extra={
+                "method": request.method,
+                "path": request.url.path,
+                "status": response.status_code,
+                "ms": round((time.perf_counter() - start) * 1000, 1),
+                "request_id": request_id,
+                "client_ip": client_ip(request),
+            },
+        )
+        return response
+
+    @app.get("/healthz")
+    def healthz(request: Request):
+        conn = request.app.state.db
+        try:
+            conn.execute("SELECT 1").fetchone()
+            jobs = conn.execute("SELECT COUNT(*) FROM jobs WHERE closed_at IS NULL").fetchone()[0]
+            version = current_version(conn)
+        except Exception as exc:  # pragma: no cover - surfaced to the uptime check
+            log.exception("healthz failed")
+            return JSONResponse({"status": "error", "error": type(exc).__name__}, status_code=503)
+        return {"status": "ok", "version": __version__, "schema": version, "open_jobs": jobs}
+
+    @app.get("/", response_class=HTMLResponse)
+    def index():
+        return (
+            "<!doctype html><html lang=en><meta charset=utf-8><title>JobLens</title>"
+            "<h1>JobLens</h1><p>Every job board, one lens. The app is being built; see "
+            f'<a href="{settings.absolute_url("/healthz")}">health</a>.</p></html>'
+        )
+
+    return app
+
+
+def client_ip(request: Request) -> str | None:
+    """Real client IP behind Vercel and the tunnel (S4): X-Vercel-Forwarded-For first."""
+    for header in ("x-vercel-forwarded-for", "x-forwarded-for"):
+        value = request.headers.get(header)
+        if value:
+            return value.split(",")[0].strip()
+    return request.client.host if request.client else None
+
+
+app = create_app()

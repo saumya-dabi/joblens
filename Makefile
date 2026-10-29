@@ -1,11 +1,29 @@
-.PHONY: check test run
+PY ?= .venv/bin/python
+PORT ?= 8710
 
-check:
-	python3 -m py_compile app/*.py tests/*.py
-	python3 -m unittest discover tests
+.PHONY: venv check lint test fmt migrate run
+
+venv:
+	/usr/bin/python3.12 -m venv .venv
+	$(PY) -m pip install -q -U pip
+	$(PY) -m pip install -q -r requirements.txt
+	$(PY) -m pip install -q -e . --no-deps
+
+check: lint test
+
+lint:
+	$(PY) -m ruff check .
+	$(PY) -m ruff format --check .
+
+fmt:
+	$(PY) -m ruff format .
+	$(PY) -m ruff check --fix .
 
 test:
-	python3 -m unittest discover tests
+	$(PY) -m pytest
+
+migrate:
+	$(PY) -m joblens.cli migrate
 
 run:
-	uvicorn app.main:app --reload --port 8000
+	$(PY) -m joblens.cli serve --port $(PORT)

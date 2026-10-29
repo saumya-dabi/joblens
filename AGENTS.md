@@ -11,8 +11,14 @@ job-alert feeds, and ranks them against an uploaded resume with explainable, evi
   runs must read them first.
 
 ## Conventions (the builder keeps this section current as the stack is decided)
-- Stack: decided in DR-007 (see DECISIONS.md).
-- Checks: `make check` must pass before every commit.
+- Stack (DR-007): Python 3.12 in `.venv` (`make venv`), FastAPI, SQLite in WAL mode with FTS5, server-rendered
+  Jinja/HTMX. Package `joblens/`; migrations are ordered SQL files in `joblens/migrations/` applied by
+  `joblens migrate` (also on API startup). CLI: `joblens migrate | serve | sources`.
+- API: port 8710, health at `/healthz`. `redirect_slashes=False`, `Cache-Control: no-store` on dynamic responses,
+  client IP from `X-Vercel-Forwarded-For` (DR-002 requirements from spike S4).
+- Long work runs in the background and the browser polls; no request may take longer than 120 s; no SSE.
+- Logging: JSON lines on stdout (`joblens/logging.py`).
+- Checks: `make check` (ruff check, ruff format --check, pytest) must pass before every commit.
 - Secrets come from the environment. Never commit them.
 - Every absolute URL is built from PUBLIC_BASE_URL.
 - Test data is synthetic and clearly labelled fictional. Never commit real people's resumes.
