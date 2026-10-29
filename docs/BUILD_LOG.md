@@ -9,3 +9,24 @@
 
 **Next**
 - P0 decision loop: spikes S1 to S5, score each decision with the evidence, write docs/PRD.md and freeze the decisions.
+
+
+## Run 1 — 2026-10-29 — P0
+**Done**
+- Completed S5 synthetic email-alert parsing spike: deterministic parser and four fictional plain-text fixtures for LinkedIn, Naukri, Indeed and Glassdoor; each test extracts source, title, company, location and apply URL.
+- Added S5 verdict and weighted option scoring for DR-001. S5 evidence supports feasibility, but does not claim real sender-template coverage; DR-001 stays provisional.
+
+**Evidence**
+- `cd spikes/005-alert-email && python3 -m unittest -v` — 1 test passed (four subtests), zero failures.
+- `python3 -m py_compile spikes/005-alert-email/parser.py spikes/005-alert-email/test_parser.py` — passed.
+- `make check` — unavailable: no Makefile / no `check` target exists yet (P1 foundation).
+
+**Decisions**
+- DR-001 option B scores 81.5/100 versus C 76.5 and A 49.5; provisional selection unchanged.
+- No live inboxes or platform requests used; fixtures are synthetic.
+
+**Next**
+- Continue P0 decision loop with S1 source reachability, then remaining spikes and PRD.
+
+**Blockers**
+- None for this slice.

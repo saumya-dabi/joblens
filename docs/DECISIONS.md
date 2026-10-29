@@ -38,7 +38,15 @@ user".
 LinkedIn's official APIs don't expose job recommendations, so "Sign in with LinkedIn" provides identity only. The
 extension and the alert emails provide the personalised feed.
 
-**Validate in P0** with S5 (alert parsing) and a check of what each platform's alert emails actually contain.
+**P0 score (criteria: user value 30, $0 feasibility 25, legal/privacy risk 20, effort 15, differentiation 10; each subscore /10, weighted to /100).** Scores are initial evidence-based assessment; S5 validates only synthetic parsing feasibility, not real sender templates.
+
+| Option | Value | Free | Legal/privacy | Effort | Differentiation | Weighted |
+|---|---:|---:|---:|---:|---:|---:|
+| A. Server-side user credentials | 8 | 6 | 0 | 3 | 7 | 49.5 |
+| B. User-side extension + read-only alerts + identity OAuth + URL paste | 9 | 8 | 9 | 5 | 9 | 81.5 |
+| C. Public listings only | 5 | 10 | 10 | 9 | 3 | 76.5 |
+
+S5 verdict (`spikes/005-alert-email/`): four fictional plain-text fixtures (LinkedIn, Naukri, Indeed, Glassdoor) parse source/title/company/location/apply URL; 4/4 unit cases pass. This shows deterministic parsing is feasible, but **does not** establish actual sender layouts, broad coverage or real message accuracy. Option B remains provisional pending connector/extension validation; alert parsing remains fixture-first.
 
 ## DR-002: A stable public URL for $0
 Quick-tunnel URLs change on every restart, and OAuth needs fixed redirect URIs.
