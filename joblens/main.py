@@ -8,7 +8,7 @@ import uuid
 from contextlib import asynccontextmanager
 
 from fastapi import FastAPI, Request
-from fastapi.responses import HTMLResponse, JSONResponse
+from fastapi.responses import JSONResponse
 
 from joblens import __version__
 from joblens.config import Settings, get_settings
@@ -40,6 +40,11 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     from joblens.match.api import router as feed_router  # P4 ranked feed
 
     app.include_router(feed_router)
+    from joblens.jobs.api import router as jobs_router  # P5 job detail
+    from joblens.tracker.api import router as tracker_router  # P5 saved jobs + tracker
+
+    app.include_router(jobs_router)
+    app.include_router(tracker_router)
 
     @app.middleware("http")
     async def request_context(request: Request, call_next):
@@ -74,13 +79,9 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             return JSONResponse({"status": "error", "error": type(exc).__name__}, status_code=503)
         return {"status": "ok", "version": __version__, "schema": version, "open_jobs": jobs}
 
-    @app.get("/", response_class=HTMLResponse)
-    def index():
-        return (
-            "<!doctype html><html lang=en><meta charset=utf-8><title>JobLens</title>"
-            "<h1>JobLens</h1><p>Every job board, one lens. The app is being built; see "
-            f'<a href="{settings.absolute_url("/healthz")}">health</a>.</p></html>'
-        )
+    from joblens.web import mount as mount_web  # P5 web pages, /static and HTML error pages
+
+    mount_web(app)
 
     return app
 

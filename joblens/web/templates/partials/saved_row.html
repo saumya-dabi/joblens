@@ -1,0 +1,35 @@
+{% from "_macros.html" import icon %}
+{% if r %}
+<li class="saved-row" id="saved-row-{{ r.job_id }}">
+  <div class="saved-main">
+    <a class="saved-title" href="/jobs/{{ r.job_id }}">{{ r.title }}</a>
+    <p class="job-co"><span class="co">{{ r.company_name }}</span>{% if r.location_raw %} <span class="sep" aria-hidden="true">·</span> {{ r.location_raw }}{% endif %}
+      {% if r.closed %}<span class="tag tag-closed">Posting closed</span>{% endif %}</p>
+    <p class="hint">Updated {{ age_label(r.updated_at) }}{% if r.posted_at %} · posted {{ age_label(r.posted_at) }}{% endif %}</p>
+  </div>
+  <form class="saved-edit" method="post" action="/tracker/{{ r.job_id }}" hx-patch="/tracker/{{ r.job_id }}" hx-target="#saved-row-{{ r.job_id }}" hx-swap="outerHTML">
+    <input type="hidden" name="next" value="/saved">
+    <div class="field">
+      <label for="ss-{{ r.job_id }}">Stage</label>
+      <select id="ss-{{ r.job_id }}" name="status">
+        {% for s in statuses %}<option value="{{ s }}"{% if s == r.status %} selected{% endif %}>{{ STATUS_LABELS[s] }}</option>{% endfor %}
+      </select>
+    </div>
+    <div class="field field-grow">
+      <label for="sn-{{ r.job_id }}">Note</label>
+      <textarea id="sn-{{ r.job_id }}" name="note" rows="2" maxlength="2000" placeholder="Referral, recruiter, next step…">{{ r.note or "" }}</textarea>
+    </div>
+    <div class="saved-actions">
+      <button class="btn btn-secondary btn-sm" type="submit">Save changes</button>
+      {% if r.apply_url %}<a class="btn btn-quiet btn-sm" href="{{ r.apply_url }}" rel="noopener nofollow" target="_blank">Apply {{ icon("external", cls="icon-xs") }}<span class="visually-hidden"> (opens in a new tab)</span></a>{% endif %}
+    </div>
+  </form>
+  <form class="saved-remove" method="post" action="/tracker/{{ r.job_id }}">
+    <input type="hidden" name="action" value="remove"><input type="hidden" name="next" value="/saved">
+    <button class="btn-link btn-link-danger" type="submit">{{ icon("trash", cls="icon-xs") }} Remove<span class="visually-hidden"> {{ r.title }}</span></button>
+  </form>
+</li>
+{% else %}
+<li class="saved-row saved-row-gone" id="saved-row-{{ job_id }}">Removed.</li>
+{% endif %}
+{% if announce %}<div id="announcer" hx-swap-oob="innerHTML">{{ announce }}</div>{% endif %}

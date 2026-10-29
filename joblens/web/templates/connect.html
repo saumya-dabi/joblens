@@ -1,0 +1,44 @@
+{% extends "base.html" %}
+{% from "_macros.html" import icon %}
+{% block title %}Connect your platforms · JobLens{% endblock %}
+{% block description %}How JobLens will fold your own job alerts, the jobs you browse and any job link into one ranked feed, without ever asking for a platform password.{% endblock %}
+{% block main %}
+<section class="wrap page-head">
+  <h1 class="h1">Connect your platforms</h1>
+  <p class="lead">Some boards don't allow anyone to pull their jobs from a server. Their listings can still reach your feed from your side: the alerts they already email you, the pages you already browse, or a link you paste. None of this is live yet; here is exactly what each will do.</p>
+</section>
+<div class="wrap">
+  <p class="banner banner-info"><strong>JobLens will never ask for your LinkedIn, Naukri or Indeed password.</strong> Every connection below uses a sign-in you already have, where it already lives.</p>
+  <ul class="connect-list">
+    <li class="connect-row">
+      <div class="connect-name">{{ icon("mail", cls="icon-lg") }}<h2 class="h3">Gmail job alerts</h2><span class="status-pill">Coming soon</span></div>
+      <div class="connect-body">
+        <p><strong>What it will do:</strong> read the job-alert emails that LinkedIn, Naukri, Indeed, Glassdoor, Wellfound and Instahyre already send you, turn each alert into a private job in your feed, and merge duplicates with what we already index.</p>
+        <p><strong>What it can see:</strong> read-only Gmail access, limited to alert messages from those senders. It can't send, delete or change mail. Disconnect or delete your data at any time and the tokens go too.</p>
+      </div>
+    </li>
+    <li class="connect-row">
+      <div class="connect-name">{{ icon("puzzle", cls="icon-lg") }}<h2 class="h3">Browser extension</h2><span class="status-pill">Coming soon</span></div>
+      <div class="connect-body">
+        <p><strong>What it will do:</strong> a <em>Sync</em> button that captures the job cards you are already looking at on LinkedIn, Naukri, Indeed, Wellfound or Instahyre, in your own logged-in browser, and sends them to your JobLens feed with a pairing code.</p>
+        <p><strong>Honest limits:</strong> it only sees pages you open, it never browses on its own, and at first it will be loaded by hand (developer mode) rather than from the Chrome Web Store.</p>
+      </div>
+    </li>
+    <li class="connect-row">
+      <div class="connect-name">{{ icon("link", cls="icon-lg") }}<h2 class="h3">Paste a job link</h2><span class="status-pill">Coming soon</span></div>
+      <div class="connect-body">
+        <p><strong>What it will do:</strong> paste any job URL and get the same fit score, evidence map and tracker as indexed jobs.</p>
+        <p><strong>Honest limits:</strong> some sites block automated reads; then we'll ask you to paste the description text instead.</p>
+      </div>
+    </li>
+    <li class="connect-row">
+      <div class="connect-name">{{ icon("key", cls="icon-lg") }}<h2 class="h3">Sign in with Google, GitHub or LinkedIn</h2><span class="status-pill">Coming soon</span></div>
+      <div class="connect-body">
+        <p><strong>What it will do:</strong> keep your profile, saved jobs and tracker beyond the 24-hour guest window, across devices.</p>
+        <p><strong>Honest limits:</strong> signing in with LinkedIn gives JobLens your name and email only. LinkedIn doesn't share job recommendations with other apps, so it doesn't import jobs.</p>
+      </div>
+    </li>
+  </ul>
+  <p class="hint">Until then, your feed draws on the public sources in the index. <a href="/privacy">How we handle your data</a>.</p>
+</div>
+{% endblock %}

@@ -1,0 +1,34 @@
+{% from "_macros.html" import icon %}
+<div id="board" class="board">
+  {% for s in statuses %}
+  {%- set items = columns.get(s, []) -%}
+  <section class="col col-{{ s }}" aria-labelledby="col-{{ s }}">
+    <h2 class="col-h" id="col-{{ s }}">{{ STATUS_LABELS[s] }} <span class="count" aria-label="{{ items|length }} jobs">{{ items|length }}</span></h2>
+    <ul class="col-list">
+      {% for r in items %}
+      <li class="tcard{% if r.closed %} is-closed{% endif %}">
+        <a class="tcard-title" href="/jobs/{{ r.job_id }}">{{ r.title }}</a>
+        <p class="tcard-co">{{ r.company_name }}{% if r.location_raw %} · {{ r.location_raw }}{% endif %}</p>
+        {% if r.closed %}<p class="tag tag-closed">Posting closed</p>{% endif %}
+        {% if r.note %}<p class="tcard-note">{{ r.note }}</p>{% endif %}
+        <form class="tcard-move" method="post" action="/tracker/{{ r.job_id }}"
+              hx-patch="/tracker/{{ r.job_id }}" hx-trigger="change" hx-target="#board" hx-swap="outerHTML">
+          <label class="visually-hidden" for="st-{{ r.job_id }}">Stage for {{ r.title }}</label>
+          <select id="st-{{ r.job_id }}" name="status"{% if focus_job is defined and focus_job == r.job_id %} data-autofocus{% endif %}>
+            {% for s2 in statuses %}<option value="{{ s2 }}"{% if s2 == s %} selected{% endif %}>{{ STATUS_LABELS[s2] }}</option>{% endfor %}
+          </select>
+          <button class="btn btn-secondary btn-sm js-hide" type="submit">Move</button>
+        </form>
+        <form method="post" action="/tracker/{{ r.job_id }}" hx-post="/tracker/{{ r.job_id }}" hx-target="#board" hx-swap="outerHTML">
+          <input type="hidden" name="action" value="remove">
+          <button class="btn-link btn-link-danger" type="submit">{{ icon("trash", cls="icon-xs") }} Remove<span class="visually-hidden"> {{ r.title }}</span></button>
+        </form>
+      </li>
+      {% else %}
+      <li class="col-empty">Nothing here yet.</li>
+      {% endfor %}
+    </ul>
+  </section>
+  {% endfor %}
+</div>
+{% if announce %}<div id="announcer" hx-swap-oob="innerHTML">{{ announce }}</div>{% endif %}

@@ -1,0 +1,43 @@
+{% extends "base.html" %}
+{% from "_macros.html" import icon %}
+{% block title %}Delete my data · JobLens{% endblock %}
+{% block robots %}<meta name="robots" content="noindex">{% endblock %}
+{% block main %}
+<section class="wrap narrow">
+  {% if deleted is not none %}
+  <h1 class="h1" tabindex="-1" data-autofocus>Your data is deleted</h1>
+  <p class="lead">Here is what was removed just now:</p>
+  <dl class="deleted-list">
+    <div><dt>Profiles, with resume text and preferences</dt><dd>{{ deleted.get("profiles", 0) }}</dd></div>
+    <div><dt>Saved and tracked jobs</dt><dd>{{ deleted.get("saved_jobs", 0) }}</dd></div>
+    <div><dt>Cached AI reads of your resume</dt><dd>{{ deleted.get("llm_cache", 0) }}</dd></div>
+    <div><dt>Cached deep-check results</dt><dd>{{ deleted.get("rerank_cache", 0) }}</dd></div>
+    <div><dt>Guest sessions</dt><dd>{{ deleted.get("sessions", 0) }}</dd></div>
+  </dl>
+  <p>Your session cookie was cleared too. Nothing from this session remains on JobLens.</p>
+  <a class="btn btn-secondary" href="/">Back to the start</a>
+  {% else %}
+  <h1 class="h1">Delete my data</h1>
+  {% if has_session %}
+  <p class="lead">This permanently deletes everything tied to this browser's guest session:</p>
+  <ul class="delete-what">
+    <li>{{ icon("file") }} <span>Your profile{{ "s" if counts.profiles != 1 else "" }} ({{ counts.profiles }}), including the resume text and preferences</span></li>
+    <li>{{ icon("bookmark") }} <span>Saved and tracked jobs ({{ counts.saved }}), with your notes</span></li>
+    <li>{{ icon("lens") }} <span>Cached AI reads and deep-check results made from your resume</span></li>
+    <li>{{ icon("key") }} <span>The guest session itself</span></li>
+  </ul>
+  <p>There is no undo. The jobs themselves stay in the index; only your copy of them goes.</p>
+  <form method="post" action="/delete">
+    <button class="btn btn-danger btn-lg" type="submit">{{ icon("trash") }} Delete my data</button>
+    <a class="btn btn-quiet btn-lg" href="/">Keep it</a>
+  </form>
+  {% else %}
+  <p class="lead">There's no active guest session in this browser, so there is nothing to delete. Guest data is removed automatically 24 hours after upload.</p>
+  <form method="post" action="/delete">
+    <p class="hint">If you cleared cookies but want to be sure, this button still clears anything tied to this browser.</p>
+    <button class="btn btn-secondary" type="submit">{{ icon("trash") }} Clear anything left</button>
+  </form>
+  {% endif %}
+  {% endif %}
+</section>
+{% endblock %}

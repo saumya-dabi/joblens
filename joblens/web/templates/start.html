@@ -1,0 +1,53 @@
+{% extends "base.html" %}
+{% from "_macros.html" import icon %}
+{% block title %}Upload your resume · JobLens{% endblock %}
+{% block main %}
+<section class="wrap page-head">
+  <h1 class="h1">Upload your resume</h1>
+  <p class="lead">We read it, build a profile you can correct, and rank open jobs against it.</p>
+</section>
+<div class="wrap start-grid">
+  <form id="upload-form" class="upload" method="post" action="/start" enctype="multipart/form-data" data-max-mb="{{ max_mb }}" novalidate>
+    <label class="dropzone" for="resume-file" id="dropzone">
+      {{ icon("file", cls="icon-xl") }}
+      <span class="dz-title">Drop your resume here, or <span class="dz-link">choose a file</span></span>
+      <span class="dz-hint" id="file-hint">PDF, DOCX or TXT, up to {{ max_mb }} MB</span>
+      <span class="dz-file" id="file-name" hidden></span>
+    </label>
+    <input class="file-input" type="file" id="resume-file" name="file" required
+           accept=".pdf,.docx,.txt,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document,text/plain"
+           aria-describedby="file-hint">
+
+    <fieldset class="toggle-field">
+      <legend class="visually-hidden">AI step</legend>
+      <input type="hidden" name="use_llm" value="0">
+      <label class="switch">
+        <input type="checkbox" name="use_llm" value="1" id="use-llm" checked aria-describedby="llm-help">
+        <span class="switch-track" aria-hidden="true"><span class="switch-thumb"></span></span>
+        <span class="switch-label">Use the AI step</span>
+      </label>
+      <p class="hint" id="llm-help">On: your resume text goes to a free AI provider to refine the profile and run the deep check that cites resume lines. Off: nothing leaves JobLens; you get the rules-based profile and first-pass scores only.</p>
+    </fieldset>
+
+    <div class="form-error" id="upload-error" role="alert"{% if not error %} hidden{% endif %}>{{ error or "" }}</div>
+
+    <div class="upload-progress" id="upload-progress" hidden>
+      <progress id="upload-bar" max="100" value="0" aria-labelledby="upload-status"></progress>
+      <p id="upload-status" role="status" aria-live="polite">Uploading…</p>
+    </div>
+
+    <button class="btn btn-primary btn-lg" type="submit" id="upload-submit">{{ icon("upload") }} Read my resume</button>
+  </form>
+
+  <aside class="start-aside" aria-labelledby="next-h">
+    <h2 id="next-h" class="h3">What happens next</h2>
+    <ol class="next-list">
+      <li><strong>Seconds:</strong> a profile from your resume: titles, years, level, skills.</li>
+      <li><strong>You correct it</strong> and set what you want: places, level, salary floor, dealbreakers.</li>
+      <li><strong>Your ranked feed</strong>, then an optional deep check of the top 10.</li>
+    </ol>
+    <p class="hint">The file is read in memory and never saved. Guest data is deleted after 24 hours, or right away from <a href="/delete">Delete my data</a>. <a href="/privacy">Privacy details</a>.</p>
+    <p class="hint">Want a test run? Use a made-up resume; any plain text file with a job title, dates and skills works.</p>
+  </aside>
+</div>
+{% endblock %}

@@ -1,0 +1,3 @@
+{% for it in items %}{% set first_new = loop.first %}{% include "partials/job_card.html" %}{% endfor %}
+{% with oob = True %}{% include "partials/more_button.html" %}{% endwith %}
+<div id="announcer" hx-swap-oob="innerHTML">Loaded {{ items|length }} more jobs.</div>

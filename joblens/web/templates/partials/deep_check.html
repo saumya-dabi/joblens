@@ -1,0 +1,36 @@
+{% from "_macros.html" import icon %}
+{%- set st = deep.status -%}
+{%- set active = st in ("queued", "running") -%}
+<section id="deep-check" class="deep deep-{{ st }}" aria-labelledby="deep-h"
+  {% if active %}hx-get="/p/{{ profile_id }}/deep-check?ids={{ ids }}" hx-trigger="every 2s" hx-swap="outerHTML"{% endif %}>
+  <div class="deep-copy">
+    <h2 id="deep-h" class="h3">Deep check</h2>
+    {% if active %}
+      <p role="status">Reading the top {{ deep.n_total }} against your resume: <strong>{{ deep.n_done }} of {{ deep.n_total }}</strong> done. Results appear on the cards as they land.</p>
+      <progress max="{{ deep.n_total or 10 }}" value="{{ deep.n_done }}" aria-label="Deep check progress">{{ deep.n_done }} of {{ deep.n_total }}</progress>
+    {% elif st in ("done", "partial", "fallback") %}
+      <p role="status">
+        Checked {{ deep.fits|length }} jobs:
+        <span class="fit-inline fit-strong">{{ deep.counts.High }} high</span>,
+        <span class="fit-inline fit-partial">{{ deep.counts.Medium }} medium</span> and
+        <span class="fit-inline fit-gap">{{ deep.counts.Low }} low</span>{% if deep.counts.capped %}; {{ deep.counts.capped }} capped by a missing must-have{% endif %}.
+        {% if st == "fallback" %}The AI step was unavailable{% if not use_llm %} (you turned it off){% endif %}, so these bands use the first-pass score without resume citations.{% elif st == "partial" %}Some jobs fell back to the first-pass score.{% endif %}
+      </p>
+    {% elif st == "error" %}
+      <p role="status">The last deep check stopped early{% if deep.error %} ({{ deep.error }}){% endif %}. Run it again; finished results are kept.</p>
+    {% else %}
+      <p>Read your top 10 jobs against your resume, requirement by requirement, with the resume line behind each verdict. A missing must-have caps the score. Takes about a minute{% if use_llm %}; your resume text goes to the free AI provider{% else %}. The AI step is off for this upload, so you'll get first-pass bands without citations{% endif %}.</p>
+    {% endif %}
+    {% if message %}<p class="inline-error" role="alert">{{ message }}</p>{% endif %}
+  </div>
+  {% if not active %}
+  <form method="post" action="/p/{{ profile_id }}/deep-check" hx-post="/p/{{ profile_id }}/deep-check?ids={{ ids }}" hx-target="#deep-check" hx-swap="outerHTML">
+    <button class="btn {{ 'btn-secondary' if st in ('done', 'partial', 'fallback') else 'btn-primary' }}" type="submit">{{ icon("lens") }} {{ "Run the deep check again" if st != "none" else "Deep check top 10" }}</button>
+  </form>
+  {% else %}
+  <span class="spinner" aria-hidden="true"></span>
+  {% endif %}
+</section>
+{% if oob_ids is defined %}{% for jid in oob_ids %}
+<div class="fit-slot" id="fit-{{ jid }}" hx-swap-oob="true">{% with fit = deep.fits[jid] %}{% include "partials/fit_badge.html" %}{% endwith %}</div>
+{% endfor %}{% endif %}

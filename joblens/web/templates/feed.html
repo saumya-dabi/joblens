@@ -1,0 +1,58 @@
+{% extends "base.html" %}
+{% from "_macros.html" import icon %}
+{% block title %}Your ranked jobs · JobLens{% endblock %}
+{% block robots %}<meta name="robots" content="noindex">{% endblock %}
+{% block main %}
+<section class="wrap page-head page-head-row">
+  <div>
+    <h1 class="h1">Your ranked jobs</h1>
+    <p class="lead">Best fit first, from every source we index. Open a job to see where each point came from.</p>
+  </div>
+  <a class="btn btn-quiet" href="/p/{{ profile_id }}">{{ icon("sliders") }} Edit profile and preferences</a>
+</section>
+<div class="wrap feed-grid">
+  <details class="filters" id="filters" data-open-wide>
+    <summary class="filters-summary">{{ icon("sliders") }} Filters {% include "partials/filter_count.html" %}</summary>
+    <form class="filters-form" method="get" action="/p/{{ profile_id }}/feed"
+          hx-get="/p/{{ profile_id }}/feed" hx-target="#results" hx-swap="outerHTML" hx-trigger="change, submit"
+          hx-push-url="true" hx-indicator="#results">
+      <fieldset class="filter-group">
+        <legend>Posted within</legend>
+        <div class="pills">
+          {% for v, label in view.AGE_CHOICES %}<label class="pill"><input type="radio" name="age" value="{{ v }}"{% if filters.age == v %} checked{% endif %}><span>{{ label }}</span></label>{% endfor %}
+        </div>
+      </fieldset>
+      <fieldset class="filter-group">
+        <legend>Minimum match</legend>
+        <div class="pills">
+          {% for v, label in view.FIT_CHOICES %}<label class="pill"><input type="radio" name="min_fit" value="{{ v }}"{% if filters.min_fit == v %} checked{% endif %}><span>{{ label }}</span></label>{% endfor %}
+        </div>
+      </fieldset>
+      <fieldset class="filter-group">
+        <legend>Where</legend>
+        <label class="check"><input type="checkbox" name="remote" value="1"{% if filters.remote %} checked{% endif %}> <span>Remote only</span></label>
+        <p class="hint">Places come from <a href="/p/{{ profile_id }}">your preferences</a>.</p>
+      </fieldset>
+      <fieldset class="filter-group">
+        <legend>Level</legend>
+        <p class="hint">None ticked: your preferences.</p>
+        <div class="checks checks-tight">
+          {% for s in SENIORITIES %}<label class="check"><input type="checkbox" name="seniority" value="{{ s }}"{% if s in filters.seniority %} checked{% endif %}> <span>{{ view.SENIORITY_LABELS[s] }}</span></label>{% endfor %}
+        </div>
+      </fieldset>
+      <div class="filter-group field">
+        <label for="f-source">Source</label>
+        <select id="f-source" name="source">
+          <option value="">All sources</option>
+          {% for s in sources %}<option value="{{ s }}"{% if filters.source == s %} selected{% endif %}>{{ source_label(s) }}</option>{% endfor %}
+        </select>
+      </div>
+      <div class="filter-actions">
+        <button class="btn btn-secondary btn-sm js-hide" type="submit">Apply filters</button>
+        <a class="btn btn-quiet btn-sm" href="/p/{{ profile_id }}/feed">Reset</a>
+      </div>
+    </form>
+  </details>
+  {% include "partials/feed_results.html" %}
+</div>
+{% endblock %}

@@ -1,0 +1,217 @@
+"""Saved jobs and the application tracker (P5, flow F3). CONTRACT used by the web pages and the JSON routes:
+
+    STATUSES = ('saved', 'applied', 'interview', 'offer', 'rejected')
+    Owner(session_id, user_id)                          frozen dataclass: who owns the rows
+    owner_from_request(request) -> Owner | None         from the jl_sid cookie (None: no live session)
+    save_job(conn, owner, job_id, status='saved', note=None) -> dict      upsert (status is overwritten)
+    update_saved(conn, owner, job_id, *, status=None, note=None) -> dict  None = leave as is; note '' clears it
+    unsave(conn, owner, job_id) -> bool
+    list_saved(conn, owner, status=None) -> list[dict]                    newest updated first
+    saved_status_map(conn, owner, job_ids) -> dict[int, str]
+    saved_counts(conn, owner) -> dict[str, int]                           every status, zeros included
+
+Item dicts: job_id, status, note, updated_at, title, company_name, location_raw, country_code, workplace,
+posted_at, closed_at, closed (bool), apply_url (apply_url, else the canonical URL).
+
+Errors: ValueError for an unknown status or a note longer than NOTE_MAX; LookupError when the job doesn't exist (or
+is someone else's private job) or, for update_saved, when the job isn't saved.
+
+Ownership: a guest's rows are keyed by the session id (sha256 of the cookie token) and go with the 24 h purge and
+delete-my-data (DR-008). A signed-in session's rows are keyed by the user id only (session_id NULL), so they
+survive signing out and in again (P6).
+"""
+
+from __future__ import annotations
+
+import json
+import sqlite3
+from dataclasses import dataclass
+from typing import Any
+
+from starlette.requests import Request
+
+from joblens.db import transaction
+from joblens.profile import store as profile_store
+from joblens.profile.api import COOKIE
+
+STATUSES: tuple[str, ...] = ("saved", "applied", "interview", "offer", "rejected")
+NOTE_MAX = 2000
+
+_ITEM_SQL = (
+    "SELECT s.job_id, s.status, s.note, s.updated_at, j.title, j.company_name, j.location_raw, j.country_code,"
+    " j.workplace, j.posted_at, j.closed_at, COALESCE(j.apply_url, j.canonical_url) AS apply_url"
+    " FROM saved_jobs s JOIN jobs j ON j.id = s.job_id"
+)
+
+
+@dataclass(frozen=True)
+class Owner:
+    session_id: str | None
+    user_id: int | None
+
+    def where(self, alias: str = "") -> tuple[str, tuple[Any, ...]]:
+        """SQL predicate selecting this owner's saved_jobs rows."""
+        p = f"{alias}." if alias else ""
+        if self.user_id is not None:
+            return f"{p}user_id = ?", (self.user_id,)
+        if self.session_id:
+            return f"{p}session_id = ? AND {p}user_id IS NULL", (self.session_id,)
+        raise ValueError("owner has neither a session nor a user")
+
+    def key(self) -> tuple[str | None, int | None]:
+        """(session_id, user_id) to store on new rows."""
+        if self.user_id is not None:
+            return None, self.user_id
+        return self.session_id, None
+
+
+def owner_from_request(request: Request) -> Owner | None:
+    """The live session behind the jl_sid cookie (profile.store.session_for_token: hashed, expiry-checked)."""
+    conn: sqlite3.Connection = request.app.state.db
+    sid = profile_store.session_for_token(conn, request.cookies.get(COOKIE))
+    if sid is None:
+        return None
+    row = conn.execute("SELECT user_id FROM sessions WHERE id = ?", (sid,)).fetchone()
+    return Owner(session_id=sid, user_id=row[0] if row else None)
+
+
+def _check_status(status: str) -> str:
+    if status not in STATUSES:
+        raise ValueError(f"unknown status {str(status)[:20]!r}; use one of {', '.join(STATUSES)}")
+    return status
+
+
+def _clean_note(note: str | None) -> str | None:
+    if note is None:
+        return None
+    note = note.strip()
+    if len(note) > NOTE_MAX:
+        raise ValueError(f"note is longer than {NOTE_MAX} characters")
+    return note or None
+
+
+def _item(row: sqlite3.Row) -> dict[str, Any]:
+    d = dict(row)
+    d["closed"] = d.get("closed_at") is not None
+    return d
+
+
+def _get(conn: sqlite3.Connection, owner: Owner, job_id: int) -> dict[str, Any] | None:
+    pred, args = owner.where("s")
+    row = conn.execute(f"{_ITEM_SQL} WHERE {pred} AND s.job_id = ?", (*args, job_id)).fetchone()
+    return _item(row) if row else None
+
+
+def _check_job(conn: sqlite3.Connection, owner: Owner, job_id: int) -> None:
+    row = conn.execute("SELECT owner_user_id FROM jobs WHERE id = ?", (job_id,)).fetchone()
+    if row is None or (row[0] is not None and row[0] != owner.user_id):
+        raise LookupError(f"job {job_id} not found")
+
+
+def save_job(
+    conn: sqlite3.Connection, owner: Owner, job_id: int, status: str = "saved", note: str | None = None
+) -> dict[str, Any]:
+    """Save a job (or set the status of an already saved one). The note is only changed when given."""
+    _check_status(status)
+    note = _clean_note(note)
+    pred, args = owner.where()
+    with transaction(conn):
+        _check_job(conn, owner, job_id)
+        existing = conn.execute(
+            f"SELECT id FROM saved_jobs WHERE {pred} AND job_id = ?", (*args, job_id)
+        ).fetchone()
+        if existing:
+            conn.execute(
+                "UPDATE saved_jobs SET status = ?, note = COALESCE(?, note),"
+                " updated_at = strftime('%Y-%m-%dT%H:%M:%fZ','now') WHERE id = ?",
+                (status, note, existing[0]),
+            )
+        else:
+            sid, uid = owner.key()
+            conn.execute(
+                "INSERT INTO saved_jobs(session_id, user_id, job_id, status, note, updated_at)"
+                " VALUES (?, ?, ?, ?, ?, strftime('%Y-%m-%dT%H:%M:%fZ','now'))",
+                (sid, uid, job_id, status, note),
+            )
+    item = _get(conn, owner, job_id)
+    assert item is not None
+    return item
+
+
+def update_saved(
+    conn: sqlite3.Connection,
+    owner: Owner,
+    job_id: int,
+    *,
+    status: str | None = None,
+    note: str | None = None,
+) -> dict[str, Any]:
+    """Change the status and/or note of a saved job (None leaves a field alone; note '' clears it)."""
+    if status is not None:
+        _check_status(status)
+    clear_note = note is not None and not note.strip()
+    note = _clean_note(note)
+    pred, args = owner.where()
+    sets, params = [], []
+    if status is not None:
+        sets.append("status = ?")
+        params.append(status)
+    if note is not None or clear_note:
+        sets.append("note = ?")
+        params.append(note)
+    with transaction(conn):
+        row = conn.execute(
+            f"SELECT id FROM saved_jobs WHERE {pred} AND job_id = ?", (*args, job_id)
+        ).fetchone()
+        if row is None:
+            raise LookupError(f"job {job_id} is not saved")
+        if sets:
+            conn.execute(
+                f"UPDATE saved_jobs SET {', '.join(sets)}, updated_at = strftime('%Y-%m-%dT%H:%M:%fZ','now')"
+                " WHERE id = ?",
+                (*params, row[0]),
+            )
+    item = _get(conn, owner, job_id)
+    if item is None:  # deleted in between
+        raise LookupError(f"job {job_id} is not saved")
+    return item
+
+
+def unsave(conn: sqlite3.Connection, owner: Owner, job_id: int) -> bool:
+    pred, args = owner.where()
+    cur = conn.execute(f"DELETE FROM saved_jobs WHERE {pred} AND job_id = ?", (*args, job_id))
+    return cur.rowcount > 0
+
+
+def list_saved(conn: sqlite3.Connection, owner: Owner, status: str | None = None) -> list[dict[str, Any]]:
+    pred, args = owner.where("s")
+    sql = f"{_ITEM_SQL} WHERE {pred}"
+    if status is not None:
+        _check_status(status)
+        sql += " AND s.status = ?"
+        args = (*args, status)
+    sql += " ORDER BY s.updated_at DESC, s.id DESC"
+    return [_item(r) for r in conn.execute(sql, args)]
+
+
+def saved_status_map(conn: sqlite3.Connection, owner: Owner, job_ids: list[int]) -> dict[int, str]:
+    """job id -> status for the given ids that this owner saved (feed cards, job detail)."""
+    ids = [int(j) for j in job_ids]
+    if not ids:
+        return {}
+    pred, args = owner.where()
+    rows = conn.execute(
+        f"SELECT job_id, status FROM saved_jobs WHERE {pred} AND job_id IN (SELECT value FROM json_each(?))",
+        (*args, json.dumps(ids)),
+    )
+    return {int(r[0]): r[1] for r in rows}
+
+
+def saved_counts(conn: sqlite3.Connection, owner: Owner) -> dict[str, int]:
+    """Rows per status (tracker tabs); every status is present."""
+    pred, args = owner.where()
+    out = dict.fromkeys(STATUSES, 0)
+    for st, n in conn.execute(f"SELECT status, COUNT(*) FROM saved_jobs WHERE {pred} GROUP BY status", args):
+        if st in out:
+            out[st] = int(n)
+    return out

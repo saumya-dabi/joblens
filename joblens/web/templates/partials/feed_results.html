@@ -1,0 +1,21 @@
+{% from "_macros.html" import icon %}
+<section id="results" class="results" aria-labelledby="results-h">
+  <h2 id="results-h" class="visually-hidden">Results</h2>
+  <p class="results-count" role="status">
+    <strong>{{ "{:,}".format(total) }}</strong> {{ "job matches" if total == 1 else "jobs match" }}{% if filter_query %} these filters{% endif %}{% if items %}, best first{% endif %}.
+  </p>
+  {% include "partials/deep_check.html" %}
+  {% if items %}
+  <ol class="job-list" id="job-list" start="{{ offset + 1 }}">
+    {% for it in items %}{% include "partials/job_card.html" %}{% endfor %}
+  </ol>
+  {% include "partials/more_button.html" %}
+  {% else %}
+  <div class="empty-state">
+    <h3 class="h3">No jobs pass these filters</h3>
+    <p>Try a longer posting window, a lower minimum fit, or fewer levels. If it's empty with no filters, widen the countries or titles in <a href="/p/{{ profile_id }}">your preferences</a>.</p>
+    {% if filter_query %}<a class="btn btn-secondary" href="/p/{{ profile_id }}/feed">Clear filters</a>{% endif %}
+  </div>
+  {% endif %}
+</section>
+{% if htmx %}{% with oob_count = True %}{% include "partials/filter_count.html" %}{% endwith %}{% endif %}

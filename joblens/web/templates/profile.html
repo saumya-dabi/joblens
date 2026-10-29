@@ -1,0 +1,17 @@
+{% extends "base.html" %}
+{% from "_macros.html" import icon %}
+{% block title %}Your profile · JobLens{% endblock %}
+{% block robots %}<meta name="robots" content="noindex">{% endblock %}
+{% block main %}
+<section class="wrap page-head page-head-row">
+  <div>
+    <h1 class="h1">Your profile</h1>
+    <p class="lead">Read from your resume. Correct anything we got wrong, then tell us what you want next.</p>
+  </div>
+  <a class="btn btn-secondary" href="/p/{{ profile_id }}/feed">See my jobs {{ icon("arrow") }}</a>
+</section>
+<div class="wrap">
+  {% if llm == "pending" %}{% include "partials/llm_banner.html" %}{% endif %}
+  {% include "partials/profile_form.html" %}
+</div>
+{% endblock %}

@@ -1,0 +1,126 @@
+{% extends "base.html" %}
+{% from "_macros.html" import icon %}
+{% block main %}
+<section class="hero">
+  <div class="wrap hero-grid">
+    <div class="hero-copy">
+      <h1 class="display">Every <span class="nowrap">job board.</span><br><span class="display-accent">One lens.</span></h1>
+      <p class="lead">Upload your resume once. JobLens pulls open roles from company career pages and job boards, ranks them by a fit score you can check line by line, and puts the freshest first. Apply in the first two days, to roles you can win.</p>
+      <div class="hero-actions">
+        <a class="btn btn-primary btn-lg" href="/start">{{ icon("upload") }} Upload your resume</a>
+        <a class="btn btn-quiet btn-lg" href="#score">How the score works</a>
+      </div>
+      <p class="fineprint">No account needed. PDF, DOCX or TXT up to 5 MB. Guest data is deleted after 24 hours.</p>
+    </div>
+
+    <figure class="specimen" aria-labelledby="specimen-cap">
+      <figcaption id="specimen-cap" class="specimen-cap">Example result. Fictional resume, fictional job.</figcaption>
+      <div class="specimen-card">
+        <div class="spec-head">
+          <div class="score-block">
+            <span class="score-num">81</span>
+            <span class="score-label">match</span>
+          </div>
+          <div>
+            <p class="spec-title">Senior Data Analyst</p>
+            <p class="spec-co">Northwind Freight (fictional) · Pune, India · Hybrid</p>
+            <p class="spec-meta"><span class="age fresh">{{ icon("clock", cls="icon-xs") }} 19 h ago</span> <span class="badge">Greenhouse</span> <span class="badge">LinkedIn</span></p>
+          </div>
+        </div>
+        <ol class="evidence-mini">
+          <li class="req-strong"><span class="verdict">Strong</span><span><strong>Must:</strong> 5+ years of SQL analytics</span><q>Built the weekly SQL revenue model used by 4 regional teams (2019 to 2026).</q></li>
+          <li class="req-partial"><span class="verdict">Partial</span><span><strong>Must:</strong> Experience with dbt</span><q>Migrated reporting jobs to a dbt-style layered warehouse.</q></li>
+          <li class="req-gap"><span class="verdict">Gap</span><span><strong>Nice:</strong> Logistics domain</span><em>No line in the resume supports this.</em></li>
+        </ol>
+      </div>
+    </figure>
+  </div>
+</section>
+
+<section class="ledger" aria-labelledby="ledger-h">
+  <div class="wrap">
+    <h2 id="ledger-h" class="visually-hidden">The index right now</h2>
+    {% if stats %}
+    <dl class="ledger-row">
+      <div><dt>open jobs, last 45 days</dt><dd>{{ "{:,}".format(stats.open_jobs) }}</dd></div>
+      <div><dt>posted in the last 7 days</dt><dd>{{ "{:,}".format(stats.week_jobs) }}</dd></div>
+      <div><dt>live sources</dt><dd>{{ stats.sources|length }}</dd></div>
+      <div><dt>countries</dt><dd>{{ stats.countries }}</dd></div>
+    </dl>
+    {% if stats.updated_at %}<p class="ledger-note">Live counts from the JobLens index. Last source sync {{ age_label(stats.updated_at) }}.</p>{% endif %}
+    {% else %}
+    <p class="ledger-note">Index counts are unavailable right now. The feed still works.</p>
+    {% endif %}
+  </div>
+</section>
+
+<section class="section" id="score" aria-labelledby="score-h">
+  <div class="wrap two-col">
+    <div class="col-narrow">
+      <h2 id="score-h" class="h2">A score you can argue with</h2>
+      <p>Most match scores are a number and a shrug. Every JobLens point comes from something you can see: a title, a skill found in the posting, a location rule, the posting's age.</p>
+      <p>Then a deep check reads your top 10 against your resume, requirement by requirement. Each one is marked strong, partial or a gap, with the resume line that backs it. A missing must-have caps the score, so a flattering number can't hide a dealbreaker.</p>
+    </div>
+    <div class="weights" role="group" aria-labelledby="weights-cap">
+      <p id="weights-cap" class="weights-cap">How the first-pass score splits 100 points</p>
+      <div class="weights-bar" aria-hidden="true">
+        {% for key, label, w, help in view.COMPONENTS %}<span class="cbar-seg cbar-{{ key }}" style="--w: {{ w }}%"></span>{% endfor %}
+      </div>
+      <dl class="weights-list">
+        {% for key, label, w, help in view.COMPONENTS %}
+        <div><dt><span class="swatch cbar-{{ key }}" aria-hidden="true"></span>{{ label }} <span class="pts">{{ w }}</span></dt><dd>{{ help }}</dd></div>
+        {% endfor %}
+      </dl>
+    </div>
+  </div>
+</section>
+
+<section class="section section-alt" aria-labelledby="how-h">
+  <div class="wrap">
+    <h2 id="how-h" class="h2">From resume to shortlist in about a minute</h2>
+    <ol class="steps">
+      <li><h3>Upload</h3><p>PDF, DOCX or TXT. The text is read in memory; the file is never saved.</p><span class="step-time">under 2 s</span></li>
+      <li><h3>Correct</h3><p>Fix your titles, skills, locations and dealbreakers. The ranking follows your edits.</p><span class="step-time">your call</span></li>
+      <li><h3>Rank</h3><p>Hard filters first (location, level, salary floor, dealbreakers), then seven signals, freshest roles lifted.</p><span class="step-time">a few seconds</span></li>
+      <li><h3>Deep check</h3><p>The top 10 are read against your resume, line by line, while the page waits for you.</p><span class="step-time">about a minute</span></li>
+    </ol>
+  </div>
+</section>
+
+<section class="section" aria-labelledby="src-h">
+  <div class="wrap two-col">
+    <div class="col-narrow">
+      <h2 id="src-h" class="h2">Where the jobs come from</h2>
+      <p>Public company career pages and job-board APIs, deduplicated so the same role shows once with every place it was seen. Each card links to the original posting.</p>
+      <p>Your own alert emails, a browser extension and paste-a-link are next. <a href="/connect">See what each will do</a>.</p>
+    </div>
+    <ul class="source-cloud" aria-label="Sources in the index">
+      {% for s in (stats.sources if stats else []) %}<li>{{ source_label(s) }}</li>{% endfor %}
+      <li class="soon">Your alert emails <span>soon</span></li>
+      <li class="soon">Browser extension <span>soon</span></li>
+    </ul>
+  </div>
+</section>
+
+<section class="section section-ink" aria-labelledby="priv-h">
+  <div class="wrap two-col">
+    <div class="col-narrow">
+      <h2 id="priv-h" class="h2">Your resume stays yours</h2>
+      <p>No account, no tracking pixels, no data sales. <a href="/privacy">Read the privacy page</a>.</p>
+    </div>
+    <ul class="promises">
+      <li>{{ icon("shield") }}<span><strong>The file is never stored.</strong> We keep the extracted text only, for the deep check.</span></li>
+      <li>{{ icon("clock") }}<span><strong>Guest data lasts 24 hours.</strong> Profile, saved jobs and tracker are then deleted.</span></li>
+      <li>{{ icon("key") }}<span><strong>The AI step is optional.</strong> It sends text to a free AI provider; switch it off when you upload.</span></li>
+      <li>{{ icon("trash") }}<span><strong>One click deletes everything.</strong> <a href="/delete">Delete my data</a> works any time.</span></li>
+    </ul>
+  </div>
+</section>
+
+<section class="section cta-band" aria-labelledby="cta-h">
+  <div class="wrap cta-inner">
+    <h2 id="cta-h" class="h2">See which roles you can actually win.</h2>
+    <a class="btn btn-primary btn-lg" href="/start">{{ icon("upload") }} Upload your resume</a>
+  </div>
+</section>
+{% endblock %}

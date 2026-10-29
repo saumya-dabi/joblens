@@ -1,0 +1,145 @@
+{% extends "base.html" %}
+{% from "_macros.html" import icon, cbar, source_badges %}
+{% block title %}{{ job.title }} at {{ job.company_name }} · JobLens{% endblock %}
+{% block description %}{{ job.title }} at {{ job.company_name }}{% if job.location_raw %}, {{ job.location_raw }}{% endif %}. Ranked and explained by JobLens.{% endblock %}
+{% block robots %}{% if profile_id %}<meta name="robots" content="noindex">{% endif %}{% endblock %}
+{% block main %}
+{%- set sc = job.score -%}
+{%- set fit = job.fit -%}
+{%- set wp = workplace_label(job.workplace) -%}
+<div class="wrap">
+  {% if profile_id %}<p class="crumbs"><a href="/p/{{ profile_id }}/feed">{{ icon("arrow", cls="icon-xs flip") }} Back to your ranked jobs</a></p>{% endif %}
+  <header class="job-head">
+    <div class="job-head-main">
+      <h1 class="h1 job-h1">{{ job.title }}</h1>
+      <p class="job-co job-co-lg"><span class="co">{{ job.company_name }}</span>
+        {% if job.location_raw %}<span class="sep" aria-hidden="true">·</span> <span>{{ icon("pin", cls="icon-xs") }} {{ job.location_raw }}</span>{% endif %}
+        {% if wp %}<span class="tag tag-{{ job.workplace }}">{{ wp }}</span>{% endif %}
+      </p>
+      <div class="job-meta">
+        {%- set fresh_at = job.posted_at or job.first_seen_at -%}
+        <span class="age{% if is_fresh(fresh_at) %} fresh{% endif %}">{{ icon("clock", cls="icon-xs") }} Posted {{ age_label(fresh_at) }}</span>
+        {% if salary_label(job) %}<span class="salary">{{ salary_label(job) }}</span>{% endif %}
+        {% if job.employment_type and job.employment_type != "unknown" %}<span class="meta-item">{{ view.JOB_TYPE_LABELS.get(job.employment_type, job.employment_type) }}</span>{% endif %}
+        {% if job.seniority and job.seniority != "unknown" %}<span class="meta-item">{{ view.SENIORITY_LABELS.get(job.seniority, job.seniority) }}</span>{% endif %}
+      </div>
+      {% if job.closed_at %}<p class="banner banner-warn">This posting has closed. It stays here so your tracker still makes sense.</p>
+      {% elif not job.visible %}<p class="banner banner-warn">This posting is more than 45 days old, so it's hidden from feeds.</p>{% endif %}
+      <div class="sources-row">
+        <span class="sources-label">Seen on</span>{{ source_badges(job.sources, linked=True) }}
+      </div>
+    </div>
+    <div class="job-head-actions">
+      {% if job.apply_url %}<a class="btn btn-primary" href="{{ job.apply_url }}" rel="noopener nofollow" target="_blank">Apply on the original site {{ icon("external") }}<span class="visually-hidden"> (opens in a new tab)</span></a>{% endif %}
+      <div class="track-box" id="track-box">
+        {% if saved_status %}
+        <form method="post" action="/tracker/{{ job.id }}" class="track-form">
+          <input type="hidden" name="next" value="/jobs/{{ job.id }}{% if profile_id %}?p={{ profile_id }}{% endif %}">
+          <label for="track-status">Tracker stage</label>
+          <div class="inline-controls">
+            <select id="track-status" name="status">
+              {% for s, label in STATUS_LABELS.items() %}<option value="{{ s }}"{% if s == saved_status %} selected{% endif %}>{{ label }}</option>{% endfor %}
+            </select>
+            <button class="btn btn-secondary btn-sm" type="submit">Update</button>
+          </div>
+          <label for="track-note">Note</label>
+          <textarea id="track-note" name="note" rows="2" maxlength="2000" placeholder="Referral, recruiter name, next step…">{{ saved_note or "" }}</textarea>
+        </form>
+        <p class="hint"><a href="/tracker">Open the tracker</a></p>
+        {% else %}
+        {% with job_id = job.id, status = None, error = None, nxt = "/jobs/" ~ job.id ~ ("?p=" ~ profile_id if profile_id else "") %}{% include "partials/save_button.html" %}{% endwith %}
+        <p class="hint">Saving adds it to your tracker. Guest data is kept for 24 hours.</p>
+        {% endif %}
+      </div>
+    </div>
+  </header>
+
+  <div class="detail-grid">
+    <div class="detail-main">
+      <section class="panel" id="evidence" aria-labelledby="ev-h">
+        <h2 class="h2" id="ev-h">Evidence map</h2>
+        {% if fit and fit.requirements %}
+          {%- set band_cls = BAND_CLASS.get(fit.band, "gap") -%}
+          <div class="fit-summary fit-{{ band_cls }}">
+            <span class="score-num">{{ fit.score }}</span>
+            <div>
+              <p class="fit-summary-band">{{ fit.band }} fit after the deep check</p>
+              {% if fit.capped %}
+              <p>The score is <strong>capped</strong> because {{ "these must-haves have" if (fit.must_gaps or [])|length > 1 else "this must-have has" }} no support in your resume: {% for g in (fit.must_gaps or []) %}<q class="gap-q">{{ g|trim|trim(".") }}</q>{% if not loop.last %}; {% endif %}{% endfor %}. Without the cap it would be higher, but a missing must-have usually ends an application early.</p>
+              {% else %}
+              <p>No must-have is missing. Each line below shows the resume text the verdict rests on.</p>
+              {% endif %}
+            </div>
+          </div>
+          {%- set musts = fit.requirements|selectattr("must")|list -%}
+          {%- set nices = fit.requirements|rejectattr("must")|list -%}
+          {% for group, reqs in [("Must-haves", musts), ("Nice to have", nices)] %}{% if reqs %}
+          <h3 class="h3 req-group">{{ group }} <span class="count">{{ reqs|length }}</span></h3>
+          <ol class="reqs">
+            {% for r in reqs %}
+            <li class="req req-{{ r.verdict }}">
+              <div class="req-head"><span class="verdict">{{ {"strong": "Strong", "partial": "Partial", "gap": "Gap"}.get(r.verdict, r.verdict|capitalize) }}</span><p class="req-text">{{ r.text }}</p></div>
+              {% if r.evidence_text %}
+              <blockquote class="req-evidence"><p><mark>{{ r.evidence_text }}</mark></p><cite>Your resume{% if r.evidence_line_id %}, line {{ r.evidence_line_id|string|replace("L", "") }}{% endif %}</cite></blockquote>
+              {% elif r.verdict == "gap" %}
+              <p class="req-none">No line in your resume supports this.</p>
+              {% endif %}
+              {% if r.reason %}<p class="req-reason">{{ r.reason }}</p>{% endif %}
+            </li>
+            {% endfor %}
+          </ol>
+          {% endif %}{% endfor %}
+        {% elif fit %}
+          <p>The deep check gave this job a <strong>{{ fit.band }}</strong> band ({{ fit.score }}) from the first-pass score. There are no resume citations because {{ "you turned the AI step off for this upload" if not use_llm else "the AI step was unavailable for this job" }}.</p>
+        {% elif profile_id %}
+          <p>No deep check for this job yet. The deep check reads your top 10 jobs requirement by requirement and quotes the resume line behind each verdict.</p>
+          <a class="btn btn-secondary" href="/p/{{ profile_id }}/feed#deep-check">{{ icon("lens") }} Run the deep check from your feed</a>
+        {% else %}
+          <p>Upload a resume to see how you fit this job, point by point.</p>
+          <a class="btn btn-primary" href="/start">{{ icon("upload") }} Upload a resume</a>
+        {% endif %}
+      </section>
+
+      {% if sc %}
+      <section class="panel" aria-labelledby="sc-h">
+        <h2 class="h2" id="sc-h">Match score <span class="score-inline">{{ sc.score|round|int }}</span></h2>
+        <p class="hint">The first-pass score that ranks your feed: seven signals, weighted to 100 points. Unknown values count as half.</p>
+        {{ cbar(sc.components) }}
+        <table class="breakdown">
+          <caption class="visually-hidden">Score components</caption>
+          <thead><tr><th scope="col">Signal</th><th scope="col">Points</th><th scope="col">Why</th></tr></thead>
+          <tbody>
+          {%- set ev = sc.evidence or {} -%}
+          {% for p in score_parts(sc.components) %}
+          <tr>
+            <th scope="row"><span class="swatch cbar-{{ p.key }}" aria-hidden="true"></span>{{ p.label }}</th>
+            <td class="num"><strong>{{ p.points|round|int }}</strong> / {{ p.max }}</td>
+            <td>
+              {%- if p.key == "skills" -%}{% if ev.matched_skills %}{% for s in ev.matched_skills %}<mark>{{ s }}</mark> {% endfor %}{% else %}None of your skills appear in the posting.{% endif %}
+              {%- elif p.key == "title" -%}{% if ev.matched_title_tokens %}Shared title words: {{ ev.matched_title_tokens|join(", ") }}{% else %}{{ p.help }}{% endif %}
+              {%- elif p.key == "location" -%}{% set loc_txt = ev.location if ev.location is string else p.help %}{{ loc_txt[:1]|upper }}{{ loc_txt[1:] }}
+              {%- elif p.key == "seniority" -%}{% if ev.seniority and ev.seniority.required_years %}Asks for {{ ev.seniority.required_years }}+ years. {% endif %}{% if ev.seniority and ev.seniority.band_distance is not none %}{{ ["Same level as yours.", "One level from yours.", "Two levels from yours."][ev.seniority.band_distance] if ev.seniority.band_distance < 3 else "Far from your level." }}{% else %}Level not stated.{% endif %}
+              {%- elif p.key == "freshness" -%}{% if ev.age_days is not none %}Posted {{ ev.age_days|round|int }} days ago.{% else %}{{ p.help }}{% endif %}
+              {%- elif p.key == "salary" -%}{% if ev.annual_salary %}About {{ "{:,.0f}".format(ev.annual_salary) }} a year stated.{% else %}No pay stated.{% endif %}
+              {%- else -%}{{ p.help }}{%- endif -%}
+            </td>
+          </tr>
+          {% endfor %}
+          </tbody>
+        </table>
+        {% if sc.filtered_out %}<p class="banner banner-warn">Your preferences would hide this job: {{ sc.filtered_out|join(", ") }}.</p>{% endif %}
+      </section>
+      {% endif %}
+    </div>
+
+    <section class="panel detail-desc" aria-labelledby="desc-h">
+      <h2 class="h2" id="desc-h">The posting</h2>
+      {% if job.description_text %}
+      <div class="desc">{{ job.description_text }}</div>
+      {% else %}
+      <p>The source didn't include a description. Read it on the original site.</p>
+      {% endif %}
+    </section>
+  </div>
+</div>
+{% endblock %}

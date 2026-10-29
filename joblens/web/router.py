@@ -1,0 +1,843 @@
+"""P5 web pages (DR-007): server-rendered Jinja + HTMX on top of the JSON APIs' Python functions.
+
+Pages reuse the API handlers (profile upload/delete, feed, rerank) and the stores directly, so the browser and the
+JSON clients see the same behaviour, and every form also works without JavaScript (normal POST + 303 redirect).
+HTMX partial responses are always 200: htmx 2 doesn't swap 4xx/5xx and logs them as console errors, so errors are
+rendered into the partial instead.
+"""
+
+from __future__ import annotations
+
+import json
+import logging
+import re
+import sqlite3
+from pathlib import Path
+from typing import Any
+
+from fastapi import APIRouter, BackgroundTasks, HTTPException, Query, Request
+from fastapi.responses import HTMLResponse, RedirectResponse, Response
+from fastapi.templating import Jinja2Templates
+from pydantic import ValidationError
+
+from joblens.match import api as match_api
+from joblens.profile import api as profile_api
+from joblens.profile import store as profile_store
+from joblens.profile.models import SENIORITIES, Preferences, Profile
+from joblens.web import stats as web_stats
+from joblens.web import view
+
+log = logging.getLogger("joblens.web")
+
+HERE = Path(__file__).resolve().parent
+STATIC_DIR = HERE / "static"
+templates = Jinja2Templates(directory=str(HERE / "templates"))
+templates.env.globals.update(
+    view=view,
+    source_label=view.source_label,
+    age_label=view.age_label,
+    is_fresh=view.is_fresh,
+    score_parts=view.score_parts,
+    salary_label=view.salary_label,
+    workplace_label=view.workplace_label,
+    BAND_CLASS=view.BAND_CLASS,
+    STATUS_LABELS=view.STATUS_LABELS,
+)
+
+router = APIRouter(include_in_schema=False)
+
+PAGE_SIZE = 20
+ACTIVE = ("queued", "running")
+_SOURCE_RX = re.compile(r"^[a-z0-9_]{1,40}$")
+
+
+def _static_url(path: str) -> str:
+    f = STATIC_DIR / path
+    try:
+        v = int(f.stat().st_mtime)
+    except OSError:
+        v = 0
+    return f"/static/{path}?v={v}"
+
+
+templates.env.globals["static"] = _static_url
+
+
+# ------------------------------------------------------------------------------------------------ helpers
+
+
+class PageError(Exception):
+    def __init__(self, status: int, title: str, message: str, cta: tuple[str, str] | None = None):
+        self.status, self.title, self.message, self.cta = status, title, message, cta
+
+
+def is_htmx(request: Request) -> bool:
+    return request.headers.get("hx-request") == "true"
+
+
+def _db(request: Request) -> sqlite3.Connection:
+    return request.app.state.db
+
+
+def _sid(request: Request) -> str | None:
+    return profile_store.session_for_token(_db(request), request.cookies.get(profile_api.COOKIE))
+
+
+def _latest_profile_id(request: Request, sid: str | None) -> int | None:
+    if not sid:
+        return None
+    row = (
+        _db(request)
+        .execute("SELECT id FROM profiles WHERE session_id = ? ORDER BY id DESC LIMIT 1", (sid,))
+        .fetchone()
+    )
+    return int(row[0]) if row else None
+
+
+def _tracker():
+    """The tracker store (built in parallel, P5); None until it exists so the pages still render."""
+    try:
+        from joblens.tracker import store as tracker_store
+    except ImportError:  # pragma: no cover - only before the tracker lands
+        return None
+    return tracker_store
+
+
+def _owner(request: Request):
+    t = _tracker()
+    if t is None:
+        return None
+    try:
+        return t.owner_from_request(request)
+    except Exception:  # pragma: no cover - defensive: no session means no owner
+        return None
+
+
+def render(request: Request, name: str, code: int = 200, **ctx: Any) -> HTMLResponse:
+    settings = request.app.state.settings
+    sid = ctx.pop("_sid", None) or _sid(request)
+    base = {
+        "settings": settings,
+        "canonical": settings.absolute_url(request.url.path),
+        "og_image": settings.absolute_url("/static/og.png"),
+        "nav_profile_id": ctx.get("profile_id") or _latest_profile_id(request, sid),
+        "has_session": bool(sid),
+        "path": request.url.path,
+        "htmx": is_htmx(request),
+    }
+    base.update(ctx)
+    return templates.TemplateResponse(request, name, base, status_code=code)
+
+
+def error_page(request: Request, err: PageError) -> HTMLResponse:
+    return render(
+        request,
+        "error.html",
+        err.status,
+        title=err.title,
+        message=err.message,
+        cta=err.cta,
+        status_code=err.status,
+        _sid=None,
+    )
+
+
+def _no_session() -> PageError:
+    return PageError(
+        401,
+        "Your session has ended",
+        "Guest sessions last 24 hours, and this one has ended or was deleted. Upload your resume again to get a"
+        " fresh ranked feed.",
+        ("/start", "Upload a resume"),
+    )
+
+
+def _not_found(what: str = "page") -> PageError:
+    return PageError(
+        404,
+        "Nothing here",
+        f"We couldn't find that {what}. It may have expired with a guest session, or the link is wrong.",
+        ("/", "Go to the start"),
+    )
+
+
+def _owned_profile(request: Request, profile_id: int) -> tuple[str, sqlite3.Row]:
+    sid = _sid(request)
+    if sid is None:
+        raise _no_session()
+    row = profile_store.get_profile_row(_db(request), profile_id, sid)
+    if row is None:
+        raise _not_found("profile")
+    return sid, row
+
+
+def _use_llm(request: Request, profile_id: int) -> bool:
+    row = _db(request).execute("SELECT use_llm FROM profiles WHERE id = ?", (profile_id,)).fetchone()
+    return bool(row and row[0]) and bool(request.app.state.settings.llm_enabled)
+
+
+def _redirect(url: str) -> RedirectResponse:
+    return RedirectResponse(url, status_code=303)
+
+
+def _safe_next(value: str | None, default: str) -> str:
+    """Only same-site relative paths (no scheme, no //host)."""
+    if value and value.startswith("/") and not value.startswith("//") and "\\" not in value:
+        return value
+    return default
+
+
+def _job_extras(request: Request, job_ids: list[int]) -> dict[int, dict[str, Any]]:
+    """Fields the feed items don't carry (workplace, salary, fresh_at, source badges): one indexed lookup."""
+    if not job_ids:
+        return {}
+    conn = match_api._read_conn(request)
+    marks = ",".join("?" * len(job_ids))
+    out: dict[int, dict[str, Any]] = {}
+    for r in conn.execute(
+        "SELECT id, workplace, employment_type, seniority, country_code, salary_min, salary_max, salary_currency,"
+        f" salary_period, COALESCE(posted_at, first_seen_at) AS fresh_at FROM jobs WHERE id IN ({marks})",
+        job_ids,
+    ):
+        out[int(r["id"])] = {**dict(r), "sources": []}
+    for r in conn.execute(
+        f"SELECT job_id, source_id, source_url FROM job_sources WHERE job_id IN ({marks}) AND gone_at IS NULL"
+        " ORDER BY first_seen_at",
+        job_ids,
+    ):
+        d = out.get(int(r["job_id"]))
+        if d is not None and r["source_id"] not in {s["id"] for s in d["sources"]}:
+            d["sources"].append({"id": r["source_id"], "url": r["source_url"]})
+    return out
+
+
+def _saved_map(request: Request, job_ids: list[int]) -> dict[int, str]:
+    t, owner = _tracker(), _owner(request)
+    if t is None or owner is None or not job_ids:
+        return {}
+    try:
+        return dict(t.saved_status_map(_db(request), owner, job_ids))
+    except Exception:  # pragma: no cover - the page still renders without save states
+        log.exception("saved_status_map failed")
+        return {}
+
+
+# ------------------------------------------------------------------------------------------------ static pages
+
+
+@router.get("/", response_class=HTMLResponse)
+def landing(request: Request):
+    settings = request.app.state.settings
+    stats = web_stats.index_stats(match_api._read_conn(request), key=str(settings.db_path))
+    return render(request, "landing.html", stats=stats, page="home")
+
+
+@router.get("/connect", response_class=HTMLResponse)
+def connect_page(request: Request):
+    return render(request, "connect.html", page="connect")
+
+
+@router.get("/privacy", response_class=HTMLResponse)
+def privacy_page(request: Request):
+    return render(request, "privacy.html", page="privacy")
+
+
+@router.get("/favicon.ico")
+def favicon():
+    return RedirectResponse("/static/favicon.svg", status_code=301)
+
+
+# ------------------------------------------------------------------------------------------------ upload
+
+
+@router.get("/start", response_class=HTMLResponse)
+def start_page(request: Request):
+    settings = request.app.state.settings
+    return render(request, "start.html", page="start", max_mb=settings.max_upload_mb, error=None)
+
+
+@router.post("/start")
+async def start_upload(request: Request):
+    """No-JavaScript fallback: the same handler as POST /api/profile, then a redirect to the profile."""
+    settings = request.app.state.settings
+    try:
+        resp = await profile_api.upload_profile(
+            request, BackgroundTasks(), profile_api.get_llm_client(request)
+        )
+    except HTTPException as exc:
+        return render(
+            request,
+            "start.html",
+            exc.status_code,
+            page="start",
+            max_mb=settings.max_upload_mb,
+            error=exc.detail,
+        )
+    body = json.loads(bytes(resp.body))
+    out = _redirect(f"/p/{body['profile_id']}")
+    out.background = resp.background
+    for key, value in resp.raw_headers:
+        if key.lower() == b"set-cookie":
+            out.raw_headers.append((key, value))
+    return out
+
+
+# ------------------------------------------------------------------------------------------------ profile
+
+
+def _profile_ctx(request: Request, profile_id: int, row: sqlite3.Row, **extra: Any) -> dict[str, Any]:
+    payload = profile_store.row_payload(row)
+    return {
+        "page": "profile",
+        "profile_id": profile_id,
+        "profile": extra.pop("profile", payload["profile"]),
+        "prefs": extra.pop("prefs", payload["preferences"]),
+        "llm": payload["llm"],
+        "parser": payload["status"],
+        "use_llm": _use_llm(request, profile_id),
+        "errors": extra.pop("errors", {}),
+        "saved": extra.pop("saved", False),
+        "SENIORITIES": SENIORITIES,
+        **extra,
+    }
+
+
+@router.get("/p/{profile_id}", response_class=HTMLResponse)
+async def profile_page(profile_id: int, request: Request):
+    try:
+        sid, row = _owned_profile(request, profile_id)
+    except PageError as err:
+        return error_page(request, err)
+    ctx = _profile_ctx(request, profile_id, row, saved=request.query_params.get("saved") == "1")
+    return render(request, "profile.html", _sid=sid, **ctx)
+
+
+@router.get("/p/{profile_id}/status", response_class=HTMLResponse)
+async def profile_status(profile_id: int, request: Request):
+    """Polled while the LLM merge runs; the banner stops polling once it has finished (no forced reload, so
+    unsaved preference edits survive)."""
+    try:
+        sid, row = _owned_profile(request, profile_id)
+    except PageError:
+        return HTMLResponse("", headers={"HX-Refresh": "true"})
+    return render(request, "partials/llm_banner.html", _sid=sid, profile_id=profile_id, llm=row["llm_status"])
+
+
+def _errors_from(exc: ValidationError, default_field: str) -> dict[str, str]:
+    out: dict[str, str] = {}
+    for e in exc.errors():
+        loc = e.get("loc") or ()
+        field = str(loc[0]) if loc else default_field
+        msg = str(e.get("msg", "Invalid value")).removeprefix("Value error, ")
+        msg = msg.replace("salary_currency", "The currency").replace("salary_floor", "the salary floor")
+        out.setdefault(field, msg[:200])
+    return out
+
+
+def _form_lists(form: Any, name: str, *, commas: bool = False) -> list[str]:
+    return view.lines(str(form.get(name) or ""), split_commas=commas)
+
+
+@router.post("/p/{profile_id}", response_class=HTMLResponse)
+async def profile_save(profile_id: int, request: Request):
+    try:
+        sid, row = _owned_profile(request, profile_id)
+    except PageError as err:
+        return error_page(request, err)
+    form = await request.form()
+    conn = _db(request)
+    errors: dict[str, str] = {}
+
+    floor_raw = re.sub(r"[,\s_]", "", str(form.get("salary_floor") or ""))
+    prefs_data: dict[str, Any] = {
+        "target_titles": _form_lists(form, "target_titles"),
+        "locations": _form_lists(form, "locations"),
+        "remote_ok": form.get("remote_ok") == "1",
+        "countries": _form_lists(form, "countries", commas=True),
+        "seniority": [s for s in form.getlist("seniority") if s],
+        "salary_floor": floor_raw or None,
+        "salary_currency": (str(form.get("salary_currency") or "").strip() or None),
+        "job_types": [s for s in form.getlist("job_types") if s],
+        "industries": _form_lists(form, "industries"),
+        "dealbreakers": _form_lists(form, "dealbreakers", commas=True),
+        "work_authorization": _form_lists(form, "work_authorization", commas=True),
+    }
+    if floor_raw and not floor_raw.isdigit():
+        errors["salary_floor"] = "Use a whole number, for example 90000."
+        prefs_data["salary_floor"] = None
+    prefs = None
+    try:
+        prefs = Preferences.model_validate(prefs_data)
+    except ValidationError as exc:
+        errors.update(_errors_from(exc, "salary_currency"))
+
+    profile_obj = None
+    profile_data = json.loads(row["profile_json"])
+    editable = row["llm_status"] != "pending"
+    if editable and "skills" in form:
+        years_raw = str(form.get("total_years") or "").strip()
+        try:
+            years = float(years_raw) if years_raw else 0.0
+        except ValueError:
+            errors["total_years"] = "Use a number of years, for example 6 or 6.5."
+            years = profile_data.get("total_years", 0.0)
+        profile_data.update(
+            titles=_form_lists(form, "titles"),
+            total_years=years,
+            seniority=str(form.get("seniority_level") or "") or None,
+            skills=_form_lists(form, "skills", commas=True),
+        )
+        profile_obj = Profile.model_validate(profile_data)
+
+    if errors:
+        ctx = _profile_ctx(
+            request, profile_id, row, errors=errors, prefs={**prefs_data, "salary_floor": floor_raw},
+            profile=profile_data,
+        )  # fmt: skip
+        if is_htmx(request):
+            return render(request, "partials/profile_form.html", _sid=sid, **ctx)
+        return render(request, "profile.html", 422, _sid=sid, **ctx)
+
+    assert prefs is not None
+    if profile_obj is not None:
+        # No profile-edit API exists yet (P3 has preferences only): the page writes the validated profile JSON,
+        # guarded so the background LLM merge can't race it (it only runs while llm_status = 'pending').
+        conn.execute(
+            "UPDATE profiles SET profile_json = ?, updated_at = strftime('%Y-%m-%dT%H:%M:%SZ','now')"
+            " WHERE id = ? AND session_id = ? AND llm_status != 'pending'",
+            (profile_obj.model_dump_json(), profile_id, sid),
+        )
+    profile_store.update_preferences(conn, profile_id, sid, prefs)
+    if form.get("next") == "feed":
+        if is_htmx(request):
+            return HTMLResponse("", headers={"HX-Redirect": f"/p/{profile_id}/feed"})
+        return _redirect(f"/p/{profile_id}/feed")
+    if is_htmx(request):
+        row = profile_store.get_profile_row(conn, profile_id, sid)
+        return render(
+            request,
+            "partials/profile_form.html",
+            _sid=sid,
+            **_profile_ctx(request, profile_id, row, saved=True),
+        )
+    return _redirect(f"/p/{profile_id}?saved=1")
+
+
+# ------------------------------------------------------------------------------------------------ feed
+
+
+def _feed_filters(age: str, remote: str, seniority: list[str], source: str, min_fit: str) -> dict[str, Any]:
+    ages = {v for v, _ in view.AGE_CHOICES if v}
+    fits = {v for v, _ in view.FIT_CHOICES}
+    return {
+        "age": age if age in ages else "",
+        "remote": remote == "1",
+        "seniority": [s for s in seniority if s in SENIORITIES],
+        "source": source if _SOURCE_RX.match(source or "") else "",
+        "min_fit": min_fit if min_fit in fits else "0",
+    }
+
+
+def _filter_query(f: dict[str, Any]) -> str:
+    from urllib.parse import urlencode
+
+    pairs: list[tuple[str, str]] = []
+    if f["age"]:
+        pairs.append(("age", f["age"]))
+    if f["remote"]:
+        pairs.append(("remote", "1"))
+    pairs += [("seniority", s) for s in f["seniority"]]
+    if f["source"]:
+        pairs.append(("source", f["source"]))
+    if f["min_fit"] != "0":
+        pairs.append(("min_fit", f["min_fit"]))
+    return urlencode(pairs)
+
+
+def _deep_state(request: Request, profile_id: int) -> dict[str, Any]:
+    body = match_api.get_rerank(profile_id, request)
+    fits = [it["fit"] for it in body.get("items", []) if it.get("fit")]
+    return {
+        "status": body.get("status", "none"),
+        "n_done": body.get("n_done") or 0,
+        "n_total": body.get("n_total") or body.get("top_n") or 10,
+        "error": body.get("error"),
+        "fits": {it["job_id"]: it["fit"] for it in body.get("items", []) if it.get("fit")},
+        "counts": {
+            "High": sum(1 for f in fits if f.get("band") == "High"),
+            "Medium": sum(1 for f in fits if f.get("band") == "Medium"),
+            "Low": sum(1 for f in fits if f.get("band") == "Low"),
+            "capped": sum(1 for f in fits if f.get("capped")),
+            "fallback": sum(1 for f in fits if f.get("source") == "fallback"),
+        },
+    }
+
+
+@router.get("/p/{profile_id}/feed", response_class=HTMLResponse)
+def feed_page(
+    profile_id: int,
+    request: Request,
+    age: str = "",
+    remote: str = "",
+    seniority: list[str] = Query(default=[]),  # noqa: B008 - FastAPI query list
+    source: str = "",
+    min_fit: str = "0",
+    offset: int = 0,
+    fragment: str = "",
+):
+    try:
+        sid, _row = _owned_profile(request, profile_id)
+    except PageError as err:
+        if is_htmx(request):
+            return HTMLResponse("", headers={"HX-Refresh": "true"})
+        return error_page(request, err)
+    f = _feed_filters(age, remote, seniority, source, min_fit)
+    offset = max(0, min(offset, 1000))
+    body = match_api.get_feed(
+        profile_id,
+        request,
+        limit=PAGE_SIZE,
+        offset=offset,
+        min_fit=float(f["min_fit"]),
+        max_age_days=int(f["age"]) if f["age"] else None,
+        remote=f["remote"],
+        seniority=",".join(f["seniority"]) or None,
+        source=f["source"] or None,
+    )
+    items = body["items"]
+    ids = [int(it["job_id"]) for it in items]
+    extras = _job_extras(request, ids)
+    saved = _saved_map(request, ids)
+    for it in items:
+        it["x"] = extras.get(int(it["job_id"]), {"sources": []})
+        it["saved_status"] = saved.get(int(it["job_id"]))
+    stats = web_stats.index_stats(match_api._read_conn(request), key=str(request.app.state.settings.db_path))
+    ctx = {
+        "page": "feed",
+        "profile_id": profile_id,
+        "items": items,
+        "total": body["total"],
+        "offset": offset,
+        "next_offset": offset + PAGE_SIZE if offset + PAGE_SIZE < body["total"] else None,
+        "filters": f,
+        "filter_query": _filter_query(f),
+        "deep": _deep_state(request, profile_id),
+        "use_llm": _use_llm(request, profile_id),
+        "ids": ",".join(str(i) for i in ids),
+        "sources": (stats or {}).get("sources", []),
+        "timing": body.get("timing_ms", {}),
+        "SENIORITIES": SENIORITIES,
+    }
+    if is_htmx(request) and fragment == "more":
+        return render(request, "partials/feed_more.html", _sid=sid, **ctx)
+    if is_htmx(request) and request.headers.get("hx-target") == "results":
+        return render(request, "partials/feed_results.html", _sid=sid, **ctx)
+    return render(request, "feed.html", _sid=sid, **ctx)
+
+
+def _deep_response(request: Request, profile_id: int, sid: str, ids: str, message: str | None = None):
+    id_list = [int(x) for x in ids.split(",") if x.strip().isdigit()][:100]
+    deep = _deep_state(request, profile_id)
+    return render(
+        request,
+        "partials/deep_check.html",
+        _sid=sid,
+        profile_id=profile_id,
+        deep=deep,
+        ids=",".join(str(i) for i in id_list),
+        oob_ids=[i for i in id_list if i in deep["fits"]],
+        use_llm=_use_llm(request, profile_id),
+        message=message,
+    )
+
+
+@router.post("/p/{profile_id}/deep-check", response_class=HTMLResponse)
+def deep_check_start(profile_id: int, request: Request, ids: str = ""):
+    try:
+        sid, _row = _owned_profile(request, profile_id)
+    except PageError as err:
+        if is_htmx(request):
+            return HTMLResponse("", headers={"HX-Refresh": "true"})
+        return error_page(request, err)
+    message = None
+    try:
+        resp = match_api.start_rerank(profile_id, request, profile_api.get_llm_client(request))
+        if resp.status_code == 429:
+            message = "Lots of deep checks are running right now. Try again in a few seconds."
+    except HTTPException:
+        message = "That profile is gone. Upload your resume again."
+    if not is_htmx(request):
+        return _redirect(f"/p/{profile_id}/feed#deep-check")
+    return _deep_response(request, profile_id, sid, ids, message)
+
+
+@router.get("/p/{profile_id}/deep-check", response_class=HTMLResponse)
+def deep_check_poll(profile_id: int, request: Request, ids: str = ""):
+    try:
+        sid, _row = _owned_profile(request, profile_id)
+    except PageError as err:
+        if is_htmx(request):
+            return HTMLResponse("", headers={"HX-Refresh": "true"})
+        return error_page(request, err)
+    if not is_htmx(request):
+        return _redirect(f"/p/{profile_id}/feed#deep-check")
+    return _deep_response(request, profile_id, sid, ids)
+
+
+# ------------------------------------------------------------------------------------------------ job detail
+
+
+@router.get("/jobs/{job_id}", response_class=HTMLResponse)
+def job_page(job_id: int, request: Request, p: int | None = None):
+    sid = _sid(request)
+    profile_id = None
+    if p is not None and sid and profile_store.get_profile_row(_db(request), p, sid) is not None:
+        profile_id = p  # only score against a profile this session owns
+    try:
+        from joblens.jobs.detail import job_detail
+    except ImportError:  # pragma: no cover - before the jobs module lands
+        return error_page(request, _not_found("job"))
+    owner = _owner(request)
+    job = job_detail(
+        _db(request),
+        job_id,
+        profile_id=profile_id,
+        owner=owner,
+        llm_enabled=bool(request.app.state.settings.llm_enabled),
+    )
+    if job is None:
+        return error_page(request, _not_found("job"))
+    note = None
+    t = _tracker()
+    if job.get("saved") and t is not None and owner is not None:
+        note = next(
+            (r.get("note") for r in t.list_saved(_db(request), owner) if r.get("job_id") == job_id), None
+        )
+    return render(
+        request,
+        "job.html",
+        _sid=sid,
+        page="job",
+        job=job,
+        profile_id=profile_id,
+        saved_status=job.get("saved"),
+        saved_note=note,
+        use_llm=_use_llm(request, profile_id) if profile_id else False,
+    )
+
+
+# ------------------------------------------------------------------------------------------------ save / track
+
+
+def _tracker_or_error(request: Request):
+    t, owner = _tracker(), _owner(request)
+    if t is None:
+        raise PageError(503, "Tracking is warming up", "Saving jobs isn't available yet. Try again shortly.")
+    if owner is None:
+        raise PageError(
+            401,
+            "Upload a resume to save jobs",
+            "Saved jobs and the tracker belong to your guest session, which starts when you upload a resume."
+            " Guest data is kept for 24 hours.",
+            ("/start", "Upload a resume"),
+        )
+    return t, owner
+
+
+@router.post("/saved/{job_id}", response_class=HTMLResponse)
+async def save_toggle(job_id: int, request: Request):
+    form = await request.form()
+    nxt = _safe_next(str(form.get("next") or ""), "/saved")
+    try:
+        t, owner = _tracker_or_error(request)
+    except PageError as err:
+        if is_htmx(request):
+            return render(
+                request, "partials/save_button.html", job_id=job_id, status=None, error=err.title, nxt=nxt
+            )
+        return error_page(request, err)
+    conn = _db(request)
+    action = form.get("action", "save")
+    status = None
+    if action == "unsave":
+        t.unsave(conn, owner, job_id)
+    else:
+        try:
+            t.save_job(conn, owner, job_id, status="saved")
+        except Exception as exc:  # unknown job id or a constraint
+            log.info("save failed", extra={"job_id": job_id, "error": type(exc).__name__})
+            if is_htmx(request):
+                return render(
+                    request, "partials/save_button.html", job_id=job_id, status=None,
+                    error="Couldn't save this job.", nxt=nxt,
+                )  # fmt: skip
+            return error_page(request, _not_found("job"))
+        status = t.saved_status_map(conn, owner, [job_id]).get(job_id, "saved")
+    if is_htmx(request):
+        return render(request, "partials/save_button.html", job_id=job_id, status=status, error=None, nxt=nxt)
+    return _redirect(nxt)
+
+
+def _board_ctx(request: Request, t: Any, owner: Any, **extra: Any) -> dict[str, Any]:
+    rows = t.list_saved(_db(request), owner)
+    columns = {s: [] for s in t.STATUSES}
+    for r in rows:
+        columns.setdefault(r.get("status") or "saved", []).append(r)
+    return {"columns": columns, "statuses": list(t.STATUSES), "rows": rows, **extra}
+
+
+@router.get("/saved", response_class=HTMLResponse)
+def saved_page(request: Request, status: str = ""):
+    t, owner = _tracker(), _owner(request)
+    rows: list[dict[str, Any]] = []
+    statuses = list(t.STATUSES) if t else list(view.STATUS_LABELS)
+    if t is not None and owner is not None:
+        rows = t.list_saved(_db(request), owner, status=status if status in statuses else None)
+    return render(
+        request,
+        "saved.html",
+        page="saved",
+        rows=rows,
+        statuses=statuses,
+        status=status if status in statuses else "",
+        has_owner=owner is not None,
+    )
+
+
+@router.get("/tracker", response_class=HTMLResponse)
+def tracker_page(request: Request):
+    t, owner = _tracker(), _owner(request)
+    if t is None or owner is None:
+        return render(
+            request, "tracker.html", page="tracker", has_owner=False, columns={}, statuses=[], rows=[]
+        )
+    return render(request, "tracker.html", page="tracker", has_owner=True, **_board_ctx(request, t, owner))
+
+
+async def _tracker_update(job_id: int, request: Request):
+    form = await request.form()
+    try:
+        t, owner = _tracker_or_error(request)
+    except PageError as err:
+        if is_htmx(request):
+            return HTMLResponse("", headers={"HX-Refresh": "true"})
+        return error_page(request, err)
+    conn = _db(request)
+    nxt = _safe_next(str(form.get("next") or ""), "/tracker")
+    announce = None
+    if form.get("action") == "remove":
+        t.unsave(conn, owner, job_id)
+        announce = "Removed from your tracker."
+    else:
+        status = str(form.get("status") or "")
+        note = form.get("note")
+        kwargs: dict[str, Any] = {}
+        if status in t.STATUSES:
+            kwargs["status"] = status
+        if note is not None:
+            kwargs["note"] = str(note)[:2000]
+        if kwargs:
+            try:
+                t.update_saved(conn, owner, job_id, **kwargs)
+            except Exception as exc:
+                log.info("tracker update failed", extra={"job_id": job_id, "error": type(exc).__name__})
+        if "status" in kwargs and "note" in kwargs:
+            announce = "Changes saved."
+        elif "status" in kwargs:
+            announce = f"Moved to {view.STATUS_LABELS.get(kwargs['status'], kwargs['status'])}."
+        elif "note" in kwargs:
+            announce = "Note saved."
+    if not is_htmx(request):
+        return _redirect(nxt)
+    target = request.headers.get("hx-target", "")
+    if target.startswith("saved-row-"):
+        rows = [r for r in t.list_saved(conn, owner) if int(r.get("job_id", 0)) == job_id]
+        return render(
+            request, "partials/saved_row.html", r=rows[0] if rows else None, job_id=job_id, statuses=list(t.STATUSES),
+            announce=announce,
+        )  # fmt: skip
+    return render(
+        request, "partials/board.html", **_board_ctx(request, t, owner, focus_job=job_id, announce=announce)
+    )
+
+
+@router.post("/tracker/{job_id}", response_class=HTMLResponse)
+async def tracker_post(job_id: int, request: Request):
+    return await _tracker_update(job_id, request)
+
+
+@router.patch("/tracker/{job_id}", response_class=HTMLResponse)
+async def tracker_patch(job_id: int, request: Request):
+    return await _tracker_update(job_id, request)
+
+
+# ------------------------------------------------------------------------------------------------ delete my data
+
+
+@router.get("/delete", response_class=HTMLResponse)
+def delete_page(request: Request):
+    sid = _sid(request)
+    counts = {"profiles": 0, "saved": 0}
+    if sid:
+        conn = _db(request)
+        counts["profiles"] = conn.execute(
+            "SELECT COUNT(*) FROM profiles WHERE session_id = ?", (sid,)
+        ).fetchone()[0]
+        counts["saved"] = conn.execute(
+            "SELECT COUNT(*) FROM saved_jobs WHERE session_id = ?", (sid,)
+        ).fetchone()[0]
+    return render(request, "delete.html", _sid=sid, page="delete", counts=counts, deleted=None)
+
+
+@router.post("/delete", response_class=HTMLResponse)
+async def delete_confirm(request: Request):
+    resp = await profile_api.delete_me(request)
+    deleted = json.loads(bytes(resp.body)).get("deleted", {})
+    out = render(request, "delete.html", page="delete", counts=None, deleted=deleted)
+    for key, value in resp.raw_headers:
+        if key.lower() == b"set-cookie":
+            out.raw_headers.append((key, value))
+    return out
+
+
+# ------------------------------------------------------------------------------------------------ errors
+
+
+def install_error_pages(app: Any) -> None:
+    from fastapi.exception_handlers import http_exception_handler
+    from starlette.exceptions import HTTPException as StarletteHTTPException
+
+    async def http_error(request: Request, exc: StarletteHTTPException) -> Response:
+        path = request.url.path
+        if path.startswith("/api/") or path.startswith("/static/") or path == "/healthz":
+            return await http_exception_handler(request, exc)
+        if exc.status_code == 404:
+            err = _not_found()
+        elif exc.status_code == 405:
+            err = PageError(405, "That action isn't available here", "Go back and try again from the page.")
+        else:
+            err = PageError(exc.status_code, "Something went wrong", str(exc.detail or "Please try again."))
+        try:
+            return error_page(request, err)
+        except Exception:  # pragma: no cover - never fail the error page
+            return HTMLResponse(f"<h1>{err.title}</h1>", status_code=err.status)
+
+    async def server_error(request: Request, exc: Exception) -> Response:
+        log.exception("unhandled error", extra={"path": request.url.path})
+        if request.url.path.startswith("/api/"):
+            from fastapi.responses import JSONResponse
+
+            return JSONResponse({"detail": "Internal Server Error"}, status_code=500)
+        err = PageError(
+            500,
+            "Something broke on our side",
+            "The error is logged. Try again in a moment; your guest data is unchanged.",
+            ("/", "Go to the start"),
+        )
+        try:
+            return error_page(request, err)
+        except Exception:  # pragma: no cover
+            return HTMLResponse("<h1>Something broke on our side</h1>", status_code=500)
+
+    app.add_exception_handler(StarletteHTTPException, http_error)
+    app.add_exception_handler(Exception, server_error)

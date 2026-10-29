@@ -1,0 +1,14 @@
+{% from "_macros.html" import icon %}
+<form class="save-form" method="post" action="/saved/{{ job_id }}" hx-post="/saved/{{ job_id }}" hx-target="this" hx-swap="outerHTML">
+  <input type="hidden" name="next" value="{{ nxt }}">
+  {% if status and status != "saved" %}
+  <a class="btn btn-saved btn-sm" href="/tracker">{{ icon("bookmark-fill") }} {{ STATUS_LABELS.get(status, status) }}<span class="visually-hidden"> (open the tracker)</span></a>
+  {% elif status %}
+  <input type="hidden" name="action" value="unsave">
+  <button class="btn btn-saved btn-sm" type="submit" data-autofocus-target>{{ icon("bookmark-fill") }} Saved<span class="visually-hidden">. Press to remove from saved jobs</span></button>
+  {% else %}
+  <input type="hidden" name="action" value="save">
+  <button class="btn btn-secondary btn-sm" type="submit" data-autofocus-target>{{ icon("bookmark") }} Save<span class="visually-hidden"> this job</span></button>
+  {% endif %}
+  {% if error %}<span class="inline-error" role="alert">{{ error }}</span>{% endif %}
+</form>

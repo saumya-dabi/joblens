@@ -1,0 +1,270 @@
+"""P5 web pages (joblens/web): every page renders real content, HTMX partials, the no-JS form fallbacks, error pages,
+headers and static files. Fictional data only: the synthetic jobs from test_match_retrieve and a made-up resume."""
+
+from __future__ import annotations
+
+import re
+
+import pytest
+from fastapi.testclient import TestClient
+
+from joblens.config import Settings
+from joblens.main import create_app
+from joblens.match import api as A
+from joblens.match import embed as E
+from joblens.match import feed as F
+from joblens.match import retrieve as R
+from joblens.match.vectors import load_index
+from joblens.profile import store
+from joblens.profile.models import Preferences, Profile
+from joblens.web import stats as web_stats
+from tests.test_match_retrieve import FakeEmbedder, make_db
+
+RESUME = b"""FICTIONAL - synthetic test resume. Not a real person.
+Robin Example
+Austin, TX, USA | robin.example@example.com
+
+EXPERIENCE
+Senior Backend Engineer, Example Systems, Austin, TX, Jan 2019 - Present
+- Built Python and PostgreSQL services; Kafka pipelines.
+
+SKILLS
+Python, PostgreSQL, Kafka, Docker
+"""
+
+PROFILE = Profile(
+    titles=["Senior Backend Engineer"],
+    total_years=8,
+    seniority="senior",
+    skills=["Python", "PostgreSQL", "Kafka"],
+    locations=["Austin, TX, USA"],
+)  # fictional
+PREFS = Preferences(
+    target_titles=["Backend Engineer"], countries=["US"], remote_ok=True, seniority=["senior"]
+)
+HX = {"HX-Request": "true"}
+
+
+@pytest.fixture
+def plain(tmp_path):
+    web_stats.clear()
+    settings = Settings(PUBLIC_BASE_URL="https://getjoblens.vercel.app/", JOBLENS_DB_PATH=tmp_path / "w.db")
+    with TestClient(create_app(settings), base_url="https://testserver") as c:
+        yield c
+
+
+@pytest.fixture
+def env(tmp_path, monkeypatch):
+    """A synthetic index with vectors, and a guest session that owns a profile."""
+    db = tmp_path / "web.db"
+    make_db(db).close()
+    fake = FakeEmbedder()
+    E.run_embed(db, root=tmp_path / "vectors", embedder=fake, log=lambda **k: None)
+    index = load_index(tmp_path / "vectors")
+    monkeypatch.setattr(F, "get_index", lambda: index)
+    E.set_query_embedder(fake)
+    R.clear_meta_cache()
+    F.VEC_CACHE.clear()
+    A.clear_cache()
+    web_stats.clear()
+    settings = Settings(
+        PUBLIC_BASE_URL="https://getjoblens.vercel.app/", JOBLENS_DB_PATH=db, JOBLENS_LLM_ENABLED=False
+    )
+    with TestClient(create_app(settings), base_url="https://testserver") as client:
+        conn = client.app.state.db
+        token, sid = store.new_guest_session(conn)
+        pid = store.insert_profile(conn, sid, "f" * 64, PROFILE, PREFS, "disabled")
+        client.cookies.set("jl_sid", token)
+        yield client, pid
+    E.set_query_embedder(None)
+    R.clear_meta_cache()
+    A.clear_cache()
+
+
+@pytest.mark.parametrize(
+    ("path", "text"),
+    [
+        ("/", "Every"),
+        ("/start", "Upload your resume"),
+        ("/connect", "Gmail job alerts"),
+        ("/privacy", "Your resume file: never."),
+        ("/delete", "Delete my data"),
+        ("/saved", "Upload a resume to save jobs"),
+        ("/tracker", "Your tracker starts with your resume"),
+    ],
+)
+def test_public_pages_render(plain, path, text):
+    r = plain.get(path)
+    assert r.status_code == 200
+    assert r.headers["content-type"].startswith("text/html")
+    assert r.headers["cache-control"] == "no-store"
+    assert text in r.text
+    # shared layout: viewport, OpenGraph with absolute URLs from PUBLIC_BASE_URL, skip link, vendored assets
+    assert '<meta name="viewport"' in r.text
+    assert 'property="og:image" content="https://getjoblens.vercel.app/static/og.png"' in r.text
+    assert f'property="og:url" content="https://getjoblens.vercel.app{path}"' in r.text
+    assert 'href="#main"' in r.text and "/static/htmx.min.js?v=" in r.text and "/static/app.css?v=" in r.text
+
+
+def test_landing_shows_live_index_stats(env):
+    client, _ = env
+    r = client.get("/")
+    assert r.status_code == 200
+    assert "open jobs, last 45 days" in r.text and "countries" in r.text
+
+
+def test_404_page_is_html_but_api_404_stays_json(plain):
+    r = plain.get("/no-such-page")
+    assert (
+        r.status_code == 404
+        and "Nothing here" in r.text
+        and r.headers["content-type"].startswith("text/html")
+    )
+    api = plain.get("/api/no-such-thing")
+    assert api.status_code == 404 and api.json() == {"detail": "Not Found"}
+    assert plain.get("/jobs/999999").status_code == 404
+
+
+def test_static_files_are_served_and_cacheable(plain):
+    for name, ctype in [("app.css", "text/css"), ("htmx.min.js", "javascript"), ("app.js", "javascript"),
+                        ("favicon.svg", "image/svg"), ("og.png", "image/png")]:  # fmt: skip
+        r = plain.get(f"/static/{name}")
+        assert r.status_code == 200, name
+        assert ctype in r.headers["content-type"], name
+        assert r.headers["cache-control"] == "public, max-age=86400"
+    assert "htmx 2.0.4" in plain.get("/static/htmx.min.js").text[:200]
+    assert plain.get("/favicon.ico", follow_redirects=False).status_code == 301
+
+
+def test_profile_pages_need_the_owning_session(plain, env):
+    assert plain.get("/p/1").status_code == 401  # no session
+    assert "Your session has ended" in plain.get("/p/1/feed").text
+    client, pid = env
+    assert client.get(f"/p/{pid + 999}").status_code == 404
+
+
+def test_no_js_upload_redirects_to_the_profile(env):
+    client, _ = env
+    r = client.post(
+        "/start",
+        files={"file": ("fictional.txt", RESUME, "text/plain")},
+        data={"use_llm": "0"},
+        follow_redirects=False,
+    )
+    assert r.status_code == 303
+    assert re.fullmatch(r"/p/\d+", r.headers["location"])
+    page = client.get(r.headers["location"])
+    assert (
+        page.status_code == 200 and "Senior Backend Engineer" in page.text and "From your resume" in page.text
+    )
+    bad = client.post("/start", files={"file": ("x.png", b"\x89PNG....", "image/png")}, data={"use_llm": "0"})
+    assert bad.status_code in (400, 415, 422) and "Upload your resume" in bad.text
+
+
+def test_profile_editor_saves_preferences_and_profile(env):
+    client, pid = env
+    page = client.get(f"/p/{pid}")
+    assert page.status_code == 200 and "What you want" in page.text and "Python" in page.text
+    form = {
+        "titles": "Senior Backend Engineer\nPlatform Engineer",
+        "total_years": "8.5",
+        "seniority_level": "senior",
+        "skills": "Python, PostgreSQL, Kafka, Go",
+        "target_titles": "Backend Engineer",
+        "locations": "Austin, TX, USA",
+        "remote_ok": "1",
+        "countries": "US",
+        "seniority": ["senior", "lead"],
+        "salary_floor": "150,000",
+        "salary_currency": "usd",
+        "job_types": ["full_time"],
+        "dealbreakers": "unpaid, night shift",
+        "next": "stay",
+    }
+    r = client.post(f"/p/{pid}", data=form, follow_redirects=False)
+    assert r.status_code == 303 and r.headers["location"] == f"/p/{pid}?saved=1"
+    body = client.get(f"/api/profile/{pid}").json()
+    assert body["preferences"]["salary_floor"] == 150000 and body["preferences"]["salary_currency"] == "USD"
+    assert body["preferences"]["dealbreakers"] == ["unpaid", "night shift"]
+    assert body["preferences"]["seniority"] == ["senior", "lead"]
+    assert "Go" in body["profile"]["skills"] and body["profile"]["total_years"] == 8.5
+    # HTMX save returns the form partial with the confirmation; errors come back inline with 200
+    ok = client.post(f"/p/{pid}", data=form, headers=HX)
+    assert ok.status_code == 200 and "Saved. Your feed now uses these settings." in ok.text
+    bad = client.post(f"/p/{pid}", data={**form, "salary_currency": "dollars"}, headers=HX)
+    assert bad.status_code == 200 and "need a fix" in bad.text and 'aria-invalid="true"' in bad.text
+    nojs_bad = client.post(f"/p/{pid}", data={**form, "salary_floor": "lots"})
+    assert nojs_bad.status_code == 422 and "whole number" in nojs_bad.text
+    go = client.post(f"/p/{pid}", data={**form, "next": "feed"}, headers=HX)
+    assert go.headers["HX-Redirect"] == f"/p/{pid}/feed"
+
+
+def test_feed_page_filters_and_partials(env):
+    client, pid = env
+    r = client.get(f"/p/{pid}/feed")
+    assert r.status_code == 200 and r.headers["cache-control"] == "no-store"
+    assert "Your ranked jobs" in r.text and 'id="results"' in r.text and "Deep check top 10" in r.text
+    assert 'class="job"' in r.text and "match" in r.text
+    # HTMX filter change: only the results partial (plus the out-of-band filter count)
+    part = client.get(
+        f"/p/{pid}/feed", params={"remote": "1", "age": "7"}, headers={**HX, "HX-Target": "results"}
+    )
+    assert part.status_code == 200 and part.text.lstrip().startswith('<section id="results"')
+    assert "<html" not in part.text and 'id="filter-count" hx-swap-oob="true"' in part.text
+    # bad filter values are ignored rather than erroring
+    assert (
+        client.get(f"/p/{pid}/feed", params={"seniority": "wizard", "source": "DROP TABLE"}).status_code
+        == 200
+    )
+    more = client.get(f"/p/{pid}/feed", params={"offset": 1, "fragment": "more"}, headers=HX)
+    assert more.status_code == 200 and 'id="more-slot" hx-swap-oob="true"' in more.text
+
+
+def test_deep_check_starts_and_polls(env):
+    client, pid = env
+    ids = re.findall(r'id="fit-(\d+)"', client.get(f"/p/{pid}/feed").text)
+    r = client.post(f"/p/{pid}/deep-check", params={"ids": ",".join(ids)}, headers=HX)
+    assert r.status_code == 200 and 'id="deep-check"' in r.text
+    poll = client.get(f"/p/{pid}/deep-check", params={"ids": ",".join(ids)}, headers=HX)
+    assert poll.status_code == 200 and "Deep check" in poll.text
+    if 'hx-trigger="every 2s"' not in poll.text:  # finished (LLM disabled: Stage 2 fallback bands)
+        assert "Checked" in poll.text and 'hx-swap-oob="true"' in poll.text
+    assert client.post(f"/p/{pid}/deep-check", follow_redirects=False).status_code == 303  # no-JS
+
+
+def test_job_detail_save_track_and_delete(env):
+    client, pid = env
+    feed = client.get(f"/p/{pid}/feed").text
+    job_id = int(re.search(r'href="/jobs/(\d+)\?p=', feed).group(1))
+    page = client.get(f"/jobs/{job_id}", params={"p": pid})
+    assert page.status_code == 200 and "Evidence map" in page.text and "Match score" in page.text
+    assert "Apply on the original site" in page.text
+    # save (HTMX) -> button flips; the tracker shows it in Saved
+    saved = client.post(f"/saved/{job_id}", data={"action": "save", "next": "/saved"}, headers=HX)
+    assert saved.status_code == 200 and "Saved" in saved.text and 'value="unsave"' in saved.text
+    board = client.get("/tracker")
+    assert board.status_code == 200 and 'id="board"' in board.text and f'id="st-{job_id}"' in board.text
+    # keyboard-accessible status change via HTMX PATCH returns the board with focus kept on the moved card
+    moved = client.patch(
+        f"/tracker/{job_id}", data={"status": "applied"}, headers={**HX, "HX-Target": "board"}
+    )
+    assert moved.status_code == 200 and "Moved to Applied." in moved.text and "data-autofocus" in moved.text
+    assert client.get("/api/saved").json()  # same data through the JSON API
+    # no-JS fallback: POST + redirect; the note shows on /saved
+    nojs = client.post(f"/tracker/{job_id}", data={"note": "Fictional recruiter call", "next": "/saved"},
+                       follow_redirects=False)  # fmt: skip
+    assert nojs.status_code == 303 and nojs.headers["location"] == "/saved"
+    assert "Fictional recruiter call" in client.get("/saved").text
+    assert "Applied" in client.get("/saved", params={"status": "applied"}).text
+    # job page now shows the tracker stage
+    assert 'id="track-status"' in client.get(f"/jobs/{job_id}", params={"p": pid}).text
+    # delete my data: confirm page counts, then the result page, then the session is gone
+    confirm = client.get("/delete")
+    assert "Saved and tracked jobs (1)" in confirm.text
+    done = client.post("/delete")
+    assert done.status_code == 200 and "Your data is deleted" in done.text
+    assert 'jl_sid=""' in done.headers.get("set-cookie", "") or "Max-Age=0" in done.headers.get(
+        "set-cookie", ""
+    )
+    client.cookies.clear()
+    assert client.get(f"/p/{pid}").status_code == 401

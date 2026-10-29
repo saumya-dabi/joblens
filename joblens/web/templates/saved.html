@@ -1,0 +1,38 @@
+{% extends "base.html" %}
+{% from "_macros.html" import icon %}
+{% block title %}Saved jobs · JobLens{% endblock %}
+{% block robots %}<meta name="robots" content="noindex">{% endblock %}
+{% block main %}
+<section class="wrap page-head page-head-row">
+  <div>
+    <h1 class="h1">Saved jobs</h1>
+    <p class="lead">Everything you saved, newest activity first, with notes.</p>
+  </div>
+  <a class="btn btn-quiet" href="/tracker">Board view</a>
+</section>
+<div class="wrap">
+  {% if not has_owner %}
+  <div class="empty-state">
+    <h2 class="h3">Upload a resume to save jobs</h2>
+    <p>Saved jobs belong to your guest session, which starts when you upload a resume. Guest data is kept for 24 hours.</p>
+    <a class="btn btn-primary" href="/start">{{ icon("upload") }} Upload a resume</a>
+  </div>
+  {% else %}
+  <nav class="tabs" aria-label="Filter by stage">
+    <a href="/saved"{% if not status %} aria-current="page"{% endif %}>All</a>
+    {% for s in statuses %}<a href="/saved?status={{ s }}"{% if status == s %} aria-current="page"{% endif %}>{{ STATUS_LABELS[s] }}</a>{% endfor %}
+  </nav>
+  {% if rows %}
+  <ul class="saved-list">
+    {% for r in rows %}{% include "partials/saved_row.html" %}{% endfor %}
+  </ul>
+  {% else %}
+  <div class="empty-state">
+    <h2 class="h3">{{ "Nothing saved yet" if not status else "No jobs at this stage" }}</h2>
+    <p>Press <strong>Save</strong> on a job in your feed or on its detail page.</p>
+    {% if nav_profile_id %}<a class="btn btn-primary" href="/p/{{ nav_profile_id }}/feed">Go to your ranked jobs</a>{% endif %}
+  </div>
+  {% endif %}
+  {% endif %}
+</div>
+{% endblock %}

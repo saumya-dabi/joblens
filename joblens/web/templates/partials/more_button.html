@@ -1,0 +1,10 @@
+<div class="more" id="more-slot"{% if oob %} hx-swap-oob="true"{% endif %}>
+{% if next_offset is not none %}
+  <a class="btn btn-secondary" href="/p/{{ profile_id }}/feed?{{ filter_query }}{{ '&' if filter_query else '' }}offset={{ next_offset }}"
+     hx-get="/p/{{ profile_id }}/feed?{{ filter_query }}{{ '&' if filter_query else '' }}offset={{ next_offset }}&fragment=more"
+     hx-target="#job-list" hx-swap="beforeend">Show the next {{ [20, total - next_offset]|min }}</a>
+  <p class="hint">Showing {{ next_offset }} of {{ "{:,}".format(total) }}.</p>
+{% elif total > 20 %}
+  <p class="hint more-end">That's all {{ "{:,}".format(total) }}.</p>
+{% endif %}
+</div>

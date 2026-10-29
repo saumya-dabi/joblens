@@ -1,0 +1,17 @@
+{% if llm == "pending" %}
+<div class="banner banner-info" id="llm-banner"
+     hx-get="/p/{{ profile_id }}/status" hx-trigger="every 2s" hx-swap="outerHTML" role="status">
+  <span class="spinner" aria-hidden="true"></span>
+  <p><strong>Refining your profile with the AI step.</strong> This usually takes 10 to 30 seconds. Your preferences are editable now; the profile fields unlock when it's done. You can also <a href="/p/{{ profile_id }}/feed">go straight to your jobs</a>.</p>
+</div>
+{% elif llm == "done" %}
+<div class="banner banner-ok" id="llm-banner" role="status">
+  <p><strong>The AI step finished.</strong> Your profile now combines the rules parser and the AI read.</p>
+  <a class="btn btn-secondary btn-sm" href="/p/{{ profile_id }}">Show the refined profile</a>
+</div>
+{% elif llm == "failed" %}
+<div class="banner banner-warn" id="llm-banner" role="status">
+  <p><strong>The AI step didn't finish.</strong> You have the rules-based profile, which works fine for ranking. Correct it below.</p>
+  <a class="btn btn-secondary btn-sm" href="/p/{{ profile_id }}">Unlock profile fields</a>
+</div>
+{% endif %}
