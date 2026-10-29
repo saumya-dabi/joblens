@@ -181,8 +181,38 @@ open, 192 countries, 37.9% strict / 78.8% of visible posted in 30 days (matches 
   company in any 10 results.
 
 **Next**
-- P5 web app (see the run-4 P5 entry below if present); re-measure p95 after the body backfill; parser location
+- P5 web app (started this run, see below); re-measure p95 after the body backfill; parser location
   bugs ("New York City" -> "York City", "Montréal" dropped) as a P3 follow-up.
 
 **Blockers**
 - None. NEEDS_USER (non-blocking): Adzuna, Jooble keys; Google, GitHub, LinkedIn OAuth apps.
+
+### Run 4 (continued) — P5 web app (in progress)
+**Done**
+- `joblens/web/`: server-rendered Jinja + HTMX pages: `/` landing (live index stats, cached 10 min), `/start` upload
+  (LLM on/off), `/p/{id}` profile + preferences editor, `/p/{id}/feed` ranked feed (filters via HTMX, "Deep check top
+  10" polling the rerank every 2 s), `/jobs/{id}` evidence map, `/saved`, `/tracker` (keyboard status changes, no
+  drag-only UI), `/connect` (coming-soon states), `/privacy`, `/delete`, 404/401/500 pages; HTMX 2.0.4 and OFL fonts
+  vendored, one CSS file, docs/WEB.md.
+- `joblens/tracker/` (save/update/unsave/list, `/api/saved`), `joblens/jobs/` (`job_detail` with per-profile Stage 2
+  breakdown and cached Stage 3 fit, `/api/jobs/{id}`), `evals/web/first_feed.py`.
+
+**Evidence**
+- `make check` -> "All checks passed!", "413 passed".
+- Parent smoke on a local server (port 8723, live DB): `/`, `/start`, `/connect`, `/privacy`, `/delete`, `/tracker`,
+  `/saved` 200; `/nope` 404; upload (LLM off) -> `/p/2/feed` 200 in 3.4 s cold; top item "Data Analyst @ Lendable"
+  80.97; `/jobs/{id}?p=2` 200; POST /api/saved 201; PATCH applied 200; tracker shows Applied; DELETE /api/me deleted
+  1 profile, 1 saved job, 1 session; live DB left with 0 profiles / 0 sessions.
+- P5 criterion "first feed < 60 s from upload": `evals/web/first_feed.py` (subagent) max 4.24 s over 5 fictional
+  resumes (evals/web/FIRST_FEED.md) [PASS].
+- P5 criterion "browser walkthrough at desktop and mobile, no console errors": done by the subagent through local
+  Chromium over raw CDP (the browser tool's Lightpanda engine is not installed): 0 console errors, 0 JS exceptions at
+  1440×900 and 375×812, all steps incl. delete. NOT yet re-run independently by the parent, so P5 stays open.
+
+**Next (run 5)**
+- Independent desktop + mobile walkthrough by the parent (fix the browser tool engine or reuse the CDP driver), then
+  close P5. Gaps to fix: profile edits write `profiles.profile_json` from the page layer (move into
+  `profile/store.py` + API); feed items lack workplace/salary/fresh_at/badges (page adds them); feed totals differ
+  between filters (14-day filter 349 vs no filter 299); deep check ignores on-screen filters; partial deep-check
+  fallbacks show no reason. Then P6.
+- Local dev note: the `jl_sid` cookie is `Secure`; curl over http://127.0.0.1 must pass it by header.
