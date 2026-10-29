@@ -28,7 +28,7 @@ build-backend = "setuptools.build_meta"
 include = ["joblens*"]
 
 [tool.setuptools.package-data]
-joblens = ["migrations/*.sql"]
+joblens = ["migrations/*.sql", "ingest/data/*.tsv.gz"]
 
 [tool.ruff]
 line-length = 110
