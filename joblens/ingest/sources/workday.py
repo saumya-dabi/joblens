@@ -111,10 +111,15 @@ class Workday:
     per_host_block = True
     rate_limit_per_min = 60.0
     daily_cap = None
-    client_options = {"min_interval": 1.0}  # per host = per tenant
+    # 1 s per tenant host, plus one shared 0.5 s schedule per data centre (wdN.myworkdayjobs.com, http.DOMAIN_RULES).
+    client_options = {"min_interval": 1.0, "retry_429": 3}
 
     def targets(self):
         return workday_targets(load_seeds("workday"))
+
+    def target_host(self, target: str) -> str:
+        p = parse_target(target)
+        return f"{p[0]}.{p[1]}.myworkdayjobs.com" if p else target
 
     def _company(self, client: PoliteClient, base: str, external_path: str, tenant: str) -> str:
         try:

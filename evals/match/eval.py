@@ -9,7 +9,8 @@ the LLM disabled), build Preferences from the persona's stated preferences, call
 rank(conn, profile, prefs, limit=depth) and score:
 
 - hit: the target job, or any job that is the same posting (same fingerprint or canonical_url, or now holding one
-  of the target's recorded (source, external id) pairs, i.e. it was merged or re-ingested), at rank <= 10.
+  of the target's recorded (source, external id) pairs, i.e. it was merged or re-ingested), at rank <= 10. A result
+  whose evidence["also_ids"] (same company + same title collapsed by the feed) contains the target also counts.
 - stale: no member of that set is visible any more (closed, or older than 45 days); excluded from Recall/MRR and
   counted. MRR is the mean reciprocal rank of the first hit within the returned top `depth` (0 when absent).
 - hard-negative leaks: a recorded hard negative (by id or fingerprint) in the top 20.
@@ -123,6 +124,13 @@ def _jid(r: Any) -> int:
     return int(r.job_id)
 
 
+def _also(r: Any) -> list[int]:
+    """Ids the result stands for besides its own: the feed collapses same-company same-title postings (the same
+    job in several cities) into one entry and lists the others in evidence["also_ids"]."""
+    ev = r.get("evidence") if isinstance(r, dict) else getattr(r, "evidence", None)
+    return [int(x) for x in ((ev or {}).get("also_ids") or [])]
+
+
 def build_inputs(item: dict, base: Path) -> tuple[Any, Any, str]:
     from joblens.profile.models import Preferences
     from joblens.profile.rules import parse_text
@@ -156,13 +164,24 @@ def evaluate(
             results = rank_fn(conn, profile, prefs, limit=depth, user_id=None, now=now)
             rec["latency_ms"] = round((time.perf_counter() - t0) * 1000, 1)
             ids = [_jid(r) for r in results]
+            also = [_also(r) for r in results]
         except Exception as exc:  # a crash is a miss, reported
             rec["error"] = f"{type(exc).__name__}: {exc}"
             rec["traceback"] = traceback.format_exc(limit=4)
-            ids = []
+            ids, also = [], []
             prefs = None
         rec["returned"] = len(ids)
-        rank = next((i for i, j in enumerate(ids, 1) if j in targets), None)
+        # a hit is the target itself, or a collapsed entry whose also_ids contain it (the same posting)
+        rank = next(
+            (
+                i
+                for i, (j, more) in enumerate(zip(ids, also, strict=True), 1)
+                if j in targets or targets & set(more)
+            ),
+            None,
+        )
+        if rank is not None and ids[rank - 1] not in targets:
+            rec["hit_via_also_ids"] = True
         rec["rank"] = rank
         rec["hit@10"] = bool(rank and rank <= TOP_K)
         rec["hit@20"] = bool(rank and rank <= CHECK_K)
@@ -177,7 +196,9 @@ def evaluate(
             fp_of = {r[0]: r[1] for r in conn.execute(q, top)}
         rec["n_hard_negatives"] = len(neg_ids)
         rec["hard_negative_leaks"] = [
-            {"job_id": j, "rank": i} for i, j in enumerate(top, 1) if j in neg_ids or fp_of.get(j) in neg_fps
+            {"job_id": j, "rank": i}
+            for i, j in enumerate(top, 1)
+            if j in neg_ids or fp_of.get(j) in neg_fps or neg_ids & set(also[i - 1])
         ]
         rec["violations"] = [c for c in checks if c["hard"]]
         rec["soft_warnings"] = Counter(s for c in checks for s in c["soft"])
@@ -199,6 +220,24 @@ def _pct(xs: list[float], q: float) -> float | None:
     xs = sorted(xs)
     k = max(0, min(len(xs) - 1, round(q * (len(xs) - 1))))
     return round(xs[k], 1)
+
+
+def split_of(pid: str) -> str:
+    """DEV = even pair number, HELD = odd. Tune on DEV only; HELD is the honest measurement."""
+    return "dev" if int(pid.lstrip("p")) % 2 == 0 else "held"
+
+
+def _split_metrics(rows: list[dict[str, Any]]) -> dict[str, Any]:
+    live = [r for r in rows if r["target_status"] != "stale"]
+    n = len(live)
+    return {
+        "evaluated": n,
+        "recall@10": round(sum(r["hit@10"] for r in live) / n, 4) if n else None,
+        "recall@20": round(sum(r["hit@20"] for r in live) / n, 4) if n else None,
+        "mrr": round(sum(r["rr"] for r in live) / n, 4) if n else None,
+        "violations_top20": sum(len(r["violations"]) for r in rows),
+        "hard_negative_leaks": sum(len(r["hard_negative_leaks"]) for r in rows),
+    }
 
 
 def summarise(per: list[dict[str, Any]]) -> dict[str, Any]:
@@ -241,6 +280,11 @@ def summarise(per: list[dict[str, Any]]) -> dict[str, Any]:
             "max": round(max(lat), 1) if lat else None,
         },
     }
+    s["by_split"] = {
+        sp: _split_metrics([r for r in per if split_of(r["pid"]) == sp])
+        for sp in ("dev", "held")
+        if any(split_of(r["pid"]) == sp for r in per)
+    }
     s["pass"] = {
         "recall@10": s["recall@10"] is not None and s["recall@10"] >= TARGETS["recall@10"],
         "mrr": s["mrr"] is not None and s["mrr"] >= TARGETS["mrr"],
@@ -265,6 +309,11 @@ def print_summary(s: dict[str, Any], ranker: str) -> None:
     print(f"soft warnings in top 20: {s['soft_warnings_top20']}")
     lat = s["latency_ms"]
     print(f"latency per query ms: mean {lat['mean']}  p50 {lat['p50']}  p95 {lat['p95']}  max {lat['max']}")
+    for sp, m in s.get("by_split", {}).items():
+        print(
+            f"{sp:<5} n={m['evaluated']}  R@10 {m['recall@10']}  R@20 {m['recall@20']}  MRR {m['mrr']}  "
+            f"viol {m['violations_top20']}  leaks {m['hard_negative_leaks']}"
+        )
     print("per-industry Recall@10:")
     for k, v in s["per_industry_recall@10"].items():
         print(f"  {k:<26} {v:.2f}  (n={s['per_industry_n'][k]})")
@@ -300,6 +349,7 @@ def main() -> None:
     ap.add_argument("--ranker", choices=["feed", "stub"], default="feed")
     ap.add_argument("--limit", type=int, help="evaluate only the first N pairs")
     ap.add_argument("--only", help="comma-separated pids")
+    ap.add_argument("--split", choices=["dev", "held"], help="only the DEV (even) or HELD-OUT (odd) pairs")
     ap.add_argument("--depth", type=int, default=50, help="results requested per query (MRR cut-off)")
     ap.add_argument("--items", type=Path, default=ITEMS)
     ap.add_argument("--out", type=Path, default=HERE / "results.json")
@@ -315,6 +365,8 @@ def main() -> None:
     if args.only:
         keep = set(args.only.split(","))
         items = [it for it in items if it["pid"] in keep]
+    if args.split:
+        items = [it for it in items if split_of(it["pid"]) == args.split]
     if args.limit:
         items = items[: args.limit]
     conn = open_live_ro()

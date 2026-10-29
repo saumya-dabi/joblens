@@ -5,13 +5,15 @@ count neither helps nor sinks a job. The score is 100 x the weighted sum:
 
 | component   | weight | what it measures                                                                    |
 |-------------|-------:|-------------------------------------------------------------------------------------|
-| title       |   0.30 | 0.65 x dense title similarity (bge cosine rescaled) + 0.35 x target-title token overlap |
+| title       |   0.30 | per target title: 0.65 x dense title similarity (bge cosine rescaled) + 0.35 x token   |
+|             |        | overlap, times a recency weight (resume titles: 1.0, 0.9, 0.85, ...); max over targets |
 | skills      |   0.25 | profile skills found in the job title/description (word-boundary match), saturating at 8 |
 | seniority   |   0.15 | 0.6 x seniority band distance + 0.4 x required years ("5+ years") vs the profile's years |
-| location    |   0.10 | preferred city > remote allowed > preferred country > elsewhere                      |
-| freshness   |   0.10 | exponential decay of the posting age, half-life 14 days                             |
-| salary      |   0.05 | annualised top of range vs the floor (same currency only); neutral when unknown      |
-| competition |   0.05 | 1 / (1 + applicants / 50) when the applicant count is known; neutral otherwise       |
+| location    |   0.15 | preferred city 1.0 > remote allowed 0.9 > same state/region 0.75 > same country 0.5   |
+|             |        | (0.8 when only countries are known) > elsewhere 0.2; remote with remote_ok=false 0.5  |
+| freshness   |   0.07 | exponential decay of the posting age, half-life 21 days                             |
+| salary      |   0.04 | annualised top of range vs the floor (same currency only); neutral when unknown      |
+| competition |   0.04 | 1 / (1 + applicants / 50) when the applicant count is known; neutral otherwise       |
 """
 
 from __future__ import annotations
@@ -29,13 +31,16 @@ WEIGHTS: dict[str, float] = {
     "title": 0.30,
     "skills": 0.25,
     "seniority": 0.15,
-    "location": 0.10,
-    "freshness": 0.10,
-    "salary": 0.05,
-    "competition": 0.05,
+    "location": 0.15,
+    "freshness": 0.07,
+    "salary": 0.04,
+    "competition": 0.04,
 }
 NEUTRAL = 0.5
-FRESH_HALF_LIFE_DAYS = 14.0
+FRESH_HALF_LIFE_DAYS = 21.0
+# Resume titles are most recent first; older roles still count but rank a little lower than the current one.
+# Titles the user typed as preferences (prefs.target_titles) all weigh 1.0.
+TITLE_RECENCY = (1.0, 0.9, 0.85, 0.8, 0.8)
 SKILL_SATURATION = 8
 # bge-small cosine between titles: unrelated ~0.55-0.65, same role reworded ~0.85+, identical 1.0.
 SIM_LO, SIM_HI = 0.62, 0.92
@@ -62,12 +67,33 @@ _YEARS = re.compile(
 )
 
 
+# Seniority words that are also the role noun when they END a title ("Sales Associate", "Team Lead"): kept there.
+HEAD_ROLE_WORDS = {"associate", "lead"}
+_LEVEL_SUFFIX = {"i", "ii", "iii", "iv", "1", "2", "3"}
+
+
+_QUALIFIER = re.compile(r"\s[-–|/]\s|,|\(|:")
+
+
+def title_words(title: str) -> list[str]:
+    """Lowercased title words without seniority/stop words, in order. The last word of the main part (before a
+    ", ..." / " - ..." / "(...)" qualifier) is kept even when it is a HEAD_ROLE_WORDS word, because there it
+    names the role ("Sales Associate, Jewelry" is not "Sales"); elsewhere it is a level ("Associate PM")."""
+    low = (title or "").lower()
+    main_len = len([t for t in _TOKEN.findall(_QUALIFIER.split(low, maxsplit=1)[0]) if t.strip(".")])
+    raw = [t.strip(".") for t in _TOKEN.findall(low)]
+    raw = [t for t in raw if t]
+    last = min(main_len, len(raw)) - 1
+    while last > 0 and raw[last] in _LEVEL_SUFFIX:
+        last -= 1
+    keep = last if last > 0 and raw[last] in HEAD_ROLE_WORDS and raw[last - 1] not in TITLE_STOP else -1
+    return [t for i, t in enumerate(raw) if t not in TITLE_STOP or i == keep]
+
+
 def title_tokens(title: str) -> set[str]:
     out = set()
-    for t in _TOKEN.findall((title or "").lower()):
-        t = t.strip(".")
-        if t and t not in TITLE_STOP:
-            out.add(t[:-1] if len(t) > 4 and t.endswith("s") and not t.endswith("ss") else t)
+    for t in title_words(title):
+        out.add(t[:-1] if len(t) > 4 and t.endswith("s") and not t.endswith("ss") else t)
     return out
 
 
@@ -92,21 +118,37 @@ def band(s: str | None) -> int | None:
 # ---------------------------------------------------------------------------------------------------------------
 
 
-def title_fit(sim: float | None, job_title: str, targets: list[set[str]]) -> tuple[float, list[str]]:
-    """Dense title similarity (rescaled) blended with the best token overlap against any target title."""
+def _rescale(sim: float | None) -> float | None:
+    if sim is None or math.isnan(float(sim)):
+        return None
+    return min(1.0, max(0.0, (float(sim) - SIM_LO) / (SIM_HI - SIM_LO)))
+
+
+def title_fit(
+    sim: float | None,
+    job_title: str,
+    targets: list[set[str]],
+    *,
+    target_sims: list[float] | None = None,
+    weights: list[float] | tuple[float, ...] | None = None,
+) -> tuple[float, list[str]]:
+    """Per target title: 0.65 x rescaled dense similarity + 0.35 x token overlap, times the target's weight
+    (recency); the best target wins. `target_sims` are the per-target cosines; without them `sim` (the max over
+    targets) is used for every target. Without any vector the token overlap alone counts."""
     jt = title_tokens(job_title)
     best, matched = 0.0, []
-    for tt in targets:
-        if not tt:
-            continue
-        inter = tt & jt
-        ov = len(inter) / len(tt)
-        if ov > best:
-            best, matched = ov, sorted(inter)
-    if sim is None or (isinstance(sim, float) and math.isnan(sim)):
-        return best, matched
-    dense = min(1.0, max(0.0, (sim - SIM_LO) / (SIM_HI - SIM_LO)))
-    return 0.65 * dense + 0.35 * best, matched
+    for i, tt in enumerate(targets):
+        w = weights[i] if weights is not None and i < len(weights) else 1.0
+        inter = tt & jt if tt else set()
+        ov = len(inter) / len(tt) if tt else 0.0
+        d = _rescale(target_sims[i] if target_sims is not None and i < len(target_sims) else sim)
+        fit = w * (ov if d is None else 0.65 * d + 0.35 * ov)
+        if fit > best or (not matched and inter and fit >= best):
+            best, matched = fit, sorted(inter)
+    if not targets:
+        d = _rescale(sim)
+        return (0.0 if d is None else 0.65 * d), []
+    return best, matched
 
 
 @dataclass
@@ -183,24 +225,133 @@ def seniority_fit(
     return 0.6 * s_band + 0.4 * s_years, {"band_distance": dist, "required_years": req_years}
 
 
+# ---------------------------------------------------------------------------------------------------------------
+# Locations: city aliases, state/province names, and the user's places parsed from "City, ST, Country" strings
+# ---------------------------------------------------------------------------------------------------------------
+
+CITY_ALIASES = {
+    "new york city": "new york", "nyc": "new york", "sf": "san francisco", "washington dc": "washington", "washington d.c.": "washington",
+    "d.c.": "washington", "bangalore": "bengaluru", "bombay": "mumbai", "gurgaon": "gurugram",
+    "new delhi": "delhi", "münchen": "munich", "muenchen": "munich", "köln": "cologne", "koeln": "cologne",
+    "frankfurt am main": "frankfurt", "greater london": "london", "city of london": "london",
+}  # fmt: skip
+US_STATES = {
+    "AL": "Alabama", "AK": "Alaska", "AZ": "Arizona", "AR": "Arkansas", "CA": "California", "CO": "Colorado",
+    "CT": "Connecticut", "DE": "Delaware", "DC": "District of Columbia", "FL": "Florida", "GA": "Georgia",
+    "HI": "Hawaii", "ID": "Idaho", "IL": "Illinois", "IN": "Indiana", "IA": "Iowa", "KS": "Kansas",
+    "KY": "Kentucky", "LA": "Louisiana", "ME": "Maine", "MD": "Maryland", "MA": "Massachusetts", "MI": "Michigan",
+    "MN": "Minnesota", "MS": "Mississippi", "MO": "Missouri", "MT": "Montana", "NE": "Nebraska", "NV": "Nevada",
+    "NH": "New Hampshire", "NJ": "New Jersey", "NM": "New Mexico", "NY": "New York", "NC": "North Carolina",
+    "ND": "North Dakota", "OH": "Ohio", "OK": "Oklahoma", "OR": "Oregon", "PA": "Pennsylvania",
+    "RI": "Rhode Island", "SC": "South Carolina", "SD": "South Dakota", "TN": "Tennessee", "TX": "Texas",
+    "UT": "Utah", "VT": "Vermont", "VA": "Virginia", "WA": "Washington", "WV": "West Virginia", "WI": "Wisconsin",
+    "WY": "Wyoming", "PR": "Puerto Rico",
+}  # fmt: skip
+CA_PROVINCES = {
+    "AB": "Alberta", "BC": "British Columbia", "MB": "Manitoba", "NB": "New Brunswick",
+    "NL": "Newfoundland and Labrador", "NS": "Nova Scotia", "ON": "Ontario", "PE": "Prince Edward Island",
+    "QC": "Quebec", "SK": "Saskatchewan",
+}  # fmt: skip
+AU_STATES = {
+    "NSW": "New South Wales", "VIC": "Victoria", "QLD": "Queensland", "WA": "Western Australia",
+    "SA": "South Australia", "TAS": "Tasmania", "ACT": "Australian Capital Territory", "NT": "Northern Territory",
+}  # fmt: skip
+REGION_NAMES = {v.lower() for d in (US_STATES, CA_PROVINCES, AU_STATES) for v in d.values()} | {
+    "england", "scotland", "wales", "northern ireland",
+}  # fmt: skip
+# A region word that is also a big city: "New York, USA" means the city (and therefore the state).
+CITY_AND_REGION = {"new york", "washington"}
+COUNTRY_WORDS = {
+    "usa", "us", "u.s.", "u.s.a.", "united states", "united states of america", "uk", "united kingdom",
+    "great britain", "india", "canada", "australia", "germany", "deutschland", "france", "netherlands", "spain",
+    "singapore", "ireland", "remote", "anywhere", "worldwide",
+}  # fmt: skip
+
+
+def norm_city(name: str | None) -> str:
+    c = re.sub(r"\s+", " ", (name or "").strip().lower()).strip(" .")
+    return CITY_ALIASES.get(c, c)
+
+
+def norm_region(name: str | None, country: str | None = None) -> str:
+    """Full lowercase region name for a state/province name or code ("WI" -> "wisconsin"), '' if unknown."""
+    r = (name or "").strip().strip(".")
+    if not r:
+        return ""
+    up = r.upper()
+    tables = {"US": [US_STATES], "CA": [CA_PROVINCES], "AU": [AU_STATES]}.get(
+        (country or "").upper(), [US_STATES, CA_PROVINCES, AU_STATES]
+    )
+    for t in tables:
+        if up in t:
+            return t[up].lower()
+    low = r.lower()
+    return low if low in REGION_NAMES else ""
+
+
+def place_prefs(locations: list[str]) -> tuple[set[str], set[str]]:
+    """(cities, regions) from location strings like "Waukesha, WI, USA", "Massachusetts, USA", "Bengaluru, India".
+    The first part is a city unless it is a region name; later parts that are state/province names or codes are
+    regions. Country words and "Remote" are ignored."""
+    cities: set[str] = set()
+    regions: set[str] = set()
+    for loc in locations:
+        parts = [p.strip() for p in str(loc).split(",") if p.strip()]
+        parts = [p for p in parts if p.lower().strip(" .") not in COUNTRY_WORDS]
+        if not parts:
+            continue
+        first = norm_city(parts[0])
+        reg_first = norm_region(parts[0]) if len(parts[0]) > 3 else ""
+        if reg_first and first not in CITY_AND_REGION:
+            regions.add(reg_first)
+        elif first and first != "remote":
+            cities.add(first)
+        for p in parts[1:]:
+            r = norm_region(p)
+            if r:
+                regions.add(r)
+    return cities, regions
+
+
+def _city_rx(cities: set[str]) -> re.Pattern | None:
+    names = sorted(
+        {c for c in cities if len(c) > 2} | {k for k, v in CITY_ALIASES.items() if v in cities}, key=len
+    )
+    if not names:
+        return None
+    return re.compile(r"(?<![a-z])(?:" + "|".join(re.escape(n) for n in reversed(names)) + r")(?![a-z])")
+
+
 def location_fit(
-    job: Mapping[str, Any], cities: set[str], countries: set[str], remote_ok: bool
+    job: Mapping[str, Any],
+    cities: set[str],
+    countries: set[str],
+    remote_ok: bool,
+    regions: set[str] | frozenset[str] = frozenset(),
+    city_rx: re.Pattern | None = None,
 ) -> tuple[float, str]:
-    if not cities and not countries:
+    """Preferred city 1.0; remote and allowed 0.9 (0.5 when remote_ok is false); same state/region 0.75; same
+    country 0.5 when the user named cities or regions (0.8 when only countries are known); elsewhere 0.2."""
+    if not cities and not countries and not regions:
         return NEUTRAL, "no location preference"
-    city = (job.get("city") or "").strip().lower()
+    city = norm_city(job.get("city"))
     cc = (job.get("country_code") or "").upper()
     remote = job.get("workplace") == "remote"
     raw = (job.get("location_raw") or "").lower()
-    if city and city in cities and (not countries or not cc or cc in countries):
-        return 1.0, f"in {job.get('city')}"
-    if not city and cities and any(c and c in raw for c in cities):
-        return 1.0, f"in {job.get('location_raw')}"
+    country_ok = not countries or not cc or cc in countries
+    if cities and country_ok and not remote:
+        rx = city_rx if city_rx is not None else _city_rx(cities)
+        if (city and city in cities) or (rx is not None and rx.search(raw)):
+            return 1.0, f"in {job.get('city') or job.get('location_raw')}"
     if remote and (not cc or cc in countries or not countries):
-        return (0.9 if remote_ok else 0.6), "remote" + (f" ({cc})" if cc else "")
+        return (0.9 if remote_ok else 0.5), "remote" + (f" ({cc})" if cc else "")
+    if regions and country_ok and norm_region(job.get("region"), cc) in regions:
+        return 0.75, f"in {job.get('region')}"
     if cc and cc in countries:
-        return 0.7, f"in {cc}"
-    return 0.3, "outside preferred locations"
+        return (0.5 if (cities or regions) else 0.8), f"in {cc}"
+    if not countries and not cc:
+        return NEUTRAL, "location unknown"
+    return 0.2, "outside preferred locations"
 
 
 def annual_salary(job: Mapping[str, Any]) -> float | None:
@@ -266,11 +417,27 @@ class ScoreContext:
     salary_floor: int | None
     salary_currency: str | None
     now: datetime
+    regions: set[str] = field(default_factory=set)
+    title_weights: tuple[float, ...] | None = None
+    city_rx: re.Pattern | None = None
 
 
 def target_titles(profile: Profile, prefs: Preferences) -> list[str]:
     titles = list(prefs.target_titles) or list(profile.titles[:3])
     return titles[:5]
+
+
+def target_title_weights(profile: Profile, prefs: Preferences) -> tuple[float, ...]:
+    """Weights aligned with target_titles(): 1.0 each for stated targets, TITLE_RECENCY for resume titles."""
+    n = len(target_titles(profile, prefs))
+    if prefs.target_titles:
+        return (1.0,) * n
+    return tuple(TITLE_RECENCY[min(i, len(TITLE_RECENCY) - 1)] for i in range(n))
+
+
+def user_places(profile: Profile, prefs: Preferences) -> tuple[set[str], set[str]]:
+    """(cities, regions) the user wants to work in: prefs.locations, else the resume's locations."""
+    return place_prefs(list(prefs.locations) or list(profile.locations))
 
 
 def build_context(profile: Profile, prefs: Preferences, now: datetime | None = None) -> ScoreContext:
@@ -279,9 +446,7 @@ def build_context(profile: Profile, prefs: Preferences, now: datetime | None = N
         if profile.seniority
         else ([implied_seniority(profile.total_years)] if profile.total_years else [])
     )
-    locs = list(prefs.locations) or list(profile.locations)
-    cities = {loc.split(",")[0].strip().lower() for loc in locs if loc.strip()}
-    cities.discard("remote")
+    cities, regions = user_places(profile, prefs)
     countries = {c.upper() for c in (*prefs.countries, *prefs.work_authorization)}
     return ScoreContext(
         target_tokens=[title_tokens(t) for t in target_titles(profile, prefs)],
@@ -294,22 +459,34 @@ def build_context(profile: Profile, prefs: Preferences, now: datetime | None = N
         salary_floor=prefs.salary_floor,
         salary_currency=prefs.salary_currency,
         now=now or datetime.now(UTC),
+        regions=regions,
+        title_weights=target_title_weights(profile, prefs),
+        city_rx=_city_rx(cities),
     )
 
 
 def score_job(
-    job: Mapping[str, Any], ctx: ScoreContext, *, title_sim: float | None = None
+    job: Mapping[str, Any],
+    ctx: ScoreContext,
+    *,
+    title_sim: float | None = None,
+    target_sims: list[float] | None = None,
 ) -> tuple[float, dict[str, float], dict[str, Any]]:
-    """(score 0-100, components 0..1, evidence) for one job row (dict with the jobs-table columns)."""
+    """(score 0-100, components 0..1, evidence) for one job row (dict with the jobs-table columns).
+    `title_sim` is the max title cosine over the target titles; `target_sims` (optional) the per-target ones."""
     title = job.get("title") or ""
     desc = job.get("description_text") or ""
-    t_score, t_tokens = title_fit(title_sim, title, ctx.target_tokens)
+    t_score, t_tokens = title_fit(
+        title_sim, title, ctx.target_tokens, target_sims=target_sims, weights=ctx.title_weights
+    )
     matched = ctx.matcher.find(title + "\n" + desc)
     s_score = skills_fit(matched, len(ctx.matcher.skills))
     sen_score, sen_ev = seniority_fit(
         job.get("seniority"), ctx.seniority_targets, required_years(desc), ctx.total_years
     )
-    loc_score, loc_ev = location_fit(job, ctx.cities, ctx.countries, ctx.remote_ok)
+    loc_score, loc_ev = location_fit(
+        job, ctx.cities, ctx.countries, ctx.remote_ok, regions=ctx.regions, city_rx=ctx.city_rx
+    )
     sal_score = salary_fit(job, ctx.salary_floor, ctx.salary_currency)
     fresh_score, age = freshness(job.get("posted_at") or job.get("first_seen_at"), ctx.now)
     comp_score = competition(job.get("applicant_count"))

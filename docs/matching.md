@@ -8,15 +8,16 @@ Code: `joblens/match/`. Decision record: DR-005 (spike S2). Stage 3 (the LLM rer
 ```python
 from joblens.match.feed import rank, profile_query_text, RankedJob
 
-rank(conn, profile, prefs, *, limit=50, user_id=None, now=None) -> list[RankedJob]  # score desc
+rank(conn, profile, prefs, *, limit=50, user_id=None, now=None) -> list[RankedJob]  # best first (diversified)
 profile_query_text(profile, prefs) -> str                                          # body query text
 ```
 
 `RankedJob`: `job_id`, `score` (0-100), `components` (dict of 0..1 values), `evidence` (matched skills, matched
-title tokens, title similarity, required years, location reason, age, annual salary), `title`, `company_name`,
-`location`, `posted_at`, `url`, `retrieval` (`bm25_rank`, `dense_rank`, `rrf`, `dense`).
+title tokens, title similarity, required years, location reason, age, annual salary, and for collapsed postings
+`also_ids` / `also_locations`), `title`, `company_name`, `location`, `posted_at`, `url`, `retrieval` (`bm25_rank`,
+`dense_rank`, `local_rank`, `rrf`, `dense`).
 `feed.rank_all(...)` returns every scored candidate and also accepts `options=FeedOptions(...)`, an injected
-`embedder`/`index` (tests) and a `timing` dict.
+`embedder`/`index` (tests), a `timing` dict and `diversity=False` (plain score order).
 
 API: `GET /api/feed/{profile_id}?limit=&offset=&min_fit=&max_age_days=&remote=&seniority=&source=` (jl_sid cookie
 session must own the profile; 401/404 otherwise). It returns `{items, total, offset, limit, cached, timing_ms}`. The
@@ -66,9 +67,15 @@ full scored list is cached for 2 minutes per (profile, filters), so paging doesn
      widens the filter. With no countries there is no geographic filter;
    - job type in `prefs.job_types` (unknown passes); seniority within one band of a preferred band (unknown
      passes);
+   - internships: seniority `intern` or employment_type `internship` is excluded unless the prefs include the
+     `intern` level (or the API `seniority` override does) or the `internship` job type. Without this rule a
+     junior user saw intern jobs (intern is the band next to junior), which `evals/match/constraints.py` counts
+     as a violation;
    - salary floor: only enforced when the job states a salary in the same currency with a known period, using the
      annualised top of the range;
-   - dealbreakers: case-insensitive substrings of the title or company name;
+   - dealbreakers: case-insensitive substrings of the title or company name (snapshot mask); the row-wise
+     re-check of the final candidates also drops a whole-word, case-insensitive hit in the description (the
+     eval's definition), which the snapshot can't see;
    - API extras: `remote` (remote only), `seniority` (overrides the preference), `source` (job seen on that
      source).
 2. **BM25** (FTS5, `bm25(jobs_fts, 8, 0.5, 0, 1)` weighting title, company, location, description): each target
@@ -81,8 +88,12 @@ full scored list is cached for 2 minutes per (profile, filters), so paging doesn
    0.3·body, or the title alone while a job has no body vector, so partial body coverage works. The mask is
    applied **before** the top-300 `argpartition`, so restrictive filters can't empty the result. Query vectors are
    cached per sha256 of the text (LRU of 512).
-4. **Fusion**: reciprocal rank fusion, `rrf = Σ 1/(60 + rank)` over the BM25 and dense lists. Every fused
-   candidate (typically 350-550) goes to Stage 2. Their current rows are re-read from SQL (`closed_at IS NULL`)
+   **Local channel**: the same dense scores, top 100 among the allowed non-remote jobs whose normalized city
+   (`score.norm_city`, kept in the snapshot) is one of the user's cities (`prefs.locations`, else the resume's
+   locations). In a large country a nearby job with a differently worded title ("Technical Support Engineer" for
+   an "Application Support Engineer") otherwise sits at dense rank ~4,000 of 69,000 and never reaches Stage 2.
+4. **Fusion**: reciprocal rank fusion, `rrf = Σ 1/(60 + rank)` over the BM25, dense and local lists. Every fused
+   candidate (typically 350-650) goes to Stage 2. Their current rows are re-read from SQL (`closed_at IS NULL`)
    and re-checked with `violations()`, so a stale snapshot can't leak a closed or non-matching job.
 
 ## Stage 2: score (`score.py`)
@@ -91,13 +102,39 @@ The score is 100 × the weighted sum of these components, each 0..1. An unknown 
 
 | component | weight | definition |
 |---|---:|---|
-| title | 0.30 | 0.65 × rescaled dense title cosine ((sim − 0.62) / 0.30, clipped) + 0.35 × best token overlap with a target title. Overlap alone when there's no vector |
+| title | 0.30 | per target title: 0.65 × rescaled dense cosine with that title ((sim − 0.62) / 0.30, clipped) + 0.35 × token overlap with it, times the title's weight; the best target wins. Weights: resume titles (most recent first) 1.0, 0.9, 0.85, 0.8; titles typed in `prefs.target_titles` all 1.0. Overlap alone when there's no vector |
 | skills | 0.25 | profile skills found in the title or description (word-boundary regex with a small alias table; 1-2 letter skills such as "R" and "Go" match case-sensitively) ÷ min(8, number of skills) |
 | seniority | 0.15 | 0.6 × band distance score (0 → 1, 1 → 0.6, 2 → 0.25, more → 0) + 0.4 × years fit (smallest "N+ years ... experience" in the text against `total_years`) |
-| location | 0.10 | preferred city 1.0; remote and allowed 0.9 (0.6 if `remote_ok` is false); preferred country 0.7; elsewhere 0.3 |
-| freshness | 0.10 | 0.5^(age_days / 14), using posted_at or first_seen_at |
-| salary | 0.05 | annualised top ≥ floor in the same currency → 1, linear penalty below; stated but no floor → 0.6; unknown or other currency → 0.5 |
-| competition | 0.05 | 1 / (1 + applicants / 50) when the applicant count is known (no source provides it yet) |
+| location | 0.15 | preferred city 1.0 (city aliases such as "New York City" = "New York"; also a city named inside a multi-city location string); remote and allowed 0.9 (0.5 if `remote_ok` is false); same state/province as one the user named 0.75; same allowed country 0.5 when the user named cities or states, 0.8 when only countries are known; elsewhere 0.2 |
+| freshness | 0.07 | 0.5^(age_days / 21), using posted_at or first_seen_at |
+| salary | 0.04 | annualised top ≥ floor in the same currency → 1, linear penalty below; stated but no floor → 0.6; unknown or other currency → 0.5 |
+| competition | 0.04 | 1 / (1 + applicants / 50) when the applicant count is known (no source provides it yet) |
+
+The user's places come from `score.place_prefs()`: "Waukesha, WI, USA" gives the city waukesha and the state
+wisconsin; "Massachusetts, USA" gives a state only; country words and "Remote" are dropped. State/province codes
+are resolved for the US, Canada and Australia; jobs carry the full region name in `jobs.region`.
+
+Title words (`score.title_words`, used by the BM25 query and the token overlap) drop seniority and stop words, but
+keep a trailing "Associate" or "Lead" of the main title part, where it names the role: "Sales Associate, Jewelry"
+→ sales, associate, jewelry; "Associate Product Manager" → product, manager.
+
+Weights were changed on 2026-10-29 from title .30 / skills .25 / seniority .15 / location .10 / freshness .10
+(half-life 14 d) / salary .05 / competition .05, after the known-item diagnosis (`evals/match/DIAGNOSIS.md`): a
+same-city job beat a job 3,000 km away by only 3 points, and a 2-week-old posting lost 5.
+
+## Diversity (`feed.diversify`)
+
+After sorting by score:
+
+1. **Collapse.** Results with the same company (case-insensitive, legal suffixes such as Inc/LLC/GmbH dropped) and
+   the same title, after removing "(...)" groups and the job's own location words ("Financial Controller -
+   Waukesha, WI"), are one posting advertised in several places. The best-scoring one stays; the others are listed
+   in its `evidence.also_ids` and `evidence.also_locations`.
+2. **Cap.** At most 2 results of one company in any 10 consecutive results. A result that would break the cap moves
+   down to the first position where it fits; nothing is dropped, so the list is score-descending except for these
+   moves.
+
+The known-item harness counts a target found in `also_ids` as a hit (it is the same posting).
 
 The cosine range comes from bge-small title pairs. Unrelated titles score about 0.56-0.60 (backend engineer vs
 registered nurse 0.56). Related titles score 0.73-0.93 (backend engineer vs software engineer 0.74, vs senior
@@ -112,8 +149,13 @@ full descriptions, and the candidate row fetch.
 
 ## Known limits
 
-- One company that posts the same title in many cities can fill the top 10 (see the nurse sample in
-  LATENCY.md). There is no diversity cap yet.
+- The diversity rule collapses only identical titles: "Registered Nurse (RN) - Urgent Care" and "Urgent Care -
+  Registered Nurse (RN)" from one company stay two entries (the per-company cap still applies).
+- Location tiers know US/CA/AU state codes only; a resume saying "Bengaluru" doesn't match a job in "Karnataka"
+  without a city (it scores as same country).
+- A job whose title belongs to a different family than every resume title (e.g. "Business Recruiter" for a
+  "Talent Acquisition Specialist") is found only through BM25 skills or the body vector; with partial body
+  coverage it can be missed entirely (2 known-item misses).
 - The porter stemmer folds "accountant" into "account", so BM25 for accountants also matches "account
   executive". The dense title similarity and the title component push those back down.
 - Body vectors are English-only in practice. Non-English titles still match through the title vector and BM25.

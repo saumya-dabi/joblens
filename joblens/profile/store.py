@@ -4,8 +4,11 @@ Sessions: the cookie `jl_sid` carries a random 256-bit token; the sessions table
 id, so a database leak doesn't hand out live sessions. Guest sessions expire 24 h after creation (no sliding
 renewal), and the retention purge deletes them with their profiles and saved jobs.
 
-Profiles: one per guest session (a new upload replaces the previous one). Rows hold the file's sha256 and the
-parsed profile JSON, never the file or its text.
+Profiles: one per guest session (a new upload replaces the previous one). Rows hold the file's sha256, the parsed
+profile JSON and (DR-013) the extracted resume text for the Stage 3 rerank, never the file. The text is not kept when
+the user opted out of the LLM. Deleting a profile (re-upload, delete-my-data, the 24 h purge) also deletes its rerank
+status, its match_cache rerank rows (unless another live profile has the same text) and the llm_cache 'profile' rows
+its parse and reranks wrote.
 """
 
 from __future__ import annotations
@@ -18,6 +21,8 @@ from datetime import UTC, datetime, timedelta
 from typing import Any
 
 from joblens.db import transaction
+from joblens.match.jdfit.lines import resume_sha256 as text_sha256
+from joblens.match.jdfit.rerank import purge_rerank_cache
 from joblens.profile.models import Preferences, Profile
 
 GUEST_TTL = timedelta(hours=24)
@@ -66,17 +71,41 @@ def insert_profile(
     profile: Profile,
     preferences: Preferences,
     llm_status: str,
+    resume_text: str | None = None,
+    use_llm: bool = True,
 ) -> int:
+    """Store a new profile for the session, replacing (and purging) its previous one. `resume_text` is kept only
+    when the user allows the LLM (DR-013); without it the rerank serves Stage 2 fallbacks."""
+    text = resume_text if (use_llm and resume_text and resume_text.strip()) else None
+    tsha = text_sha256(text) if text else None
     with transaction(conn):
         old = [r[0] for r in conn.execute("SELECT id FROM profiles WHERE session_id = ?", (session_id,))]
-        _drop_profile_cache(conn, old)
+        _drop_profile_cache(conn, old, keep_shas={tsha} if tsha else set())
         conn.execute("DELETE FROM profiles WHERE session_id = ?", (session_id,))
         cur = conn.execute(
-            "INSERT INTO profiles(session_id, resume_sha256, profile_json, preferences_json, parser, llm_status)"
-            " VALUES (?, ?, ?, ?, 'rules', ?)",
-            (session_id, resume_sha256, profile.model_dump_json(), preferences.model_dump_json(), llm_status),
+            "INSERT INTO profiles(session_id, resume_sha256, profile_json, preferences_json, parser, llm_status,"
+            " resume_text, resume_text_sha256, use_llm) VALUES (?, ?, ?, ?, 'rules', ?, ?, ?, ?)",
+            (
+                session_id,
+                resume_sha256,
+                profile.model_dump_json(),
+                preferences.model_dump_json(),
+                llm_status,
+                text,
+                tsha,
+                1 if use_llm else 0,
+            ),
         )
         return int(cur.lastrowid)
+
+
+def get_rerank_inputs(conn: sqlite3.Connection, profile_id: int) -> sqlite3.Row | None:
+    """The fields the background rerank needs (resume text included). No session check: callers check first."""
+    return conn.execute(
+        "SELECT id, session_id, user_id, profile_json, preferences_json, resume_text, resume_text_sha256, use_llm,"
+        " updated_at FROM profiles WHERE id = ?",
+        (profile_id,),
+    ).fetchone()
 
 
 def get_profile_row(conn: sqlite3.Connection, profile_id: int, session_id: str) -> sqlite3.Row | None:
@@ -142,25 +171,64 @@ def finish_llm_merge(
         return True
 
 
-def _drop_profile_cache(conn: sqlite3.Connection, profile_ids: list[int]) -> int:
-    """Delete the cached LLM parses that belong to these profiles (they contain parsed personal data)."""
-    n = 0
-    for pid in profile_ids:
-        row = conn.execute("SELECT llm_meta_json FROM profiles WHERE id = ?", (pid,)).fetchone()
-        key = json.loads(row[0] or "{}").get("cache_key") if row else None
+def _drop_profile_cache(
+    conn: sqlite3.Connection, profile_ids: list[int], keep_shas: set[str] | None = None
+) -> tuple[int, int]:
+    """Delete what these (about to be deleted) profiles left in the caches: the cached LLM parse and the llm_cache
+    'profile' rows their reranks wrote (both hold personal data), their rerank status rows, and their match_cache
+    rerank rows unless another surviving profile (or `keep_shas`) has the same resume text.
+    Returns (llm_cache rows, match_cache rerank rows) deleted. Call inside the deleting transaction."""
+    if not profile_ids:
+        return 0, 0
+    keys: set[str] = set()
+    shas: set[str] = set()
+    marks = ",".join("?" * len(profile_ids))
+    for row in conn.execute(
+        f"SELECT llm_meta_json, resume_text_sha256 FROM profiles WHERE id IN ({marks})", profile_ids
+    ):
+        key = json.loads(row[0] or "{}").get("cache_key")
         if key:
-            n += conn.execute("DELETE FROM llm_cache WHERE key = ? AND kind = 'profile'", (key,)).rowcount
-    return n
+            keys.add(key)
+        if row[1]:
+            shas.add(row[1])
+    for row in conn.execute(
+        f"SELECT llm_keys_json, resume_text_sha256 FROM rerank_jobs WHERE profile_id IN ({marks})",
+        profile_ids,
+    ):
+        keys.update(k for k in json.loads(row[0] or "[]") if isinstance(k, str))
+        if row[1]:
+            shas.add(row[1])
+    n_llm = 0
+    for key in keys:
+        n_llm += conn.execute("DELETE FROM llm_cache WHERE key = ? AND kind = 'profile'", (key,)).rowcount
+    conn.execute(f"DELETE FROM rerank_jobs WHERE profile_id IN ({marks})", profile_ids)
+    still_used = {
+        r[0]
+        for r in conn.execute(
+            f"SELECT DISTINCT resume_text_sha256 FROM profiles WHERE id NOT IN ({marks})"
+            " AND resume_text_sha256 IS NOT NULL",
+            profile_ids,
+        )
+    } | (keep_shas or set())
+    n_rerank = purge_rerank_cache(conn, sorted(shas - still_used))
+    return n_llm, n_rerank
 
 
 def delete_session_data(conn: sqlite3.Connection, session_id: str) -> dict[str, int]:
-    """Delete-my-data: the session's profiles (and their cached LLM parses), saved jobs and the session."""
+    """Delete-my-data: the session's profiles (with their resume text, cached LLM parses and reranks, rerank
+    status), saved jobs and the session."""
     with transaction(conn):
         pids = [r[0] for r in conn.execute("SELECT id FROM profiles WHERE session_id = ?", (session_id,))]
-        cache = _drop_profile_cache(conn, pids)
+        cache, rerank = _drop_profile_cache(conn, pids)
         profiles = conn.execute("DELETE FROM profiles WHERE session_id = ?", (session_id,)).rowcount
         saved = conn.execute("DELETE FROM saved_jobs WHERE session_id = ?", (session_id,)).rowcount
         sessions = conn.execute(
             "DELETE FROM sessions WHERE id = ? AND user_id IS NULL", (session_id,)
         ).rowcount
-    return {"profiles": profiles, "saved_jobs": saved, "sessions": sessions, "llm_cache": cache}
+    return {
+        "profiles": profiles,
+        "saved_jobs": saved,
+        "sessions": sessions,
+        "llm_cache": cache,
+        "rerank_cache": rerank,
+    }

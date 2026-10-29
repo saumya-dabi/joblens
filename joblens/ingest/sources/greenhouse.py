@@ -14,7 +14,9 @@ class Greenhouse:
     kind = "ats"
     rate_limit_per_min = 120.0
     daily_cap = None
-    client_options = {"min_interval": 0.5}
+    # retry_429: a 429 pauses the host with back-off before the source is paused.
+    client_options = {"min_interval": 0.5, "retry_429": 3}
+    max_workers = 2  # one host: more workers would only hold fetched boards in memory
 
     def targets(self):
         return load_seeds("greenhouse")
@@ -26,6 +28,7 @@ class Greenhouse:
             return FetchResult(jobs=[], complete=False, error="board not found (404)")
         r.raise_for_status()
         data = r.json()
+        del r  # the body (40+ MB on big boards) is not needed once parsed
         company = None
         jobs = []
         for j in data.get("jobs", []):

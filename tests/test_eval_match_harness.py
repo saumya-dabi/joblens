@@ -200,6 +200,29 @@ def test_evaluate_metrics_with_fake_ranker(db, tmp_path):
     assert s["pass"] == {"recall@10": False, "mrr": False, "violations_top20": False}
 
 
+def test_collapsed_also_ids_count_as_the_same_posting(db, tmp_path):
+    items = [item(tmp_path, "p1", negs=[3]), item(tmp_path, "p2", job_id=2, fp="fp-dup")]
+    answers = {
+        # target 1 collapsed under job 2 (same company + title, another city): a hit at rank 1
+        "p1": [{"job_id": 2, "evidence": {"also_ids": [1]}}],
+        # a hard negative hidden in also_ids is still a leak
+        "p2": [{"job_id": 2, "evidence": {"also_ids": [3]}}],
+    }
+    order = iter(["p1", "p2"])
+
+    def fake_rank(conn, profile, prefs, *, limit=50, user_id=None, now=None):
+        return answers[next(order)]
+
+    items[1]["hard_negatives"] = [{"job_id": 3, "fingerprint": None, "reason": "wrong_country"}]
+    res = ev.evaluate(db, items, fake_rank, base=tmp_path, log=lambda _: None)
+    p1, p2 = res["items"]
+    assert p1["rank"] == 1 and p1["hit_via_also_ids"] is True
+    assert p2["rank"] == 1 and "hit_via_also_ids" not in p2
+    assert len(p2["hard_negative_leaks"]) == 1
+    assert ev.split_of("p058") == "dev" and ev.split_of("p027") == "held"
+    assert res["summary"]["by_split"]["held"]["recall@10"] == 1.0
+
+
 def test_ranker_crash_is_a_reported_miss(db, tmp_path):
     def boom(*a, **k):
         raise RuntimeError("no embeddings")

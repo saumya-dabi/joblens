@@ -5,23 +5,23 @@
   "stale": 0,
   "moved": 0,
   "errors": 0,
-  "recall@10": 0.7857,
-  "recall@20": 0.8571,
-  "mrr": 0.6103,
+  "recall@10": 0.8714,
+  "recall@20": 0.9,
+  "mrr": 0.6661,
   "per_industry_recall@10": {
    "customer_support": 0.75,
    "data_ml": 1.0,
-   "design": 0.75,
+   "design": 1.0,
    "education": 0.75,
-   "finance_accounting": 0.5,
+   "finance_accounting": 1.0,
    "government_public_sector": 0.667,
-   "healthcare_nursing": 0.5,
+   "healthcare_nursing": 0.75,
    "hospitality_retail": 0.75,
    "hr_recruiting": 0.75,
    "legal": 0.75,
-   "manufacturing_engineering": 0.75,
+   "manufacturing_engineering": 1.0,
    "marketing": 1.0,
-   "operations_supply_chain": 0.75,
+   "operations_supply_chain": 1.0,
    "product_management": 0.8,
    "sales": 0.833,
    "software_engineering": 1.0
@@ -50,40 +50,58 @@
    "DE": 1.0,
    "FR": 1.0,
    "GB": 0.867,
-   "IN": 0.75,
+   "IN": 1.0,
    "NL": 1.0,
    "SG": 1.0,
-   "US": 0.5,
+   "US": 0.75,
    "remote": 0.75
   },
   "hard_negative_personas": 43,
   "hard_negatives": 85,
   "hard_negative_leaks": 0,
-  "violations_top20": 1,
+  "violations_top20": 0,
   "violations_by_code": {
    "not_visible": 0,
    "country": 0,
    "job_type": 0,
-   "seniority": 1,
+   "seniority": 0,
    "dealbreaker": 0,
    "salary": 0
   },
-  "queries_with_violations": 1,
+  "queries_with_violations": 0,
   "soft_warnings_top20": {},
   "latency_ms": {
-   "mean": 669.8,
-   "p50": 606.4,
-   "p95": 990.2,
-   "max": 2746.6
+   "mean": 986.9,
+   "p50": 886.2,
+   "p95": 1434.6,
+   "max": 3558.4
+  },
+  "by_split": {
+   "dev": {
+    "evaluated": 35,
+    "recall@10": 0.8571,
+    "recall@20": 0.8857,
+    "mrr": 0.6257,
+    "violations_top20": 0,
+    "hard_negative_leaks": 0
+   },
+   "held": {
+    "evaluated": 35,
+    "recall@10": 0.8857,
+    "recall@20": 0.9143,
+    "mrr": 0.7066,
+    "violations_top20": 0,
+    "hard_negative_leaks": 0
+   }
   },
   "pass": {
-   "recall@10": false,
+   "recall@10": true,
    "mrr": true,
-   "violations_top20": false
+   "violations_top20": true
   },
   "ranker": "feed",
-  "wall_s": 49.2,
-  "run_at": "2026-10-29T21:09:13Z"
+  "wall_s": 71.4,
+  "run_at": "2026-10-29T21:48:50Z"
  },
  "items": [
   {
@@ -94,7 +112,7 @@
    "workplace": "onsite",
    "target_status": "ok",
    "parsed_title": "Software Engineer",
-   "latency_ms": 2746.6,
+   "latency_ms": 3558.4,
    "returned": 50,
    "rank": 1,
    "hit@10": true,
@@ -107,9 +125,9 @@
    "top5": [
     201226,
     58712,
-    239196,
-    173819,
-    281153
+    90776,
+    111973,
+    187546
    ]
   },
   {
@@ -120,22 +138,22 @@
    "workplace": "onsite",
    "target_status": "ok",
    "parsed_title": "Senior Software Engineer",
-   "latency_ms": 1157.3,
+   "latency_ms": 1319.7,
    "returned": 50,
-   "rank": 4,
+   "rank": 3,
    "hit@10": true,
    "hit@20": true,
-   "rr": 0.25,
+   "rr": 0.3333333333333333,
    "n_hard_negatives": 2,
    "hard_negative_leaks": [],
    "violations": [],
    "soft_warnings": {},
    "top5": [
-    248817,
     82473,
-    18431,
+    248817,
     129413,
-    159721
+    294135,
+    129415
    ]
   },
   {
@@ -146,7 +164,7 @@
    "workplace": "onsite",
    "target_status": "ok",
    "parsed_title": "Software Engineer",
-   "latency_ms": 832.3,
+   "latency_ms": 1040.7,
    "returned": 50,
    "rank": 2,
    "hit@10": true,
@@ -160,7 +178,7 @@
     4820,
     268919,
     193200,
-    58165,
+    177624,
     259482
    ]
   },
@@ -172,7 +190,7 @@
    "workplace": "hybrid",
    "target_status": "ok",
    "parsed_title": "Staff Software Engineer",
-   "latency_ms": 968.7,
+   "latency_ms": 1193.8,
    "returned": 50,
    "rank": 1,
    "hit@10": true,
@@ -186,8 +204,8 @@
     141576,
     141577,
     18791,
-    59870,
-    67492
+    67492,
+    103565
    ]
   },
   {
@@ -198,7 +216,7 @@
    "workplace": "remote",
    "target_status": "ok",
    "parsed_title": "Senior Software Engineer",
-   "latency_ms": 790.4,
+   "latency_ms": 1493.1,
    "returned": 50,
    "rank": 1,
    "hit@10": true,
@@ -211,9 +229,9 @@
    "top5": [
     216937,
     216942,
+    106738,
     128927,
-    65251,
-    106738
+    65251
    ]
   },
   {
@@ -224,7 +242,7 @@
    "workplace": "onsite",
    "target_status": "ok",
    "parsed_title": "Java Backend Engineer",
-   "latency_ms": 874.1,
+   "latency_ms": 1348.3,
    "returned": 50,
    "rank": 1,
    "hit@10": true,
@@ -236,10 +254,10 @@
    "soft_warnings": {},
    "top5": [
     89166,
-    45555,
     121503,
+    45555,
     142553,
-    58111
+    75071
    ]
   },
   {
@@ -250,22 +268,22 @@
    "workplace": "onsite",
    "target_status": "ok",
    "parsed_title": "Senior Machine Learning Engineer",
-   "latency_ms": 571.5,
+   "latency_ms": 1187.8,
    "returned": 50,
-   "rank": 2,
+   "rank": 1,
    "hit@10": true,
    "hit@20": true,
-   "rr": 0.5,
+   "rr": 1.0,
    "n_hard_negatives": 2,
    "hard_negative_leaks": [],
    "violations": [],
    "soft_warnings": {},
    "top5": [
-    7815,
     134406,
-    258072,
-    56460,
-    59674
+    7815,
+    103930,
+    184033,
+    56460
    ]
   },
   {
@@ -276,7 +294,7 @@
    "workplace": "hybrid",
    "target_status": "ok",
    "parsed_title": "Data Analyst",
-   "latency_ms": 537.4,
+   "latency_ms": 777.4,
    "returned": 50,
    "rank": 1,
    "hit@10": true,
@@ -289,8 +307,8 @@
    "top5": [
     125356,
     71479,
-    18252,
-    10122,
+    135346,
+    191199,
     18245
    ]
   },
@@ -302,7 +320,7 @@
    "workplace": "hybrid",
    "target_status": "ok",
    "parsed_title": "Machine Learning Engineering Manager",
-   "latency_ms": 661.0,
+   "latency_ms": 890.7,
    "returned": 50,
    "rank": 1,
    "hit@10": true,
@@ -315,9 +333,9 @@
    "top5": [
     119397,
     16169,
-    58949,
+    170734,
     18408,
-    170734
+    259395
    ]
   },
   {
@@ -328,22 +346,22 @@
    "workplace": "onsite",
    "target_status": "ok",
    "parsed_title": "Senior Business and Data Analyst",
-   "latency_ms": 502.8,
+   "latency_ms": 795.3,
    "returned": 50,
-   "rank": 3,
+   "rank": 6,
    "hit@10": true,
    "hit@20": true,
-   "rr": 0.3333333333333333,
+   "rr": 0.16666666666666666,
    "n_hard_negatives": 3,
    "hard_negative_leaks": [],
    "violations": [],
    "soft_warnings": {},
    "top5": [
-    223351,
     257622,
-    3548,
-    90217,
-    220583
+    223351,
+    250490,
+    188747,
+    90217
    ]
   },
   {
@@ -354,7 +372,7 @@
    "workplace": "remote",
    "target_status": "ok",
    "parsed_title": "Machine Learning Engineer",
-   "latency_ms": 536.9,
+   "latency_ms": 741.7,
    "returned": 50,
    "rank": 1,
    "hit@10": true,
@@ -367,9 +385,9 @@
    "top5": [
     50411,
     48266,
-    49143,
     108911,
-    48267
+    4784,
+    280351
    ]
   },
   {
@@ -380,7 +398,7 @@
    "workplace": "onsite",
    "target_status": "ok",
    "parsed_title": "Junior Product Analyst",
-   "latency_ms": 540.6,
+   "latency_ms": 833.6,
    "returned": 50,
    "rank": 1,
    "hit@10": true,
@@ -393,9 +411,9 @@
    "top5": [
     185535,
     298716,
-    281805,
     298385,
-    46612
+    46612,
+    164528
    ]
   },
   {
@@ -406,22 +424,22 @@
    "workplace": "onsite",
    "target_status": "ok",
    "parsed_title": "Principal Product Manager",
-   "latency_ms": 909.7,
+   "latency_ms": 1335.8,
    "returned": 50,
-   "rank": 9,
+   "rank": 6,
    "hit@10": true,
    "hit@20": true,
-   "rr": 0.1111111111111111,
+   "rr": 0.16666666666666666,
    "n_hard_negatives": 1,
    "hard_negative_leaks": [],
    "violations": [],
    "soft_warnings": {},
    "top5": [
-    60483,
-    218532,
-    103097,
     276,
-    18091
+    218532,
+    254095,
+    18091,
+    175259
    ]
   },
   {
@@ -432,7 +450,7 @@
    "workplace": "onsite",
    "target_status": "ok",
    "parsed_title": "Senior Product Manager",
-   "latency_ms": 990.2,
+   "latency_ms": 1088.9,
    "returned": 50,
    "rank": 1,
    "hit@10": true,
@@ -445,9 +463,9 @@
    "top5": [
     173441,
     181558,
-    103106,
-    103099,
-    16915
+    16915,
+    180777,
+    143674
    ]
   },
   {
@@ -458,7 +476,7 @@
    "workplace": "onsite",
    "target_status": "ok",
    "parsed_title": "Fintech Product Manager",
-   "latency_ms": 752.6,
+   "latency_ms": 759.8,
    "returned": 50,
    "rank": 1,
    "hit@10": true,
@@ -471,9 +489,9 @@
    "top5": [
     242445,
     157511,
+    210525,
     50108,
-    135065,
-    48207
+    135065
    ]
   },
   {
@@ -484,22 +502,22 @@
    "workplace": "remote",
    "target_status": "ok",
    "parsed_title": "Product Manager",
-   "latency_ms": 953.6,
+   "latency_ms": 1090.0,
    "returned": 50,
-   "rank": 17,
+   "rank": 14,
    "hit@10": false,
    "hit@20": true,
-   "rr": 0.058823529411764705,
+   "rr": 0.07142857142857142,
    "n_hard_negatives": 1,
    "hard_negative_leaks": [],
    "violations": [],
    "soft_warnings": {},
    "top5": [
-    277418,
-    33446,
-    294604,
     250265,
-    33449
+    33446,
+    277418,
+    33449,
+    103528
    ]
   },
   {
@@ -510,22 +528,22 @@
    "workplace": "hybrid",
    "target_status": "ok",
    "parsed_title": "Lead Product Designer",
-   "latency_ms": 814.7,
+   "latency_ms": 894.6,
    "returned": 50,
-   "rank": 18,
-   "hit@10": false,
+   "rank": 9,
+   "hit@10": true,
    "hit@20": true,
-   "rr": 0.05555555555555555,
+   "rr": 0.1111111111111111,
    "n_hard_negatives": 0,
    "hard_negative_leaks": [],
    "violations": [],
    "soft_warnings": {},
    "top5": [
-    55245,
-    232337,
-    291824,
     212669,
-    101582
+    55245,
+    106643,
+    101582,
+    285376
    ]
   },
   {
@@ -536,22 +554,22 @@
    "workplace": "onsite",
    "target_status": "ok",
    "parsed_title": "Senior Product Designer",
-   "latency_ms": 757.3,
+   "latency_ms": 859.4,
    "returned": 50,
-   "rank": 8,
+   "rank": 5,
    "hit@10": true,
    "hit@20": true,
-   "rr": 0.125,
+   "rr": 0.2,
    "n_hard_negatives": 2,
    "hard_negative_leaks": [],
    "violations": [],
    "soft_warnings": {},
    "top5": [
     16768,
-    160448,
-    121424,
+    94483,
     124006,
-    94483
+    160448,
+    60311
    ]
   },
   {
@@ -562,7 +580,7 @@
    "workplace": "onsite",
    "target_status": "ok",
    "parsed_title": "Senior Product Designer",
-   "latency_ms": 725.4,
+   "latency_ms": 991.0,
    "returned": 50,
    "rank": 1,
    "hit@10": true,
@@ -577,7 +595,7 @@
     65244,
     15774,
     172093,
-    16341
+    254927
    ]
   },
   {
@@ -588,7 +606,7 @@
    "workplace": "remote",
    "target_status": "ok",
    "parsed_title": "Graphic Designer",
-   "latency_ms": 492.7,
+   "latency_ms": 1265.4,
    "returned": 50,
    "rank": 2,
    "hit@10": true,
@@ -614,7 +632,7 @@
    "workplace": "onsite",
    "target_status": "ok",
    "parsed_title": "Senior Field Marketing Manager",
-   "latency_ms": 621.3,
+   "latency_ms": 1103.1,
    "returned": 50,
    "rank": 3,
    "hit@10": true,
@@ -628,8 +646,8 @@
     176029,
     108579,
     258019,
-    174102,
-    174108
+    83084,
+    108574
    ]
   },
   {
@@ -640,7 +658,7 @@
    "workplace": "onsite",
    "target_status": "ok",
    "parsed_title": "Marketing Specialist",
-   "latency_ms": 506.4,
+   "latency_ms": 666.4,
    "returned": 50,
    "rank": 1,
    "hit@10": true,
@@ -655,7 +673,7 @@
     18999,
     278797,
     282351,
-    404
+    37497
    ]
   },
   {
@@ -666,22 +684,22 @@
    "workplace": "hybrid",
    "target_status": "ok",
    "parsed_title": "Performance Marketing Manager",
-   "latency_ms": 637.5,
+   "latency_ms": 717.5,
    "returned": 50,
-   "rank": 2,
+   "rank": 1,
    "hit@10": true,
    "hit@20": true,
-   "rr": 0.5,
+   "rr": 1.0,
    "n_hard_negatives": 0,
    "hard_negative_leaks": [],
    "violations": [],
    "soft_warnings": {},
    "top5": [
-    101873,
     160167,
+    101873,
     80170,
-    68634,
-    125159
+    125159,
+    222174
    ]
   },
   {
@@ -692,7 +710,7 @@
    "workplace": "onsite",
    "target_status": "ok",
    "parsed_title": "Senior Marketing Manager",
-   "latency_ms": 810.8,
+   "latency_ms": 801.6,
    "returned": 50,
    "rank": 1,
    "hit@10": true,
@@ -707,7 +725,7 @@
     208963,
     224275,
     157102,
-    108592
+    135590
    ]
   },
   {
@@ -718,7 +736,7 @@
    "workplace": "remote",
    "target_status": "ok",
    "parsed_title": "Product Marketing Associate",
-   "latency_ms": 893.0,
+   "latency_ms": 856.6,
    "returned": 50,
    "rank": 1,
    "hit@10": true,
@@ -733,7 +751,7 @@
     56145,
     243370,
     56044,
-    217685
+    58810
    ]
   },
   {
@@ -744,7 +762,7 @@
    "workplace": "onsite",
    "target_status": "ok",
    "parsed_title": "Employee Benefits Account Manager",
-   "latency_ms": 780.8,
+   "latency_ms": 915.6,
    "returned": 50,
    "rank": 1,
    "hit@10": true,
@@ -757,9 +775,9 @@
    "top5": [
     231378,
     163094,
-    231350,
     163060,
-    107463
+    231350,
+    154463
    ]
   },
   {
@@ -770,21 +788,21 @@
    "workplace": "onsite",
    "target_status": "ok",
    "parsed_title": "Sales Manager",
-   "latency_ms": 938.6,
+   "latency_ms": 1052.7,
    "returned": 50,
-   "rank": 37,
+   "rank": 21,
    "hit@10": false,
    "hit@20": false,
-   "rr": 0.02702702702702703,
+   "rr": 0.047619047619047616,
    "n_hard_negatives": 1,
    "hard_negative_leaks": [],
    "violations": [],
    "soft_warnings": {},
    "top5": [
-    16231,
-    18437,
     205351,
+    16231,
     77299,
+    18437,
     82343
    ]
   },
@@ -796,22 +814,22 @@
    "workplace": "onsite",
    "target_status": "ok",
    "parsed_title": "Senior Business Development Manager",
-   "latency_ms": 885.6,
+   "latency_ms": 1231.4,
    "returned": 50,
-   "rank": 4,
+   "rank": 3,
    "hit@10": true,
    "hit@20": true,
-   "rr": 0.25,
+   "rr": 0.3333333333333333,
    "n_hard_negatives": 3,
    "hard_negative_leaks": [],
    "violations": [],
    "soft_warnings": {},
    "top5": [
-    16679,
     194799,
-    18022,
+    16679,
     295116,
-    80941
+    255037,
+    18022
    ]
   },
   {
@@ -822,7 +840,7 @@
    "workplace": "hybrid",
    "target_status": "ok",
    "parsed_title": "Business Development Representative",
-   "latency_ms": 689.1,
+   "latency_ms": 1034.1,
    "returned": 50,
    "rank": 1,
    "hit@10": true,
@@ -834,10 +852,10 @@
    "soft_warnings": {},
    "top5": [
     161213,
-    102350,
     18646,
     100039,
-    55275
+    29350,
+    190408
    ]
   },
   {
@@ -848,7 +866,7 @@
    "workplace": "onsite",
    "target_status": "ok",
    "parsed_title": "Lead Account Director",
-   "latency_ms": 564.0,
+   "latency_ms": 639.7,
    "returned": 50,
    "rank": 6,
    "hit@10": true,
@@ -859,11 +877,11 @@
    "violations": [],
    "soft_warnings": {},
    "top5": [
-    223405,
-    136618,
     105116,
-    248554,
-    37112
+    223405,
+    37112,
+    136618,
+    248554
    ]
   },
   {
@@ -874,7 +892,7 @@
    "workplace": "onsite",
    "target_status": "ok",
    "parsed_title": "Senior Partner Sales Manager",
-   "latency_ms": 667.1,
+   "latency_ms": 827.8,
    "returned": 50,
    "rank": 1,
    "hit@10": true,
@@ -900,22 +918,22 @@
    "workplace": "onsite",
    "target_status": "ok",
    "parsed_title": "Financial Controller",
-   "latency_ms": 749.4,
+   "latency_ms": 786.9,
    "returned": 50,
-   "rank": 40,
-   "hit@10": false,
-   "hit@20": false,
-   "rr": 0.025,
+   "rank": 1,
+   "hit@10": true,
+   "hit@20": true,
+   "rr": 1.0,
    "n_hard_negatives": 2,
    "hard_negative_leaks": [],
    "violations": [],
    "soft_warnings": {},
    "top5": [
-    246829,
-    208869,
+    108937,
     116734,
+    246829,
     102569,
-    29210
+    208869
    ]
   },
   {
@@ -926,7 +944,7 @@
    "workplace": "hybrid",
    "target_status": "ok",
    "parsed_title": "Senior Technical Accountant",
-   "latency_ms": 663.9,
+   "latency_ms": 863.0,
    "returned": 50,
    "rank": 1,
    "hit@10": true,
@@ -941,7 +959,7 @@
     193589,
     73413,
     69749,
-    129370
+    280406
    ]
   },
   {
@@ -952,12 +970,12 @@
    "workplace": "onsite",
    "target_status": "ok",
    "parsed_title": "Junior FP&A Analyst",
-   "latency_ms": 513.3,
+   "latency_ms": 738.6,
    "returned": 50,
-   "rank": 13,
-   "hit@10": false,
+   "rank": 9,
+   "hit@10": true,
    "hit@20": true,
-   "rr": 0.07692307692307693,
+   "rr": 0.1111111111111111,
    "n_hard_negatives": 2,
    "hard_negative_leaks": [],
    "violations": [],
@@ -965,9 +983,9 @@
    "top5": [
     185292,
     80760,
-    80761,
     53979,
-    185351
+    185351,
+    156469
    ]
   },
   {
@@ -978,7 +996,7 @@
    "workplace": "hybrid",
    "target_status": "ok",
    "parsed_title": "Senior Accounts Payable Coordinator",
-   "latency_ms": 447.1,
+   "latency_ms": 860.8,
    "returned": 50,
    "rank": 1,
    "hit@10": true,
@@ -991,9 +1009,9 @@
    "top5": [
     104664,
     278334,
-    15775,
-    169364,
-    237007
+    235377,
+    237007,
+    15775
    ]
   },
   {
@@ -1004,22 +1022,22 @@
    "workplace": "onsite",
    "target_status": "ok",
    "parsed_title": "Nurse Practitioner",
-   "latency_ms": 470.0,
+   "latency_ms": 951.2,
    "returned": 50,
-   "rank": 39,
-   "hit@10": false,
-   "hit@20": false,
-   "rr": 0.02564102564102564,
+   "rank": 1,
+   "hit@10": true,
+   "hit@20": true,
+   "rr": 1.0,
    "n_hard_negatives": 2,
    "hard_negative_leaks": [],
    "violations": [],
    "soft_warnings": {},
    "top5": [
+    303972,
     254404,
-    198791,
-    181836,
-    254408,
-    73645
+    73645,
+    254393,
+    139730
    ]
   },
   {
@@ -1030,22 +1048,22 @@
    "workplace": "onsite",
    "target_status": "ok",
    "parsed_title": "Licensed Practical Nurse",
-   "latency_ms": 484.9,
+   "latency_ms": 817.0,
    "returned": 50,
-   "rank": 42,
+   "rank": 14,
    "hit@10": false,
-   "hit@20": false,
-   "rr": 0.023809523809523808,
+   "hit@20": true,
+   "rr": 0.07142857142857142,
    "n_hard_negatives": 1,
    "hard_negative_leaks": [],
    "violations": [],
    "soft_warnings": {},
    "top5": [
     117228,
-    117244,
-    117246,
-    117245,
-    117242
+    117461,
+    254369,
+    37765,
+    154113
    ]
   },
   {
@@ -1056,7 +1074,7 @@
    "workplace": "onsite",
    "target_status": "ok",
    "parsed_title": "Lead Nurse Practitioner",
-   "latency_ms": 445.4,
+   "latency_ms": 672.6,
    "returned": 50,
    "rank": 1,
    "hit@10": true,
@@ -1068,10 +1086,10 @@
    "soft_warnings": {},
    "top5": [
     117188,
-    117183,
-    117185,
-    117186,
-    117189
+    117167,
+    221274,
+    73645,
+    254408
    ]
   },
   {
@@ -1082,7 +1100,7 @@
    "workplace": "hybrid",
    "target_status": "ok",
    "parsed_title": "Clinical Pharmacist",
-   "latency_ms": 324.0,
+   "latency_ms": 607.2,
    "returned": 50,
    "rank": 1,
    "hit@10": true,
@@ -1095,9 +1113,9 @@
    "top5": [
     136401,
     256591,
-    248499,
     248500,
-    136392
+    248499,
+    259801
    ]
   },
   {
@@ -1108,7 +1126,7 @@
    "workplace": "onsite",
    "target_status": "ok",
    "parsed_title": "Secondary ELA Instructor",
-   "latency_ms": 392.7,
+   "latency_ms": 776.5,
    "returned": 50,
    "rank": 1,
    "hit@10": true,
@@ -1120,10 +1138,10 @@
    "soft_warnings": {},
    "top5": [
     265780,
-    265783,
-    265785,
     265784,
-    265782
+    136370,
+    135167,
+    135170
    ]
   },
   {
@@ -1134,22 +1152,22 @@
    "workplace": "onsite",
    "target_status": "ok",
    "parsed_title": "Lead Toddler Teacher",
-   "latency_ms": 313.6,
+   "latency_ms": 643.5,
    "returned": 50,
-   "rank": 2,
+   "rank": 1,
    "hit@10": true,
    "hit@20": true,
-   "rr": 0.5,
+   "rr": 1.0,
    "n_hard_negatives": 0,
    "hard_negative_leaks": [],
    "violations": [],
    "soft_warnings": {},
    "top5": [
-    174507,
     174509,
-    174506,
-    174512,
-    174514
+    174468,
+    290929,
+    203163,
+    118905
    ]
   },
   {
@@ -1160,7 +1178,7 @@
    "workplace": "onsite",
    "target_status": "ok",
    "parsed_title": "Secondary Mathematics Teacher",
-   "latency_ms": 307.5,
+   "latency_ms": 747.5,
    "returned": 50,
    "rank": 1,
    "hit@10": true,
@@ -1172,10 +1190,10 @@
    "soft_warnings": {},
    "top5": [
     86894,
-    86919,
     86905,
-    86900,
-    86898
+    59098,
+    94257,
+    51668
    ]
   },
   {
@@ -1186,7 +1204,7 @@
    "workplace": "remote",
    "target_status": "ok",
    "parsed_title": "Mathematics Instructor",
-   "latency_ms": 289.4,
+   "latency_ms": 689.7,
    "returned": 50,
    "rank": null,
    "hit@10": false,
@@ -1198,10 +1216,10 @@
    "soft_warnings": {},
    "top5": [
     265792,
-    265794,
     265788,
-    265789,
-    265793
+    159390,
+    55633,
+    42754
    ]
   },
   {
@@ -1212,7 +1230,7 @@
    "workplace": "onsite",
    "target_status": "ok",
    "parsed_title": "Senior Public Benefits Attorney",
-   "latency_ms": 433.7,
+   "latency_ms": 997.6,
    "returned": 50,
    "rank": 1,
    "hit@10": true,
@@ -1225,9 +1243,9 @@
    "top5": [
     204576,
     260641,
+    204570,
     115143,
-    132748,
-    57018
+    163094
    ]
   },
   {
@@ -1238,7 +1256,7 @@
    "workplace": "onsite",
    "target_status": "ok",
    "parsed_title": "Senior Legal Counsel",
-   "latency_ms": 447.0,
+   "latency_ms": 1124.1,
    "returned": 50,
    "rank": null,
    "hit@10": false,
@@ -1252,8 +1270,8 @@
     228158,
     18912,
     223392,
-    102643,
-    148043
+    148043,
+    138108
    ]
   },
   {
@@ -1264,7 +1282,7 @@
    "workplace": "onsite",
    "target_status": "ok",
    "parsed_title": "Corporate Lawyer",
-   "latency_ms": 936.0,
+   "latency_ms": 1067.0,
    "returned": 50,
    "rank": 1,
    "hit@10": true,
@@ -1276,10 +1294,10 @@
    "soft_warnings": {},
    "top5": [
     227921,
-    53852,
     69103,
-    104729,
-    102627
+    102627,
+    53852,
+    78437
    ]
   },
   {
@@ -1290,22 +1308,22 @@
    "workplace": "remote",
    "target_status": "ok",
    "parsed_title": "Litigation Associate",
-   "latency_ms": 405.2,
+   "latency_ms": 808.1,
    "returned": 50,
-   "rank": 1,
+   "rank": 2,
    "hit@10": true,
    "hit@20": true,
-   "rr": 1.0,
+   "rr": 0.5,
    "n_hard_negatives": 0,
    "hard_negative_leaks": [],
    "violations": [],
    "soft_warnings": {},
    "top5": [
-    253013,
-    136896,
-    132748,
     42085,
-    216336
+    253013,
+    132735,
+    45561,
+    283902
    ]
   },
   {
@@ -1316,22 +1334,22 @@
    "workplace": "onsite",
    "target_status": "ok",
    "parsed_title": "Senior Procurement Manager",
-   "latency_ms": 558.2,
+   "latency_ms": 1437.8,
    "returned": 50,
-   "rank": 12,
-   "hit@10": false,
+   "rank": 10,
+   "hit@10": true,
    "hit@20": true,
-   "rr": 0.08333333333333333,
+   "rr": 0.1,
    "n_hard_negatives": 2,
    "hard_negative_leaks": [],
    "violations": [],
    "soft_warnings": {},
    "top5": [
-    22322,
     276055,
-    256688,
-    286759,
-    171980
+    171980,
+    22322,
+    70237,
+    2918
    ]
   },
   {
@@ -1342,22 +1360,22 @@
    "workplace": "onsite",
    "target_status": "ok",
    "parsed_title": "Logistics Operations Specialist",
-   "latency_ms": 845.3,
+   "latency_ms": 827.3,
    "returned": 50,
-   "rank": 3,
+   "rank": 2,
    "hit@10": true,
    "hit@20": true,
-   "rr": 0.3333333333333333,
+   "rr": 0.5,
    "n_hard_negatives": 1,
    "hard_negative_leaks": [],
    "violations": [],
    "soft_warnings": {},
    "top5": [
     18539,
-    234235,
     238660,
     18537,
-    75583
+    234235,
+    219064
    ]
   },
   {
@@ -1368,7 +1386,7 @@
    "workplace": "onsite",
    "target_status": "ok",
    "parsed_title": "Operations Specialist",
-   "latency_ms": 463.1,
+   "latency_ms": 744.9,
    "returned": 50,
    "rank": 2,
    "hit@10": true,
@@ -1381,8 +1399,8 @@
    "top5": [
     138125,
     168619,
-    147835,
-    9786,
+    19480,
+    2404,
     243868
    ]
   },
@@ -1394,7 +1412,7 @@
    "workplace": "onsite",
    "target_status": "ok",
    "parsed_title": "Senior Supply Chain Coordinator",
-   "latency_ms": 548.9,
+   "latency_ms": 921.9,
    "returned": 50,
    "rank": 1,
    "hit@10": true,
@@ -1406,10 +1424,10 @@
    "soft_warnings": {},
    "top5": [
     178300,
-    202406,
-    281374,
     276289,
-    178271
+    202406,
+    178271,
+    278230
    ]
   },
   {
@@ -1420,22 +1438,22 @@
    "workplace": "hybrid",
    "target_status": "ok",
    "parsed_title": "Senior Application Support Engineer",
-   "latency_ms": 691.8,
+   "latency_ms": 1214.8,
    "returned": 50,
-   "rank": null,
+   "rank": 25,
    "hit@10": false,
    "hit@20": false,
-   "rr": 0.0,
+   "rr": 0.04,
    "n_hard_negatives": 3,
    "hard_negative_leaks": [],
    "violations": [],
    "soft_warnings": {},
    "top5": [
     55693,
+    143540,
     75628,
-    233755,
-    92095,
-    153265
+    285132,
+    92095
    ]
   },
   {
@@ -1446,7 +1464,7 @@
    "workplace": "onsite",
    "target_status": "ok",
    "parsed_title": "Accounting & Client Support Specialist",
-   "latency_ms": 481.7,
+   "latency_ms": 1125.2,
    "returned": 50,
    "rank": 2,
    "hit@10": true,
@@ -1460,8 +1478,8 @@
     100163,
     281365,
     231411,
-    231453,
-    269112
+    269112,
+    90202
    ]
   },
   {
@@ -1472,21 +1490,21 @@
    "workplace": "onsite",
    "target_status": "ok",
    "parsed_title": "Senior Customer Success Manager",
-   "latency_ms": 763.2,
+   "latency_ms": 1318.3,
    "returned": 50,
-   "rank": 1,
+   "rank": 2,
    "hit@10": true,
    "hit@20": true,
-   "rr": 1.0,
+   "rr": 0.5,
    "n_hard_negatives": 2,
    "hard_negative_leaks": [],
    "violations": [],
    "soft_warnings": {},
    "top5": [
-    19464,
     37192,
+    19464,
     159490,
-    296763,
+    136479,
     80965
    ]
   },
@@ -1498,7 +1516,7 @@
    "workplace": "onsite",
    "target_status": "ok",
    "parsed_title": "Junior Client Support Representative",
-   "latency_ms": 675.7,
+   "latency_ms": 1279.8,
    "returned": 50,
    "rank": 1,
    "hit@10": true,
@@ -1512,8 +1530,8 @@
     213272,
     184685,
     219863,
-    62383,
-    73161
+    231411,
+    62383
    ]
   },
   {
@@ -1524,7 +1542,7 @@
    "workplace": "hybrid",
    "target_status": "ok",
    "parsed_title": "Senior Talent Acquisition Specialist",
-   "latency_ms": 472.9,
+   "latency_ms": 729.7,
    "returned": 50,
    "rank": null,
    "hit@10": false,
@@ -1537,9 +1555,9 @@
    "top5": [
     56699,
     198187,
-    57835,
     108891,
-    277416
+    277416,
+    57835
    ]
   },
   {
@@ -1550,7 +1568,7 @@
    "workplace": "onsite",
    "target_status": "ok",
    "parsed_title": "Senior Talent Acquisition Specialist",
-   "latency_ms": 510.6,
+   "latency_ms": 782.1,
    "returned": 50,
    "rank": 1,
    "hit@10": true,
@@ -1562,10 +1580,10 @@
    "soft_warnings": {},
    "top5": [
     260269,
-    285044,
     48093,
-    234400,
-    69930
+    285044,
+    157565,
+    234400
    ]
   },
   {
@@ -1576,31 +1594,22 @@
    "workplace": "onsite",
    "target_status": "ok",
    "parsed_title": "Junior Talent Acquisition Specialist",
-   "latency_ms": 504.8,
+   "latency_ms": 838.9,
    "returned": 50,
-   "rank": 5,
+   "rank": 2,
    "hit@10": true,
    "hit@20": true,
-   "rr": 0.2,
+   "rr": 0.5,
    "n_hard_negatives": 3,
    "hard_negative_leaks": [],
-   "violations": [
-    {
-     "job_id": 212269,
-     "rank": 14,
-     "hard": [
-      "seniority"
-     ],
-     "soft": []
-    }
-   ],
+   "violations": [],
    "soft_warnings": {},
    "top5": [
     49377,
+    147679,
     49376,
-    212268,
     18460,
-    147679
+    212268
    ]
   },
   {
@@ -1611,7 +1620,7 @@
    "workplace": "onsite",
    "target_status": "ok",
    "parsed_title": "Senior People Operations Partner",
-   "latency_ms": 582.2,
+   "latency_ms": 673.4,
    "returned": 50,
    "rank": 3,
    "hit@10": true,
@@ -1623,9 +1632,9 @@
    "soft_warnings": {},
    "top5": [
     250272,
-    73133,
-    73134,
     31764,
+    73134,
+    256162,
     152042
    ]
   },
@@ -1637,22 +1646,22 @@
    "workplace": "onsite",
    "target_status": "ok",
    "parsed_title": "Sales Associate",
-   "latency_ms": 809.3,
+   "latency_ms": 886.2,
    "returned": 50,
-   "rank": null,
+   "rank": 23,
    "hit@10": false,
    "hit@20": false,
-   "rr": 0.0,
+   "rr": 0.043478260869565216,
    "n_hard_negatives": 2,
    "hard_negative_leaks": [],
    "violations": [],
    "soft_warnings": {},
    "top5": [
+    185949,
+    298479,
     149161,
-    149162,
-    149163,
-    148553,
-    185949
+    299245,
+    148553
    ]
   },
   {
@@ -1663,22 +1672,22 @@
    "workplace": "onsite",
    "target_status": "ok",
    "parsed_title": "Sales Associate",
-   "latency_ms": 1015.6,
+   "latency_ms": 696.7,
    "returned": 50,
-   "rank": 2,
+   "rank": 3,
    "hit@10": true,
    "hit@20": true,
-   "rr": 0.5,
+   "rr": 0.3333333333333333,
    "n_hard_negatives": 1,
    "hard_negative_leaks": [],
    "violations": [],
    "soft_warnings": {},
    "top5": [
     108923,
+    31588,
     246320,
     136596,
-    221052,
-    231412
+    147833
    ]
   },
   {
@@ -1689,7 +1698,7 @@
    "workplace": "onsite",
    "target_status": "ok",
    "parsed_title": "Retail Advisor",
-   "latency_ms": 498.4,
+   "latency_ms": 752.2,
    "returned": 50,
    "rank": 1,
    "hit@10": true,
@@ -1701,10 +1710,10 @@
    "soft_warnings": {},
    "top5": [
     108750,
-    108751,
     100362,
     76814,
-    56432
+    56432,
+    73620
    ]
   },
   {
@@ -1715,7 +1724,7 @@
    "workplace": "onsite",
    "target_status": "ok",
    "parsed_title": "Store Manager",
-   "latency_ms": 536.9,
+   "latency_ms": 850.4,
    "returned": 50,
    "rank": 1,
    "hit@10": true,
@@ -1728,9 +1737,9 @@
    "top5": [
     35871,
     80933,
+    219913,
     284299,
-    35923,
-    35872
+    228841
    ]
   },
   {
@@ -1741,12 +1750,12 @@
    "workplace": "onsite",
    "target_status": "ok",
    "parsed_title": "Quality Assurance Engineer",
-   "latency_ms": 533.4,
+   "latency_ms": 1040.8,
    "returned": 50,
-   "rank": 13,
-   "hit@10": false,
+   "rank": 3,
+   "hit@10": true,
    "hit@20": true,
-   "rr": 0.07692307692307693,
+   "rr": 0.3333333333333333,
    "n_hard_negatives": 3,
    "hard_negative_leaks": [],
    "violations": [],
@@ -1754,9 +1763,9 @@
    "top5": [
     184242,
     164835,
-    102245,
-    187690,
-    58374
+    31639,
+    31638,
+    269129
    ]
   },
   {
@@ -1767,7 +1776,7 @@
    "workplace": "onsite",
    "target_status": "ok",
    "parsed_title": "Principal Process Engineer",
-   "latency_ms": 653.0,
+   "latency_ms": 1011.7,
    "returned": 50,
    "rank": 1,
    "hit@10": true,
@@ -1780,9 +1789,9 @@
    "top5": [
     61996,
     61987,
-    291924,
     50800,
-    202875
+    291924,
+    56166
    ]
   },
   {
@@ -1793,7 +1802,7 @@
    "workplace": "onsite",
    "target_status": "ok",
    "parsed_title": "Senior Mechanical Design Engineer",
-   "latency_ms": 510.1,
+   "latency_ms": 746.6,
    "returned": 50,
    "rank": 1,
    "hit@10": true,
@@ -1806,9 +1815,9 @@
    "top5": [
     218698,
     218665,
-    158827,
     231000,
-    243736
+    243736,
+    158827
    ]
   },
   {
@@ -1819,7 +1828,7 @@
    "workplace": "onsite",
    "target_status": "ok",
    "parsed_title": "Robotics Software Engineer",
-   "latency_ms": 424.7,
+   "latency_ms": 986.3,
    "returned": 50,
    "rank": 3,
    "hit@10": true,
@@ -1830,11 +1839,11 @@
    "violations": [],
    "soft_warnings": {},
    "top5": [
+    18352,
     299202,
-    19252,
     173010,
-    173021,
-    55283
+    55283,
+    63635
    ]
   },
   {
@@ -1845,7 +1854,7 @@
    "workplace": "onsite",
    "target_status": "ok",
    "parsed_title": "Senior Software Engineer",
-   "latency_ms": 717.5,
+   "latency_ms": 1434.6,
    "returned": 50,
    "rank": null,
    "hit@10": false,
@@ -1856,11 +1865,11 @@
    "violations": [],
    "soft_warnings": {},
    "top5": [
-    7275,
-    32260,
-    82507,
     177726,
-    59261
+    7275,
+    82507,
+    136731,
+    169074
    ]
   },
   {
@@ -1871,7 +1880,7 @@
    "workplace": "remote",
    "target_status": "ok",
    "parsed_title": "Senior Management Consultant",
-   "latency_ms": 752.0,
+   "latency_ms": 1232.9,
    "returned": 50,
    "rank": 1,
    "hit@10": true,
@@ -1884,9 +1893,9 @@
    "top5": [
     61449,
     268135,
-    58831,
-    101846,
-    82531
+    224259,
+    82531,
+    102942
    ]
   },
   {
@@ -1897,22 +1906,22 @@
    "workplace": "hybrid",
    "target_status": "ok",
    "parsed_title": "Management Consultant",
-   "latency_ms": 606.4,
+   "latency_ms": 1087.1,
    "returned": 50,
-   "rank": 2,
+   "rank": 1,
    "hit@10": true,
    "hit@20": true,
-   "rr": 0.5,
+   "rr": 1.0,
    "n_hard_negatives": 2,
    "hard_negative_leaks": [],
    "violations": [],
    "soft_warnings": {},
    "top5": [
-    216145,
     80142,
+    80129,
+    216145,
     55545,
-    230412,
-    80129
+    267149
    ]
   }
  ]

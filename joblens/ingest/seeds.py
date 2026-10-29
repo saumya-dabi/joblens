@@ -12,19 +12,61 @@ from joblens.config import PROJECT_ROOT
 
 SEED_DIR = PROJECT_ROOT / "data" / "seeds"
 NAMES_FILE = "company_names.tsv"
+DEAD_DIR = "dead"  # data/seeds/dead/<ats>.tsv: slug<TAB>marked_at<TAB>reason, written by the ingest runner
 
 
-def load_seeds(ats: str, seed_dir: Path | None = None) -> list[str]:
+def load_seeds(ats: str, seed_dir: Path | None = None, include_dead: bool = False) -> list[str]:
+    """Board slugs for an ATS, without the ones on its dead list (boards that answered 404/410 on two consecutive
+    runs; see run.prune_dead_targets) unless include_dead."""
     path = (seed_dir or SEED_DIR) / f"{ats}.txt"
     if not path.exists():
         return []
+    dead = set() if include_dead else load_dead(ats, seed_dir)
     out, seen = [], set()
     for line in path.read_text(encoding="utf-8").splitlines():
         slug = line.split("#", 1)[0].strip()
-        if slug and slug not in seen:
+        if slug and slug not in seen and slug not in dead:
             seen.add(slug)
             out.append(slug)
     return out
+
+
+# --- dead boards ---------------------------------------------------------------------------------------------
+
+_dead_lock = threading.Lock()
+
+
+def dead_path(ats: str, seed_dir: Path | None = None) -> Path:
+    return (seed_dir or SEED_DIR) / DEAD_DIR / f"{ats}.tsv"
+
+
+def load_dead(ats: str, seed_dir: Path | None = None) -> set[str]:
+    path = dead_path(ats, seed_dir)
+    if not path.exists():
+        return set()
+    out = set()
+    for line in path.read_text(encoding="utf-8").splitlines():
+        slug = line.split("\t", 1)[0].strip()
+        if slug and not slug.startswith("#"):
+            out.add(slug)
+    return out
+
+
+def mark_dead(ats: str, entries: dict[str, str], marked_at: str, seed_dir: Path | None = None) -> int:
+    """Append {slug: reason} to the ATS's dead list (only for ATSs with a seed file). Returns how many were new."""
+    if not entries or not ((seed_dir or SEED_DIR) / f"{ats}.txt").exists():
+        return 0
+    path = dead_path(ats, seed_dir)
+    with _dead_lock:
+        known = load_dead(ats, seed_dir)
+        new = {s: r for s, r in entries.items() if s not in known}
+        if not new:
+            return 0
+        path.parent.mkdir(parents=True, exist_ok=True)
+        header = "" if path.exists() else "# slug\tmarked_at\treason (404/410 on two consecutive runs)\n"
+        with path.open("a", encoding="utf-8") as f:
+            f.write(header + "".join(f"{s}\t{marked_at}\t{r}\n" for s, r in sorted(new.items())))
+        return len(new)
 
 
 # --- company names -------------------------------------------------------------------------------------------

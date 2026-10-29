@@ -1,6 +1,8 @@
 """Recruitee public careers API (no auth): <slug>.recruitee.com/api/offers/.
 
-Each board is its own host, so per-host spacing only limits repeat calls to one company.
+Each board is its own host, but Recruitee rate-limits the whole recruitee.com domain (429 at ~5.6 req/s spread over
+subdomains, 2026-10-29), so every board shares one 1 req/s schedule (http.DOMAIN_RULES). A 429 pauses the domain
+with back-off; after 4 in a row the domain is skipped for the rest of the run and the source pauses 6 h.
 """
 
 from __future__ import annotations
@@ -54,10 +56,14 @@ class Recruitee:
     per_host_block = True
     rate_limit_per_min = 60.0
     daily_cap = None
-    client_options = {"min_interval": 1.0}
+    client_options = {"min_interval": 1.0, "retry_429": 4}  # + the shared recruitee.com schedule (1 req/s)
+    max_workers = 4  # 1 req/s for the whole recruitee.com domain
 
     def targets(self):
         return load_seeds("recruitee")
+
+    def target_host(self, target: str) -> str:
+        return f"{target}.recruitee.com"
 
     def fetch(self, client: PoliteClient, target: str) -> FetchResult:
         r = client.get(f"https://{target}.recruitee.com/api/offers/")
@@ -65,6 +71,7 @@ class Recruitee:
             return FetchResult(jobs=[], complete=False, error="board not found (404)")
         r.raise_for_status()
         data = r.json()
+        del r  # the body (40+ MB on big boards) is not needed once parsed
         jobs = []
         for o in data.get("offers") or []:
             if o.get("status") not in (None, "published"):

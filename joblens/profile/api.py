@@ -7,11 +7,13 @@ POST   /api/profile                    multipart field `file` (PDF/DOCX/TXT, <= 
                                        -> 201 {profile_id, profile, preferences, status: rules, llm: pending|disabled}
 GET    /api/profile/{id}               session-checked; poll until llm is done|failed|disabled.
 PUT    /api/profile/{id}/preferences   body = Preferences; 422 on invalid input.
-DELETE /api/me                         deletes the session's profiles, saved jobs, cached LLM parses and the session.
+DELETE /api/me                         deletes the session's profiles (with resume text), saved jobs, cached LLM
+                                       parses and reranks, and the session.
 
 The upload body is read into memory with a hard cap and parsed there (Starlette's default parser spools files over
-1 MB to a temporary file, which DR-008 rules out). Resume text lives only in memory, for the request and the
-background task.
+1 MB to a temporary file, which DR-008 rules out). The file never touches disk; its extracted text is stored on the
+profile row for the Stage 3 rerank (DR-013) unless the user opted out of the LLM, and goes with the profile (24 h
+guest purge, re-upload, DELETE /api/me).
 """
 
 from __future__ import annotations
@@ -189,7 +191,14 @@ async def upload_profile(
     if sid is None:
         new_token, sid = store.new_guest_session(conn)
     profile_id = store.insert_profile(
-        conn, sid, extracted.sha256, rules_profile, prefs, "pending" if llm_on else "disabled"
+        conn,
+        sid,
+        extracted.sha256,
+        rules_profile,
+        prefs,
+        "pending" if llm_on else "disabled",
+        resume_text=extracted.text,
+        use_llm=use_llm,
     )
     if llm_on:
         background.add_task(
@@ -234,7 +243,11 @@ async def delete_me(request: Request) -> JSONResponse:
     if sid is None:  # also covers expired sessions: their rows go with the purge
         token = request.cookies.get(COOKIE)
         sid = store.token_hash(token) if token and len(token) <= 200 else None
-    deleted = store.delete_session_data(conn, sid) if sid else {"profiles": 0, "saved_jobs": 0, "sessions": 0}
+    deleted = (
+        store.delete_session_data(conn, sid)
+        if sid
+        else {"profiles": 0, "saved_jobs": 0, "sessions": 0, "llm_cache": 0, "rerank_cache": 0}
+    )
     response = JSONResponse({"deleted": deleted})
     response.delete_cookie(COOKIE, path="/", secure=True, httponly=True, samesite="lax")
     return response

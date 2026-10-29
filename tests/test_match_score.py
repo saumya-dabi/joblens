@@ -67,12 +67,49 @@ def test_seniority_fit():
 
 
 def test_location_fit():
-    cities, countries = {"austin"}, {"US"}
+    cities, countries, regions = {"austin"}, {"US"}, {"texas"}
     assert S.location_fit({"city": "Austin", "country_code": "US"}, cities, countries, True)[0] == 1.0
     assert S.location_fit({"workplace": "remote", "country_code": "US"}, cities, countries, True)[0] == 0.9
-    assert S.location_fit({"city": "Denver", "country_code": "US"}, cities, countries, True)[0] == 0.7
-    assert S.location_fit({"city": "Paris", "country_code": "FR"}, cities, countries, True)[0] == 0.3
+    assert S.location_fit({"workplace": "remote", "country_code": "US"}, cities, countries, False)[0] == 0.5
+    houston = {"city": "Houston", "region": "Texas", "country_code": "US"}
+    assert S.location_fit(houston, cities, countries, True, regions=regions)[0] == 0.75
+    assert S.location_fit({"city": "Denver", "country_code": "US"}, cities, countries, True)[0] == 0.5
+    assert S.location_fit({"city": "Denver", "country_code": "US"}, set(), countries, True)[0] == 0.8
+    assert S.location_fit({"city": "Paris", "country_code": "FR"}, cities, countries, True)[0] == 0.2
     assert S.location_fit({"city": "Paris"}, set(), set(), True)[0] == S.NEUTRAL
+    # city aliases and multi-city location strings
+    nyc = {"city": "New York City", "country_code": "US"}
+    assert S.location_fit(nyc, {"new york"}, countries, False)[0] == 1.0
+    multi = {"city": "Alpharetta", "location_raw": "Alpharetta, GA; Austin, TX", "country_code": "US"}
+    assert S.location_fit(multi, cities, countries, True)[0] == 1.0
+
+
+def test_place_prefs_parses_cities_and_states():
+    cities, regions = S.place_prefs(["Waukesha, WI, USA", "Massachusetts, USA", "Bengaluru, India", "Remote"])
+    assert cities == {"waukesha", "bengaluru"}
+    assert regions == {"wisconsin", "massachusetts"}
+    cities, regions = S.place_prefs(["New York City, NY", "Toronto, ON, Canada"])
+    assert cities == {"new york", "toronto"} and regions == {"new york", "ontario"}
+    assert S.norm_region("WA", "AU") == "western australia" and S.norm_region("WA", "US") == "washington"
+
+
+def test_title_words_keep_trailing_role_noun():
+    assert S.title_words("Sales Associate, Jewelry") == ["sales", "associate", "jewelry"]
+    assert S.title_words("Associate Product Manager") == ["product", "manager"]
+    assert S.title_words("Team Lead - Platform") == ["team", "lead", "platform"]
+    assert S.title_words("Lead Engineer") == ["engineer"]
+    assert S.title_tokens("Sales Associate II") == {"sale", "associate"}
+
+
+def test_title_fit_weights_targets_by_recency():
+    targets = [S.title_tokens("Financial Controller"), S.title_tokens("Senior Accountant")]
+    w = (1.0, 0.9)
+    ctrl, _ = S.title_fit(0.9, "Financial Controller", targets, target_sims=[0.9, 0.7], weights=w)
+    acct, _ = S.title_fit(0.95, "Senior Accountant", targets, target_sims=[0.7, 0.95], weights=w)
+    assert ctrl > acct  # the current role beats an equally good match on an older role
+    assert acct == pytest.approx(0.9)
+    same, _ = S.title_fit(0.95, "Senior Accountant", targets, target_sims=[0.7, 0.95])
+    assert same == pytest.approx(1.0)
 
 
 def test_salary_fit_and_annualisation():
@@ -87,8 +124,9 @@ def test_salary_fit_and_annualisation():
 
 def test_freshness_half_life_and_competition():
     assert S.freshness(iso(0), NOW)[0] == pytest.approx(1.0)
-    assert S.freshness(iso(14), NOW)[0] == pytest.approx(0.5)
-    assert S.freshness(iso(28), NOW)[0] == pytest.approx(0.25)
+    hl = S.FRESH_HALF_LIFE_DAYS
+    assert S.freshness(iso(hl), NOW)[0] == pytest.approx(0.5)
+    assert S.freshness(iso(2 * hl), NOW)[0] == pytest.approx(0.25)
     assert S.freshness(None, NOW)[0] == S.NEUTRAL
     assert S.competition(None) == S.NEUTRAL
     assert S.competition(0) == 1.0

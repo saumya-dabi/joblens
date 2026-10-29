@@ -377,6 +377,26 @@ class VectorIndex:
         fused = np.where(has, 0.7 * tsim + 0.3 * np.nan_to_num(bsim), tsim).astype(np.float32)
         return tsim, bsim, fused
 
+    def title_sims_for(self, ids: np.ndarray, Q: np.ndarray) -> np.ndarray:
+        """Cosine of each job's title vector with EACH query row: shape (len(ids), n_queries), NaN when the job
+        has no title vector. Used to weigh the target titles separately for the (few hundred) candidates."""
+        Q = np.asarray(Q, dtype=np.float32).reshape(-1, DIM)
+        ids = np.asarray(ids, dtype=np.int64)
+        out = np.full((ids.size, Q.shape[0]), np.nan, dtype=np.float32)
+        pos = self.positions(ids)
+        ok = np.flatnonzero(pos >= 0)
+        if not ok.size or not self.title_segs:
+            return out
+        rows = self.title_row[pos[ok]]
+        offs = np.cumsum([0] + [s.shape[0] for s in self.title_segs])
+        seg = np.searchsorted(offs, rows, side="right") - 1
+        vecs = np.zeros((ok.size, DIM), dtype=np.float32)
+        for si in np.unique(seg):
+            sel = np.flatnonzero(seg == si)
+            vecs[sel] = np.asarray(self.title_segs[si][rows[sel] - offs[si]], dtype=np.float32)
+        out[ok] = vecs @ Q.T
+        return out
+
     def positions(self, ids: np.ndarray) -> np.ndarray:
         """Index into job_ids for each id, or -1."""
         ids = np.asarray(ids, dtype=np.int64)

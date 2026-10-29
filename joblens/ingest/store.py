@@ -6,6 +6,8 @@ import json
 import logging
 import re
 import sqlite3
+import threading
+import time
 import unicodedata
 from dataclasses import dataclass
 from datetime import UTC, datetime
@@ -16,6 +18,48 @@ from joblens.ingest.models import Job
 from joblens.ingest.normalize import fingerprint, norm_key
 
 log = logging.getLogger("joblens.store")
+
+# --- writer discipline -------------------------------------------------------------------------------------------
+# SQLite allows one writer at a time. Inside a process, every ingest write goes through WRITE_LOCK (the group runner
+# runs several sources on threads, each with its own connection), so those threads queue in Python instead of
+# racing in SQLite's busy handler. Across processes (the ats, workday and feeds units, resplit, the API), each write
+# transaction is short (WRITE_BATCH jobs) and waits up to BUSY_TIMEOUT_MS for the lock; `retry_locked` retries a
+# whole idempotent unit a few more times before a target, never the source, is marked failed.
+WRITE_LOCK = threading.RLock()
+BUSY_TIMEOUT_MS = 120_000
+WRITE_BATCH = 200
+LOCK_RETRIES = 3
+LOCK_BACKOFF_S = (5.0, 20.0, 60.0)
+
+
+def configure_writer(conn: sqlite3.Connection) -> sqlite3.Connection:
+    """Give a writer connection the ingest busy timeout (db.connect sets 30 s; ingest writers wait longer)."""
+    conn.execute(f"PRAGMA busy_timeout={BUSY_TIMEOUT_MS}")
+    return conn
+
+
+def is_locked_error(exc: BaseException) -> bool:
+    msg = str(exc).lower()
+    return isinstance(exc, sqlite3.OperationalError) and ("locked" in msg or "busy" in msg)
+
+
+def retry_locked(conn: sqlite3.Connection, fn, *args, sleep=time.sleep, retries: int = LOCK_RETRIES, **kw):
+    """Run fn(*args, **kw) under WRITE_LOCK; on 'database is locked' (another process held the lock past the busy
+    timeout) roll back anything left open on `conn`, wait and run it again. fn must be idempotent or roll back on
+    failure (transaction() does)."""
+    for attempt in range(retries + 1):
+        try:
+            with WRITE_LOCK:
+                return fn(*args, **kw)
+        except sqlite3.OperationalError as exc:
+            if conn.in_transaction:  # e.g. a COMMIT that failed: never leave the connection mid-transaction
+                conn.execute("ROLLBACK")
+            if not is_locked_error(exc) or attempt >= retries:
+                raise
+            wait = LOCK_BACKOFF_S[min(attempt, len(LOCK_BACKOFF_S) - 1)]
+            log.warning("database locked; retrying", extra={"attempt": attempt + 1, "wait_s": wait})
+            sleep(wait)
+    raise AssertionError("unreachable")
 
 
 def now_iso() -> str:

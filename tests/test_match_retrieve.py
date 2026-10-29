@@ -275,6 +275,87 @@ def test_dense_search_respects_restrictive_filters(env):
     assert res.ids == [kiwi]  # the only allowed job, even though k=5 and many US jobs score as high
 
 
+def test_internships_need_an_explicit_preference(env):
+    conn, *_ = env
+    meta = R.get_meta(conn)
+    by_company = {r["company_name"]: dict(r) for r in conn.execute("SELECT * FROM jobs")}
+    eta = by_company["Fictional Eta"]  # seniority intern, employment_type internship
+    junior = Preferences(seniority=["junior"], job_types=[])  # intern is the adjacent band, but not asked for
+    assert "internship" in R.violations(eta, junior)
+    intern_level = dict(eta, employment_type="full_time")  # "Recruitment Coordinator Intern", full_time
+    assert "internship" in R.violations(intern_level, Preferences(seniority=["junior", "mid"]))
+    assert R.violations(eta, Preferences(seniority=["intern"], job_types=["internship"])) == []
+    assert R.violations(eta, Preferences(job_types=["internship"])) == []
+    eta_id = next(iter(ids_of(conn, {"Fictional Eta"})))
+    for prefs, allowed in ((junior, False), (Preferences(seniority=["intern"], job_types=[]), True)):
+        assert (eta_id in set(meta.ids[meta.mask(prefs)].tolist())) is allowed
+
+
+def test_dealbreaker_in_description_is_rechecked_row_wise(env):
+    conn, *_ = env
+    row = dict(conn.execute("SELECT * FROM jobs WHERE company_name = 'Fictional Alpha'").fetchone())
+    row["description_text"] = "FICTIONAL. We build sports-betting tools."
+    assert R.violations(row, Preferences(dealbreakers=["betting"])) == ["dealbreaker"]
+    assert R.violations(row, Preferences(dealbreakers=["bet"])) == []  # whole word only in the description
+
+
+def test_local_channel_finds_jobs_in_the_users_city(env):
+    conn, fake, index, _ = env
+    meta = R.get_meta(conn)
+    local = meta.local_mask({"austin"})
+    alpha = next(iter(ids_of(conn, {"Fictional Alpha"})))
+    assert local is not None and set(meta.ids[local].tolist()) == {alpha}
+    assert meta.local_mask(set()) is None
+    mask = meta.mask(Preferences(countries=["US"]))
+    q = fake.embed(["registered nurse"])
+    res = R.dense_search(index, q, None, meta, mask, k=2, local=local)
+    assert res.local_ids == [alpha] and alpha in res.title_sim
+    c = R.rrf_fuse([], res.ids, local_ids=res.local_ids)
+    assert any(x.job_id == alpha and x.local_rank == 1 for x in c)
+
+
+def test_title_sims_for_matches_dense(env):
+    conn, fake, index, _ = env
+    q = fake.embed(["backend engineer", "registered nurse"])
+    tsim, _, _ = index.dense(q, None)
+    ids = index.job_ids[:6]
+    per = index.title_sims_for(ids, q)
+    assert per.shape == (6, 2)
+    assert np.allclose(per.max(axis=1), tsim[:6], atol=1e-3)
+    assert np.isnan(index.title_sims_for(np.array([999999]), q)).all()
+
+
+def _rj(jid, company, title, score, loc="X"):
+    return F.RankedJob(jid, score, {}, {}, title, company, loc, None, None)
+
+
+def test_diversify_collapses_and_caps_companies():
+    items = [
+        _rj(1, "ConvenientMD", "Registered Nurse", 90, "Dover, NH"),
+        _rj(2, "ConvenientMD", "Registered Nurse (RN)", 89, "Concord, NH"),  # same posting, other city
+        _rj(3, "ConvenientMD", "Nurse Manager", 88),
+        _rj(4, "ConvenientMD", "Charge Nurse", 87),
+        _rj(5, "Fictional Clinic", "ICU Nurse", 80),
+        _rj(6, "Fictional Hospital", "Registered Nurse", 79),
+        _rj(7, "ConvenientMD Inc.", "Float Nurse", 78),
+    ]
+    out = F.diversify(items)
+    assert [r.job_id for r in out][:4] == [1, 3, 5, 6]
+    assert out[0].evidence["also_ids"] == [2] and out[0].evidence["also_locations"] == ["Concord, NH"]
+    assert {r.job_id for r in out} == {1, 3, 4, 5, 6, 7}  # capped entries move down, nothing is lost
+    for i in range(len(out)):
+        win = [F.company_key(r.company_name) for r in out[max(0, i - 9) : i + 1]]
+        assert win.count("convenientmd") <= 2 or i >= 4  # only once nothing else is left
+    assert [r.job_id for r in F.diversify(items, per_company=0)] == [1, 3, 4, 5, 6, 7]
+    assert F.posting_key("Acme", "Financial Controller - Waukesha, WI", "Waukesha, Wisconsin") == (
+        "acme",
+        "financial controller",
+    )
+    assert F.posting_key("Acme", "Product Manager - AI", "Remote") != F.posting_key(
+        "Acme", "Product Manager - Payments", "Remote"
+    )
+
+
 def test_rrf_fuse():
     c = R.rrf_fuse([1, 2, 3], [3, 4])
     assert [x.job_id for x in c][:1] == [3]
@@ -313,7 +394,13 @@ def test_rank_contract_and_constraints(env):
     for banned in ("Fictional Coin", "Fictional Lowpay", "Fictional Gamma", "Fictional Closed", "Fictional Stale",
                    "Fictional Private", "Fictional EuroRemote", "Fictional Eta"):  # fmt: skip
         assert banned not in companies
-    assert top[0].company_name in {"Fictional Alpha", "Fictional Highpay", "Fictional Delta"}
+    # remote_ok: the remote US job is as reachable as the one in the user's city (Austin)
+    assert top[0].company_name in {
+        "Fictional Alpha",
+        "Fictional Highpay",
+        "Fictional Delta",
+        "Fictional Beta",
+    }
     assert "backend" in top[0].evidence["matched_title_tokens"]
     assert top[0].evidence["matched_skills"]
     assert top[0].url and top[0].location

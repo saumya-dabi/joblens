@@ -1,12 +1,18 @@
-"""`joblens` command line: migrate, serve, sources, stats, ingest, ingest-group, fanout, expire."""
+"""`joblens` command line: migrate, serve, sources, stats, ingest, ingest-group, ingest-errors, fanout, expire.
+
+Every command except `serve` logs JSON lines to stderr (joblens.logging.setup_cli_logging, level from
+JOBLENS_LOG_LEVEL), so stdout stays the command's own output and journald gets both."""
 
 from __future__ import annotations
 
 import argparse
+import logging
 import sys
 
 from joblens.config import get_settings
 from joblens.db import connect, current_version, migrate
+
+log = logging.getLogger("joblens.cli")
 
 
 def cmd_migrate(_: argparse.Namespace) -> int:
@@ -89,9 +95,10 @@ def cmd_expire(args: argparse.Namespace) -> int:
     import json
 
     from joblens.ingest.expire import expire_stale
+    from joblens.ingest.store import configure_writer
 
     settings = get_settings()
-    conn = connect(settings.db_path)
+    conn = configure_writer(connect(settings.db_path))
     migrate(conn)
     print(json.dumps(expire_stale(conn, days=args.days, dry_run=args.dry_run)))
     return 0
@@ -107,9 +114,31 @@ def cmd_ingest(args: argparse.Namespace) -> int:
     conn = connect(settings.db_path)
     migrate(conn)
     ids = all_source_ids() if args.source == "all" else [args.source]
+    deadline = _deadline(args)
     for sid in ids:
-        out = run_source(conn, sid, targets=args.target or None, limit=args.limit, workers=args.workers)
-        print(json.dumps(out))
+        out = run_source(
+            conn, sid, targets=args.target or None, limit=args.limit, workers=args.workers, deadline=deadline
+        )
+        print(json.dumps(out), flush=True)
+    return 0
+
+
+def _deadline(args: argparse.Namespace) -> float | None:
+    import time
+
+    return time.monotonic() + args.max_minutes * 60 if getattr(args, "max_minutes", None) else None
+
+
+def cmd_ingest_errors(args: argparse.Namespace) -> int:
+    """Read-only triage of failed targets: counts by source and HTTP status / exception, 404 boards near the
+    dead list, and the dead lists' sizes."""
+    import json
+
+    from joblens.ingest.run import triage_errors
+    from joblens.ingest.stats import connect_ro
+
+    settings = get_settings()
+    print(json.dumps(triage_errors(connect_ro(settings.db_path), since=args.since), indent=1))
     return 0
 
 
@@ -141,26 +170,38 @@ def cmd_ingest_group(args: argparse.Namespace) -> int:
     from concurrent.futures import ThreadPoolExecutor
 
     from joblens.ingest.run import run_source
+    from joblens.ingest.store import configure_writer
 
     settings = get_settings()
-    migrate(connect(settings.db_path))
+    migrate(configure_writer(connect(settings.db_path)))
+    sources = GROUPS[args.group]
+    if args.only:
+        unknown = sorted(set(args.only) - set(sources))
+        if unknown:
+            print(f"not in group {args.group}: {', '.join(unknown)}", file=sys.stderr)
+            return 2
+        sources = [s for s in sources if s in args.only]
+    deadline = _deadline(args)
 
     def one(sid: str) -> dict:
         conn = connect(settings.db_path)
         try:
-            return run_source(conn, sid, limit=args.limit, workers=args.workers)
+            return run_source(conn, sid, limit=args.limit, workers=args.workers, deadline=deadline)
         except Exception as exc:  # one broken source must not stop the group
+            log.exception("source failed", extra={"source": sid})
             return {"source": sid, "error": repr(exc)}
         finally:
             conn.close()
 
-    with ThreadPoolExecutor(len(GROUPS[args.group])) as ex:
-        for out in ex.map(one, GROUPS[args.group]):
+    with ThreadPoolExecutor(len(sources)) as ex:
+        for out in ex.map(one, sources):
             print(json.dumps(out), flush=True)
-    if args.group == "feeds":  # search/feed postings expire when unseen for 21 days (joblens.ingest.expire)
+    if (
+        args.group == "feeds" and not args.only
+    ):  # feed postings expire when unseen for 21 days (ingest.expire)
         from joblens.ingest.expire import expire_stale
 
-        conn = connect(settings.db_path)
+        conn = configure_writer(connect(settings.db_path))
         try:
             print(json.dumps({"expire": expire_stale(conn)}), flush=True)
         finally:
@@ -205,7 +246,13 @@ def main(argv: list[str] | None = None) -> int:
     ing.add_argument("--target", action="append", help="board slug(s); default: the seed list")
     ing.add_argument("--limit", type=int, help="first N targets only")
     ing.add_argument("--workers", type=int, default=4)
+    ing.add_argument("--max-minutes", type=float, help="stop starting new targets after this many minutes")
     ing.set_defaults(func=cmd_ingest)
+    ierr = sub.add_parser(
+        "ingest-errors", help="failed targets by source and HTTP status/exception (read-only)"
+    )
+    ierr.add_argument("--since", help="only runs started at or after this ISO time")
+    ierr.set_defaults(func=cmd_ingest_errors)
     fan = sub.add_parser("fanout", help="on-demand search fan-out for one query/location (cached 6 h)")
     fan.add_argument("query")
     fan.add_argument("location")
@@ -213,8 +260,12 @@ def main(argv: list[str] | None = None) -> int:
     fan.set_defaults(func=cmd_fanout)
     grp = sub.add_parser("ingest-group", help="run a source group in parallel: " + ", ".join(GROUPS))
     grp.add_argument("group", choices=sorted(GROUPS))
-    grp.add_argument("--limit", type=int)
+    grp.add_argument("--limit", type=int, help="first N targets per source")
     grp.add_argument("--workers", type=int, default=4)
+    grp.add_argument("--only", action="append", help="run only this source of the group (repeatable)")
+    grp.add_argument(
+        "--max-minutes", type=float, help="stop starting new targets after this many minutes (unit: 225)"
+    )
     grp.set_defaults(func=cmd_ingest_group)
     sub.add_parser("purge", help="delete guest sessions/profiles older than 24 h").set_defaults(
         func=cmd_purge
@@ -228,6 +279,11 @@ def main(argv: list[str] | None = None) -> int:
     resplit.add_parser(sub)
     retention.add_parser(sub, after_group=grp)
     args = parser.parse_args(argv)
+    if args.cmd != "serve":  # the API configures its own (stdout) logging
+        from joblens.logging import setup_cli_logging
+
+        settings = get_settings()
+        setup_cli_logging(settings.log_level, settings.log_json)
     return args.func(args)
 
 

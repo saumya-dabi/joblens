@@ -9,9 +9,20 @@ User=opc
 WorkingDirectory=/home/opc/projects/joblens
 Environment=JOBLENS_LOG_LEVEL=WARNING
 Environment=PYTHONUNBUFFERED=1
+# glibc: few arenas and mmap for big buffers, so memory freed by the fetch threads goes back to the OS
+# (an ATS sample run peaked at 389 MB with these vs 641 MB without; docs/sources.md "Memory").
+Environment=MALLOC_ARENA_MAX=2
+Environment=MALLOC_MMAP_THRESHOLD_=131072
+Environment=MALLOC_TRIM_THRESHOLD_=262144
 # SELinux: code under /home must be exec'd through bash.
-ExecStart=/bin/bash -c 'exec /home/opc/projects/joblens/.venv/bin/joblens ingest-group %i --workers 6'
+# --max-minutes: stop starting new targets 15 min before TimeoutStartSec, so the run ends with its summary
+# instead of a SIGTERM (Workday's seed list doesn't fit in one run; the next run resumes the stalest targets).
+ExecStart=/bin/bash -c 'exec /home/opc/projects/joblens/.venv/bin/joblens ingest-group %i --workers 6 --max-minutes 225'
 Nice=10
 IOSchedulingClass=idle
 MemoryMax=2G
+# The runner keeps at most workers + 2 boards in memory (peak RSS: docs/sources.md "Memory"); cap swap so a
+# regression is killed instead of swapping the shared VM (the 2026-10-29 ATS run reached 2.0G + 3.3G swap).
+MemoryHigh=1600M
+MemorySwapMax=512M
 TimeoutStartSec=4h

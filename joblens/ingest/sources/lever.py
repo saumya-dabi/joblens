@@ -57,7 +57,9 @@ class Lever:
     kind = "ats"
     rate_limit_per_min = 120.0
     daily_cap = None
-    client_options = {"min_interval": 0.5}
+    # retry_429: a 429 pauses the host with back-off before the source is paused.
+    client_options = {"min_interval": 0.5, "retry_429": 3}
+    max_workers = 3  # two hosts (US, EU): more workers would only hold fetched boards in memory
 
     def targets(self):
         return load_seeds("lever")

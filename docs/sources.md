@@ -55,9 +55,9 @@ text are known.
 | lever | `api.lever.co/v0/postings/<slug>?mode=json` (EU: `api.eu.lever.co`) | none | ats, 6 h | 0.5 s/host | snapshot per board | `createdAt` (Lever has no publish date) | Public Postings API; link to `hostedUrl`. Company name from `data/seeds/company_names.tsv` |
 | ashby | `api.ashbyhq.com/posting-api/job-board/<slug>?includeCompensation=true` | none | ats, 6 h | 0.5 s/host | snapshot per board (unlisted skipped) | `publishedAt` | Public Job Postings API for career pages. Company name from `company_names.tsv` |
 | workable | `apply.workable.com/api/v1/widget/accounts/<slug>?details=true` | none | ats, 6 h | 1.5 s/host | snapshot per board | `published_on` (else `created_at`) | Undocumented public widget API; official API needs a token; 429s on bursts |
-| recruitee | `<slug>.recruitee.com/api/offers/` | none | ats, 6 h | 1 s/host; 3 blocks pause the source 6 h | snapshot per board | `published_at` (else `created_at`) | Public Careers Site API |
+| recruitee | `<slug>.recruitee.com/api/offers/` | none | ats, 6 h | 1 s/host **and** 1 req/s for all of `recruitee.com`; 429 → domain back-off, 4 in a row → domain skipped, source paused 6 h | snapshot per board | `published_at` (else `created_at`) | Public Careers Site API |
 | smartrecruiters | `api.smartrecruiters.com/v1/companies/<id>/postings` (100/page) | none | ats, 6 h | 0.5 s/host | snapshot when the whole list was read (cap reached → no closure) | `releasedDate` | Public Posting API for career sites. List has no description |
-| workday | `<tenant>.wdN.myworkdayjobs.com/wday/cxs/<tenant>/<site>/jobs` (POST, 20/page) | none | workday, daily | 1 s per tenant host; 3 blocks pause 6 h | snapshot when ≤ 1,000 jobs per site | "Posted N Days Ago" → date (approx.; "30+ Days" → 30) | Undocumented internal JSON behind public career sites: grey area, be gentle. No description in the list |
+| workday | `<tenant>.wdN.myworkdayjobs.com/wday/cxs/<tenant>/<site>/jobs` (POST, 20/page) | none | workday, daily | 1 s per tenant host **and** 0.5 s per data centre (`wdN.myworkdayjobs.com`); 429 → back-off on that data centre; run capped at 225 min, stalest sites first | snapshot when ≤ 1,000 jobs per site | "Posted N Days Ago" → date (approx.; "30+ Days" → 30) | Undocumented internal JSON behind public career sites: grey area, be gentle. No description in the list |
 | himalayas | `himalayas.app/jobs/api` (20/req, cursor) | none | feeds, 2 h | 1 s | expire (21 d) | `pubDate` | Public API; attribution + link back |
 | themuse | `www.themuse.com/api/public/jobs?page=N` (20/page) | none (key optional) | feeds, 2 h; fan-out | 7.5 s (500 req/h) | expire (21 d) | `publication_date` | Public API; attribution/link to The Muse. No date sort: most pages are old, so stale postings are skipped |
 | arbeitnow | `www.arbeitnow.com/api/job-board-api?page=N` | none | feeds, 2 h | 3 s (header: 50/min) | snapshot when the walk reached the last page, else expire | `created_at` | Free public API, "please link back" |
@@ -73,6 +73,83 @@ names for slug-only boards: `data/seeds/company_names.tsv`, built by `scripts/bu
 own hosted pages (`jobs.lever.co/<slug>` `<title>`, `jobs.ashbyhq.com/<slug>` `organization.name`), 1 request/second per
 host; the directory's `company` column only repeats the slug for Lever and Ashby, and the Ashby API has no name field.
 Boards without an entry fall back to a prettified slug (`seeds.prettify_slug`).
+
+## Reliability: rate limits, writes, dead boards, memory
+
+**Rate limits per domain** (`joblens/ingest/http.py`). Every request is spaced per host (the host lock is held for the
+request). Multi-tenant ATS domains, where each customer board is its own subdomain but the vendor rate-limits the
+domain, also share one schedule of request *starts* across all their subdomains and worker threads
+(`http.DOMAIN_RULES`):
+
+| Rate key | Hosts | Interval | Why |
+|---|---|---|---|
+| `recruitee.com` | `<slug>.recruitee.com` | 1.0 s (1 req/s for all boards) | Recruitee answered 429 at ~5.6 req/s spread over subdomains (2026-10-29, 41 of 996 boards done). No published limit for the Careers Site API |
+| `wdN.myworkdayjobs.com` | `<tenant>.wdN.myworkdayjobs.com` | 0.5 s per data centre (wd1, wd3, wd5, …), on top of 1 s per tenant | Undocumented API; the old run reached ~11 req/s across tenants. Seeds: wd1 1,569 sites, wd5 930, wd3 786, others < 200 |
+| host | `boards-api.greenhouse.io`, `api.ashbyhq.com`, `api.lever.co` / `api.eu.lever.co` | 0.5 s | Single-host APIs: the host is already the vendor |
+| host | `apply.workable.com` | 1.5 s | Single host; 429s on bursts |
+| host | `api.smartrecruiters.com` | 0.5 s | Single host |
+
+On a 429 the ATS connectors (`client_options["retry_429"]`: 4 for Recruitee, 3 for the others) pause that rate key
+(the domain for multi-tenant hosts, else the host) for `Retry-After` or 30 / 60 / 120 / 240 s, double its interval for
+the rest of the run, and retry. When a key runs out of retries it is blocked for the run: the runner skips the
+remaining boards on it without a request (`connector.target_host`), and the source is paused 6 h at the end of the run
+(`sources.paused_until`, read back and logged). Other data centres or hosts keep going. Single-host sources still pause
+on their first exhausted key; LinkedIn (`retry_429 = 0`) still stops for 6 h on its first 429/999. Every request has
+httpx's 25 s per-operation timeout plus a 120 s total deadline and a 64 MB body cap (`PoliteClient._send`), so a
+trickling server can't hold a worker.
+
+**Writes** (`joblens/ingest/store.py`, `run.py`). Worker threads only fetch. The source thread writes, and every write
+in a process goes through one lock (`store.WRITE_LOCK`), so the six sources of the ats group queue in Python instead of
+racing in SQLite's busy handler. Transactions are short (`WRITE_BATCH` = 200 jobs), ingest connections wait up to
+120 s for another process's lock (`store.configure_writer`), and `store.retry_locked` retries a locked unit 3 more
+times (5, 20, 60 s). If a target still can't be written it is recorded as `write failed: …` and the run goes on; no
+write error ends a source any more. Each `source_runs` row is written once, finished, so no `running` rows are left.
+`http_requests` per row is now the target's own count (a per-thread counter); before, parallel workers inflated it
+(Greenhouse showed 26,417 requests for 4,407 boards; the real count is about one per board).
+
+Why the first Workday run stopped recording after 22 sites (2026-10-29 18:37 → 22:21): `_write` raised
+`TypeError("'NoneType' object is not subscriptable")` on `absa.wd3/ABSAcareersite`. The code that run had loaded
+looked a company up only by name after an `INSERT … ON CONFLICT DO NOTHING` that had conflicted on the
+`(ats, ats_slug)` index (fixed in the store since). The exception left the `source_runs` row at `running`, and because
+it was raised inside `with ThreadPoolExecutor`, the executor's exit waited for all ~3,900 queued sites to be fetched
+and thrown away (3 h 44 min) before the error surfaced. Workable's `database is locked` (19:35 → 20:54) followed the
+same path. Now a failed target is recorded and the loop goes on, pending fetches are cancelled
+(`shutdown(cancel_futures=True)`) if the loop itself fails, and `write failed` lines carry the traceback.
+
+**Time budget and rotation.** `ingest-group --max-minutes N` stops starting new targets after N minutes; the unit uses
+225 (TimeoutStartSec is 4 h), so a run ends with its summary instead of a SIGTERM. Targets run stalest first (never
+fetched, then oldest `source_runs.started_at`), so the Workday seed list, which doesn't fit in one run, rotates.
+
+**Dead boards.** A seeded board whose last two finished runs both answered 404/410 goes on
+`data/seeds/dead/<ats>.tsv` (slug, date, reason) and `seeds.load_seeds` skips it; `--target` still fetches it, and
+deleting its line brings it back. `joblens ingest-errors [--since ISO]` (read-only) counts failed targets per source
+by HTTP status or exception, with `gone_once` (one more 404 makes it dead), `gone_twice` and `on_dead_list`.
+
+Triage of the first ATS run (2026-10-29 18:35–20:54 UTC): every recorded target error was a 404 — Greenhouse 624,
+Ashby 79, Workable 69, Lever 57, Recruitee 1 (830 boards, all `gone_once`). The run's other failures never reached
+`source_runs`: Workable stopped on `database is locked`, and the journal's 14 `retry` lines carried no host.
+
+**Memory.** The old runner submitted every target at once and kept each finished future, holding a whole board's
+postings, until the source ended, so memory grew with the jobs fetched (the ats unit hit its 2 GB cap and swapped
+3.3 GB). Now at most `workers + 2` boards are in flight, single-host sources use at most 2 workers (`max_workers`:
+Lever 3, Recruitee 4; more workers only queue on the host lock while holding fetched boards), a board's raw postings
+are freed as they are normalized, and connectors drop the response body once parsed. The unit also sets
+`MALLOC_ARENA_MAX=2`, `MALLOC_MMAP_THRESHOLD_=131072` and `MALLOC_TRIM_THRESHOLD_=262144`: with six fetch threads,
+glibc kept freed memory in per-thread arenas (a probe showed ~410 MB of anonymous memory against ~50 MB of live
+Python objects and 2 MB of SQLite). Measured peak RSS (`/usr/bin/time -v`, 2026-10-29):
+
+| Run | Old runner | New runner |
+|---|---|---|
+| Synthetic, offline, scratch DB: 600 boards × 40 fictional jobs × ~6 KB | 302 MB | 137 MB |
+| Same, 1,200 boards | 476 MB | 139 MB (flat) |
+| `ingest greenhouse --limit 300 --workers 6`, scratch DB (12.3k jobs) | 658 MB | 523 MB (before the worker caps) |
+| `ingest-group ats` minus Recruitee, `--limit 150 --workers 6`, scratch DB (38k jobs) | – | 828 MB without worker caps; 641 MB with; **389 MB** with caps + malloc settings |
+| Live `ingest-group ats --only recruitee` (996 boards, live DB, default malloc) | – | 752 MB |
+| One 2,550-job Greenhouse board (`andurilindustries`, 44.7 MB JSON), default malloc | – | 294 MB |
+
+What remains is per board, not per run: the biggest boards (a 45 MB Greenhouse body, ~80 MB parsed, its postings
+before and after normalizing) set the peak. The unit adds `MemoryHigh=1600M` and `MemorySwapMax=512M` so a regression
+is throttled or killed rather than swapping the shared VM.
 
 ## Freshness findings (live DB, 2026-10-29 19:35 UTC, first ingest runs still in progress)
 

@@ -1,0 +1,88 @@
+# Known-item misses: diagnosis (DEV half only)
+
+The 70 pairs are split by pair number: **DEV = even** (p002, p004, ... 35 pairs), **HELD-OUT = odd** (35 pairs).
+Only DEV misses were inspected while choosing fixes; HELD-OUT was run once the fixes were frozen and is the honest
+number. `eval.py --split dev|held` runs one half and every run reports both halves (`summary.by_split`).
+
+Commands (2026-10-29, live DB read-only, LLM off, body-vector backfill running):
+```
+.venv/bin/python evals/match/diagnose.py --split dev --json .cache/diag_dev_before.json   # on the committed feed results
+.venv/bin/python evals/match/diagnose.py --split dev --results evals/match/results.json      # after the fixes
+```
+`diagnose.py` re-parses each missed persona, re-checks the target against the hard filters, finds its rank in the
+uncapped BM25 list and the full dense ranking (allowed jobs only), re-runs Stage 2 and prints the target's
+components next to the top 10.
+
+## DEV misses before the fixes (10 of 35; rank > 10)
+
+| pid | industry | parsed profile (titles; skills n; years; seniority; locations) | prefs | target (title @ company; location; cc; workplace; seniority) | before: where lost | after rank |
+|---|---|---|---|---|---|---:|
+| p016 | product_management | Product Manager; Associate Product Manager; 14 skills; 6.0y; mid; Bengaluru, India | IN, remote_ok=True, mid/senior | Product Manager - AI @ Getwingapp; India; IN; remote; mid | bm25 122, dense 31 (title cos 0.9062), stage-2 rank 17; stage-2 score 67.28 vs rank-10 70.19; target comps title 0.97 loc 0.90 fresh 0.54 skills 0.25 | 14 |
+| p032 | finance_accounting | Financial Controller; Senior Accountant; 10 skills; 6.0y; mid; Waukesha, WI, USA / Milwaukee, WI, USA / Wisconsin, USA | US, remote_ok=False, mid/senior | Financial Controller - Waukesha, WI @ Cobalt Service Partners; Waukesha, Wisconsin, United States; US; onsite; mid | bm25 1, dense 176 (title cos 0.8567), stage-2 rank 37; stage-2 score 71.63 vs rank-10 75.46; target comps title 0.86 loc 1.00 fresh 0.45 skills 0.50 | 1 |
+| p034 | finance_accounting | Junior FP&A Analyst; Corporate Finance Associate; 15 skills; 2.0y; junior; Bengaluru, India | IN, remote_ok=False, junior/mid | Associate, Financial Planning and Analysis (FP&A) - Mumbai @ Galaxy; India; IN; onsite; junior | bm25 None, dense 36 (title cos 0.7549), stage-2 rank 13; stage-2 score 57.99 vs rank-10 59.38; target comps title 0.47 loc 0.70 fresh 0.45 skills 0.50 | 9 |
+| p036 | healthcare_nursing | Nurse Practitioner; Clinical Nurse Specialist; Registered Nurse; 12 skills; 6.2y; mid; Worcester, MA, USA / Framingham, MA, USA / Boston, MA, USA | US, remote_ok=False, mid/senior | Per Diem Nurse Practitioner @ Circadiahealth; Marlborough, MA; US; onsite; mid | bm25 31, dense 143 (title cos 0.8517), stage-2 rank 15; stage-2 score 61.31 vs rank-10 66.03; target comps title 0.85 loc 1.00 fresh 0.53 skills 0.00 | 1 |
+| p048 | operations_supply_chain | Senior Procurement Manager; Supply Chain Specialist; 12 skills; 11.1y; senior; Emeryville, CA, USA / Oakland, CA, USA / California, USA | US, remote_ok=False, senior/lead | Senior Buyer / Global Supply Chain Manager @ Foundry Robotics; Emeryville, CA; US; onsite; senior | bm25 223, dense 166 (title cos 0.8386), stage-2 rank 12; stage-2 score 70.1 vs rank-10 70.81; target comps title 0.71 loc 1.00 fresh 0.94 skills 0.50 | 10 |
+| p052 | customer_support | Senior Application Support Engineer; Application Support Specialist; 11 skills; 6.1y; senior; Los Angeles, CA, USA / California, USA | US, remote_ok=False, mid/senior | Technical Support Engineer @ Orbital; Los Angeles; US; hybrid; mid | bm25 None, dense 4006 (title cos 0.7992), stage-2 rank None; not retrieved (bm25 rank None, dense rank 4006; pools cut at 300/300); target comps title 0.62 loc 1.00 fresh 0.94 skills 0.25 | 25 |
+| p056 | hr_recruiting | Senior Talent Acquisition Specialist; Talent Acquisition Specialist; 14 skills; 6.0y; senior; Boston, MA, USA / Massachusetts, USA | US, remote_ok=False, mid/senior | Business Recruiter, GTM @ Harvey; Boston; US; hybrid; mid | bm25 None, dense 18086 (title cos 0.6379), stage-2 rank None; not retrieved (bm25 rank None, dense rank 18086; pools cut at 300/300); target comps title 0.04 loc 1.00 fresh 0.50 skills 0.88 | None |
+| p060 | hospitality_retail | Sales Associate; Retail Consultant; 12 skills; 2.0y; mid; New York, NY, USA / York City, NY, USA | US, remote_ok=False, junior/mid | Sales Associate, Jewelry @ Brilliant Earth; New York, NY - Flatiron; US; onsite; junior | bm25 3939, dense 233 (title cos 0.852), stage-2 rank 197; stage-2 score 60.53 vs rank-10 72.12; target comps title 0.85 loc 0.70 fresh 0.47 skills 0.25 | 23 |
+| p064 | manufacturing_engineering | Quality Assurance Engineer; Junior QA Specialist; 10 skills; 2.0y; mid; Tysons, VA, USA / Arlington, VA, USA / Virginia, USA | US, remote_ok=False, junior/mid | Quality Engineer I @ Alarm.com; Tysons, Virginia; US; onsite; junior | bm25 None, dense 51 (title cos 0.8795), stage-2 rank 13; stage-2 score 60.84 vs rank-10 62.14; target comps title 0.80 loc 1.00 fresh 0.37 skills 0.25 | 3 |
+| p068 | government_public_sector | Senior Software Engineer; Software Engineer; 14 skills; 10.4y; senior; San Francisco, CA, USA / California, USA | US, remote_ok=False, senior/lead | Member of Technical Staff (AI Policy and Strategic Initiatives) @ Perplexity; San Francisco; US; onsite; lead | bm25 2309, dense 17876 (title cos 0.6551), stage-2 rank None; not retrieved (bm25 rank 2309, dense rank 17876; pools cut at 300/300); target comps title 0.08 loc 1.00 fresh 0.75 skills 0.75 | None |
+
+"before" columns come from the committed feed on the live index at diagnosis time. No target was removed by a hard
+filter. Three were never retrieved (p052, p056, p068), one was retrieved but scored at rank 197 (p060), six were
+retrieved and lost in Stage 2 by 0.7 to 5 points.
+
+DEV also had the one top-20 constraint violation (p058): job 306205 "Recruitment Coordinator Intern" (seniority
+intern, employment_type full_time) at rank 14 for a junior/mid persona (on the current index, also job 212269 at
+rank 15). The retrieval filter allowed it because "intern" is the band next to "junior".
+
+## Root causes (counts over the 10 DEV misses; one miss can have several)
+
+| # | root cause | DEV misses | evidence |
+|---|---|---:|---|
+| A | **Location too coarse and too light.** Same city 1.0 vs anywhere else in the country 0.7, weight 0.10: a job 3,000 km away lost only 3 points to the one in the persona's own city. No state tier, no city aliases ("New York City" in jobs vs "New York" in resumes never matched). All 8 US/onsite personas had remote_ok=false and lived in the target's city. | 8 (p032, p036, p048, p052, p056, p060, p064, p068) | decisive margin for p048 (0.7 pts), p064 (1.3), p036 (4.7), p032 (3.8) |
+| B | **Freshness too strong.** Weight 0.10 with a 14-day half-life: a 14-day-old posting lost 5 points to a new one, more than the whole location component. | 5 (p016, p032, p034, p036, p064) | target freshness 0.37-0.54 vs 0.7-0.99 above it |
+| C | **No per-company diversity / duplicate postings.** The same company's same job in several cities took several slots. | 5 (p016 Jobgether x3, p034 Bottomline x2 + Control Risks x2, p036 three companies x2, p060 EquipmentShare x5, p064 Strive x2) | top-10 lists above |
+| D | **Query construction dropped the role noun.** Seniority words were removed everywhere, so "Sales Associate" became `title : "sales"` (15,842 BM25 hits; target at BM25 rank 3,939). | 1 (p060) | fts_query in the table |
+| E | **Older resume titles weighed the same as the current one.** "Senior Accountant" (the persona's previous role) jobs scored title 1.0 and beat the "Financial Controller" target. | 1 (p032) | top 10 all "Senior Accountant" |
+| F | **Title-family gap.** The target title shares no family with the parsed titles (Talent Acquisition Specialist vs "Business Recruiter, GTM", title cosine 0.64; Software Engineer vs "Member of Technical Staff (AI Policy ...)", 0.66). Only the skills match (7/8 and 6/8), and neither target has a body vector yet. Not fixed: it needs skills- or body-led retrieval and a title component that trusts them. | 2 (p056, p068) | dense rank 17,876-18,086 |
+| G | **Near-equivalent competitors.** Title wording one step away (Technical vs Application Support Engineer) with many close alternatives. | 2 (p052, p016) | still within 2-3 points of rank 10 |
+
+Not causes: the hard filters (0 targets filtered), RRF k / pool size for the 7 retrieved targets (all were already
+candidates), skills normalization (matched-skill counts were similar for target and competitors).
+
+## Fixes (generic; none reads pids, companies or titles of the set)
+
+1. Location (A): `score.place_prefs()` parses "City, ST, Country" strings into cities + states/provinces (US, CA,
+   AU code tables; England/Scotland/...); `norm_city()` aliases ("new york city"/"nyc" -> "new york", "bangalore" ->
+   "bengaluru", ...). Tiers: city 1.0 (also matched inside multi-city location strings), remote and allowed 0.9
+   (0.5 when remote_ok is false), same state 0.75, same country 0.5 when the user named places (0.8 when only
+   countries are known), elsewhere 0.2. Weight 0.10 -> 0.15. Plus a **local retrieval channel**: dense top 100
+   among allowed jobs in the user's own cities, fused into RRF (p052's LA target now enters through it at local rank 55).
+2. Freshness (B): weight 0.10 -> 0.07, half-life 14 -> 21 days (salary and competition 0.05 -> 0.04 each).
+3. Diversity (C): `feed.diversify()` collapses same-company + same-title postings (title minus "(...)" codes and the
+   job's own location words) into the best-scoring entry with `evidence.also_ids` / `also_locations`, then allows
+   at most 2 entries per company in any 10 consecutive results. `eval.py` counts a target found in `also_ids` as
+   a hit (same posting) and a hard negative there as a leak.
+4. Role noun (D): `score.title_words()` keeps a trailing "Associate"/"Lead" of the main title part ("Sales
+   Associate, Jewelry" -> sales, associate, jewelry; "Associate Product Manager" -> product, manager), used by
+   both the BM25 query and the title-token overlap.
+5. Title recency (E): resume titles weigh 1.0, 0.9, 0.85, ... (titles the user typed as preferences all 1.0); the
+   title component is computed per target title with per-target cosines (`VectorIndex.title_sims_for`).
+6. Intern rule (p058): `retrieve.violations()` and the snapshot mask exclude seniority=intern or
+   employment_type=internship unless the prefs include the intern level or the internship job type (agrees with
+   `constraints.py`). The row-wise re-check also applies dealbreakers as whole words in the description, as
+   `constraints.py` does.
+
+## After (same index, same day)
+
+| | DEV R@10 | DEV MRR | HELD R@10 | HELD MRR |
+|---|---:|---:|---:|---:|
+| committed feed, re-run on the current index | 0.7143 | 0.5491 | 0.8571 | 0.6778 |
+| fixed feed | 0.8571 | 0.6257 | 0.8857 | 0.7066 |
+
+DEV misses left: p016 (14), p052 (25), p060 (23), p056 and p068 (not retrieved, cause F). No DEV or HELD-OUT pair
+that was a hit before became a miss. Five hits moved down one to three places (p010 3 -> 6, p047, p054, p059,
+p061 by one).
+
+No labels were changed.

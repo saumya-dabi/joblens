@@ -21,7 +21,8 @@ import logging
 import sqlite3
 import threading
 import time
-from concurrent.futures import ThreadPoolExecutor, wait
+from concurrent.futures import ThreadPoolExecutor, as_completed
+from concurrent.futures import TimeoutError as FuturesTimeout
 from dataclasses import asdict, dataclass, field
 from typing import Any
 
@@ -196,11 +197,14 @@ def rerank(
     max_workers: int = MAX_WORKERS,
     use_cache: bool = True,
     on_analysis: Any = None,
+    on_result: Any = None,
 ) -> dict[int, FitResult]:
     """Rerank the top_n of `jobs` (job_id, title, description_text) by Stage 2 score. See the module docstring.
 
     use_cache=False bypasses both match_cache and llm_cache (evals measure uncached drift with it).
-    on_analysis(job_id, Analysis) is an optional hook (evals use it to read revocation counts)."""
+    on_analysis(job_id, Analysis) is an optional hook (evals use it to read revocation counts).
+    on_result(job_id, FitResult) is called on the caller's thread as each job's result is final (LLM results after
+    they are cached), so a background job can report progress."""
     start = time.monotonic()
     deadline = start + budget_s
     ranked = sorted(jobs, key=lambda j: (-float(stage2_scores.get(j[0], 0.0)), j[0]))[: max(0, top_n)]
@@ -209,18 +213,30 @@ def rerank(
 
         client = LLMClient.from_settings(get_settings())
     out: dict[int, FitResult] = {}
+
+    def emit(jid: int, fr: FitResult) -> None:
+        out[jid] = fr
+        if on_result is not None:
+            on_result(jid, fr)
+
+    def emit_all(note: str) -> dict[int, FitResult]:
+        for jid, _, _ in ranked:
+            emit(jid, fallback(stage2_scores.get(jid), note))
+        return {jid: out[jid] for jid, _, _ in ranked}
+
     if not client.enabled:
-        return {jid: fallback(stage2_scores.get(jid), "llm disabled") for jid, _, _ in ranked}
+        return emit_all("llm disabled")
     lines = resume_lines(resume_text)
     if not lines:
-        return {jid: fallback(stage2_scores.get(jid), "empty resume") for jid, _, _ in ranked}
+        return emit_all("empty resume")
     rsha = resume_sha256(resume_text)
     if use_cache:
-        out.update(load_cached(conn, rsha, [jid for jid, _, _ in ranked], lines))
+        for jid, fr in load_cached(conn, rsha, [jid for jid, _, _ in ranked], lines).items():
+            emit(jid, fr)
     todo = [(jid, t, d) for jid, t, d in ranked if jid not in out]
     for jid, _, d in todo:
         if not (d or "").strip():
-            out[jid] = fallback(stage2_scores.get(jid), "no description")
+            emit(jid, fallback(stage2_scores.get(jid), "no description"))
     todo = [j for j in todo if j[0] not in out]
     if not todo:
         return {jid: out[jid] for jid, _, _ in ranked}
@@ -242,24 +258,28 @@ def rerank(
         ): jid
         for jid, title, desc in todo
     }
-    done, pending = wait(futs, timeout=max(0.0, deadline - time.monotonic()))
-    for f in done:
-        jid = futs[f]
-        try:
-            a = f.result()
-        except Exception as exc:  # a worker bug must not sink the whole feed
-            log.warning("rerank job failed", extra={"job_id": jid, "error": type(exc).__name__})
-            a = None
-        if a is None:
-            out[jid] = fallback(stage2_scores.get(jid), "llm unavailable")
-            continue
-        out[jid] = to_fit(a)
-        if on_analysis is not None:
-            on_analysis(jid, a)
-        if use_cache:
-            store(shared, rsha, jid, a)
+    pending = set(futs)
+    try:
+        for f in as_completed(futs, timeout=max(0.0, deadline - time.monotonic())):
+            pending.discard(f)
+            jid = futs[f]
+            try:
+                a = f.result()
+            except Exception as exc:  # a worker bug must not sink the whole feed
+                log.warning("rerank job failed", extra={"job_id": jid, "error": type(exc).__name__})
+                a = None
+            if a is None:
+                emit(jid, fallback(stage2_scores.get(jid), "llm unavailable"))
+                continue
+            if on_analysis is not None:
+                on_analysis(jid, a)
+            if use_cache:
+                store(shared, rsha, jid, a)
+            emit(jid, to_fit(a))
+    except FuturesTimeout:
+        pass
     for f in pending:
-        out[futs[f]] = fallback(stage2_scores.get(futs[f]), "time budget")
+        emit(futs[f], fallback(stage2_scores.get(futs[f]), "time budget"))
     shared.close()
     ex.shutdown(wait=False, cancel_futures=True)
     log.info(

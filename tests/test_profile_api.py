@@ -129,8 +129,12 @@ def test_upload_rules_then_background_hybrid(tmp_path):
     sessions = db_rows(tmp_path, "SELECT id, expires_at FROM sessions")
     assert len(sessions) == 1 and sessions[0]["id"] == hashlib.sha256(token.encode()).hexdigest()
     assert token not in json.dumps(sessions)
-    # the resume text is never stored: a unique bullet phrase appears in no table
-    for table in ("profiles", "sessions", "llm_cache"):
+    # DR-013: the extracted text is kept only in profiles.resume_text (for the Stage 3 rerank), nowhere else
+    assert "zebra-quokka" in db_rows(tmp_path, "SELECT resume_text FROM profiles")[0]["resume_text"]
+    prof = db_rows(tmp_path, "SELECT * FROM profiles")[0]
+    prof.pop("resume_text")
+    assert "zebra-quokka" not in json.dumps(prof)
+    for table in ("sessions", "llm_cache"):
         assert "zebra-quokka" not in json.dumps(db_rows(tmp_path, f"SELECT * FROM {table}"))
     row = db_rows(tmp_path, "SELECT resume_sha256, parser FROM profiles")[0]
     assert row["resume_sha256"] == hashlib.sha256(RESUME.encode()).hexdigest() and row["parser"] == "hybrid"
@@ -282,7 +286,13 @@ def test_delete_me_removes_everything(tmp_path):
 
         r = client.delete("/api/me")
         assert r.status_code == 200
-        assert r.json()["deleted"] == {"profiles": 1, "saved_jobs": 1, "sessions": 1, "llm_cache": 1}
+        assert r.json()["deleted"] == {
+            "profiles": 1,
+            "saved_jobs": 1,
+            "sessions": 1,
+            "llm_cache": 1,
+            "rerank_cache": 0,
+        }
         assert "jl_sid=" in r.headers["set-cookie"]
         assert client.get(f"/api/profile/{pid}").status_code == 401
     for table in ("profiles", "saved_jobs", "sessions", "llm_cache"):
@@ -299,7 +309,7 @@ def test_retention_purges_guest_data_after_24h(tmp_path):
         assert purge_expired(c)["sessions"] == 0
         later = now_utc() + timedelta(hours=24, minutes=1)
         out = purge_expired(c, now=later)
-        assert out == {"sessions": 1, "profiles": 1, "saved_jobs": 0, "llm_cache": 1}
+        assert out == {"sessions": 1, "profiles": 1, "saved_jobs": 0, "llm_cache": 1, "rerank_cache": 0}
         assert c.execute("SELECT COUNT(*) FROM profiles").fetchone()[0] == 0
         # cached LLM parses older than 24 h go even when their session is gone already
         c.execute("INSERT INTO llm_cache(key, model, response, kind) VALUES ('k', 'm', '{}', 'profile')")

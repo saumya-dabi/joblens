@@ -12,7 +12,9 @@ violations in the top 20).
 | `resumes/NNN_<industry>.txt` | the resume text fed to the real rules parser (`joblens.profile.rules.parse_text`); `.json` next to it is the raw LLM answer it was rendered from |
 | `build_known_items.py` | `select`, `resumes`, `negatives`, `check` (see its docstring) |
 | `constraints.py` | the hard-constraint definition shared by the harness, the builder, the stub and the tests |
-| `eval.py` | the harness |
+| `eval.py` | the harness (`--split dev|held` runs one half; every run reports both halves in `summary.by_split`) |
+| `diagnose.py` | per-miss diagnosis (parsed profile, prefs, target, hard filters, uncapped BM25/dense ranks, Stage 2 components vs the top 10); DEV half by default |
+| `DIAGNOSIS.md` | the DEV-miss diagnosis, root causes and fixes of 2026-10-29 |
 | `stub_ranker.py` | a lexical baseline with the feed's contract (FTS5 BM25 over title + description, then the hard filters) for smoke-testing the harness |
 | `results.json` / `results_stub.json` | the last feed / stub run, per pair (rank, latency, violations, top 5) |
 
@@ -32,7 +34,11 @@ gets from the rules parser alone. A ranker exception is a reported miss (`errors
   `known_items.jsonl` (countries, remote_ok, a two-level seniority band, job types, optional dealbreakers).
 - **Hit**: the target job ranks <= 10. The target set is the job id plus any job that is the same posting: same
   fingerprint, same canonical_url, or now holding one of the recorded (source, external id) pairs (merged or
-  re-ingested). Only visible members count (`moved` when only an alias is visible).
+  re-ingested). Only visible members count (`moved` when only an alias is visible). A result whose
+  `evidence["also_ids"]` contains a target also counts (`hit_via_also_ids`): the feed collapses the same company's
+  same-title postings in several cities into one entry. A hard negative inside `also_ids` counts as a leak.
+- **DEV / HELD-OUT**: even pair numbers are DEV (used for diagnosis and tuning), odd ones HELD-OUT (the honest
+  number; not inspected while tuning).
 - **Stale**: nothing in the target set is visible any more (closed, or older than 45 days). Stale pairs are
   excluded from Recall and MRR and reported as a count; 70 pairs were built so >= 60 stay live for weeks.
 - **MRR**: mean of 1/rank of the first hit within the `--depth` results requested (default 50), 0 if absent.
@@ -87,3 +93,6 @@ internship, 20 dealbreaker). Leakage: longest verbatim run shared with the targe
 |---|---|---:|---:|---:|---:|---:|---:|---:|---:|---|---:|---|---|
 | 2026-10-29 21:08 UTC | stub | 70 | 70 | 0 | 0.6571 | 0.7286 | 0.4961 | 0 | 0 | 1492.3 / 1840.7 | 0 | design 0.25, healthcare_nursing 0.25, hospitality_retail 0.50 | `evals/match/results_stub.json` |
 | 2026-10-29 21:09 UTC | feed | 70 | 70 | 0 | 0.7857 | 0.8571 | 0.6103 | 1 | 0 | 606.4 / 990.2 | 0 | finance_accounting 0.50, healthcare_nursing 0.50, government_public_sector 0.67 | `evals/match/results.json` |
+| 2026-10-29 21:48 UTC | feed | 70 | 70 | 0 | 0.8714 | 0.9 | 0.6661 | 0 | 0 | 886.2 / 1434.6 | 0 | government_public_sector 0.67, customer_support 0.75, education 0.75 | `evals/match/results.json` |
+| 2026-10-29 21:53 UTC | stub | 70 | 70 | 0 | 0.6714 | 0.7286 | 0.5094 | 0 | 0 | 1525.6 / 2021.2 | 0 | design 0.25, healthcare_nursing 0.50, hospitality_retail 0.50 | `evals/match/results_stub.json` |
+| 2026-10-29 22:43 UTC | feed | 70 | 70 | 0 | 0.8714 | 0.9 | 0.6664 | 0 | 0 | 997.9 / 1318.3 | 0 | government_public_sector 0.67, customer_support 0.75, education 0.75 | `/home/opc/.hermes/cache/scratch/results_check.json` |

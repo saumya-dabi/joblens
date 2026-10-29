@@ -14,7 +14,15 @@ vectorised version used at query time; tests check they agree):
 - seniority: the preferred bands plus the adjacent band on each side; unknown passes;
 - salary floor: only when the job states a salary in the same currency with a known period (annualised top of the
   range must reach the floor); otherwise the job passes;
-- dealbreakers: case-insensitive substrings of the title or company name exclude the job.
+- internships: a job with seniority "intern" or employment_type "internship" is excluded unless the user asked for
+  the intern level or the internship job type (the seniority band below would otherwise let an intern job through
+  for a junior user; evals/match/constraints.py counts that as a violation);
+- dealbreakers: case-insensitive substrings of the title or company name exclude the job (snapshot mask), and the
+  row-wise re-check also excludes a whole-word hit in the description (what the eval's constraint check uses).
+
+Retrieval channels, fused with reciprocal rank fusion: BM25 (FTS5) top 300, dense top 300, and a local dense
+channel: the top 100 by dense similarity among the allowed jobs in the user's own cities (the snapshot keeps a
+normalized city per job), so a nearby job with a differently worded title is not crowded out by the whole country.
 
 The filterable columns of all visible jobs are kept in an in-process snapshot (JobMeta, ~0.8 s to load, refreshed
 in the background every few minutes) so filtering is a numpy mask instead of a scan of the jobs table, whose rows
@@ -37,7 +45,14 @@ from typing import Any
 import numpy as np
 
 from joblens.ingest.freshness import VISIBLE_DAYS, visible_where
-from joblens.match.score import PERIOD_TO_YEAR, TITLE_STOP, parse_ts
+from joblens.match.score import (
+    PERIOD_TO_YEAR,
+    norm_city,
+    norm_region,
+    parse_ts,
+    title_words,
+    user_places,
+)
 from joblens.match.vectors import VectorIndex
 from joblens.profile.models import SENIORITIES, Preferences, Profile
 
@@ -45,6 +60,7 @@ META_TTL_S = 300.0
 RRF_K = 60
 BM25_K = 300
 DENSE_K = 300
+LOCAL_K = 100
 BM25_WEIGHTS = (8.0, 0.5, 0.0, 1.0)  # title, company_name, location_raw, description_text
 
 _EU = [
@@ -183,6 +199,18 @@ def _dealbreaker_rx(prefs: Preferences) -> re.Pattern | None:
     return re.compile("|".join(re.escape(w) for w in words)) if words else None
 
 
+def _dealbreaker_word_rx(prefs: Preferences) -> re.Pattern | None:
+    words = [d.strip() for d in prefs.dealbreakers if d.strip()]
+    if not words:
+        return None
+    return re.compile(r"(?<!\w)(?:" + "|".join(re.escape(w) for w in words) + r")(?!\w)", re.IGNORECASE)
+
+
+def wants_internships(prefs: Preferences, options: FeedOptions | None = None) -> bool:
+    sen = options.seniority if options is not None and options.seniority is not None else prefs.seniority
+    return "intern" in sen or "internship" in prefs.job_types
+
+
 def violations(
     job: Mapping[str, Any],
     prefs: Preferences,
@@ -223,6 +251,8 @@ def violations(
     js = job.get("seniority") or "unknown"
     if sen is not None and js != "unknown" and js not in sen:
         out.append("seniority")
+    if not wants_internships(prefs, opts) and (js == "intern" or et == "internship"):
+        out.append("internship")
     if prefs.salary_floor and prefs.salary_currency:
         top = annual_top(job)
         same = (job.get("salary_currency") or "").upper() == prefs.salary_currency.upper()
@@ -233,6 +263,10 @@ def violations(
         rx.search((job.get("title") or "").lower()) or rx.search((job.get("company_name") or "").lower())
     ):
         out.append("dealbreaker")
+    elif job.get("description_text"):
+        wrx = _dealbreaker_word_rx(prefs)
+        if wrx is not None and wrx.search(job["description_text"]):
+            out.append("dealbreaker")
     return out
 
 
@@ -242,7 +276,8 @@ def violations(
 
 META_COLS = (
     "id, country_code, workplace, employment_type, seniority, COALESCE(posted_at, first_seen_at) AS fresh_at,"
-    " owner_user_id, salary_min, salary_max, salary_currency, salary_period, title, company_name, location_raw"
+    " owner_user_id, salary_min, salary_max, salary_currency, salary_period, title, company_name, location_raw,"
+    " city, region"
 )
 
 
@@ -261,6 +296,8 @@ class JobMeta:
     region_idx: dict[
         int, set[str]
     ]  # row -> countries, for country-less remote jobs with a region restriction
+    city: np.ndarray | None = None  # normalized city (score.norm_city), '' = unknown
+    region: np.ndarray | None = None  # normalized state/province (score.norm_region), '' = unknown
     loaded_at: float = 0.0
     load_secs: float = 0.0
     _src_cache: dict[str, tuple[float, np.ndarray]] = field(default_factory=dict)
@@ -297,10 +334,19 @@ class JobMeta:
                 reg = remote_regions(r[13])
                 if reg is not None:
                     region_idx[i] = reg
+        city = np.array([norm_city(r[14])[:40] for r in rows], dtype="<U40")
+        region = np.array([norm_region(r[15], r[1])[:40] for r in rows], dtype="<U40")
         return cls(
             ids, country, workplace, emp, seniority, fresh, owner, sal_top, sal_cur, text, region_idx,
-            loaded_at=time.monotonic(), load_secs=time.perf_counter() - t0,
+            city=city, region=region, loaded_at=time.monotonic(), load_secs=time.perf_counter() - t0,
         )  # fmt: skip
+
+    def local_mask(self, cities: Iterable[str]) -> np.ndarray | None:
+        """Jobs whose normalized city is one of `cities` (None when there are no cities or no city column)."""
+        cs = sorted({c for c in cities if c})
+        if not cs or self.city is None:
+            return None
+        return np.isin(self.city, cs) & (self.workplace != "remote")
 
     def source_ids(self, conn: sqlite3.Connection, source: str, ttl: float = META_TTL_S) -> np.ndarray:
         hit = self._src_cache.get(source)
@@ -346,6 +392,8 @@ class JobMeta:
         sen = allowed_seniority(opts.seniority if opts.seniority is not None else prefs.seniority)
         if sen is not None:
             m &= (self.seniority == "unknown") | np.isin(self.seniority, sorted(sen))
+        if not wants_internships(prefs, opts):
+            m &= (self.seniority != "intern") & (self.emp != "internship")
         if prefs.salary_floor and prefs.salary_currency:
             comparable = (self.sal_cur == prefs.salary_currency.upper()) & ~np.isnan(self.sal_top)
             with np.errstate(invalid="ignore"):
@@ -439,7 +487,8 @@ def fts_query(
     profile: Profile, prefs: Preferences, *, max_titles: int = 5, max_skills: int = 12
 ) -> str | None:
     """FTS5 query. Each target title becomes a NEAR group on the title column (seniority words dropped, so "Senior
-    Backend Engineer" also finds "Backend Engineer II"). Skills only count in jobs that mention a target title's
+    Backend Engineer" also finds "Backend Engineer II"; a trailing "Associate"/"Lead" is kept as the role noun, see
+    score.title_words). Skills only count in jobs that mention a target title's
     words somewhere: `T1 OR T2 OR ((T1any OR T2any) AND (skill1 OR skill2 ...))`. That keeps common skills
     ("Excel") from matching most of the index, which made BM25 slow and noisy. Without titles the skills alone are
     OR'd. Every token is double-quoted, so FTS5 operators or punctuation in user text can't break the syntax."""
@@ -448,7 +497,7 @@ def fts_query(
     titles = list(prefs.target_titles) or list(profile.titles[:3])
     seen: set[str] = set()
     for t in titles[:max_titles]:
-        toks = [x for x in _FTS_TOKEN.findall(t.lower()) if x not in TITLE_STOP and len(x) > 1][:6]
+        toks = [x for w in title_words(t) for x in _FTS_TOKEN.findall(w) if len(x) > 1][:6]
         if not toks:
             continue
         key = " ".join(toks)
@@ -512,6 +561,12 @@ class DenseResult:
     title_sim: dict[int, float]
     body_sim: dict[int, float]
     dense: dict[int, float]
+    local_ids: list[int] = field(default_factory=list)
+
+
+def _top(scores: np.ndarray, cand: np.ndarray, k: int) -> np.ndarray:
+    part = cand[np.argpartition(-scores[cand], k - 1)[:k]] if cand.size > k else cand
+    return part[np.argsort(-scores[part], kind="stable")]
 
 
 def dense_search(
@@ -522,24 +577,29 @@ def dense_search(
     mask: np.ndarray,
     k: int = DENSE_K,
     extra_ids: Iterable[int] = (),
+    local: np.ndarray | None = None,
+    local_k: int = LOCAL_K,
 ) -> DenseResult:
     """Top-k allowed jobs by 0.7*title + 0.3*body similarity. The allowed mask is applied BEFORE the top-k, so
-    restrictive filters never empty the result. Also returns the similarities of `extra_ids` (BM25 candidates)."""
+    restrictive filters never empty the result. With `local` (a mask of the user's cities) it also returns the
+    top `local_k` allowed local jobs. Also returns the similarities of `extra_ids` (BM25 candidates)."""
     if not index.n_jobs:
         return DenseResult([], {}, {}, {})
     tsim, bsim, fused = index.dense(title_q, body_q)
     allowed = meta.contains(index.job_ids, mask)
-    cand = np.flatnonzero(allowed)
-    part = cand[np.argpartition(-fused[cand], k - 1)[:k]] if cand.size > k else cand
-    top = part[np.argsort(-fused[part], kind="stable")]
+    top = _top(fused, np.flatnonzero(allowed), k)
+    ltop = np.zeros(0, dtype=np.int64)
+    if local is not None:
+        ltop = _top(fused, np.flatnonzero(meta.contains(index.job_ids, mask & local)), local_k)
     pos_extra = index.positions(np.fromiter(extra_ids, dtype=np.int64))
-    rows = np.unique(np.concatenate([top, pos_extra[pos_extra >= 0]]))
+    rows = np.unique(np.concatenate([top, ltop, pos_extra[pos_extra >= 0]]))
     jid = index.job_ids
     return DenseResult(
         ids=[int(jid[i]) for i in top],
         title_sim={int(jid[i]): float(tsim[i]) for i in rows},
         body_sim={int(jid[i]): float(bsim[i]) for i in rows if not np.isnan(bsim[i])},
         dense={int(jid[i]): float(fused[i]) for i in rows},
+        local_ids=[int(jid[i]) for i in ltop],
     )
 
 
@@ -557,17 +617,21 @@ class Candidate:
     title_sim: float | None = None
     body_sim: float | None = None
     dense: float | None = None
+    local_rank: int | None = None
 
     def retrieval(self) -> dict[str, Any]:
         return {
             "bm25_rank": self.bm25_rank,
             "dense_rank": self.dense_rank,
+            "local_rank": self.local_rank,
             "rrf": round(self.rrf, 6),
             "dense": None if self.dense is None else round(self.dense, 4),
         }
 
 
-def rrf_fuse(bm25_ids: list[int], dense_ids: list[int], k: int = RRF_K) -> list[Candidate]:
+def rrf_fuse(
+    bm25_ids: list[int], dense_ids: list[int], k: int = RRF_K, local_ids: list[int] | None = None
+) -> list[Candidate]:
     """Reciprocal rank fusion: rrf = sum 1/(k + rank) over the lists a job appears in (ranks start at 1)."""
     c: dict[int, Candidate] = {}
     for r, j in enumerate(bm25_ids, 1):
@@ -578,6 +642,11 @@ def rrf_fuse(bm25_ids: list[int], dense_ids: list[int], k: int = RRF_K) -> list[
             c[j].rrf += 1.0 / (k + r)
         else:
             c[j] = Candidate(j, None, r, 1.0 / (k + r))
+    for r, j in enumerate(local_ids or [], 1):
+        if j not in c:
+            c[j] = Candidate(j, None, None, 0.0)
+        c[j].local_rank = r
+        c[j].rrf += 1.0 / (k + r)
     return sorted(c.values(), key=lambda x: -x.rrf)
 
 
@@ -605,13 +674,14 @@ def retrieve(
     bm = bm25_search(conn, fts_query(profile, prefs), meta, mask)
     timing["bm25_ms"] = _ms(t)
     t = time.perf_counter()
+    local = meta.local_mask(user_places(profile, prefs)[0])
     dr = (
-        dense_search(index, title_q, body_q, meta, mask, extra_ids=bm)
+        dense_search(index, title_q, body_q, meta, mask, extra_ids=bm, local=local)
         if title_q is not None
         else DenseResult([], {}, {}, {})
     )
     timing["dense_ms"] = _ms(t)
-    cands = rrf_fuse(bm, dr.ids)
+    cands = rrf_fuse(bm, dr.ids, local_ids=dr.local_ids)
     for c in cands:
         c.title_sim = dr.title_sim.get(c.job_id)
         c.body_sim = dr.body_sim.get(c.job_id)
