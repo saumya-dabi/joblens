@@ -53,6 +53,22 @@ def cmd_sources(_: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_ingest(args: argparse.Namespace) -> int:
+    import json
+
+    from joblens.ingest.base import all_source_ids
+    from joblens.ingest.run import run_source
+
+    settings = get_settings()
+    conn = connect(settings.db_path)
+    migrate(conn)
+    ids = all_source_ids() if args.source == "all" else [args.source]
+    for sid in ids:
+        out = run_source(conn, sid, targets=args.target or None, limit=args.limit, workers=args.workers)
+        print(json.dumps(out))
+    return 0
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(prog="joblens")
     sub = parser.add_subparsers(dest="cmd", required=True)
@@ -62,6 +78,12 @@ def main(argv: list[str] | None = None) -> int:
     serve.add_argument("--port", type=int)
     serve.set_defaults(func=cmd_serve)
     sub.add_parser("sources", help="source health table").set_defaults(func=cmd_sources)
+    ing = sub.add_parser("ingest", help="run one connector (or 'all')")
+    ing.add_argument("source")
+    ing.add_argument("--target", action="append", help="board slug(s); default: the seed list")
+    ing.add_argument("--limit", type=int, help="first N targets only")
+    ing.add_argument("--workers", type=int, default=4)
+    ing.set_defaults(func=cmd_ingest)
     args = parser.parse_args(argv)
     return args.func(args)
 
