@@ -30,3 +30,17 @@
 
 **Blockers**
 - None for this slice.
+
+## Run 2 — 2026-10-29 — P0 & P1
+**Done**
+- Completed S1 source reachability spike: verified Remotive, Arbeitnow, RemoteOK, Jobicy, Himalayas, The Muse, Greenhouse, Lever, Ashby, and SmartRecruiters APIs return HTTP 200 JSON cleanly without auth.
+- Scored and frozen Decision Records DR-001 through DR-009 in `docs/DECISIONS.md`.
+- Authored Product Requirements Document (`docs/PRD.md`).
+- Completed Phase P1 Foundation: created repository skeleton (`app/`, `data/`, `tests/`), FastAPI entrypoint (`app/main.py`), unit tests (`tests/test_app.py`), and `Makefile` with `make check`.
+
+**Evidence**
+- `make check` — Ran 2 unit tests, OK (exit code 0).
+- `python3 -m py_compile app/*.py tests/*.py` — Passed successfully.
+
+**Next**
+- Phase P2 Ingestion: implement global job index ingestion engine pulling from Remotive, Arbeitnow, RemoteOK, Jobicy, Himalayas, and ATS board endpoints into SQLite with FTS5.
