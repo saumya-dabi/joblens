@@ -1,0 +1,50 @@
+{
+ "headline": "Principal Product Manager",
+ "summary": "Strategic and data-driven product leader with 9 years of experience designing and scaling informatics and artificial intelligence applications for life sciences and research organizations.",
+ "roles": [
+  {
+   "title": "Principal Product Manager",
+   "employer": "Vanguard Therapeutics",
+   "city": "Cambridge, United Kingdom",
+   "start": "Jan 2021",
+   "end": "Present",
+   "bullets": [
+    "Defined and executed the comprehensive product roadmap for enterprise-wide computational biology and machine learning platforms, increasing active scientist adoption by 45%.",
+    "Partnered directly with cross-functional data science and software engineering teams to ship 12 core automated discovery pipelines and analytical tools.",
+    "Championed rapid prototyping methodologies to gather early user feedback, reducing requirement ambiguity and cutting release cycles by 30%."
+   ]
+  },
+  {
+   "title": "Senior Product Owner",
+   "employer": "Helix Informatics Lab",
+   "city": "Oxford, United Kingdom",
+   "start": "Sep 2017",
+   "end": "Dec 2020",
+   "bullets": [
+    "Managed the end-to-end delivery of research informatics applications and cloud-based data repositories supporting over 120 internal researchers.",
+    "Synthesized complex stakeholder needs from laboratory and computational departments into clearly prioritized backlog items and execution milestones.",
+    "Implemented metrics tracking for software utilization, successfully lifting feature adoption rates by 25% within the first two quarters."
+   ]
+  }
+ ],
+ "skills": [
+  "Product Roadmap",
+  "AI Product Management",
+  "Research Informatics",
+  "Data Science Collaboration",
+  "Cross-functional Leadership",
+  "Agile Delivery",
+  "Prototyping",
+  "Requirements Definition"
+ ],
+ "education": {
+  "degree": "MSc in Computational Biology",
+  "institution": "University of Cambridge",
+  "year": 2015
+ },
+ "certifications": [
+  "Certified Scrum Product Owner (CSPO)",
+  "Pragmatic Institute Certified (PMC-III)"
+ ],
+ "_model": "gemini:gemini-flash-lite-latest"
+}

@@ -1,0 +1,29 @@
+FICTIONAL PERSONA — synthetic test data
+
+ROHAN IYER
+Staff Software Engineer
+Munich, Germany | rohan.iyer@example.com | Not open to relocation or remote roles
+
+SUMMARY
+Lead engineer with 12 years of experience specializing in developer productivity, AI-driven coding harnesses, and automated verification loops for high-performing technical organizations.
+
+EXPERIENCE
+Staff Software Engineer | Nexus Systems GmbH | Munich, Germany
+Jan 2020 – Present
+- Designed and maintained custom coding-agent harnesses and Model Context Protocol integrations, reducing merge request review times by 40% across 45 engineers.
+- Created disposable CI environments and automated verification pipelines, increasing developer throughput while decreasing cognitive load.
+- Mentored teams on context engineering, repository restructuring for automated assistants, and rigorous risk-based approval gates.
+
+Senior Software Engineer | Bavarian Cloud Solutions | Munich, Germany
+Sep 2014 – Dec 2019
+- Delivered full-stack features using Ruby on Rails, React, TypeScript, and PostgreSQL within distributed microservice architectures.
+- Spearheaded the migration of legacy testing infrastructure to GitLab CI, cutting test suite execution time by 60% and improving release reliability.
+
+SKILLS
+Coding agent harnesses, Context engineering, Developer productivity tooling, Automated verification, CI/CD pipelines, Ruby on Rails, React and TypeScript, PostgreSQL
+
+EDUCATION
+M.Sc. in Computer Science, Technische Universität München, 2014
+
+CERTIFICATIONS
+AWS Certified Solutions Architect – Professional

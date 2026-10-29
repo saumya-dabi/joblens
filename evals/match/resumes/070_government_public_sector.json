@@ -1,0 +1,49 @@
+{
+ "headline": "Management Consultant",
+ "summary": "Results-driven consultant with four years of experience helping government bodies and defence agencies optimise spending, streamline supply chains, and execute complex procurements.",
+ "roles": [
+  {
+   "title": "Management Consultant",
+   "employer": "Vanguard Advisory Partners",
+   "city": "London",
+   "start": "Jan 2024",
+   "end": "Present",
+   "bullets": [
+    "Led three major cost-reduction workstreams for central government clients, identifying 14 percent in budget savings through detailed vendor spend analysis.",
+    "Authored comprehensive business cases and commercial strategies that successfully secured ministerial approval for a 45 million pound infrastructure initiative.",
+    "Facilitated cross-functional workshops with senior stakeholders to align priorities and accelerate procurement timelines by two months."
+   ]
+  },
+  {
+   "title": "Junior Business Analyst",
+   "employer": "Meridian Public Solutions",
+   "city": "London",
+   "start": "Nov 2022",
+   "end": "Dec 2023",
+   "bullets": [
+    "Analysed operational performance data for municipal authorities using advanced spreadsheet models to generate actionable efficiency recommendations.",
+    "Supported supplier negotiations and tender evaluations, ensuring strict compliance with public sector regulatory frameworks across 12 active contracts."
+   ]
+  }
+ ],
+ "skills": [
+  "Public sector governance",
+  "Business case development",
+  "Procurement strategy",
+  "Spend analysis",
+  "Supply chain optimisation",
+  "Advanced Excel",
+  "Stakeholder engagement",
+  "Commercial negotiation"
+ ],
+ "education": {
+  "degree": "BSc in Economics and Politics",
+  "institution": "University of Westminster",
+  "year": 2022
+ },
+ "certifications": [
+  "PRINCE2 Foundation",
+  "Agile Project Management Practitioner"
+ ],
+ "_model": "gemini:gemini-flash-lite-latest"
+}

@@ -1,0 +1,47 @@
+{
+ "headline": "Graphic Designer",
+ "summary": "Creative professional with 6 years of experience producing high-impact digital and print assets for remote global teams.",
+ "roles": [
+  {
+   "title": "Graphic Designer",
+   "employer": "Apex Creative Studio",
+   "city": "Manila",
+   "start": "Jan 2023",
+   "end": "Present",
+   "bullets": [
+    "Produced 150+ marketing campaigns and digital assets, improving user engagement by 28%.",
+    "Collaborated with copywriters and marketing managers to deliver polished sales enablement tools on strict weekly deadlines."
+   ]
+  },
+  {
+   "title": "Junior Visual Designer",
+   "employer": "Vortex Digital Media",
+   "city": "Manila",
+   "start": "Nov 2020",
+   "end": "Dec 2022",
+   "bullets": [
+    "Designed pixel-perfect landing pages and social media graphics, ensuring strict adherence to brand guidelines.",
+    "Prepared production-ready files for diverse print and digital platforms, reducing revision cycles by 20%."
+   ]
+  }
+ ],
+ "skills": [
+  "Figma",
+  "Adobe Creative Suite",
+  "Visual Hierarchy",
+  "Typography",
+  "Digital and Print Design",
+  "Brand Consistency",
+  "Layout and Composition",
+  "Cross-functional Collaboration"
+ ],
+ "education": {
+  "degree": "Bachelor of Fine Arts in Visual Communication",
+  "institution": "Manila Institute of Arts and Technology",
+  "year": 2020
+ },
+ "certifications": [
+  "Advanced Digital Design Certification"
+ ],
+ "_model": "gemini:gemini-flash-lite-latest"
+}

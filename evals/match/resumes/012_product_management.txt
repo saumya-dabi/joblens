@@ -1,0 +1,28 @@
+FICTIONAL PERSONA — synthetic test data
+
+DEV MALHOTRA
+Junior Product Analyst
+Colorado Springs, Colorado, USA | dev.malhotra@example.com | Not open to relocation or remote roles
+
+SUMMARY
+Detail-oriented financial services professional with approximately two years of experience supporting alternative investment portfolios, workflow automation, and operational efficiency.
+
+EXPERIENCE
+Junior Product Analyst | Summit Apex Financial | Colorado Springs, Colorado
+Aug 2025 – Present
+- Maintained product-level data and generated performance dashboards across 12 evergreen investment funds, improving reporting accuracy by 15%.
+- Collaborated with cross-functional stakeholders to deploy workflow automation tools that reduced manual data entry time by 20 hours weekly.
+
+Investment Operations Associate | Vanguard Capital Partners | Colorado Springs, Colorado
+Nov 2024 – Jul 2025
+- Conducted comprehensive competitor research and market analysis to support positioning strategies for private wealth products.
+- Completed 40+ due diligence questionnaires and onboarding documentation packages for external distribution partners.
+
+SKILLS
+Portfolio reporting, Workflow optimization, Competitor research, Dashboard development, Operational efficiency, Data analysis, RFP completion, Alternative investments
+
+EDUCATION
+Bachelor of Science in Finance, Rocky Mountain State University, 2024
+
+CERTIFICATIONS
+Bloomberg Market Concepts

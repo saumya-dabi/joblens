@@ -1,0 +1,48 @@
+{
+ "headline": "Math Competition Tutor",
+ "summary": "Dedicated mathematics tutor with over 5 years of experience specializing in contest preparation and analytical problem-solving for middle and high school students. Proven track record of guiding learners through advanced math tournaments with customized virtual instruction.",
+ "roles": [
+  {
+   "title": "Math Competition Tutor",
+   "employer": "Apex Learning Studio",
+   "city": "Chicago, IL",
+   "start": "Jan 2024",
+   "end": "Present",
+   "bullets": [
+    "Delivered tailored one-on-one virtual coaching for over 45 students preparing for middle school math contests, focusing on advanced number theory and geometry.",
+    "Designed comprehensive diagnostic tests and problem-solving strategies that improved average student tournament scores by 30%.",
+    "Provided detailed weekly performance reports and actionable feedback to parents to ensure continuous academic progress."
+   ]
+  },
+  {
+   "title": "Mathematics Instructor",
+   "employer": "Horizon Academic Institute",
+   "city": "Chicago, IL",
+   "start": "Sep 2021",
+   "end": "Dec 2023",
+   "bullets": [
+    "Taught interactive online classes emphasizing logical reasoning, algebra, and probability for small groups of gifted youths.",
+    "Mentored 20+ participants in regional math league preparation, resulting in a 25% increase in top-tier competition placements.",
+    "Created engaging digital lesson materials and practice sets centered around classic contest problem types."
+   ]
+  }
+ ],
+ "skills": [
+  "AMC 8 coaching",
+  "Algebra and geometry",
+  "Number theory",
+  "Counting and probability",
+  "Math competition strategies",
+  "Virtual instruction",
+  "Analytical problem-solving"
+ ],
+ "education": {
+  "degree": "Bachelor of Science in Mathematics",
+  "institution": "Great Lakes University",
+  "year": 2021
+ },
+ "certifications": [
+  "Advanced Mathematics Pedagogy Certificate"
+ ],
+ "_model": "gemini:gemini-flash-lite-latest"
+}

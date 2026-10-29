@@ -1,0 +1,50 @@
+{
+ "headline": "Senior Application Support Engineer",
+ "summary": "Analytical support professional with six years of experience resolving complex software issues and bridging the gap between technical teams and end-users. Proven ability to diagnose system failures, improve ticket resolution times, and leverage emerging AI tools to accelerate troubleshooting workflows.",
+ "roles": [
+  {
+   "title": "Senior Application Support Engineer",
+   "employer": "Vertex Solutions",
+   "city": "Los Angeles",
+   "start": "Nov 2022",
+   "end": "Present",
+   "bullets": [
+    "Diagnose and resolve escalated technical incidents, reducing average response times by 35% through enhanced log analysis and system monitoring.",
+    "Collaborate with engineering teams to identify, document, and reproduce software bugs, ensuring clear communication between stakeholders and developers.",
+    "Implement AI-driven debugging workflows to automate initial triage, resulting in a 20% increase in first-contact resolution rates for complex enterprise accounts."
+   ]
+  },
+  {
+   "title": "Application Support Specialist",
+   "employer": "Nexus Cloud Systems",
+   "city": "Los Angeles",
+   "start": "Oct 2020",
+   "end": "Oct 2022",
+   "bullets": [
+    "Managed a high-volume queue of 50+ weekly support tickets, performing deep-dive investigations using SQL queries and API inspection tools.",
+    "Maintained 95% customer satisfaction scores by providing precise, actionable technical guidance for cloud-based platform users.",
+    "Partnered with product teams to refine internal documentation, reducing repeat inquiries by 15% over an 18-month period."
+   ]
+  }
+ ],
+ "skills": [
+  "Log Analysis",
+  "Root Cause Analysis",
+  "API Troubleshooting",
+  "SQL",
+  "AI-Assisted Debugging",
+  "Jira",
+  "Zendesk",
+  "System Monitoring"
+ ],
+ "education": {
+  "degree": "B.S. in Information Systems",
+  "institution": "Pacific Technical University",
+  "year": 2015
+ },
+ "certifications": [
+  "CompTIA Linux+",
+  "AWS Certified Cloud Practitioner"
+ ],
+ "_model": "omniroute:auto/best-free"
+}

@@ -1,0 +1,28 @@
+FICTIONAL PERSONA — synthetic test data
+
+LIANG WEI
+Senior Software Engineer
+London, United Kingdom | liang.wei@example.com | Not open to relocation or remote roles
+
+SUMMARY
+Full-stack engineer with 7 years of expertise building high-throughput web applications and managing scalable microservices in dynamic marketplace environments.
+
+EXPERIENCE
+Senior Software Engineer | Apex Digital Labs | London
+Jan 2022 – Present
+- Designed and scaled backend services processing over 25,000 requests per minute with minimal latency.
+- Mentored 5 junior developers and led architecture reviews to improve system reliability and code standards.
+
+Full Stack Developer | Vanguard Systems | London
+Nov 2019 – Dec 2021
+- Built responsive frontend components and robust PostgreSQL schemas for a multi-sided user platform.
+- Optimized Redis caching layers which reduced database query load by 40% during peak traffic hours.
+
+SKILLS
+Go, Ruby, Python, PostgreSQL, Redis, Distributed Systems, Full-Stack Development, Code Quality
+
+EDUCATION
+BSc in Computer Science, Thames Valley University, 2019
+
+CERTIFICATIONS
+AWS Certified Solutions Architect

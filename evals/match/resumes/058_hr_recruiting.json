@@ -1,0 +1,48 @@
+{
+ "headline": "Junior Talent Acquisition Specialist",
+ "summary": "Junior recruiter with two years of experience conducting candidate screening, managing talent pipelines, and delivering exceptional experiences for technical applicants.",
+ "roles": [
+  {
+   "title": "Junior Talent Acquisition Specialist",
+   "employer": "Nexus Global Tech",
+   "city": "Banbridge, United Kingdom",
+   "start": "Nov 2025",
+   "end": "Present",
+   "bullets": [
+    "Conducted over 350 structured screening calls for technical infrastructure and IT operations positions.",
+    "Managed high-volume interview scheduling and logistics across multiple time zones for 4 hiring managers.",
+    "Maintained accurate records and pipelines within the internal Applicant Tracking System with 98% data accuracy."
+   ]
+  },
+  {
+   "title": "Recruitment Coordinator",
+   "employer": "Apex Solutions Group",
+   "city": "Banbridge, United Kingdom",
+   "start": "Nov 2024",
+   "end": "Oct 2025",
+   "bullets": [
+    "Supported direct sourcing and candidate outreach campaigns, increasing qualified applicant pools by 25%.",
+    "Coordinated end-to-end interview processes and delivered timely communication to over 500 candidates.",
+    "Partnered with recruiters to assess candidate suitability against technical competency criteria."
+   ]
+  }
+ ],
+ "skills": [
+  "Candidate screening",
+  "Applicant Tracking Systems",
+  "Talent pipelines",
+  "Interview coordination",
+  "Technical qualification",
+  "Stakeholder communication",
+  "Infrastructure recruiting"
+ ],
+ "education": {
+  "degree": "Bachelor of Business Administration",
+  "institution": "Northern Regional University",
+  "year": 2024
+ },
+ "certifications": [
+  "Certified Internet Recruiter"
+ ],
+ "_model": "gemini:gemini-flash-lite-latest"
+}

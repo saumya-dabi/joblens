@@ -219,6 +219,14 @@ def main(argv: list[str] | None = None) -> int:
     sub.add_parser("purge", help="delete guest sessions/profiles older than 24 h").set_defaults(
         func=cmd_purge
     )
+    from joblens.match.embed import add_embed_parser  # P4: `joblens embed` (fastembed is imported lazily)
+
+    add_embed_parser(sub)
+    # P2 cleanup: `joblens resplit` and `joblens retain`; the feeds group run now ends with retain (after expire).
+    from joblens.ingest import resplit, retention
+
+    resplit.add_parser(sub)
+    retention.add_parser(sub, after_group=grp)
     args = parser.parse_args(argv)
     return args.func(args)
 

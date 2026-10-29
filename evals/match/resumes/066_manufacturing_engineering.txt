@@ -1,0 +1,29 @@
+FICTIONAL PERSONA — synthetic test data
+
+AKOSUA OWUSU
+Senior Mechanical Design Engineer
+Aberdeen, United Kingdom | akosua.owusu@example.com | Not open to relocation or remote roles
+
+SUMMARY
+Accomplished mechanical engineer with over 11 years of experience in complex infrastructure and energy sectors, focused on delivering precise technical designs and system optimizations. Proven track record in mentoring junior staff and managing multidisciplinary project lifecycles to ensure operational safety and efficiency.
+
+EXPERIENCE
+Senior Mechanical Design Engineer | Apex Industrial Systems | Aberdeen
+Jan 2021 – Present
+- Led design phase for 15+ subsea infrastructure projects, reducing material waste by 12% through optimized structural modeling.
+- Mentored a team of 4 junior engineers, overseeing their technical output and professional development within lifting and fluid power departments.
+- Authored technical specifications and conducted advanced stress analysis using MathCad and 3D simulation tools to meet safety standards.
+
+Mechanical Engineer | North Sea Engineering Solutions | Aberdeen
+Nov 2015 – Dec 2020
+- Executed complex mechanical calculations for industrial valve and pipeline systems, resulting in a 15% improvement in operational throughput.
+- Collaborated with cross-functional teams to deliver comprehensive engineering drawings and documentation for large-scale energy infrastructure upgrades.
+
+SKILLS
+3D Mechanical Modelling, Stress Analysis, MathCad, Matlab, Technical Mentorship, Infrastructure Systems, Project Lifecycle Management, Engineering Design
+
+EDUCATION
+BEng in Mechanical Engineering, Highland Technical University, 2015
+
+CERTIFICATIONS
+Chartered Engineer (CEng)

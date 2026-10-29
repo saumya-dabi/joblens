@@ -1,0 +1,28 @@
+FICTIONAL PERSONA — synthetic test data
+
+INGRID SOLBERG
+Machine Learning Engineer
+Singapore, Singapore | ingrid.solberg@example.com | Open to remote work
+
+SUMMARY
+Results-driven machine learning engineer with 5 years of experience designing, fine-tuning, and shipping neural models for personalization, semantic search, and classification into production environments.
+
+EXPERIENCE
+Machine Learning Engineer | Nexus Labs | Singapore, Singapore
+Jan 2024 – Present
+- Deployed hybrid search and reranking models that improved context retrieval accuracy by 28% for over 500,000 active users.
+- Optimized inference pipelines in Python and PyTorch, reducing average query latency by 45% while managing infrastructure costs.
+
+Junior ML Developer | Vortex Systems | Singapore, Singapore
+Nov 2021 – Dec 2023
+- Built robust classification and ranking models, increasing recommendation precision by 18% using behavioral datasets.
+- Created automated evaluation pipelines and metric tracking dashboards to monitor drift and prevent production regressions.
+
+SKILLS
+Python, PyTorch, Vector search, Ranking models, Information retrieval, Model evaluation, Production ML systems, Personalization
+
+EDUCATION
+Bachelor of Science in Computer Science, National University of Singapore, 2021
+
+CERTIFICATIONS
+AWS Certified Machine Learning

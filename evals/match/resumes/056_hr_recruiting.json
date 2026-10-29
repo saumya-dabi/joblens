@@ -1,0 +1,47 @@
+{
+ "headline": "Senior Talent Acquisition Specialist",
+ "summary": "Results-driven talent acquisition professional with over 6 years of expertise driving full-cycle hiring and scaling commercial functions for high-growth tech organizations.",
+ "roles": [
+  {
+   "title": "Senior Talent Acquisition Specialist",
+   "employer": "Apex Cloud Solutions",
+   "city": "Boston, MA",
+   "start": "Jan 2023",
+   "end": "Present",
+   "bullets": [
+    "Managed end-to-end recruitment for 25+ simultaneous go-to-market requisitions across sales, customer success, and revenue operations, reducing time-to-fill by 22%.",
+    "Partnered closely with executive leadership to advise on market compensation trends, define rigorous interview frameworks, and elevate candidate conversion rates by 35%."
+   ]
+  },
+  {
+   "title": "Talent Acquisition Specialist",
+   "employer": "Vanguard Tech Innovations",
+   "city": "Boston, MA",
+   "start": "Nov 2020",
+   "end": "Dec 2022",
+   "bullets": [
+    "Executed proactive sourcing strategies and talent mapping to build diverse candidate pipelines for critical commercial teams, resulting in 120 successful hires.",
+    "Improved operational workflows and data tracking mechanisms, increasing pipeline visibility and ensuring a high-touch candidate experience throughout rapid company expansion."
+   ]
+  }
+ ],
+ "skills": [
+  "Full-cycle recruiting",
+  "GTM hiring",
+  "Stakeholder management",
+  "Proactive sourcing",
+  "Pipeline management",
+  "Recruiting metrics",
+  "Process optimization",
+  "Talent mapping"
+ ],
+ "education": {
+  "degree": "Bachelor of Arts in Business Administration",
+  "institution": "Commonwealth University",
+  "year": 2020
+ },
+ "certifications": [
+  "Certified Internet Recruiter (CIR)"
+ ],
+ "_model": "gemini:gemini-flash-lite-latest"
+}

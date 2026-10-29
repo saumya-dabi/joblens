@@ -1,0 +1,48 @@
+{
+ "headline": "Staff Software Engineer",
+ "summary": "Lead engineer with 12 years of experience specializing in developer productivity, AI-driven coding harnesses, and automated verification loops for high-performing technical organizations.",
+ "roles": [
+  {
+   "title": "Staff Software Engineer",
+   "employer": "Nexus Systems GmbH",
+   "city": "Munich, Germany",
+   "start": "Jan 2020",
+   "end": "Present",
+   "bullets": [
+    "Designed and maintained custom coding-agent harnesses and Model Context Protocol integrations, reducing merge request review times by 40% across 45 engineers.",
+    "Created disposable CI environments and automated verification pipelines, increasing developer throughput while decreasing cognitive load.",
+    "Mentored teams on context engineering, repository restructuring for automated assistants, and rigorous risk-based approval gates."
+   ]
+  },
+  {
+   "title": "Senior Software Engineer",
+   "employer": "Bavarian Cloud Solutions",
+   "city": "Munich, Germany",
+   "start": "Sep 2014",
+   "end": "Dec 2019",
+   "bullets": [
+    "Delivered full-stack features using Ruby on Rails, React, TypeScript, and PostgreSQL within distributed microservice architectures.",
+    "Spearheaded the migration of legacy testing infrastructure to GitLab CI, cutting test suite execution time by 60% and improving release reliability."
+   ]
+  }
+ ],
+ "skills": [
+  "Coding agent harnesses",
+  "Context engineering",
+  "Developer productivity tooling",
+  "Automated verification",
+  "CI/CD pipelines",
+  "Ruby on Rails",
+  "React and TypeScript",
+  "PostgreSQL"
+ ],
+ "education": {
+  "degree": "M.Sc. in Computer Science",
+  "institution": "Technische Universität München",
+  "year": 2014
+ },
+ "certifications": [
+  "AWS Certified Solutions Architect – Professional"
+ ],
+ "_model": "gemini:gemini-flash-lite-latest"
+}

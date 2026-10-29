@@ -1,0 +1,29 @@
+FICTIONAL PERSONA — synthetic test data
+
+SOFIA MARQUEZ
+Software Engineer
+Bengaluru, India | sofia.marquez@example.com | Open to remote work
+
+SUMMARY
+Ambitious junior developer based in Bengaluru with one year of experience building scalable applications and leveraging modern programming languages. Passionate about solving complex technical challenges and collaborating on high-impact coding projects.
+
+EXPERIENCE
+Software Engineer | Apex Digital Solutions | Bengaluru, India
+Nov 2025 – Present
+- Designed and deployed robust backend microservices using Java and Go, improving transaction throughput by 22%.
+- Collaborated with cross-functional teams on multi-person coding projects to ship new features to 50,000 active users.
+- Integrated AI coding assistants into daily workflows to accelerate feature delivery while maintaining strict code quality standards.
+
+Junior Developer Intern | Nova Cloud Systems | Bengaluru, India
+Oct 2024 – Oct 2025
+- Built responsive frontend components using JavaScript and modern web frameworks for internal analytics dashboards.
+- Wrote comprehensive unit tests in Ruby and Scala, increasing test coverage across core modules by 35%.
+
+SKILLS
+Java, Ruby, JavaScript, Scala, Go, Collaborative Coding, API Development, AI Development Tools
+
+EDUCATION
+Bachelor of Technology in Computer Science, Apex Institute of Technology, 2024
+
+CERTIFICATIONS
+Certified Kubernetes Application Developer

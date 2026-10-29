@@ -1,0 +1,49 @@
+{
+ "headline": "Senior Procurement Manager",
+ "summary": "Results-oriented supply chain leader with over 11 years of experience in high-mix, low-volume manufacturing environments. Expert in strategic sourcing, regulatory compliance, and building resilient, quality-focused supplier networks for complex electromechanical hardware.",
+ "roles": [
+  {
+   "title": "Senior Procurement Manager",
+   "employer": "Apex Dynamics Solutions",
+   "city": "Emeryville, CA",
+   "start": "Nov 2020",
+   "end": "Present",
+   "bullets": [
+    "Directed end-to-end procurement for complex electromechanical builds, reducing NPI cycle times by 25% through optimized BOM-to-PO workflows.",
+    "Managed supplier development and risk mitigation, ensuring strict adherence to AS9100 standards and ITAR/EAR compliance protocols.",
+    "Negotiated Long Term Agreements and Vendor Managed Inventory programs, achieving a 98% on-time delivery rate while stabilizing material costs."
+   ]
+  },
+  {
+   "title": "Supply Chain Specialist",
+   "employer": "Vanguard Industrial Systems",
+   "city": "Oakland, CA",
+   "start": "Oct 2015",
+   "end": "Oct 2020",
+   "bullets": [
+    "Executed purchasing strategies for electronic and mechanical commodities, successfully managing material shortages during rapid production surges.",
+    "Audited and onboarded 40+ domestic suppliers, enforcing rigorous traceability and certification requirements to eliminate counterfeit risks.",
+    "Partnered with engineering teams to provide DFM feedback, yielding a 15% reduction in total cost of ownership for core hardware assemblies."
+   ]
+  }
+ ],
+ "skills": [
+  "Strategic Sourcing & Negotiation",
+  "AS9100 Supplier Quality Control",
+  "ITAR/EAR Compliance",
+  "ERP & MRP Systems Management",
+  "NPI & BOM Lifecycle Management",
+  "Contract Manufacturing Operations",
+  "Risk Mitigation & Obsolescence",
+  "Inventory & Logistics Planning"
+ ],
+ "education": {
+  "degree": "Bachelor of Science in Supply Chain Management",
+  "institution": "Pacific Tech University",
+  "year": 2015
+ },
+ "certifications": [
+  "Certified Professional in Supply Management (CPSM)"
+ ],
+ "_model": "omniroute:auto/best-free"
+}

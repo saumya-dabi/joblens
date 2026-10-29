@@ -1,0 +1,47 @@
+{
+ "headline": "Software Engineer",
+ "summary": "Mid-level backend engineer with three years of experience designing scalable APIs, distributed processing pipelines, and production-ready generative AI systems.",
+ "roles": [
+  {
+   "title": "Software Engineer",
+   "employer": "Apex Cloud Systems",
+   "city": "Boston, MA",
+   "start": "Oct 2023",
+   "end": "Present",
+   "bullets": [
+    "Designed and maintained robust Python backend services and REST APIs supporting over 4,500 daily active enterprise users.",
+    "Implemented multi-step agentic workflows and retrieval-augmented generation pipelines using FastAPI, cutting query latency by 28%."
+   ]
+  },
+  {
+   "title": "Junior Backend Developer",
+   "employer": "Nexus Data Solutions",
+   "city": "Boston, MA",
+   "start": "Nov 2022",
+   "end": "Sep 2023",
+   "bullets": [
+    "Built asynchronous task processing pipelines using Celery and Redis to handle large volumes of incoming data events.",
+    "Integrated automated evaluation suites and guardrails to mitigate hallucinations and improve response accuracy in production models."
+   ]
+  }
+ ],
+ "skills": [
+  "Python",
+  "FastAPI",
+  "Celery",
+  "Redis",
+  "Distributed Systems",
+  "REST APIs",
+  "Retrieval-Augmented Generation",
+  "AWS"
+ ],
+ "education": {
+  "degree": "B.S. in Computer Science",
+  "institution": "Commonwealth Institute of Technology",
+  "year": 2022
+ },
+ "certifications": [
+  "AWS Certified Developer - Associate"
+ ],
+ "_model": "gemini:gemini-flash-lite-latest"
+}

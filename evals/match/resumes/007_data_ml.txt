@@ -1,0 +1,30 @@
+FICTIONAL PERSONA — synthetic test data
+
+AALIYAH BROOKS
+Senior Machine Learning Engineer
+San Francisco, California, USA | aaliyah.brooks@example.com | Open to remote work
+
+SUMMARY
+Results-driven machine learning specialist with over 6 years of experience designing and deploying scalable prediction systems and deep learning solutions for complex logistics networks.
+
+EXPERIENCE
+Senior Machine Learning Engineer | Apex Logistics Systems | San Francisco, CA
+Jan 2023 – Present
+- Developed deep learning models handling spatiotemporal data that improved delivery and pickup time estimations by 18 percent across millions of transactions.
+- Implemented reinforcement learning algorithms and optimization techniques to streamline dispatch decisions and boost marketplace efficiency.
+- Built and monitored end-to-end production machine learning pipelines utilizing PyTorch, Airflow, and distributed processing frameworks.
+
+Machine Learning Engineer | Vortex Marketplace Technologies | San Francisco, CA
+Jun 2020 – Dec 2022
+- Engineered robust forecasting models for merchant preparation times and order release schedules, reducing fulfillment delays by 14 percent.
+- Designed online experiments and evaluation frameworks to continuously assess model performance and maintain high production reliability.
+- Collaborated with cross-functional teams of software engineers and data scientists to launch multimodal AI features for image verification workflows.
+
+SKILLS
+Deep Learning, Reinforcement Learning, PyTorch, Apache Airflow, Python, Optimization, Large Language Models, Feature Engineering
+
+EDUCATION
+B.S. in Computer Science, Pacific Coast University, 2020
+
+CERTIFICATIONS
+AWS Certified Machine Learning

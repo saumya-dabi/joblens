@@ -1,0 +1,50 @@
+{
+ "headline": "Senior Marketing Manager",
+ "summary": "Results-driven senior marketing leader with 11 years of experience designing regional growth strategies, driving enterprise pipeline, and executing high-impact partner ecosystems.",
+ "roles": [
+  {
+   "title": "Senior Marketing Manager",
+   "employer": "Apex Commerce Solutions",
+   "city": "Sydney",
+   "start": "Jan 2021",
+   "end": "Present",
+   "bullets": [
+    "Directed regional marketing strategies across APAC, increasing qualified pipeline by 42% over three years.",
+    "Managed end-to-end demand generation campaigns, coordinating digital channels and global campaigns for local markets.",
+    "Delivered over 25 industry conferences, executive dinners, and co-hosted webinars, generating significant new revenue opportunities."
+   ]
+  },
+  {
+   "title": "Demand Generation Manager",
+   "employer": "Vanguard Tech Group",
+   "city": "Sydney",
+   "start": "Mar 2015",
+   "end": "Dec 2020",
+   "bullets": [
+    "Partnered closely with enterprise sales teams to align marketing campaigns with commercial goals and accelerate deal velocity.",
+    "Built robust partner marketing programmes with technology alliances and agencies, expanding market reach and shared pipeline.",
+    "Analyzed funnel metrics, MQL conversion rates, and ROI to optimize budget allocation and campaign performance."
+   ]
+  }
+ ],
+ "skills": [
+  "Demand generation",
+  "Regional marketing strategy",
+  "Partner marketing",
+  "Event management",
+  "Pipeline optimization",
+  "Campaign analytics",
+  "Cross-functional collaboration",
+  "B2B marketing"
+ ],
+ "education": {
+  "degree": "Bachelor of Business in Marketing",
+  "institution": "Sydney Metropolitan University",
+  "year": 2015
+ },
+ "certifications": [
+  "Certified Demand Generation Professional",
+  "Advanced B2B Marketing Strategy"
+ ],
+ "_model": "gemini:gemini-flash-lite-latest"
+}

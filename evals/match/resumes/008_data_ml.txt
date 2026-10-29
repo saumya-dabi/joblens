@@ -1,0 +1,30 @@
+FICTIONAL PERSONA — synthetic test data
+
+KENJI MATSUDA
+Data Analyst
+London, United Kingdom | kenji.matsuda@example.com | Not open to relocation or remote roles
+
+SUMMARY
+Kenji Matsuda is a data professional based in London with approximately 6 years of experience building analytics frameworks, predictive models, and workflow automations to drive operational efficiency.
+
+EXPERIENCE
+Data Analyst | Vortex Analytics Group | London
+Jan 2023 – Present
+- Designed and deployed 15+ Python automation scripts and LLM API integrations that cut manual support ticket handling time by 35%.
+- Partnered with executive leadership to build core KPI monitoring frameworks and demand forecasting models for a user base of over 200,000 customers.
+- Uncovered key operational bottlenecks by analyzing complex behavioral datasets, saving the firm an estimated $180,000 annually.
+
+Junior Data Specialist | Nova Financial Tech | London
+Nov 2020 – Dec 2022
+- Built robust SQL queries and dbt transformation models to support cross-functional business intelligence reporting.
+- Delivered strategic insights and stakeholder presentations that optimized customer onboarding funnels and improved retention rates by 12%.
+- Streamlined legacy data collection pipelines, reducing report generation latency from hours to minutes for non-technical teams.
+
+SKILLS
+Python, SQL, dbt, LLM APIs, Data Modeling, Demand Forecasting, KPI Framework Design, Stakeholder Communication
+
+EDUCATION
+BSc in Applied Mathematics, Thames Valley University, 2020
+
+CERTIFICATIONS
+Certified Analytics Professional

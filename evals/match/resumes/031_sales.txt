@@ -1,0 +1,30 @@
+FICTIONAL PERSONA — synthetic test data
+
+ZANELE DLAMINI
+Senior Partner Sales Manager
+Melbourne, Australia | zanele.dlamini@example.com | Open to remote work
+
+SUMMARY
+Results-driven commercial leader with over six years of experience scaling channel ecosystems and driving multi-million-dollar software revenue across Australia and New Zealand.
+
+EXPERIENCE
+Senior Partner Sales Manager | Apex Cloud Technologies | Melbourne
+Jan 2023 – Present
+- Managed regional channel operations, generating over $14M in annual partner-sourced revenue across enterprise accounts.
+- Created and executed joint business plans with major cloud providers and regional system integrators, accelerating pipeline growth by 45%.
+- Facilitated quarterly business reviews and executive alignment sessions to track performance metrics and expansion opportunities.
+
+Channel Account Manager | Vanguard Enterprise Software | Melbourne
+Nov 2020 – Dec 2022
+- Recruited and onboarded 25+ new value-added resellers and distributors to strengthen market presence in the ANZ region.
+- Utilized Salesforce CRM to oversee deal registration, track opportunity progression, and deliver accurate sales forecasting.
+- Collaborated with marketing teams to design co-branded demand generation campaigns and enablement workshops.
+
+SKILLS
+Channel Sales, Partner Management, Salesforce CRM, Joint Business Planning, Co-selling, Sales Forecasting, Executive Relationship Management, Cloud Ecosystems
+
+EDUCATION
+Bachelor of Commerce in Business Administration, Victoria Institute of Technology, 2019
+
+CERTIFICATIONS
+Certified Channel Management Professional, AWS Certified Cloud Practitioner

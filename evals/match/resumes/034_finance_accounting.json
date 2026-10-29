@@ -1,0 +1,49 @@
+{
+ "headline": "Junior FP&A Analyst",
+ "summary": "Versatile early-career finance professional based in Bengaluru with nearly two years of experience in financial planning, management reporting, and corporate budgeting within the financial services sector.",
+ "roles": [
+  {
+   "title": "Junior FP&A Analyst",
+   "employer": "Vanguard Apex Capital",
+   "city": "Bengaluru, India",
+   "start": "Aug 2025",
+   "end": "Present",
+   "bullets": [
+    "Managed expense allocation and general ledger reconciliation across 4 major business units, reducing processing time by 15%.",
+    "Built automated financial models and variance trackers in Excel to support monthly budget-versus-actual reviews.",
+    "Leveraged AI-powered data assistants to accelerate financial analysis and streamline recurring reporting workflows."
+   ]
+  },
+  {
+   "title": "Corporate Finance Associate",
+   "employer": "Zenith Merchant Bank",
+   "city": "Bengaluru, India",
+   "start": "Nov 2024",
+   "end": "Jul 2025",
+   "bullets": [
+    "Assisted in quarterly forecasting cycles and consolidated departmental assumptions for annual business planning.",
+    "Prepared management-ready presentation decks and financial schedules for senior leadership stakeholders.",
+    "Analyzed vendor costs and infrastructure expenditures to identify efficiency opportunities across corporate functions."
+   ]
+  }
+ ],
+ "skills": [
+  "Financial Planning & Analysis",
+  "Expense Allocation",
+  "Budget vs Actual Analysis",
+  "Financial Modeling",
+  "Advanced Excel",
+  "PowerPoint",
+  "AI-assisted Analytics",
+  "Management Reporting"
+ ],
+ "education": {
+  "degree": "Bachelor of Commerce in Finance",
+  "institution": "Apex Institute of Technology and Management",
+  "year": 2024
+ },
+ "certifications": [
+  "Certified Corporate Financial Planning Professional"
+ ],
+ "_model": "gemini:gemini-flash-lite-latest"
+}

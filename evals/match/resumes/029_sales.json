@@ -1,0 +1,50 @@
+{
+ "headline": "Business Development Representative",
+ "summary": "Results-driven French-speaking sales professional with over 3 years of experience driving outbound growth for tech startups. Proven ability to prospect technical buyers, manage pipelines in HubSpot, and close deals independently.",
+ "roles": [
+  {
+   "title": "Business Development Representative",
+   "employer": "NovaStack Technologies",
+   "city": "Paris, France",
+   "start": "Nov 2024",
+   "end": "Present",
+   "bullets": [
+    "Generated over 120 qualified pipeline opportunities per quarter through targeted cold calling and personalized email campaigns.",
+    "Translated complex API and security concepts into clear business value propositions for engineering leaders and CTOs.",
+    "Managed CRM hygiene rigorously using HubSpot and Sales Navigator to track daily outreach metrics and conversion rates."
+   ]
+  },
+  {
+   "title": "Junior Sales Development Representative",
+   "employer": "CloudPulse Systems",
+   "city": "Paris, France",
+   "start": "Nov 2023",
+   "end": "Oct 2024",
+   "bullets": [
+    "Executed outbound prospecting workflows using Apollo and Kaspr to engage decision-makers across European markets.",
+    "Closed 15 smaller subscription deals independently while partnering closely with account executives to accelerate mid-market opportunities.",
+    "Maintained an average response rate of 18% on cold outreach through continuous experimentation with messaging channels."
+   ]
+  }
+ ],
+ "skills": [
+  "Outbound Prospecting",
+  "Cold Calling",
+  "HubSpot CRM",
+  "Sales Navigator",
+  "Apollo",
+  "Kaspr",
+  "Lead Qualification",
+  "Technical Pitching",
+  "Pipeline Management"
+ ],
+ "education": {
+  "degree": "Bachelor of Business Administration in International Commerce",
+  "institution": "Sorbonne Business School",
+  "year": 2023
+ },
+ "certifications": [
+  "Inbound Sales Certified - HubSpot Academy"
+ ],
+ "_model": "gemini:gemini-flash-lite-latest"
+}

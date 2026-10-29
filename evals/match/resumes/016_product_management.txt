@@ -1,0 +1,30 @@
+FICTIONAL PERSONA — synthetic test data
+
+ARJUN RAGHAVAN
+Product Manager
+Bengaluru, India | arjun.raghavan@example.com | Open to remote work
+
+SUMMARY
+Results-driven product professional with 6 years of experience building and scaling zero-to-one artificial intelligence applications for small businesses. Passionate about crafting seamless user experiences and driving data-backed conversion improvements.
+
+EXPERIENCE
+Product Manager | Vortex Tech Labs | Bengaluru, India
+Jan 2023 – Present
+- Spearheaded zero-to-one development of an automated assistant platform, reducing user onboarding drop-offs by 24%.
+- Authored comprehensive product requirement documents and wireframes, minimizing engineering rework cycles by 35%.
+- Analyzed behavioral telemetry and customer feedback to prioritize high-impact feature releases across three modules.
+
+Associate Product Manager | Apex Cloud Systems | Bengaluru, India
+Nov 2020 – Dec 2022
+- Designed intuitive dashboard workflows that lifted monthly active engagement metrics by 18%.
+- Partnered closely with engineering and design teams to ship rapid iterative improvements in a remote environment.
+- Conducted rigorous user research sessions to identify friction points and streamline navigational pathways.
+
+SKILLS
+Zero-to-one product development, UX/UI design and wireframing, User onboarding optimization, Data-driven prioritization, Product requirement documentation, Customer feedback analysis, Agile methodologies, Cross-functional leadership
+
+EDUCATION
+Bachelor of Engineering in Computer Science, Apex Institute of Technology, 2020
+
+CERTIFICATIONS
+Certified Scrum Product Owner

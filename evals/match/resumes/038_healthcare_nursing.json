@@ -1,0 +1,51 @@
+{
+ "headline": "Lead Nurse Practitioner",
+ "summary": "Dedicated lead nurse practitioner with about 10 years of experience delivering patient-centered acute care and mentoring clinical teams in fast-paced ambulatory settings.",
+ "roles": [
+  {
+   "title": "Lead Nurse Practitioner",
+   "employer": "Baystate Walk-In Health",
+   "city": "Falmouth, Massachusetts",
+   "start": "Jan 2020",
+   "end": "Present",
+   "bullets": [
+    "Directed daily clinical operations for a team of 14 medical staff, improving patient throughput by 22%.",
+    "Provided comprehensive urgent care services including diagnostic test interpretation, suturing, and targeted patient counseling for over 4,500 annual visits.",
+    "Served as lead preceptor, successfully onboarding and mentoring 9 new-graduate providers and allied health professionals."
+   ]
+  },
+  {
+   "title": "Staff Nurse Practitioner",
+   "employer": "Cape Cod Community Health Center",
+   "city": "Barnstable, Massachusetts",
+   "start": "Sep 2016",
+   "end": "Dec 2019",
+   "bullets": [
+    "Evaluated and treated acute illnesses and injuries, maintaining a 98% patient satisfaction rating.",
+    "Managed electronic medical record documentation compliance and adhered strictly to infection control protocols.",
+    "Collaborated with multidisciplinary teams to coordinate patient dispositions and ensure seamless care transitions."
+   ]
+  }
+ ],
+ "skills": [
+  "Urgent Care Medicine",
+  "Physical Examinations & Health Assessments",
+  "Diagnostic Test Interpretation",
+  "Wound Management & Suture Repair",
+  "Clinical Team Mentorship",
+  "Electronic Medical Records (EMR)",
+  "Infection Control Compliance",
+  "Patient Education & Counseling"
+ ],
+ "education": {
+  "degree": "Master of Science in Nursing",
+  "institution": "Commonwealth University",
+  "year": 2015
+ },
+ "certifications": [
+  "Family Nurse Practitioner Board Certification",
+  "DEA Registration",
+  "American Red Cross BLS Certification"
+ ],
+ "_model": "gemini:gemini-flash-lite-latest"
+}

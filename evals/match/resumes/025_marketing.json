@@ -1,0 +1,47 @@
+{
+ "headline": "Product Marketing Associate",
+ "summary": "Junior product marketing professional based in Bogota with a strong focus on executing go-to-market strategies, analyzing behavioral data, and running digital campaigns for financial services.",
+ "roles": [
+  {
+   "title": "Product Marketing Associate",
+   "employer": "Vanguardia Digital Solutions",
+   "city": "Bogota, Colombia",
+   "start": "Jan 2026",
+   "end": "Present",
+   "bullets": [
+    "Executed 14 go-to-market campaigns for financial apps, coordinating project timelines and legal reviews with zero missed deadlines.",
+    "Ran 22 in-app experiments and A/B tests that improved user retention metrics by 15% across mobile platforms."
+   ]
+  },
+  {
+   "title": "Growth Marketing Junior",
+   "employer": "Aether Financial Tech",
+   "city": "Bogota, Colombia",
+   "start": "Nov 2025",
+   "end": "Dec 2025",
+   "bullets": [
+    "Analyzed user funnel drop-offs using quantitative data tools and synthesized feedback from 300+ customer surveys.",
+    "Partnered with product managers and designers to launch targeted lifecycle messaging and push notification sequences."
+   ]
+  }
+ ],
+ "skills": [
+  "Go-to-market execution",
+  "A/B testing",
+  "Funnel data analysis",
+  "User research",
+  "Lifecycle messaging",
+  "AI-assisted analysis",
+  "Cross-functional project management",
+  "Regulatory compliance review"
+ ],
+ "education": {
+  "degree": "Bachelor of Business Administration",
+  "institution": "Universidad de Los Andes",
+  "year": 2025
+ },
+ "certifications": [
+  "Digital Marketing Fundamentals"
+ ],
+ "_model": "gemini:gemini-flash-lite-latest"
+}

@@ -1,0 +1,48 @@
+{
+ "headline": "Senior Mechanical Design Engineer",
+ "summary": "Accomplished mechanical engineer with over 11 years of experience in complex infrastructure and energy sectors, focused on delivering precise technical designs and system optimizations. Proven track record in mentoring junior staff and managing multidisciplinary project lifecycles to ensure operational safety and efficiency.",
+ "roles": [
+  {
+   "title": "Senior Mechanical Design Engineer",
+   "employer": "Apex Industrial Systems",
+   "city": "Aberdeen",
+   "start": "Jan 2021",
+   "end": "Present",
+   "bullets": [
+    "Led design phase for 15+ subsea infrastructure projects, reducing material waste by 12% through optimized structural modeling.",
+    "Mentored a team of 4 junior engineers, overseeing their technical output and professional development within lifting and fluid power departments.",
+    "Authored technical specifications and conducted advanced stress analysis using MathCad and 3D simulation tools to meet safety standards."
+   ]
+  },
+  {
+   "title": "Mechanical Engineer",
+   "employer": "North Sea Engineering Solutions",
+   "city": "Aberdeen",
+   "start": "Nov 2015",
+   "end": "Dec 2020",
+   "bullets": [
+    "Executed complex mechanical calculations for industrial valve and pipeline systems, resulting in a 15% improvement in operational throughput.",
+    "Collaborated with cross-functional teams to deliver comprehensive engineering drawings and documentation for large-scale energy infrastructure upgrades."
+   ]
+  }
+ ],
+ "skills": [
+  "3D Mechanical Modelling",
+  "Stress Analysis",
+  "MathCad",
+  "Matlab",
+  "Technical Mentorship",
+  "Infrastructure Systems",
+  "Project Lifecycle Management",
+  "Engineering Design"
+ ],
+ "education": {
+  "degree": "BEng in Mechanical Engineering",
+  "institution": "Highland Technical University",
+  "year": 2015
+ },
+ "certifications": [
+  "Chartered Engineer (CEng)"
+ ],
+ "_model": "omniroute:auto/best-free"
+}

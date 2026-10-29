@@ -1,0 +1,50 @@
+{
+ "headline": "Principal Process Engineer",
+ "summary": "Lead semiconductor professional with 13 years of experience driving advanced thin-film development, memory device scaling, and material optimization for next-generation architectures.",
+ "roles": [
+  {
+   "title": "Principal Process Engineer",
+   "employer": "Vanguard Silicon Labs",
+   "city": "Phoenix, AZ",
+   "start": "Jan 2021",
+   "end": "Present",
+   "bullets": [
+    "Spearheaded the research and optimization of atomic layer deposition techniques for high-aspect-ratio memory capacitors, increasing yield by 24%.",
+    "Designed over 150 structured experiments utilizing advanced DOE methodologies to resolve critical thin-film integration challenges.",
+    "Authored 6 peer-reviewed papers and secured 4 patents relating to novel dielectric materials and semiconductor manufacturing."
+   ]
+  },
+  {
+   "title": "Senior Thin Films Specialist",
+   "employer": "Apex NanoTech Solutions",
+   "city": "Chandler, AZ",
+   "start": "Jun 2013",
+   "end": "Dec 2020",
+   "bullets": [
+    "Developed plasma-enhanced chemical vapor deposition and epitaxy processes for scaled memory integration schemes.",
+    "Performed root cause analysis and physical characterization using advanced metrology tools including TEM, XPS, and spectroscopic ellipsometry.",
+    "Collaborated with cross-functional teams to transfer new deposition solutions into high-volume manufacturing lines."
+   ]
+  }
+ ],
+ "skills": [
+  "Atomic Layer Deposition (ALD)",
+  "Plasma-Enhanced CVD",
+  "Design of Experiments (DOE)",
+  "DRAM integration",
+  "High-k dielectrics",
+  "Materials characterization",
+  "Semiconductor processing",
+  "Thin-film optimization"
+ ],
+ "education": {
+  "degree": "Ph.D. in Materials Science and Engineering",
+  "institution": "Southwestern Institute of Technology",
+  "year": 2013
+ },
+ "certifications": [
+  "Certified Six Sigma Black Belt",
+  "Advanced Semiconductor Processing Professional"
+ ],
+ "_model": "gemini:gemini-flash-lite-latest"
+}

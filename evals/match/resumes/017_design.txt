@@ -1,0 +1,30 @@
+FICTIONAL PERSONA — synthetic test data
+
+ELENA PETROVA
+Lead Product Designer
+Seattle, Washington, USA | elena.petrova@example.com | Open to remote work
+
+SUMMARY
+Remote-friendly design leader with 13 years of experience crafting data-dense B2B SaaS workflows and AI-driven enterprise tools.
+
+EXPERIENCE
+Lead Product Designer | Vortex Enterprise Systems | Seattle, WA
+Jan 2021 – Present
+- Owned core CRM and pipeline visualization modules end-to-end, increasing daily active user retention by 28%
+- Partnered directly with frontend engineers to ship complex tables and data-dense interfaces weekly
+- Integrated generative AI agent experiences into existing sales workflows, cutting manual entry time by 40%
+
+Senior Product Designer | Nexus Cloud Solutions | Seattle, WA
+Mar 2016 – Dec 2020
+- Architected design systems and reusable component libraries adopted by 35+ engineers across four product lines
+- Conducted direct user interviews with sales leaders to shape rapid functional prototypes in React and Figma
+- Delivered analytics dashboards handling over 100k data points with zero noticeable UI latency
+
+SKILLS
+B2B SaaS design, Complex data-dense workflows, Design systems, AI prototyping, Interaction design, React prototyping, Customer research, Rapid wireframing
+
+EDUCATION
+Bachelor of Fine Arts in Interaction Design, Cascade State University, 2015
+
+CERTIFICATIONS
+Certified Scrum Product Owner, Advanced Human-Computer Interaction

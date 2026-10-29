@@ -1,0 +1,49 @@
+{
+ "headline": "Product Manager",
+ "summary": "Results-driven product professional with 6 years of experience building and scaling zero-to-one artificial intelligence applications for small businesses. Passionate about crafting seamless user experiences and driving data-backed conversion improvements.",
+ "roles": [
+  {
+   "title": "Product Manager",
+   "employer": "Vortex Tech Labs",
+   "city": "Bengaluru, India",
+   "start": "Jan 2023",
+   "end": "Present",
+   "bullets": [
+    "Spearheaded zero-to-one development of an automated assistant platform, reducing user onboarding drop-offs by 24%.",
+    "Authored comprehensive product requirement documents and wireframes, minimizing engineering rework cycles by 35%.",
+    "Analyzed behavioral telemetry and customer feedback to prioritize high-impact feature releases across three modules."
+   ]
+  },
+  {
+   "title": "Associate Product Manager",
+   "employer": "Apex Cloud Systems",
+   "city": "Bengaluru, India",
+   "start": "Nov 2020",
+   "end": "Dec 2022",
+   "bullets": [
+    "Designed intuitive dashboard workflows that lifted monthly active engagement metrics by 18%.",
+    "Partnered closely with engineering and design teams to ship rapid iterative improvements in a remote environment.",
+    "Conducted rigorous user research sessions to identify friction points and streamline navigational pathways."
+   ]
+  }
+ ],
+ "skills": [
+  "Zero-to-one product development",
+  "UX/UI design and wireframing",
+  "User onboarding optimization",
+  "Data-driven prioritization",
+  "Product requirement documentation",
+  "Customer feedback analysis",
+  "Agile methodologies",
+  "Cross-functional leadership"
+ ],
+ "education": {
+  "degree": "Bachelor of Engineering in Computer Science",
+  "institution": "Apex Institute of Technology",
+  "year": 2020
+ },
+ "certifications": [
+  "Certified Scrum Product Owner"
+ ],
+ "_model": "gemini:gemini-flash-lite-latest"
+}

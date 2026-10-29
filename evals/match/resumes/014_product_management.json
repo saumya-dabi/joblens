@@ -1,0 +1,49 @@
+{
+ "headline": "Senior Product Manager",
+ "summary": "Senior Product Manager based in Berlin with 7 years of experience specializing in asset lifecycle management, inventory systems, and reverse logistics platforms. Proven track record of executing core system migrations and automating warehouse operations.",
+ "roles": [
+  {
+   "title": "Senior Product Manager",
+   "employer": "Vanguard Logistics Tech",
+   "city": "Berlin",
+   "start": "Jan 2022",
+   "end": "Present",
+   "bullets": [
+    "Led a major system-of-record migration for our physical asset registry, successfully transitioning millions of active hardware units with zero downtime during cutover.",
+    "Delivered automated internal tooling and proactive monitoring alerts that reduced manual exception handling for lost or stuck inventory by 45% across 3 regional warehouses.",
+    "Partnered with finance stakeholders to define clean data contracts and ledger interfaces for capitalisation and depreciation tracking."
+   ]
+  },
+  {
+   "title": "Product Manager",
+   "employer": "Circularity Hub Systems",
+   "city": "Berlin",
+   "start": "Nov 2019",
+   "end": "Dec 2021",
+   "bullets": [
+    "Owned end-to-end stock availability features for a high-volume re-commerce marketplace, closing supply chain visibility gaps between warehouses and digital storefronts.",
+    "Managed third-party logistics integrations and warehouse management system APIs, cutting inbound processing times by 30% through strict acceptance criteria and rigorous vendor management."
+   ]
+  }
+ ],
+ "skills": [
+  "Asset Lifecycle Management",
+  "Reverse Logistics",
+  "System-of-Record Migration",
+  "API-as-a-Product",
+  "WMS Integrations",
+  "Data Reconciliation",
+  "Internal Tooling",
+  "Supply Chain Domain"
+ ],
+ "education": {
+  "degree": "B.Sc. in Industrial Engineering and Management",
+  "institution": "Technical University of Berlin",
+  "year": 2018
+ },
+ "certifications": [
+  "Certified Scrum Product Owner (CSPO)",
+  "Product Management Leadership Program"
+ ],
+ "_model": "gemini:gemini-flash-lite-latest"
+}

@@ -1,0 +1,48 @@
+{
+ "headline": "Senior Business Development Manager",
+ "summary": "Results-driven senior commercial leader with 9 years of expertise scaling revenue and building strategic partnerships across European markets for digital transformation and immersive technology portfolios.",
+ "roles": [
+  {
+   "title": "Senior Business Development Manager",
+   "employer": "Vanguard Digital Agency",
+   "city": "Berlin",
+   "start": "Jan 2021",
+   "end": "Present",
+   "bullets": [
+    "Managed the complete sales lifecycle from initial prospecting and RFP responses to contract negotiation, expanding European enterprise accounts by 42%.",
+    "Collaborated with creative, engineering, and production experts to design customized MarTech proposals for global brands.",
+    "Oversaw project delivery scopes, timelines, and risk mitigation strategies to ensure profitable execution of complex digital campaigns."
+   ]
+  },
+  {
+   "title": "Business Development Executive",
+   "employer": "Nexus Interactive Solutions",
+   "city": "Berlin",
+   "start": "Nov 2017",
+   "end": "Dec 2020",
+   "bullets": [
+    "Drove B2B client acquisition for immersive applications and CGI pipeline services within manufacturing and retail sectors.",
+    "Facilitated cross-regional collaboration and tender submissions, generating over €12M in new pipeline revenue."
+   ]
+  }
+ ],
+ "skills": [
+  "B2B sales",
+  "CGI solutions",
+  "MarTech solutions",
+  "RFP management",
+  "Pricing strategy",
+  "Contract negotiation",
+  "Project management",
+  "Cross-functional leadership"
+ ],
+ "education": {
+  "degree": "Bachelor of Arts in Business Administration",
+  "institution": "Berlin Metropolitan University",
+  "year": 2015
+ },
+ "certifications": [
+  "Certified Professional in Strategic Sales"
+ ],
+ "_model": "gemini:gemini-flash-lite-latest"
+}

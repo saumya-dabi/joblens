@@ -1,0 +1,33 @@
+FICTIONAL PERSONA — synthetic test data
+
+EMEKA NWOSU
+Nurse Practitioner
+Marlborough, Massachusetts, USA | emeka.nwosu@example.com | Not open to relocation or remote roles
+
+SUMMARY
+Dedicated Nurse Practitioner with over six years of clinical experience specializing in complex adult and geriatric care, skilled in utilizing advanced health technology and clinical decision support tools to reduce hospital readmissions.
+
+EXPERIENCE
+Nurse Practitioner | Baystate Health Partners | Worcester, MA
+Jan 2022 – Present
+- Conducted high-volume daily patient rounding across four skilled nursing facilities, averaging 23 clinical encounters per shift.
+- Integrated algorithmic health monitors into standard bedside routines, coaching 45+ nursing staff members on early intervention protocols.
+- Maintained a same-day documentation standard utilizing voice-to-text clinical transcription software for 100% of resident charts.
+
+Clinical Nurse Specialist | Metrowest Care Network | Framingham, MA
+Nov 2020 – Dec 2021
+- Managed comprehensive assessments and customized treatment plans for over 350 vulnerable older adults living at home.
+- Collaborated with interdisciplinary teams to analyze vital sign trends, successfully lowering preventable facility transfers by 18%.
+
+Registered Nurse | Crestwood Medical Center | Boston, MA
+Aug 2020 – Oct 2020
+- Provided direct bedside care in an acute telemetry unit, managing patient admissions and stabilizing high-acuity adult cases.
+
+SKILLS
+Geriatric care management, Clinical workflow optimization, Electronic medical records, AI transcription tools, Patient rounding, Preventative intervention, Staff mentoring, Care coordination
+
+EDUCATION
+Master of Science in Nursing, Commonwealth University of Massachusetts, 2020
+
+CERTIFICATIONS
+ANCC Board Certified Adult-Gerontological Nurse Practitioner, Massachusetts Registered Nurse and Nurse Practitioner License, Valid Driver's License

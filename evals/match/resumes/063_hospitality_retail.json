@@ -1,0 +1,50 @@
+{
+ "headline": "Store Manager",
+ "summary": "Results-driven retail leader with over 5 years of experience directing boutique operations, driving revenue goals, and cultivating high-performing sales teams.",
+ "roles": [
+  {
+   "title": "Store Manager",
+   "employer": "Alpine Apex Retail",
+   "city": "Courchevel, France",
+   "start": "Nov 2023",
+   "end": "Present",
+   "bullets": [
+    "Directed daily branch operations and visual merchandising standards, increasing annual revenue by 22% through targeted sales strategies.",
+    "Managed recruitment, onboarding, and ongoing performance coaching for a diverse team of 15 staff members.",
+    "Monitored key performance indicators (KPIs) daily to optimize inventory control and labor scheduling efficiency."
+   ]
+  },
+  {
+   "title": "Assistant Store Manager",
+   "employer": "Vanguard Goods",
+   "city": "Lyon, France",
+   "start": "Sep 2021",
+   "end": "Oct 2023",
+   "bullets": [
+    "Facilitated staff training programs focused on customer engagement and brand loyalty, reducing employee turnover by 15%.",
+    "Handled visual merchandising layouts and inventory audits using advanced spreadsheet applications.",
+    "Partnered with regional leadership to execute promotional campaigns and local market outreach initiatives."
+   ]
+  }
+ ],
+ "skills": [
+  "Retail Management",
+  "Visual Merchandising",
+  "KPI Analysis",
+  "Inventory Control",
+  "Team Leadership",
+  "MS Office Suite",
+  "Staff Scheduling",
+  "Customer Service Excellence"
+ ],
+ "education": {
+  "degree": "Bachelor of Business Administration",
+  "institution": "Universite de Savoie",
+  "year": 2020
+ },
+ "certifications": [
+  "Certified Retail Operations Professional",
+  "First Aid and Workplace Safety"
+ ],
+ "_model": "gemini:gemini-flash-lite-latest"
+}

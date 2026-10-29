@@ -1,0 +1,30 @@
+FICTIONAL PERSONA — synthetic test data
+
+AYESHA SIDDIQUI
+Business Development Representative
+Paris, France | ayesha.siddiqui@example.com | Open to remote work
+
+SUMMARY
+Results-driven French-speaking sales professional with over 3 years of experience driving outbound growth for tech startups. Proven ability to prospect technical buyers, manage pipelines in HubSpot, and close deals independently.
+
+EXPERIENCE
+Business Development Representative | NovaStack Technologies | Paris, France
+Nov 2024 – Present
+- Generated over 120 qualified pipeline opportunities per quarter through targeted cold calling and personalized email campaigns.
+- Translated complex API and security concepts into clear business value propositions for engineering leaders and CTOs.
+- Managed CRM hygiene rigorously using HubSpot and Sales Navigator to track daily outreach metrics and conversion rates.
+
+Junior Sales Development Representative | CloudPulse Systems | Paris, France
+Nov 2023 – Oct 2024
+- Executed outbound prospecting workflows using Apollo and Kaspr to engage decision-makers across European markets.
+- Closed 15 smaller subscription deals independently while partnering closely with account executives to accelerate mid-market opportunities.
+- Maintained an average response rate of 18% on cold outreach through continuous experimentation with messaging channels.
+
+SKILLS
+Outbound Prospecting, Cold Calling, HubSpot CRM, Sales Navigator, Apollo, Kaspr, Lead Qualification, Technical Pitching, Pipeline Management
+
+EDUCATION
+Bachelor of Business Administration in International Commerce, Sorbonne Business School, 2023
+
+CERTIFICATIONS
+Inbound Sales Certified - HubSpot Academy

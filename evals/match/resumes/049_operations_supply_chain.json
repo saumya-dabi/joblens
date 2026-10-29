@@ -1,0 +1,49 @@
+{
+ "headline": "Logistics Operations Specialist",
+ "summary": "Results-oriented professional with a proven track record of optimizing international freight and managing complex stakeholder relationships. Adept at using data-driven insights and CRM tools to improve operational efficiency and expand global trade capabilities.",
+ "roles": [
+  {
+   "title": "Logistics Operations Specialist",
+   "employer": "Nordic Flow Solutions",
+   "city": "Hamburg",
+   "start": "Oct 2024",
+   "end": "Present",
+   "bullets": [
+    "Optimized shipping routes across three continents, reducing transit delays by 18% for key accounts and improving overall customer satisfaction scores.",
+    "Managed daily interactions with international freight forwarders to ensure on-time delivery compliance and troubleshoot logistical bottlenecks in real-time.",
+    "Leveraged CRM data to monitor performance metrics, identifying cost-saving opportunities in regional distribution and reporting findings to leadership."
+   ]
+  },
+  {
+   "title": "Supply Chain Associate",
+   "employer": "EuroLink Freight Services",
+   "city": "Frankfurt",
+   "start": "Oct 2023",
+   "end": "Sep 2024",
+   "bullets": [
+    "Supported the successful expansion of trade lanes into emerging markets, contributing to a 12% increase in regional volume within the first six months.",
+    "Collaborated with internal procurement and customer success units to streamline order fulfillment workflows and enhance cross-departmental communication."
+   ]
+  }
+ ],
+ "skills": [
+  "Global Trade Compliance",
+  "Logistics Management",
+  "Salesforce",
+  "Supply Chain Optimization",
+  "Vendor Relationship Management",
+  "Performance Analytics",
+  "German (C1)",
+  "Procurement Support"
+ ],
+ "education": {
+  "degree": "Bachelor of Science in International Business",
+  "institution": "Hanseatic Institute of Economics",
+  "year": 2023
+ },
+ "certifications": [
+  "Certified Logistics Professional (CLP)",
+  "Advanced Salesforce CRM Certification"
+ ],
+ "_model": "omniroute:auto/best-free"
+}

@@ -1,0 +1,48 @@
+{
+ "headline": "Software Engineer",
+ "summary": "Ambitious junior developer based in Bengaluru with one year of experience building scalable applications and leveraging modern programming languages. Passionate about solving complex technical challenges and collaborating on high-impact coding projects.",
+ "roles": [
+  {
+   "title": "Software Engineer",
+   "employer": "Apex Digital Solutions",
+   "city": "Bengaluru, India",
+   "start": "Nov 2025",
+   "end": "Present",
+   "bullets": [
+    "Designed and deployed robust backend microservices using Java and Go, improving transaction throughput by 22%.",
+    "Collaborated with cross-functional teams on multi-person coding projects to ship new features to 50,000 active users.",
+    "Integrated AI coding assistants into daily workflows to accelerate feature delivery while maintaining strict code quality standards."
+   ]
+  },
+  {
+   "title": "Junior Developer Intern",
+   "employer": "Nova Cloud Systems",
+   "city": "Bengaluru, India",
+   "start": "Oct 2024",
+   "end": "Oct 2025",
+   "bullets": [
+    "Built responsive frontend components using JavaScript and modern web frameworks for internal analytics dashboards.",
+    "Wrote comprehensive unit tests in Ruby and Scala, increasing test coverage across core modules by 35%."
+   ]
+  }
+ ],
+ "skills": [
+  "Java",
+  "Ruby",
+  "JavaScript",
+  "Scala",
+  "Go",
+  "Collaborative Coding",
+  "API Development",
+  "AI Development Tools"
+ ],
+ "education": {
+  "degree": "Bachelor of Technology in Computer Science",
+  "institution": "Apex Institute of Technology",
+  "year": 2024
+ },
+ "certifications": [
+  "Certified Kubernetes Application Developer"
+ ],
+ "_model": "gemini:gemini-flash-lite-latest"
+}

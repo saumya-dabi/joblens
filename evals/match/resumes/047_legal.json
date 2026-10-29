@@ -1,0 +1,47 @@
+{
+ "headline": "Litigation Attorney",
+ "summary": "Mid-level California-licensed attorney offering remote expertise in handling complex civil disputes, catastrophic injury cases, and commercial defense matters for hospitality and outdoor recreation clients.",
+ "roles": [
+  {
+   "title": "Litigation Associate",
+   "employer": "Pacific Horizon Legal Group",
+   "city": "San Francisco, CA",
+   "start": "Jan 2024",
+   "end": "Present",
+   "bullets": [
+    "Managed a docket of 25+ civil defense and liability cases, drafting dispositive motions and conducting depositions.",
+    "Advised hospitality and resort clients on risk mitigation, cutting potential exposure by 18% across active disputes."
+   ]
+  },
+  {
+   "title": "Civil Litigation Attorney",
+   "employer": "Bayview Counsel & Partners",
+   "city": "Oakland, CA",
+   "start": "Nov 2021",
+   "end": "Dec 2023",
+   "bullets": [
+    "Handled complex commercial and personal injury litigation for sports and recreation enterprises, securing 4 favorable settlements.",
+    "Prepared over 30 pretrial motions, briefs, and discovery responses for state and federal court proceedings."
+   ]
+  }
+ ],
+ "skills": [
+  "Civil litigation",
+  "Motion practice",
+  "Legal writing",
+  "Catastrophic injury defense",
+  "Risk management",
+  "Client counseling",
+  "Discovery management",
+  "Commercial disputes"
+ ],
+ "education": {
+  "degree": "Juris Doctor",
+  "institution": "Pacific Coast University School of Law",
+  "year": 2021
+ },
+ "certifications": [
+  "California State Bar Active Member"
+ ],
+ "_model": "gemini:gemini-flash-lite-latest"
+}

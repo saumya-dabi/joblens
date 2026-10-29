@@ -1,0 +1,34 @@
+FICTIONAL PERSONA — synthetic test data
+
+LEILA HADDAD
+Machine Learning Engineering Manager
+Berlin, Germany | leila.haddad@example.com | Open to remote work
+
+SUMMARY
+Results-driven engineering leader based in Berlin with expertise in scaling shared machine learning platforms, mentoring cross-functional teams, and building robust model lifecycle infrastructure.
+
+EXPERIENCE
+Machine Learning Engineering Manager | Vanguard Tech Solutions | Berlin, Germany
+Jan 2025 – Present
+- Led a multidisciplinary team of 6 engineers to deliver a centralized ML platform, reducing model deployment times by 45%.
+- Spearheaded the architecture and rollout of automated training orchestration and feature management tools used across 4 product squads.
+- Mentored junior and mid-level talent, establishing rigorous operational standards, monitoring practices, and incident response runbooks.
+
+Senior Machine Learning Platform Engineer | Nordic Data Systems | Berlin, Germany
+Apr 2024 – Dec 2024
+- Built scalable model serving and monitoring infrastructure handling over 15 million daily inference requests with 99.9% uptime.
+- Collaborated with data science teams to optimize Python workflows and integrate automated CI/CD pipelines via GitHub Actions.
+
+Machine Learning Engineer | Apex Cloud Labs | Berlin, Germany
+Nov 2023 – Mar 2024
+- Developed containerized microservices on Kubernetes for real-time feature extraction and distributed data processing.
+- Implemented robust logging and alerting mechanisms that decreased system latency by 25%.
+
+SKILLS
+Python, Kubernetes, AWS, GitHub Actions, Model Serving, Training Orchestration, Feature Management, System Design
+
+EDUCATION
+Bachelor of Science in Computer Science, Berlin Institute of Technology, 2023
+
+CERTIFICATIONS
+AWS Certified Solutions Architect – Associate

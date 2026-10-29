@@ -1,0 +1,29 @@
+FICTIONAL PERSONA — synthetic test data
+
+LAILA NOORI
+Senior Software Engineer
+San Francisco, California, USA | laila.noori@example.com | Not open to relocation or remote roles
+
+SUMMARY
+Interdisciplinary technologist with 10 years of experience bridging software architecture, regulatory compliance, and strategic operations. Proven track record of building automated platforms for legal workflows, intellectual property management, and privacy governance.
+
+EXPERIENCE
+Senior Software Engineer | Apex Systems Lab | San Francisco, CA
+Jan 2021 – Present
+- Engineered automated compliance and privacy platforms that scaled securely across a growing suite of machine learning offerings, reducing manual oversight by 45%.
+- Collaborated directly with corporate counsel and patent attorneys to develop internal IP harvesting workflows, boosting patent filing output by 30%.
+- Designed custom AI agent pipelines for deep-dive research into complex regulatory frameworks and federal policy updates.
+
+Software Engineer | Vanguard Technologies | San Francisco, CA
+Jun 2016 – Dec 2020
+- Built internal applications and analytics dashboards used by executive leadership to track strategic initiatives and operational milestones.
+- Partnered with human resources to deploy custom recruitment and labor compliance tools, improving internal workflow efficiency by 25%.
+
+SKILLS
+AI agents, Privacy and compliance systems, Intellectual property automation, Regulatory filings, Frontier intelligence tools, High-tech litigation support, Technical writing, Cross-functional leadership
+
+EDUCATION
+B.S. in Computer Science, Pacific Bay University, 2016
+
+CERTIFICATIONS
+Certified Information Privacy Professional

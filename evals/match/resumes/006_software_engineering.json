@@ -1,0 +1,49 @@
+{
+ "headline": "Java Backend Engineer",
+ "summary": "Versatile backend specialist with nearly four years of experience developing robust server-side systems and embedding intelligent automation into financial software. Expert in Java microservices and integrating generative models to streamline complex business operations.",
+ "roles": [
+  {
+   "title": "Java Backend Engineer",
+   "employer": "Lumina FinTech",
+   "city": "Toronto, ON",
+   "start": "Nov 2023",
+   "end": "Present",
+   "bullets": [
+    "Architected and sustained high-performance server components using Spring Boot, facilitating the migration of legacy banking logic to a microservices architecture.",
+    "Embedded intelligent automation into internal workflows by leveraging LLM APIs and function-calling mechanisms, which decreased manual data verification time by 35%.",
+    "Applied AI-assisted development platforms like Cursor and GitHub Copilot to accelerate feature delivery while ensuring strict adherence to security and unit testing standards."
+   ]
+  },
+  {
+   "title": "Software Developer",
+   "employer": "Maple Data Systems",
+   "city": "Toronto, ON",
+   "start": "Oct 2022",
+   "end": "Oct 2023",
+   "bullets": [
+    "Designed and implemented secure RESTful APIs for a high-volume payment processing engine, managing over 15,000 concurrent requests during peak hours.",
+    "Improved engineering efficiency by 25% through the implementation of containerized deployment pipelines and comprehensive automated testing suites."
+   ]
+  }
+ ],
+ "skills": [
+  "Java & Spring Boot",
+  "LLM API Integration",
+  "RAG & Vector Databases",
+  "RESTful API Design",
+  "GitHub Copilot & Cursor",
+  "Python for Automation",
+  "Docker & Kubernetes",
+  "CI/CD Pipelines"
+ ],
+ "education": {
+  "degree": "Bachelor of Science in Computer Science",
+  "institution": "University of North York",
+  "year": 2022
+ },
+ "certifications": [
+  "AWS Certified Developer – Associate",
+  "Professional Java SE Developer"
+ ],
+ "_model": "omniroute:auto/best-free"
+}

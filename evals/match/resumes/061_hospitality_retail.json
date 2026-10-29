@@ -1,0 +1,45 @@
+{
+ "headline": "Sales Associate",
+ "summary": "Enthusiastic retail professional with a passion for sustainable apparel and delivering exceptional customer experiences.",
+ "roles": [
+  {
+   "title": "Sales Associate",
+   "employer": "Verdant Vogue Boutique",
+   "city": "London, United Kingdom",
+   "start": "Nov 2025",
+   "end": "Present",
+   "bullets": [
+    "Exceeded individual monthly sales targets by 15% through proactive customer engagement and styling assistance.",
+    "Educated shoppers on eco-friendly garment sourcing, successfully building long-term client loyalty."
+   ]
+  },
+  {
+   "title": "Retail Sales Assistant",
+   "employer": "Urban Thread Emporium",
+   "city": "London, United Kingdom",
+   "start": "Oct 2025",
+   "end": "Nov 2025",
+   "bullets": [
+    "Maintained flawless selling floor merchandising standards across 1,200 square feet of retail space.",
+    "Contributed to stock inventory accuracy and supported loss prevention initiatives resulting in zero shrink."
+   ]
+  }
+ ],
+ "skills": [
+  "Customer engagement",
+  "Sales target execution",
+  "Inventory controls",
+  "Loss prevention",
+  "Interpersonal communication",
+  "Sustainable fashion advocacy"
+ ],
+ "education": {
+  "degree": "Diploma in Business Communications",
+  "institution": "Thames Valley Institute",
+  "year": 2024
+ },
+ "certifications": [
+  "Retail Operations Fundamentals"
+ ],
+ "_model": "gemini:gemini-flash-lite-latest"
+}

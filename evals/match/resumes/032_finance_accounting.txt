@@ -1,0 +1,30 @@
+FICTIONAL PERSONA — synthetic test data
+
+HAMISH FRASER
+Financial Controller
+Waukesha, Wisconsin, USA | hamish.fraser@example.com | Not open to relocation or remote roles
+
+SUMMARY
+Mid-level accounting professional with roughly 6 years of experience specializing in project-based revenue recognition, job costing, and month-end close management.
+
+EXPERIENCE
+Financial Controller | Apex Mechanical Contracting | Waukesha, WI
+Jan 2023 – Present
+- Directed the monthly financial close under strict deadlines, delivering GAAP-compliant reporting packages in under 7 business days.
+- Managed work-in-process (WIP) schedules and ASC 606 percentage-of-completion revenue recognition for over 40 active construction projects.
+- Created rolling 13-week cash forecasts and tracked EBITDA performance against annual budget targets.
+
+Senior Accountant | Vanguard Industrial Services | Milwaukee, WI
+Nov 2020 – Dec 2022
+- Handled general ledger maintenance, balance sheet reconciliations, and variance analysis for multi-entity operations.
+- Partnered with project managers to improve job costing accuracy, identifying margin erosion and cost overruns early.
+- Facilitated annual audit preparation and assisted with tax filings and inventory cycle counts.
+
+SKILLS
+GAAP, Job Costing, WIP Accounting, ASC 606 Revenue Recognition, EBITDA Reporting, Cash Flow Forecasting, Advanced Excel, Month-End Close
+
+EDUCATION
+Bachelor of Business Administration in Accounting, University of Wisconsin-Whitewater, 2020
+
+CERTIFICATIONS
+Certified Public Accountant (CPA)

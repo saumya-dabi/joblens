@@ -1,0 +1,59 @@
+{
+ "headline": "Senior Supply Chain Coordinator",
+ "summary": "Strategic logistics professional with eight years of experience optimizing cross-border transportation networks and inbound supply chain operations. Proven track record in enhancing distribution efficiency, managing carrier relationships, and implementing data-driven process improvements.",
+ "roles": [
+  {
+   "title": "Senior Supply Chain Coordinator",
+   "employer": "Apex Distribution Solutions",
+   "city": "Toronto",
+   "start": "Oct 2024",
+   "end": "Present",
+   "bullets": [
+    "Oversee inbound logistics strategy across five regional distribution hubs, reducing freight costs by 12% through optimized load planning and trailer utilization.",
+    "Lead cross-functional teams to resolve complex shipping bottlenecks, achieving a 98% on-time delivery rate for critical inventory.",
+    "Develop and implement standardized operating protocols for carrier invoice auditing, successfully recovering $45,000 in overcharges annually."
+   ]
+  },
+  {
+   "title": "Logistics Network Analyst",
+   "employer": "Horizon Freight Systems",
+   "city": "Toronto",
+   "start": "Oct 2020",
+   "end": "Sep 2024",
+   "bullets": [
+    "Managed performance metrics for a portfolio of 15+ external carriers, conducting monthly reviews to drive continuous service improvement.",
+    "Streamlined reporting workflows using ERP and TMS platforms, reducing month-end financial reconciliation time by 20 hours per cycle."
+   ]
+  },
+  {
+   "title": "Logistics Assistant",
+   "employer": "Northern Star Warehousing",
+   "city": "Toronto",
+   "start": "Oct 2018",
+   "end": "Sep 2020",
+   "bullets": [
+    "Supported daily coordination of inbound shipments and cross-docking operations, ensuring close alignment with procurement schedules.",
+    "Maintained accuracy in shipping lane cost databases to support budgeting and forecasting initiatives for the department."
+   ]
+  }
+ ],
+ "skills": [
+  "Supply Chain Optimization",
+  "Inbound Logistics Strategy",
+  "Carrier Performance Management",
+  "Freight Invoice Auditing",
+  "Transportation Management Systems (TMS)",
+  "ERP Data Analysis",
+  "Standard Operating Procedure (SOP) Development",
+  "Cross-Functional Stakeholder Collaboration"
+ ],
+ "education": {
+  "degree": "Bachelor of Science in Supply Chain Management",
+  "institution": "Maple Leaf University",
+  "year": 2015
+ },
+ "certifications": [
+  "Certified Supply Chain Professional (CSCP)"
+ ],
+ "_model": "omniroute:auto/best-free"
+}

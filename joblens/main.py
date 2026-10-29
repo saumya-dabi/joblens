@@ -37,6 +37,9 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app = FastAPI(title="JobLens", version=__version__, lifespan=lifespan, redirect_slashes=False)
     app.state.settings = settings
     app.include_router(profile_router)
+    from joblens.match.api import router as feed_router  # P4 ranked feed
+
+    app.include_router(feed_router)
 
     @app.middleware("http")
     async def request_context(request: Request, call_next):

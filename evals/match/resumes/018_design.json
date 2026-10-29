@@ -1,0 +1,47 @@
+{
+ "headline": "Senior Product Designer",
+ "summary": "Strategic product designer with 11 years of experience focusing on scalable design systems, component architecture, and cross-functional governance. Expert at bridging the gap between design and engineering to drive consistency and operational efficiency in complex digital environments.",
+ "roles": [
+  {
+   "title": "Senior Product Designer",
+   "employer": "Zenith Digital Solutions",
+   "city": "London",
+   "start": "Oct 2021",
+   "end": "Present",
+   "bullets": [
+    "Led the overhaul of the enterprise component library, increasing adoption rates across five product squads by 40% through enhanced documentation and tokenisation strategies.",
+    "Collaborated directly with engineering leads to implement design tokens, bridging the gap between Figma architecture and front-end codebase for improved scalability.",
+    "Defined strategic roadmaps for design system evolution, effectively reducing UI duplication by 25% while maintaining strict accessibility compliance standards."
+   ]
+  },
+  {
+   "title": "Product Designer",
+   "employer": "Velocity Fintech Group",
+   "city": "Watford",
+   "start": "Oct 2015",
+   "end": "Sep 2021",
+   "bullets": [
+    "Spearheaded the creation of a unified design language system that supported rapid prototyping for mobile and web applications, serving a user base of 200,000+.",
+    "Championed usability best practices and interaction standards, resulting in a 15% improvement in user task completion times across the primary customer portal."
+   ]
+  }
+ ],
+ "skills": [
+  "Design System Governance",
+  "Advanced Figma Architecture",
+  "Design Tokens & Implementation",
+  "Cross-functional Collaboration",
+  "Accessibility & Usability Standards",
+  "Component-Based Design Strategy",
+  "Scalable UI Infrastructure"
+ ],
+ "education": {
+  "degree": "BSc in Interaction Design",
+  "institution": "North London Institute of Technology",
+  "year": 2015
+ },
+ "certifications": [
+  "Advanced Design Systems Management Certification"
+ ],
+ "_model": "omniroute:auto/best-free"
+}

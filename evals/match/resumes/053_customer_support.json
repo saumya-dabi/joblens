@@ -1,0 +1,61 @@
+{
+ "headline": "Accounts Assistant & Support Specialist",
+ "summary": "Detail-oriented finance and client support professional with roughly 3 years of experience managing billing operations, accounts receivable, and customer satisfaction.",
+ "roles": [
+  {
+   "title": "Accounting & Client Support Specialist",
+   "employer": "Vanguard Tech Solutions",
+   "city": "Bengaluru, India",
+   "start": "Jan 2025",
+   "end": "Present",
+   "bullets": [
+    "Managed over 450 monthly customer orders, invoicing, and accounts receivable follow-ups, reducing average collection time by 15 percent.",
+    "Processed vendor invoices, performed bi-weekly bank reconciliations, and assisted with month-end financial closing tasks for 120 active accounts.",
+    "Handled inbound client queries regarding delivery status and purchase order coordination while maintaining accurate records in enterprise software."
+   ],
+   "skills": [
+    "Accounting",
+    "Invoicing",
+    "Bank Reconciliations",
+    "Customer Support",
+    "ERP Systems",
+    "MS Excel",
+    "Accounts Receivable",
+    "Order Processing"
+   ]
+  },
+  {
+   "title": "Junior Finance Administrator",
+   "employer": "Apex Global Commerce",
+   "city": "Bengaluru, India",
+   "start": "Nov 2023",
+   "end": "Dec 2024",
+   "bullets": [
+    "Recorded daily bank transactions, posted journal entries, and reviewed over 200 employee expense reimbursement claims monthly.",
+    "Coordinated with internal sales teams and external vendors to ensure timely processing of purchase orders and electronic way bills.",
+    "Maintained comprehensive database records, supporting inventory counts and improving overall administrative documentation accuracy by 20 percent."
+   ]
+  }
+ ],
+ "skills": [
+  "Bookkeeping",
+  "Journal Entries",
+  "Bank Reconciliations",
+  "Microsoft Excel",
+  "ERP Systems",
+  "Customer Service",
+  "Accounts Receivable",
+  "Inventory Coordination",
+  "Vendor Management",
+  "Order Entry"
+ ],
+ "education": {
+  "degree": "Bachelor of Commerce in Accounting",
+  "institution": "Bengaluru Metropolitan University",
+  "year": 2023
+ },
+ "certifications": [
+  "Certified Bookkeeping Professional"
+ ],
+ "_model": "gemini:gemini-flash-lite-latest"
+}

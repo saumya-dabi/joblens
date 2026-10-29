@@ -1,0 +1,50 @@
+{
+ "headline": "Senior Partner Sales Manager",
+ "summary": "Results-driven commercial leader with over six years of experience scaling channel ecosystems and driving multi-million-dollar software revenue across Australia and New Zealand.",
+ "roles": [
+  {
+   "title": "Senior Partner Sales Manager",
+   "employer": "Apex Cloud Technologies",
+   "city": "Melbourne",
+   "start": "Jan 2023",
+   "end": "Present",
+   "bullets": [
+    "Managed regional channel operations, generating over $14M in annual partner-sourced revenue across enterprise accounts.",
+    "Created and executed joint business plans with major cloud providers and regional system integrators, accelerating pipeline growth by 45%.",
+    "Facilitated quarterly business reviews and executive alignment sessions to track performance metrics and expansion opportunities."
+   ]
+  },
+  {
+   "title": "Channel Account Manager",
+   "employer": "Vanguard Enterprise Software",
+   "city": "Melbourne",
+   "start": "Nov 2020",
+   "end": "Dec 2022",
+   "bullets": [
+    "Recruited and onboarded 25+ new value-added resellers and distributors to strengthen market presence in the ANZ region.",
+    "Utilized Salesforce CRM to oversee deal registration, track opportunity progression, and deliver accurate sales forecasting.",
+    "Collaborated with marketing teams to design co-branded demand generation campaigns and enablement workshops."
+   ]
+  }
+ ],
+ "skills": [
+  "Channel Sales",
+  "Partner Management",
+  "Salesforce CRM",
+  "Joint Business Planning",
+  "Co-selling",
+  "Sales Forecasting",
+  "Executive Relationship Management",
+  "Cloud Ecosystems"
+ ],
+ "education": {
+  "degree": "Bachelor of Commerce in Business Administration",
+  "institution": "Victoria Institute of Technology",
+  "year": 2019
+ },
+ "certifications": [
+  "Certified Channel Management Professional",
+  "AWS Certified Cloud Practitioner"
+ ],
+ "_model": "gemini:gemini-flash-lite-latest"
+}

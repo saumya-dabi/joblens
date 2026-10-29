@@ -1,0 +1,47 @@
+{
+ "headline": "Robotics Software Engineer",
+ "summary": "Mid-level aerospace software professional with 5 years of experience developing avionics, flight control systems, and autonomy stacks for aerial platforms.",
+ "roles": [
+  {
+   "title": "Robotics Software Engineer",
+   "employer": "AeroDynamics Corp",
+   "city": "Munich, Germany",
+   "start": "Jan 2024",
+   "end": "Present",
+   "bullets": [
+    "Architected custom flight controller firmware and communication protocols for a fleet of 15 experimental aerial vehicles, improving swarm coordination reliability by 35%.",
+    "Conducted rigorous hardware-in-the-loop validation and spectrum analysis, cutting sensor latency down to baseline operational thresholds across 40+ test flights."
+   ]
+  },
+  {
+   "title": "Avionics Integration Engineer",
+   "employer": "Nova Flight Systems",
+   "city": "Munich, Germany",
+   "start": "Nov 2021",
+   "end": "Dec 2023",
+   "bullets": [
+    "Customized ground control station interfaces and telemetry plugins to streamline operator workflows during multi-vehicle field trials.",
+    "Calibrated autopilot parameters and tuned PID control loops using simulation environments, resulting in a 20% reduction in maiden test failures."
+   ]
+  }
+ ],
+ "skills": [
+  "PX4",
+  "ArduPilot",
+  "Q Ground Control",
+  "Avionics",
+  "Hardware-in-the-Loop Testing",
+  "Firmware Development",
+  "Multirotor Autonomy",
+  "Lab Equipment Diagnostics"
+ ],
+ "education": {
+  "degree": "B.Sc. in Aerospace Engineering",
+  "institution": "Bavarian Institute of Technology",
+  "year": 2021
+ },
+ "certifications": [
+  "EU Drone Pilot License A1-A3"
+ ],
+ "_model": "gemini:gemini-flash-lite-latest"
+}

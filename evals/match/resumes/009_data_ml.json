@@ -1,0 +1,59 @@
+{
+ "headline": "Machine Learning Engineering Manager",
+ "summary": "Results-driven engineering leader based in Berlin with expertise in scaling shared machine learning platforms, mentoring cross-functional teams, and building robust model lifecycle infrastructure.",
+ "roles": [
+  {
+   "title": "Machine Learning Engineering Manager",
+   "employer": "Vanguard Tech Solutions",
+   "city": "Berlin, Germany",
+   "start": "Jan 2025",
+   "end": "Present",
+   "bullets": [
+    "Led a multidisciplinary team of 6 engineers to deliver a centralized ML platform, reducing model deployment times by 45%.",
+    "Spearheaded the architecture and rollout of automated training orchestration and feature management tools used across 4 product squads.",
+    "Mentored junior and mid-level talent, establishing rigorous operational standards, monitoring practices, and incident response runbooks."
+   ]
+  },
+  {
+   "title": "Senior Machine Learning Platform Engineer",
+   "employer": "Nordic Data Systems",
+   "city": "Berlin, Germany",
+   "start": "Apr 2024",
+   "end": "Dec 2024",
+   "bullets": [
+    "Built scalable model serving and monitoring infrastructure handling over 15 million daily inference requests with 99.9% uptime.",
+    "Collaborated with data science teams to optimize Python workflows and integrate automated CI/CD pipelines via GitHub Actions."
+   ]
+  },
+  {
+   "title": "Machine Learning Engineer",
+   "employer": "Apex Cloud Labs",
+   "city": "Berlin, Germany",
+   "start": "Nov 2023",
+   "end": "Mar 2024",
+   "bullets": [
+    "Developed containerized microservices on Kubernetes for real-time feature extraction and distributed data processing.",
+    "Implemented robust logging and alerting mechanisms that decreased system latency by 25%."
+   ]
+  }
+ ],
+ "skills": [
+  "Python",
+  "Kubernetes",
+  "AWS",
+  "GitHub Actions",
+  "Model Serving",
+  "Training Orchestration",
+  "Feature Management",
+  "System Design"
+ ],
+ "education": {
+  "degree": "Bachelor of Science in Computer Science",
+  "institution": "Berlin Institute of Technology",
+  "year": 2023
+ },
+ "certifications": [
+  "AWS Certified Solutions Architect – Associate"
+ ],
+ "_model": "gemini:gemini-flash-lite-latest"
+}

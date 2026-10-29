@@ -1,0 +1,47 @@
+{
+ "headline": "Senior Software Engineer",
+ "summary": "Full-stack engineer with 7 years of expertise building high-throughput web applications and managing scalable microservices in dynamic marketplace environments.",
+ "roles": [
+  {
+   "title": "Senior Software Engineer",
+   "employer": "Apex Digital Labs",
+   "city": "London",
+   "start": "Jan 2022",
+   "end": "Present",
+   "bullets": [
+    "Designed and scaled backend services processing over 25,000 requests per minute with minimal latency.",
+    "Mentored 5 junior developers and led architecture reviews to improve system reliability and code standards."
+   ]
+  },
+  {
+   "title": "Full Stack Developer",
+   "employer": "Vanguard Systems",
+   "city": "London",
+   "start": "Nov 2019",
+   "end": "Dec 2021",
+   "bullets": [
+    "Built responsive frontend components and robust PostgreSQL schemas for a multi-sided user platform.",
+    "Optimized Redis caching layers which reduced database query load by 40% during peak traffic hours."
+   ]
+  }
+ ],
+ "skills": [
+  "Go",
+  "Ruby",
+  "Python",
+  "PostgreSQL",
+  "Redis",
+  "Distributed Systems",
+  "Full-Stack Development",
+  "Code Quality"
+ ],
+ "education": {
+  "degree": "BSc in Computer Science",
+  "institution": "Thames Valley University",
+  "year": 2019
+ },
+ "certifications": [
+  "AWS Certified Solutions Architect"
+ ],
+ "_model": "gemini:gemini-flash-lite-latest"
+}

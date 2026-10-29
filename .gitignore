@@ -21,3 +21,4 @@ uploads/
 !.env.example
 *.egg-info/
 spikes/*/.venv/
+data/vectors/

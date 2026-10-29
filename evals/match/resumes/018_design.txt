@@ -1,0 +1,29 @@
+FICTIONAL PERSONA — synthetic test data
+
+KWAME ASANTE
+Senior Product Designer
+Watford, United Kingdom | kwame.asante@example.com | Not open to relocation or remote roles
+
+SUMMARY
+Strategic product designer with 11 years of experience focusing on scalable design systems, component architecture, and cross-functional governance. Expert at bridging the gap between design and engineering to drive consistency and operational efficiency in complex digital environments.
+
+EXPERIENCE
+Senior Product Designer | Zenith Digital Solutions | London
+Oct 2021 – Present
+- Led the overhaul of the enterprise component library, increasing adoption rates across five product squads by 40% through enhanced documentation and tokenisation strategies.
+- Collaborated directly with engineering leads to implement design tokens, bridging the gap between Figma architecture and front-end codebase for improved scalability.
+- Defined strategic roadmaps for design system evolution, effectively reducing UI duplication by 25% while maintaining strict accessibility compliance standards.
+
+Product Designer | Velocity Fintech Group | Watford
+Oct 2015 – Sep 2021
+- Spearheaded the creation of a unified design language system that supported rapid prototyping for mobile and web applications, serving a user base of 200,000+.
+- Championed usability best practices and interaction standards, resulting in a 15% improvement in user task completion times across the primary customer portal.
+
+SKILLS
+Design System Governance, Advanced Figma Architecture, Design Tokens & Implementation, Cross-functional Collaboration, Accessibility & Usability Standards, Component-Based Design Strategy, Scalable UI Infrastructure
+
+EDUCATION
+BSc in Interaction Design, North London Institute of Technology, 2015
+
+CERTIFICATIONS
+Advanced Design Systems Management Certification

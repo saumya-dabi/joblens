@@ -1,0 +1,29 @@
+FICTIONAL PERSONA — synthetic test data
+
+ROSA DELGADO
+Management Consultant
+London, United Kingdom | rosa.delgado@example.com | Not open to relocation or remote roles
+
+SUMMARY
+Results-driven consultant with four years of experience helping government bodies and defence agencies optimise spending, streamline supply chains, and execute complex procurements.
+
+EXPERIENCE
+Management Consultant | Vanguard Advisory Partners | London
+Jan 2024 – Present
+- Led three major cost-reduction workstreams for central government clients, identifying 14 percent in budget savings through detailed vendor spend analysis.
+- Authored comprehensive business cases and commercial strategies that successfully secured ministerial approval for a 45 million pound infrastructure initiative.
+- Facilitated cross-functional workshops with senior stakeholders to align priorities and accelerate procurement timelines by two months.
+
+Junior Business Analyst | Meridian Public Solutions | London
+Nov 2022 – Dec 2023
+- Analysed operational performance data for municipal authorities using advanced spreadsheet models to generate actionable efficiency recommendations.
+- Supported supplier negotiations and tender evaluations, ensuring strict compliance with public sector regulatory frameworks across 12 active contracts.
+
+SKILLS
+Public sector governance, Business case development, Procurement strategy, Spend analysis, Supply chain optimisation, Advanced Excel, Stakeholder engagement, Commercial negotiation
+
+EDUCATION
+BSc in Economics and Politics, University of Westminster, 2022
+
+CERTIFICATIONS
+PRINCE2 Foundation, Agile Project Management Practitioner

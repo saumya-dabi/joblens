@@ -1,0 +1,48 @@
+{
+ "headline": "Sales Associate",
+ "summary": "Dedicated sales professional with two years of experience delivering luxury retail consultations, exceeding revenue targets, and fostering lasting client relationships in fast-paced environments.",
+ "roles": [
+  {
+   "title": "Sales Associate",
+   "employer": "Aura Fine Goods",
+   "city": "New York, NY",
+   "start": "Aug 2025",
+   "end": "Present",
+   "bullets": [
+    "Conducted in-person and virtual luxury consultations, guiding 150+ clients monthly through bespoke purchasing decisions.",
+    "Managed high-volume inbound leads via live chat and phone channels, consistently surpassing quarterly revenue goals by 18%.",
+    "Handled post-purchase client requests including sizing adjustments, exchanges, and pick-up appointments with meticulous attention to detail."
+   ]
+  },
+  {
+   "title": "Retail Consultant",
+   "employer": "Lumina Luxury Boutique",
+   "city": "New York, NY",
+   "start": "Nov 2024",
+   "end": "Jul 2025",
+   "bullets": [
+    "Provided personalized one-on-one styling experiences for fine jewelry buyers, achieving a 95% positive customer satisfaction rating.",
+    "Collaborated with team members to open and close the showroom securely while maintaining visual merchandising standards."
+   ]
+  }
+ ],
+ "skills": [
+  "Luxury sales",
+  "Customer service excellence",
+  "In-person and virtual consultations",
+  "Target achievement",
+  "CRM software",
+  "Clear communication",
+  "Cross-functional collaboration",
+  "Detail-oriented operations"
+ ],
+ "education": {
+  "degree": "Bachelor of Arts in Communications",
+  "institution": "Hudson State University",
+  "year": 2024
+ },
+ "certifications": [
+  "Advanced Retail Sales Professional"
+ ],
+ "_model": "gemini:gemini-flash-lite-latest"
+}

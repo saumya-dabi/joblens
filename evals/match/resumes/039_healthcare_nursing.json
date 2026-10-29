@@ -1,0 +1,47 @@
+{
+ "headline": "Clinical Pharmacist",
+ "summary": "GPhC registered Independent Prescriber with over five years of clinical experience delivering patient-centred care, medication reviews, and tailored treatment plans within multidisciplinary healthcare environments.",
+ "roles": [
+  {
+   "title": "Clinical Pharmacist",
+   "employer": "Vanguard Health Clinic",
+   "city": "London",
+   "start": "Jan 2023",
+   "end": "Present",
+   "bullets": [
+    "Conducted over 1,800 comprehensive clinical prescription reviews, ensuring absolute safety, accuracy, and adherence to regulatory standards.",
+    "Delivered expert guidance on complex therapeutic options to patients and clinical peers, maintaining meticulous documentation in line with GPhC guidelines."
+   ]
+  },
+  {
+   "title": "Hospital Pharmacist",
+   "employer": "Metropolitan Health Trust",
+   "city": "London",
+   "start": "Sep 2021",
+   "end": "Dec 2022",
+   "bullets": [
+    "Managed prescribing duties as an independent clinician across acute care wards, directly improving patient treatment pathways.",
+    "Collaborated within a multidisciplinary team of 15 medical professionals to resolve medication queries and optimize therapeutic outcomes for 350+ patients monthly."
+   ]
+  }
+ ],
+ "skills": [
+  "Independent Prescribing",
+  "Clinical Governance",
+  "Patient Consultation",
+  "Multidisciplinary Teamwork",
+  "Medication Review",
+  "Regulatory Compliance",
+  "Patient Safety"
+ ],
+ "education": {
+  "degree": "Master of Pharmacy (MPharm)",
+  "institution": "Thames Valley University",
+  "year": 2020
+ },
+ "certifications": [
+  "GPhC Independent Prescriber Qualification",
+  "General Pharmaceutical Council Registration"
+ ],
+ "_model": "gemini:gemini-flash-lite-latest"
+}

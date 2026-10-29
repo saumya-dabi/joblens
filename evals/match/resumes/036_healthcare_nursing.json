@@ -1,0 +1,60 @@
+{
+ "headline": "Nurse Practitioner",
+ "summary": "Dedicated Nurse Practitioner with over six years of clinical experience specializing in complex adult and geriatric care, skilled in utilizing advanced health technology and clinical decision support tools to reduce hospital readmissions.",
+ "roles": [
+  {
+   "title": "Nurse Practitioner",
+   "employer": "Baystate Health Partners",
+   "city": "Worcester, MA",
+   "start": "Jan 2022",
+   "end": "Present",
+   "bullets": [
+    "Conducted high-volume daily patient rounding across four skilled nursing facilities, averaging 23 clinical encounters per shift.",
+    "Integrated algorithmic health monitors into standard bedside routines, coaching 45+ nursing staff members on early intervention protocols.",
+    "Maintained a same-day documentation standard utilizing voice-to-text clinical transcription software for 100% of resident charts."
+   ]
+  },
+  {
+   "title": "Clinical Nurse Specialist",
+   "employer": "Metrowest Care Network",
+   "city": "Framingham, MA",
+   "start": "Nov 2020",
+   "end": "Dec 2021",
+   "bullets": [
+    "Managed comprehensive assessments and customized treatment plans for over 350 vulnerable older adults living at home.",
+    "Collaborated with interdisciplinary teams to analyze vital sign trends, successfully lowering preventable facility transfers by 18%."
+   ]
+  },
+  {
+   "title": "Registered Nurse",
+   "employer": "Crestwood Medical Center",
+   "city": "Boston, MA",
+   "start": "Aug 2020",
+   "end": "Oct 2020",
+   "bullets": [
+    "Provided direct bedside care in an acute telemetry unit, managing patient admissions and stabilizing high-acuity adult cases."
+   ]
+  }
+ ],
+ "skills": [
+  "Geriatric care management",
+  "Clinical workflow optimization",
+  "Electronic medical records",
+  "AI transcription tools",
+  "Patient rounding",
+  "Preventative intervention",
+  "Staff mentoring",
+  "Care coordination"
+ ],
+ "education": {
+  "degree": "Master of Science in Nursing",
+  "institution": "Commonwealth University of Massachusetts",
+  "year": 2020
+ },
+ "certifications": [
+  "ANCC Board Certified Adult-Gerontological Nurse Practitioner",
+  "Massachusetts Registered Nurse and Nurse Practitioner License",
+  "Valid Driver's License"
+ ],
+ "_model": "gemini:gemini-flash-lite-latest"
+}

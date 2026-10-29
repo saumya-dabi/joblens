@@ -1,0 +1,49 @@
+{
+ "headline": "Operations Specialist",
+ "summary": "Detail-oriented professional with four years of experience streamlining administrative workflows and managing complex operational logistics. Proven track record in enhancing procurement efficiency and maintaining rigorous health and safety compliance standards.",
+ "roles": [
+  {
+   "title": "Operations Specialist",
+   "employer": "Vertex Logistics Solutions",
+   "city": "London",
+   "start": "Nov 2024",
+   "end": "Present",
+   "bullets": [
+    "Streamlined hardware procurement workflows, reducing vendor turnaround time by 25% through automated tracking systems.",
+    "Managed fleet compliance documentation for 50+ vehicles, ensuring 100% adherence to regulatory safety standards.",
+    "Implemented AI-driven scheduling tools to optimize facility maintenance requests, improving team response times by 30%."
+   ]
+  },
+  {
+   "title": "Facilities & Procurement Administrator",
+   "employer": "Apex Creative Hub",
+   "city": "London",
+   "start": "Oct 2022",
+   "end": "Oct 2024",
+   "bullets": [
+    "Administered a high-volume service desk, consistently meeting 95% SLA targets for internal business requests.",
+    "Maintained business continuity documentation and updated office safety policies, resulting in a successful annual audit.",
+    "Leveraged Excel and SharePoint to centralize asset management data, enhancing visibility for department heads."
+   ]
+  }
+ ],
+ "skills": [
+  "Procurement Management",
+  "Fleet Compliance",
+  "Health & Safety Administration",
+  "Workflow Automation",
+  "Data Analysis",
+  "Microsoft SharePoint",
+  "Microsoft Excel",
+  "Incident Response Planning"
+ ],
+ "education": {
+  "degree": "Bachelor of Business Administration",
+  "institution": "Westbridge University",
+  "year": 2022
+ },
+ "certifications": [
+  "IOSH Managing Safely"
+ ],
+ "_model": "omniroute:auto/best-free"
+}

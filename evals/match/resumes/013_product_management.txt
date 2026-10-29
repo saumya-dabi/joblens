@@ -1,0 +1,30 @@
+FICTIONAL PERSONA — synthetic test data
+
+NIA MENSAH
+Principal Product Manager
+Cambridge, United Kingdom | nia.mensah@example.com | Open to remote work
+
+SUMMARY
+Strategic and data-driven product leader with 9 years of experience designing and scaling informatics and artificial intelligence applications for life sciences and research organizations.
+
+EXPERIENCE
+Principal Product Manager | Vanguard Therapeutics | Cambridge, United Kingdom
+Jan 2021 – Present
+- Defined and executed the comprehensive product roadmap for enterprise-wide computational biology and machine learning platforms, increasing active scientist adoption by 45%.
+- Partnered directly with cross-functional data science and software engineering teams to ship 12 core automated discovery pipelines and analytical tools.
+- Championed rapid prototyping methodologies to gather early user feedback, reducing requirement ambiguity and cutting release cycles by 30%.
+
+Senior Product Owner | Helix Informatics Lab | Oxford, United Kingdom
+Sep 2017 – Dec 2020
+- Managed the end-to-end delivery of research informatics applications and cloud-based data repositories supporting over 120 internal researchers.
+- Synthesized complex stakeholder needs from laboratory and computational departments into clearly prioritized backlog items and execution milestones.
+- Implemented metrics tracking for software utilization, successfully lifting feature adoption rates by 25% within the first two quarters.
+
+SKILLS
+Product Roadmap, AI Product Management, Research Informatics, Data Science Collaboration, Cross-functional Leadership, Agile Delivery, Prototyping, Requirements Definition
+
+EDUCATION
+MSc in Computational Biology, University of Cambridge, 2015
+
+CERTIFICATIONS
+Certified Scrum Product Owner (CSPO), Pragmatic Institute Certified (PMC-III)

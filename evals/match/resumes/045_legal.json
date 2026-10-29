@@ -1,0 +1,48 @@
+{
+ "headline": "Senior Legal Counsel",
+ "summary": "Senior corporate lawyer with over 8 years of experience advising international consumer products and entertainment enterprises on complex commercial transactions, strategic partnerships, and global intellectual property protection.",
+ "roles": [
+  {
+   "title": "Senior Legal Counsel",
+   "employer": "Vanguard Media & Commerce",
+   "city": "City of London, United Kingdom",
+   "start": "Jan 2021",
+   "end": "Present",
+   "bullets": [
+    "Drafted, reviewed, and negotiated over 150 complex commercial contracts annually, focusing on international merchandising, licensing, and promotional agreements.",
+    "Partnered with cross-functional executive stakeholders across EMEA and LATAM to structure strategic brand partnerships and mitigate operational risk.",
+    "Managed intellectual property portfolios, ensuring rigorous enforcement of trademarks and copyrights for major consumer goods."
+   ]
+  },
+  {
+   "title": "Corporate Solicitor",
+   "employer": "Meridian Law Partners",
+   "city": "City of London, United Kingdom",
+   "start": "Nov 2018",
+   "end": "Dec 2020",
+   "bullets": [
+    "Provided proactive legal guidance on distribution frameworks, agency arrangements, and joint marketing initiatives.",
+    "Streamlined contract management workflows, reducing turnaround time for high-stakes negotiations by 25%."
+   ]
+  }
+ ],
+ "skills": [
+  "Commercial Contracting",
+  "Intellectual Property Law",
+  "Global Licensing",
+  "Strategic Partnerships",
+  "Risk Mitigation",
+  "Cross-Functional Collaboration",
+  "Brand Protection",
+  "Regulatory Compliance"
+ ],
+ "education": {
+  "degree": "Bachelor of Laws (LLB)",
+  "institution": "Thames Valley University",
+  "year": 2015
+ },
+ "certifications": [
+  "Qualified Solicitor of England and Wales"
+ ],
+ "_model": "gemini:gemini-flash-lite-latest"
+}

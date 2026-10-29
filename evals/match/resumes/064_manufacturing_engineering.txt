@@ -1,0 +1,28 @@
+FICTIONAL PERSONA — synthetic test data
+
+SHREYA BANERJEE
+Quality Assurance Engineer
+Tysons, Virginia, USA | shreya.banerjee@example.com | Not open to relocation or remote roles
+
+SUMMARY
+Detail-oriented Quality Assurance Engineer with two years of experience validating integrated IoT ecosystems and hardware-software solutions. Skilled in manual testing, debugging, and cross-functional collaboration to ensure optimal product performance.
+
+EXPERIENCE
+Quality Assurance Engineer | Vanguard Smart Systems | Tysons, VA
+Oct 2025 – Present
+- Executed over 150 comprehensive test cases for connected home devices, improving overall release stability by 25%.
+- Analyzed system logs and network metrics to isolate root causes for 40+ complex firmware bugs.
+
+Junior QA Specialist | Apex Connected Tech | Arlington, VA
+Nov 2024 – Sep 2025
+- Configured and maintained local test benches for various IoT hardware components and wireless sensors.
+- Authored detailed bug reports and collaborated with developers to resolve high-impact issues efficiently.
+
+SKILLS
+Manual end-to-end testing, IoT and embedded systems, Log analysis and troubleshooting, Test documentation and bug reporting, Hardware and firmware validation, Python scripting, Network traffic analysis, Test environment setup
+
+EDUCATION
+B.S. in Computer Science, Mid-Atlantic Polytechnic University, 2024
+
+CERTIFICATIONS
+Certified Associate in Software Testing

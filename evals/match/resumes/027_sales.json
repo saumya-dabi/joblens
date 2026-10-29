@@ -1,0 +1,46 @@
+{
+ "headline": "Sales Manager",
+ "summary": "Results-driven sales professional with five years of experience in programmatic advertising, account growth, and strategic agency partnerships.",
+ "roles": [
+  {
+   "title": "Sales Manager",
+   "employer": "Apex Media Solutions",
+   "city": "London",
+   "start": "Jan 2024",
+   "end": "Present",
+   "bullets": [
+    "Exceeded annual revenue targets by 115% through strategic expansion of video and display portfolios across major holding groups.",
+    "Cultivated active relationships with trading desks at IPG and Havas, increasing cross-product adoption by 40%."
+   ]
+  },
+  {
+   "title": "Account Executive",
+   "employer": "Vortex Digital Group",
+   "city": "London",
+   "start": "Nov 2021",
+   "end": "Dec 2023",
+   "bullets": [
+    "Built and managed a robust sales pipeline that generated over 2.5 million in new programmatic business.",
+    "Partnered with cross-functional teams to deliver compelling pitches to brand directors and senior agency stakeholders."
+   ]
+  }
+ ],
+ "skills": [
+  "Programmatic advertising",
+  "Salesforce CRM",
+  "Pipeline management",
+  "Agency relationship management",
+  "Video and display products",
+  "Revenue forecasting",
+  "New business development"
+ ],
+ "education": {
+  "degree": "Bachelor of Arts in Marketing",
+  "institution": "Thames Valley University",
+  "year": 2021
+ },
+ "certifications": [
+  "IAB Digital Advertising Certification"
+ ],
+ "_model": "gemini:gemini-flash-lite-latest"
+}

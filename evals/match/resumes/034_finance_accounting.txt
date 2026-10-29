@@ -1,0 +1,30 @@
+FICTIONAL PERSONA — synthetic test data
+
+VIKRAM CHANDRA
+Junior FP&A Analyst
+Bengaluru, India | vikram.chandra@example.com | Not open to relocation or remote roles
+
+SUMMARY
+Versatile early-career finance professional based in Bengaluru with nearly two years of experience in financial planning, management reporting, and corporate budgeting within the financial services sector.
+
+EXPERIENCE
+Junior FP&A Analyst | Vanguard Apex Capital | Bengaluru, India
+Aug 2025 – Present
+- Managed expense allocation and general ledger reconciliation across 4 major business units, reducing processing time by 15%.
+- Built automated financial models and variance trackers in Excel to support monthly budget-versus-actual reviews.
+- Leveraged AI-powered data assistants to accelerate financial analysis and streamline recurring reporting workflows.
+
+Corporate Finance Associate | Zenith Merchant Bank | Bengaluru, India
+Nov 2024 – Jul 2025
+- Assisted in quarterly forecasting cycles and consolidated departmental assumptions for annual business planning.
+- Prepared management-ready presentation decks and financial schedules for senior leadership stakeholders.
+- Analyzed vendor costs and infrastructure expenditures to identify efficiency opportunities across corporate functions.
+
+SKILLS
+Financial Planning & Analysis, Expense Allocation, Budget vs Actual Analysis, Financial Modeling, Advanced Excel, PowerPoint, AI-assisted Analytics, Management Reporting
+
+EDUCATION
+Bachelor of Commerce in Finance, Apex Institute of Technology and Management, 2024
+
+CERTIFICATIONS
+Certified Corporate Financial Planning Professional

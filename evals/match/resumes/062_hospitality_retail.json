@@ -1,0 +1,47 @@
+{
+ "headline": "Retail Advisor",
+ "summary": "Dedicated professional with four years of client-facing experience in the automotive sector, specializing in vehicle inspections and satisfaction delivery.",
+ "roles": [
+  {
+   "title": "Retail Advisor",
+   "employer": "Metro Auto Hub",
+   "city": "Mississauga",
+   "start": "Jan 2024",
+   "end": "Present",
+   "bullets": [
+    "Greeted over 1,200 buyers and sellers, achieving a 98 percent satisfaction rating.",
+    "Conducted 450+ thorough cosmetic and mechanical inspections on pre-owned inventory.",
+    "Managed paperwork and CRM data entry for 25 weekly appointments."
+   ]
+  },
+  {
+   "title": "Customer Service Specialist",
+   "employer": "Apex Mobility Solutions",
+   "city": "Mississauga",
+   "start": "Nov 2022",
+   "end": "Dec 2023",
+   "bullets": [
+    "Resolved client inquiries regarding vehicle protection plans and sales agreements.",
+    "Maintained flawless documentation standards across 300 successful handover meetings."
+   ]
+  }
+ ],
+ "skills": [
+  "Customer service",
+  "Vehicle inspection",
+  "Administrative paperwork",
+  "CRM software",
+  "Warranty products",
+  "Automotive industry knowledge",
+  "Client retention"
+ ],
+ "education": {
+  "degree": "High School Diploma",
+  "institution": "Northview Secondary School",
+  "year": 2018
+ },
+ "certifications": [
+  "G Drivers License"
+ ],
+ "_model": "gemini:gemini-flash-lite-latest"
+}

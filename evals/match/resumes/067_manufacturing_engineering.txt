@@ -1,0 +1,28 @@
+FICTIONAL PERSONA — synthetic test data
+
+CHEN JIAHUI
+Robotics Software Engineer
+Munich, Germany | chen.jiahui@example.com | Open to remote work
+
+SUMMARY
+Mid-level aerospace software professional with 5 years of experience developing avionics, flight control systems, and autonomy stacks for aerial platforms.
+
+EXPERIENCE
+Robotics Software Engineer | AeroDynamics Corp | Munich, Germany
+Jan 2024 – Present
+- Architected custom flight controller firmware and communication protocols for a fleet of 15 experimental aerial vehicles, improving swarm coordination reliability by 35%.
+- Conducted rigorous hardware-in-the-loop validation and spectrum analysis, cutting sensor latency down to baseline operational thresholds across 40+ test flights.
+
+Avionics Integration Engineer | Nova Flight Systems | Munich, Germany
+Nov 2021 – Dec 2023
+- Customized ground control station interfaces and telemetry plugins to streamline operator workflows during multi-vehicle field trials.
+- Calibrated autopilot parameters and tuned PID control loops using simulation environments, resulting in a 20% reduction in maiden test failures.
+
+SKILLS
+PX4, ArduPilot, Q Ground Control, Avionics, Hardware-in-the-Loop Testing, Firmware Development, Multirotor Autonomy, Lab Equipment Diagnostics
+
+EDUCATION
+B.Sc. in Aerospace Engineering, Bavarian Institute of Technology, 2021
+
+CERTIFICATIONS
+EU Drone Pilot License A1-A3

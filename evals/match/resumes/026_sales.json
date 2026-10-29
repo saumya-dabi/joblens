@@ -1,0 +1,49 @@
+{
+ "headline": "Employee Benefits Account Manager",
+ "summary": "Dedicated account management professional with 4 years of experience delivering strategic support and exceptional service for large-group health and welfare programs.",
+ "roles": [
+  {
+   "title": "Employee Benefits Account Manager",
+   "employer": "Apex Risk Partners",
+   "city": "Williamsville, NY",
+   "start": "Jan 2024",
+   "end": "Present",
+   "bullets": [
+    "Managed a portfolio of 45 large-group accounts representing over 150 lives each, serving as the main point of contact for daily inquiries.",
+    "Facilitated annual renewal cycles, performing carrier negotiations and compiling comprehensive proposals that improved client retention by 15%.",
+    "Guided clients through complex compliance matters involving ACA, COBRA, and ERISA regulations."
+   ]
+  },
+  {
+   "title": "Benefits Client Services Specialist",
+   "employer": "Summit Advisory Group",
+   "city": "Buffalo, NY",
+   "start": "Nov 2022",
+   "end": "Dec 2023",
+   "bullets": [
+    "Handled complex eligibility, billing, and claims resolution issues across multiple major insurance carriers.",
+    "Facilitated open enrollment meetings and produced employee communication materials for over 20 corporate clients.",
+    "Maintained accurate CRM and agency management system records to streamline internal administrative workflows."
+   ]
+  }
+ ],
+ "skills": [
+  "Large-group benefit administration",
+  "Carrier negotiations",
+  "Renewal analysis",
+  "ERISA and ACA compliance",
+  "Open enrollment facilitation",
+  "Claims reporting",
+  "Agency management systems",
+  "Client relationship management"
+ ],
+ "education": {
+  "degree": "Bachelor of Science in Business Administration",
+  "institution": "Empire State University",
+  "year": 2021
+ },
+ "certifications": [
+  "New York Life, Accident, and Health License"
+ ],
+ "_model": "gemini:gemini-flash-lite-latest"
+}

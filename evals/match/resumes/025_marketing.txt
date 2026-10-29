@@ -1,0 +1,28 @@
+FICTIONAL PERSONA — synthetic test data
+
+SIOBHAN KEANE
+Product Marketing Associate
+Bogota, Colombia | siobhan.keane@example.com | Open to remote work
+
+SUMMARY
+Junior product marketing professional based in Bogota with a strong focus on executing go-to-market strategies, analyzing behavioral data, and running digital campaigns for financial services.
+
+EXPERIENCE
+Product Marketing Associate | Vanguardia Digital Solutions | Bogota, Colombia
+Jan 2026 – Present
+- Executed 14 go-to-market campaigns for financial apps, coordinating project timelines and legal reviews with zero missed deadlines.
+- Ran 22 in-app experiments and A/B tests that improved user retention metrics by 15% across mobile platforms.
+
+Growth Marketing Junior | Aether Financial Tech | Bogota, Colombia
+Nov 2025 – Dec 2025
+- Analyzed user funnel drop-offs using quantitative data tools and synthesized feedback from 300+ customer surveys.
+- Partnered with product managers and designers to launch targeted lifecycle messaging and push notification sequences.
+
+SKILLS
+Go-to-market execution, A/B testing, Funnel data analysis, User research, Lifecycle messaging, AI-assisted analysis, Cross-functional project management, Regulatory compliance review
+
+EDUCATION
+Bachelor of Business Administration, Universidad de Los Andes, 2025
+
+CERTIFICATIONS
+Digital Marketing Fundamentals

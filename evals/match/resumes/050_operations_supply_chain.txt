@@ -1,0 +1,30 @@
+FICTIONAL PERSONA — synthetic test data
+
+BAO TRAN
+Operations Specialist
+London, United Kingdom | bao.tran@example.com | Not open to relocation or remote roles
+
+SUMMARY
+Detail-oriented professional with four years of experience streamlining administrative workflows and managing complex operational logistics. Proven track record in enhancing procurement efficiency and maintaining rigorous health and safety compliance standards.
+
+EXPERIENCE
+Operations Specialist | Vertex Logistics Solutions | London
+Nov 2024 – Present
+- Streamlined hardware procurement workflows, reducing vendor turnaround time by 25% through automated tracking systems.
+- Managed fleet compliance documentation for 50+ vehicles, ensuring 100% adherence to regulatory safety standards.
+- Implemented AI-driven scheduling tools to optimize facility maintenance requests, improving team response times by 30%.
+
+Facilities & Procurement Administrator | Apex Creative Hub | London
+Oct 2022 – Oct 2024
+- Administered a high-volume service desk, consistently meeting 95% SLA targets for internal business requests.
+- Maintained business continuity documentation and updated office safety policies, resulting in a successful annual audit.
+- Leveraged Excel and SharePoint to centralize asset management data, enhancing visibility for department heads.
+
+SKILLS
+Procurement Management, Fleet Compliance, Health & Safety Administration, Workflow Automation, Data Analysis, Microsoft SharePoint, Microsoft Excel, Incident Response Planning
+
+EDUCATION
+Bachelor of Business Administration, Westbridge University, 2022
+
+CERTIFICATIONS
+IOSH Managing Safely

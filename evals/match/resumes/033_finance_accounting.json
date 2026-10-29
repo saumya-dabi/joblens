@@ -1,0 +1,60 @@
+{
+ "headline": "Senior Technical Accountant",
+ "summary": "Senior accounting professional with 8 years of expertise managing complex financial policies, US GAAP reporting, and cross-border payment regulations.",
+ "roles": [
+  {
+   "title": "Senior Technical Accountant",
+   "employer": "Vanguard Financial Technologies",
+   "city": "London",
+   "start": "Jan 2022",
+   "end": "Present",
+   "bullets": [
+    "Authored and maintained the group accounting policy manual covering US GAAP, FRS 102, and local statutory frameworks across 4 international entities.",
+    "Wrote 25+ technical position papers addressing revenue recognition on FX fees, credit loss provisioning under IFRS 9, and safeguarded customer funds.",
+    "Spearheaded technical audit resolutions resulting in zero material adjustments across complex transaction flows and merchant settlements."
+   ]
+  },
+  {
+   "title": "Technical Accounting Manager",
+   "employer": "Apex Payment Systems",
+   "city": "London",
+   "start": "Nov 2018",
+   "end": "Dec 2021",
+   "bullets": [
+    "Partnered with product and engineering teams to evaluate accounting treatments for newly launched multi-currency accounts and digital wallet features.",
+    "Managed relationships with external auditors for specialized financial services engagements, closing out 100% of open findings prior to fiscal year-end.",
+    "Designed automated posting rules within enterprise resource planning systems for cross-border remittance flows and treasury reconciliations."
+   ]
+  },
+  {
+   "title": "Audit Senior",
+   "employer": "Sterling & Vance Advisory",
+   "city": "London",
+   "start": "Sep 2016",
+   "end": "Oct 2018",
+   "bullets": [
+    "Led statutory and US GAAP audits for mid-market financial services and e-money institutions over a 2-year period.",
+    "Reviewed complex balance sheet classifications and share-based payment structures for venture-backed fintech clients."
+   ]
+  }
+ ],
+ "skills": [
+  "US GAAP",
+  "IFRS 9",
+  "FRS 102",
+  "Technical Accounting",
+  "Revenue Recognition",
+  "Audit Management",
+  "NetSuite ERP",
+  "Financial Services Regulation"
+ ],
+ "education": {
+  "degree": "BSc in Accounting and Finance",
+  "institution": "University of Westminster",
+  "year": 2015
+ },
+ "certifications": [
+  "ACA - Institute of Chartered Accountants in England and Wales"
+ ],
+ "_model": "gemini:gemini-flash-lite-latest"
+}

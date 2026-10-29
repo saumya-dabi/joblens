@@ -1,0 +1,49 @@
+{
+ "headline": "Data Analyst",
+ "summary": "Kenji Matsuda is a data professional based in London with approximately 6 years of experience building analytics frameworks, predictive models, and workflow automations to drive operational efficiency.",
+ "roles": [
+  {
+   "title": "Data Analyst",
+   "employer": "Vortex Analytics Group",
+   "city": "London",
+   "start": "Jan 2023",
+   "end": "Present",
+   "bullets": [
+    "Designed and deployed 15+ Python automation scripts and LLM API integrations that cut manual support ticket handling time by 35%.",
+    "Partnered with executive leadership to build core KPI monitoring frameworks and demand forecasting models for a user base of over 200,000 customers.",
+    "Uncovered key operational bottlenecks by analyzing complex behavioral datasets, saving the firm an estimated $180,000 annually."
+   ]
+  },
+  {
+   "title": "Junior Data Specialist",
+   "employer": "Nova Financial Tech",
+   "city": "London",
+   "start": "Nov 2020",
+   "end": "Dec 2022",
+   "bullets": [
+    "Built robust SQL queries and dbt transformation models to support cross-functional business intelligence reporting.",
+    "Delivered strategic insights and stakeholder presentations that optimized customer onboarding funnels and improved retention rates by 12%.",
+    "Streamlined legacy data collection pipelines, reducing report generation latency from hours to minutes for non-technical teams."
+   ]
+  }
+ ],
+ "skills": [
+  "Python",
+  "SQL",
+  "dbt",
+  "LLM APIs",
+  "Data Modeling",
+  "Demand Forecasting",
+  "KPI Framework Design",
+  "Stakeholder Communication"
+ ],
+ "education": {
+  "degree": "BSc in Applied Mathematics",
+  "institution": "Thames Valley University",
+  "year": 2020
+ },
+ "certifications": [
+  "Certified Analytics Professional"
+ ],
+ "_model": "gemini:gemini-flash-lite-latest"
+}

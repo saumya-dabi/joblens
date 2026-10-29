@@ -1,0 +1,48 @@
+{
+ "headline": "Senior Software Engineer",
+ "summary": "Interdisciplinary technologist with 10 years of experience bridging software architecture, regulatory compliance, and strategic operations. Proven track record of building automated platforms for legal workflows, intellectual property management, and privacy governance.",
+ "roles": [
+  {
+   "title": "Senior Software Engineer",
+   "employer": "Apex Systems Lab",
+   "city": "San Francisco, CA",
+   "start": "Jan 2021",
+   "end": "Present",
+   "bullets": [
+    "Engineered automated compliance and privacy platforms that scaled securely across a growing suite of machine learning offerings, reducing manual oversight by 45%.",
+    "Collaborated directly with corporate counsel and patent attorneys to develop internal IP harvesting workflows, boosting patent filing output by 30%.",
+    "Designed custom AI agent pipelines for deep-dive research into complex regulatory frameworks and federal policy updates."
+   ]
+  },
+  {
+   "title": "Software Engineer",
+   "employer": "Vanguard Technologies",
+   "city": "San Francisco, CA",
+   "start": "Jun 2016",
+   "end": "Dec 2020",
+   "bullets": [
+    "Built internal applications and analytics dashboards used by executive leadership to track strategic initiatives and operational milestones.",
+    "Partnered with human resources to deploy custom recruitment and labor compliance tools, improving internal workflow efficiency by 25%."
+   ]
+  }
+ ],
+ "skills": [
+  "AI agents",
+  "Privacy and compliance systems",
+  "Intellectual property automation",
+  "Regulatory filings",
+  "Frontier intelligence tools",
+  "High-tech litigation support",
+  "Technical writing",
+  "Cross-functional leadership"
+ ],
+ "education": {
+  "degree": "B.S. in Computer Science",
+  "institution": "Pacific Bay University",
+  "year": 2016
+ },
+ "certifications": [
+  "Certified Information Privacy Professional"
+ ],
+ "_model": "gemini:gemini-flash-lite-latest"
+}

@@ -1,0 +1,48 @@
+{
+ "headline": "Corporate Lawyer",
+ "summary": "Mid-level corporate and commercial lawyer with 4 years of experience advising clients on complex transactions, technology agreements, employment matters, and commercial litigation.",
+ "roles": [
+  {
+   "title": "Corporate Lawyer",
+   "employer": "Northwind Legal Group",
+   "city": "Ottawa, Canada",
+   "start": "Jan 2024",
+   "end": "Present",
+   "bullets": [
+    "Drafted and negotiated over 45 commercial contracts, procurement agreements, and technology licensing arrangements.",
+    "Provided strategic counsel on workplace policies, employee relations, and labor compliance for a client base of 30+ mid-sized businesses.",
+    "Managed 15+ pre-litigation disputes and developed risk-mitigation frameworks that reduced contentious claims by 25%."
+   ]
+  },
+  {
+   "title": "Junior Legal Associate",
+   "employer": "Apex Commercial Partners",
+   "city": "Ottawa, Canada",
+   "start": "Nov 2022",
+   "end": "Dec 2023",
+   "bullets": [
+    "Conducted thorough legal research and due diligence for corporate mergers, acquisitions, and vendor procurement cycles.",
+    "Reviewed software-as-a-service (SaaS) agreements and cloud service contracts ensuring alignment with data protection regulations."
+   ]
+  }
+ ],
+ "skills": [
+  "Commercial contracting",
+  "Technology transactions",
+  "Employment and labor advice",
+  "Litigation management",
+  "Vendor procurement",
+  "Legal risk assessment",
+  "Corporate compliance",
+  "Data privacy and cybersecurity"
+ ],
+ "education": {
+  "degree": "Juris Doctor (J.D.)",
+  "institution": "Northern Dominion University",
+  "year": 2022
+ },
+ "certifications": [
+  "Bar Admission - Law Society of Ontario"
+ ],
+ "_model": "gemini:gemini-flash-lite-latest"
+}

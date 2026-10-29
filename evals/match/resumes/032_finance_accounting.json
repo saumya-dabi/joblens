@@ -1,0 +1,49 @@
+{
+ "headline": "Financial Controller",
+ "summary": "Mid-level accounting professional with roughly 6 years of experience specializing in project-based revenue recognition, job costing, and month-end close management.",
+ "roles": [
+  {
+   "title": "Financial Controller",
+   "employer": "Apex Mechanical Contracting",
+   "city": "Waukesha, WI",
+   "start": "Jan 2023",
+   "end": "Present",
+   "bullets": [
+    "Directed the monthly financial close under strict deadlines, delivering GAAP-compliant reporting packages in under 7 business days.",
+    "Managed work-in-process (WIP) schedules and ASC 606 percentage-of-completion revenue recognition for over 40 active construction projects.",
+    "Created rolling 13-week cash forecasts and tracked EBITDA performance against annual budget targets."
+   ]
+  },
+  {
+   "title": "Senior Accountant",
+   "employer": "Vanguard Industrial Services",
+   "city": "Milwaukee, WI",
+   "start": "Nov 2020",
+   "end": "Dec 2022",
+   "bullets": [
+    "Handled general ledger maintenance, balance sheet reconciliations, and variance analysis for multi-entity operations.",
+    "Partnered with project managers to improve job costing accuracy, identifying margin erosion and cost overruns early.",
+    "Facilitated annual audit preparation and assisted with tax filings and inventory cycle counts."
+   ]
+  }
+ ],
+ "skills": [
+  "GAAP",
+  "Job Costing",
+  "WIP Accounting",
+  "ASC 606 Revenue Recognition",
+  "EBITDA Reporting",
+  "Cash Flow Forecasting",
+  "Advanced Excel",
+  "Month-End Close"
+ ],
+ "education": {
+  "degree": "Bachelor of Business Administration in Accounting",
+  "institution": "University of Wisconsin-Whitewater",
+  "year": 2020
+ },
+ "certifications": [
+  "Certified Public Accountant (CPA)"
+ ],
+ "_model": "gemini:gemini-flash-lite-latest"
+}

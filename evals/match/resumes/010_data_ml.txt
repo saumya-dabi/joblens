@@ -1,0 +1,29 @@
+FICTIONAL PERSONA — synthetic test data
+
+MATEUS CARVALHO
+Senior Business and Data Analyst
+Bengaluru, India | mateus.carvalho@example.com | Not open to relocation or remote roles
+
+SUMMARY
+Data-focused professional with nearly 9 years of experience translating complex payer requirements into reliable analytics solutions. Adept at data profiling, healthcare metric standardization, and bridging gaps between technical and business stakeholders.
+
+EXPERIENCE
+Senior Business and Data Analyst | Vanguard Analytics Group | Bengaluru, India
+Jan 2021 – Present
+- Executed advanced SQL daily to profile source systems, evaluate data quality, and prototype transformation logic for over 15 payer accounts.
+- Reconciled clinical and financial outputs against client benchmarks, reducing variance investigation time by 30%.
+- Defined precise metric definitions and KPI frameworks for Medicare and Medicaid reporting lines.
+
+Data Analyst | Helix Information Systems | Bengaluru, India
+Nov 2017 – Dec 2020
+- Conducted exploratory data analysis on enrollment spans, provider rosters, and claims data to identify gaps and anomalies.
+- Authored clear functional specifications and translated client needs into testable data requirements for engineering teams.
+
+SKILLS
+SQL, Data Profiling, Healthcare Analytics, Requirements Gathering, Data Quality Assessment, KPI Definition, Root-Cause Analysis, Data Reconciliation
+
+EDUCATION
+Bachelor of Technology in Information Technology, Apex Institute of Technology, 2015
+
+CERTIFICATIONS
+Certified Health Data Analyst (CHDA)

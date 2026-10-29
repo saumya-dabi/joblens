@@ -1,0 +1,47 @@
+{
+ "headline": "Senior Human Resources Consultant",
+ "summary": "Senior People Operations professional with nearly 10 years of experience driving talent strategies, organizational design, and employee relations across North American markets.",
+ "roles": [
+  {
+   "title": "Senior People Operations Partner",
+   "employer": "Apex Solutions Group",
+   "city": "Montréal, QC",
+   "start": "Jan 2021",
+   "end": "Present",
+   "bullets": [
+    "Partnered with regional executives to execute workforce planning and structural reorganization for 450+ employees across Canada and the US.",
+    "Resolved 65+ complex employee relations cases while maintaining full compliance with federal and provincial employment legislation."
+   ]
+  },
+  {
+   "title": "Human Resources Generalist",
+   "employer": "Vanguard Dynamics",
+   "city": "Montréal, QC",
+   "start": "Jun 2016",
+   "end": "Dec 2020",
+   "bullets": [
+    "Leveraged HRIS analytics and workforce metrics to guide talent retention strategies, reducing voluntary turnover by 14%.",
+    "Facilitated annual performance management cycles and leadership development programs for a rapidly growing tech division."
+   ]
+  }
+ ],
+ "skills": [
+  "HR Business Partnering",
+  "Workforce Planning",
+  "Employee Relations",
+  "Organizational Design",
+  "Employment Law (US & Canada)",
+  "People Analytics",
+  "Performance Management",
+  "Talent Management"
+ ],
+ "education": {
+  "degree": "Bachelor of Arts in Human Resources Management",
+  "institution": "Oakridge University",
+  "year": 2016
+ },
+ "certifications": [
+  "Certified Human Resources Professional (CHRP)"
+ ],
+ "_model": "gemini:gemini-flash-lite-latest"
+}

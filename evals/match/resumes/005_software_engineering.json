@@ -1,0 +1,49 @@
+{
+ "headline": "Senior Software Engineer",
+ "summary": "Dedicated software engineer with a decade of expertise in low-level systems, cross-platform architecture, and cryptographic protocols. Passionate about enhancing privacy and security postures in large-scale applications.",
+ "roles": [
+  {
+   "title": "Senior Software Engineer",
+   "employer": "Nordic Systems Lab",
+   "city": "Stockholm, Sweden",
+   "start": "Jan 2020",
+   "end": "Present",
+   "bullets": [
+    "Architected robust security hardening features and privilege isolation mechanisms for 4 cross-platform desktop applications.",
+    "Resolved 85+ complex memory management and threading bottlenecks, cutting crash rates by 35% across multithreaded codebases.",
+    "Collaborated globally with remote engineering teams to ship cryptographic protocol updates used by 15 million active clients."
+   ]
+  },
+  {
+   "title": "Systems Software Developer",
+   "employer": "Aether Technologies",
+   "city": "Stockholm, Sweden",
+   "start": "Oct 2016",
+   "end": "Dec 2019",
+   "bullets": [
+    "Built low-level C and C++ modules powering native applications, ensuring secure handling of sensitive data inputs.",
+    "Investigated and patched core security vulnerabilities, reducing critical bug reports by 40% year-over-year.",
+    "Integrated modern systems features using Rust to replace legacy components in high-performance web tooling."
+   ]
+  }
+ ],
+ "skills": [
+  "C++",
+  "C programming",
+  "Rust",
+  "Cryptographic protocols",
+  "Low-level software engineering",
+  "Memory management",
+  "Multithreaded debugging",
+  "Cross-platform architecture"
+ ],
+ "education": {
+  "degree": "Bachelor of Science in Computer Science",
+  "institution": "Stockholm Institute of Technology",
+  "year": 2015
+ },
+ "certifications": [
+  "Certified Secure Software Lifecycle Professional"
+ ],
+ "_model": "gemini:gemini-flash-lite-latest"
+}

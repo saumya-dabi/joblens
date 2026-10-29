@@ -1,0 +1,30 @@
+FICTIONAL PERSONA — synthetic test data
+
+ANYA KOWALCZYK
+Senior Accounts Payable Coordinator
+Amsterdam, Netherlands | anya.kowalczyk@example.com | Open to remote work
+
+SUMMARY
+Detail-oriented Senior Accounts Payable Coordinator with about 10 years of experience managing end-to-end financial operations in fast-paced retail and corporate environments. Proven expertise in automated invoice workflows, vendor relationship management, and purchase-to-pay compliance.
+
+EXPERIENCE
+Senior Accounts Payable Coordinator | Nova Retail Group | Amsterdam, Netherlands
+Jan 2021 – Present
+- Managed high-volume supplier invoice processing through automated platforms, achieving a 98% straight-through processing rate and reducing cycle times by 25%.
+- Executed weekly payment runs totaling over 4.5 million EUR while maintaining strict adherence to vendor terms and internal controls.
+- Resolved more than 350 purchase order discrepancies annually by partnering closely with procurement and logistics teams.
+
+Accounts Payable Specialist | Apex Commerce BV | Amsterdam, Netherlands
+Oct 2016 – Dec 2020
+- Handled comprehensive vendor master data maintenance and performed monthly supplier statement reconciliations for 150+ active accounts.
+- Supported month-end and year-end financial closing tasks, ensuring accurate expense accruals and aging report reviews.
+- Assisted in the implementation of a new ERP accounts payable module, streamlining internal invoice routing and approval chains.
+
+SKILLS
+Accounts Payable, Vendor Management, Invoice Processing, Purchase Order Lifecycle, Payment Runs, Account Reconciliations, Medius AP Automation, Finance ERP
+
+EDUCATION
+Bachelor of Business Administration in Finance, Amsterdam University of Applied Sciences, 2016
+
+CERTIFICATIONS
+Certified Accounts Payable Professional

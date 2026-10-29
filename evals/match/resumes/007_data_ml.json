@@ -1,0 +1,49 @@
+{
+ "headline": "Senior Machine Learning Engineer",
+ "summary": "Results-driven machine learning specialist with over 6 years of experience designing and deploying scalable prediction systems and deep learning solutions for complex logistics networks.",
+ "roles": [
+  {
+   "title": "Senior Machine Learning Engineer",
+   "employer": "Apex Logistics Systems",
+   "city": "San Francisco, CA",
+   "start": "Jan 2023",
+   "end": "Present",
+   "bullets": [
+    "Developed deep learning models handling spatiotemporal data that improved delivery and pickup time estimations by 18 percent across millions of transactions.",
+    "Implemented reinforcement learning algorithms and optimization techniques to streamline dispatch decisions and boost marketplace efficiency.",
+    "Built and monitored end-to-end production machine learning pipelines utilizing PyTorch, Airflow, and distributed processing frameworks."
+   ]
+  },
+  {
+   "title": "Machine Learning Engineer",
+   "employer": "Vortex Marketplace Technologies",
+   "city": "San Francisco, CA",
+   "start": "Jun 2020",
+   "end": "Dec 2022",
+   "bullets": [
+    "Engineered robust forecasting models for merchant preparation times and order release schedules, reducing fulfillment delays by 14 percent.",
+    "Designed online experiments and evaluation frameworks to continuously assess model performance and maintain high production reliability.",
+    "Collaborated with cross-functional teams of software engineers and data scientists to launch multimodal AI features for image verification workflows."
+   ]
+  }
+ ],
+ "skills": [
+  "Deep Learning",
+  "Reinforcement Learning",
+  "PyTorch",
+  "Apache Airflow",
+  "Python",
+  "Optimization",
+  "Large Language Models",
+  "Feature Engineering"
+ ],
+ "education": {
+  "degree": "B.S. in Computer Science",
+  "institution": "Pacific Coast University",
+  "year": 2020
+ },
+ "certifications": [
+  "AWS Certified Machine Learning"
+ ],
+ "_model": "gemini:gemini-flash-lite-latest"
+}

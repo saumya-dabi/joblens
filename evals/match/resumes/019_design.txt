@@ -1,0 +1,29 @@
+FICTIONAL PERSONA — synthetic test data
+
+HANA KOBAYASHI
+Senior Product Designer
+Haarlem, Netherlands | hana.kobayashi@example.com | Open to remote work
+
+SUMMARY
+Strategic product designer with 6 years of experience creating scalable, data-intensive SaaS interfaces. Specialist in building intuitive geospatial workflows and design systems that bridge the gap between complex backend information and actionable user insights.
+
+EXPERIENCE
+Senior Product Designer | Zenith Analytics | Haarlem
+Jan 2023 – Present
+- Led the redesign of a complex mapping dashboard, improving data-layer visualization for 50+ enterprise clients by 40%.
+- Collaborated with engineering to implement a modular UI component library, reducing design-to-code turnaround time by 30%.
+- Spearheaded user research initiatives, conducting 15+ interviews with data scientists to refine automated reporting workflows.
+
+Product Designer | Orbit Systems | Amsterdam
+Oct 2020 – Dec 2022
+- Designed end-to-end interfaces for a predictive logistics tool, utilizing time-series analysis to visualize global supply chain fluctuations.
+- Partnered with developers to prototype interactive UI elements using Git and AI-assisted coding, ensuring seamless implementation of high-fidelity designs.
+
+SKILLS
+Geospatial Data Visualization, Enterprise Design Systems, Figma Prototyping, UX Research & Usability Testing, Interaction Design, AI-Assisted Prototyping, Git & Version Control, Accessibility Standards
+
+EDUCATION
+Bachelor of Interaction Design, Northern Institute of Arts, 2015
+
+CERTIFICATIONS
+Certified User Experience Professional (CUXP), Advanced Data Analytics Certificate

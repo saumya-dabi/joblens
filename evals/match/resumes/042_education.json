@@ -1,0 +1,49 @@
+{
+ "headline": "Secondary Mathematics Teacher",
+ "summary": "Dedicated educator with four years of experience delivering engaging mathematics instruction and fostering positive student outcomes across diverse secondary year levels.",
+ "roles": [
+  {
+   "title": "Secondary Mathematics Teacher",
+   "employer": "Hunter Valley Grammar Institute",
+   "city": "Singleton, Australia",
+   "start": "Jan 2024",
+   "end": "Present",
+   "bullets": [
+    "Delivered high-quality differentiated mathematics lessons to 140+ students across Years 7 through 12, improving standardized test scores by 15%.",
+    "Utilized data-driven intervention strategies and explicit instruction methods to support student academic growth and wellbeing.",
+    "Collaborated with colleagues to refine the mathematics curriculum and implement targeted instructional feedback."
+   ]
+  },
+  {
+   "title": "Junior Mathematics Instructor",
+   "employer": "Sturt Valley College",
+   "city": "Maitland, Australia",
+   "start": "Feb 2022",
+   "end": "Dec 2023",
+   "bullets": [
+    "Instructed 120 students in foundational mathematical concepts, emphasizing rigorous academic results and engaging classroom environments.",
+    "Analyzed educational assessment metrics to design remedial and enrichment strategies for varying ability levels."
+   ]
+  }
+ ],
+ "skills": [
+  "Secondary Mathematics Teaching",
+  "NSW Mathematics Curriculum",
+  "Differentiated Learning",
+  "Explicit Instruction",
+  "Educational Data Analysis",
+  "Student Wellbeing",
+  "Curriculum Development",
+  "Classroom Management"
+ ],
+ "education": {
+  "degree": "Bachelor of Education (Secondary)",
+  "institution": "University of Newcastle",
+  "year": 2021
+ },
+ "certifications": [
+  "NESA Professional Teacher Accreditation",
+  "Working with Children Check"
+ ],
+ "_model": "gemini:gemini-flash-lite-latest"
+}

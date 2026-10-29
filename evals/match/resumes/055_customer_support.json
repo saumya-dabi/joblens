@@ -1,0 +1,48 @@
+{
+ "headline": "Junior Client Support Representative",
+ "summary": "Dedicated support professional with a year of experience managing client accounts, tracking freight movements, and resolving operational inquiries in fast-paced environments. Adept at fostering strong partnerships and delivering exceptional service outcomes.",
+ "roles": [
+  {
+   "title": "Junior Client Support Representative",
+   "employer": "Pacific Freight Solutions",
+   "city": "Ormeau",
+   "start": "Oct 2025",
+   "end": "Present",
+   "bullets": [
+    "Managed daily freight tracking and addressed 45+ weekly client inquiries with a 98% satisfaction rate.",
+    "Collaborated with account leads to deliver detailed shipping reports and mitigate potential transit delays.",
+    "Escalated priority operational issues promptly to maintain service level agreements across 30 national accounts."
+   ]
+  },
+  {
+   "title": "Customer Service Assistant",
+   "employer": "Apex Logistics Group",
+   "city": "Brisbane",
+   "start": "Oct 2023",
+   "end": "Sep 2025",
+   "bullets": [
+    "Handled inbound communications utilizing Microsoft Office Suite to log transport updates and client feedback.",
+    "Supported a team of 5 account managers by reviewing daily supply chain metrics and preparing status briefs."
+   ]
+  }
+ ],
+ "skills": [
+  "Customer Support",
+  "Freight Tracking",
+  "Account Management",
+  "Problem Solving",
+  "Microsoft Office Suite",
+  "Issue Escalation",
+  "Written and Verbal Communication",
+  "Client Relationship Building"
+ ],
+ "education": {
+  "degree": "Diploma of Business",
+  "institution": "Gold Coast Institute of Commerce",
+  "year": 2023
+ },
+ "certifications": [
+  "Certificate in Professional Communication"
+ ],
+ "_model": "gemini:gemini-flash-lite-latest"
+}

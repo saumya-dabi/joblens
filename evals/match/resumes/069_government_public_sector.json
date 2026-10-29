@@ -1,0 +1,46 @@
+{
+ "headline": "Senior Management Consultant",
+ "summary": "Results-driven public sector advisor with over 8 years of expertise helping municipal and county agencies streamline operations, optimize budgets, and elevate public service delivery.",
+ "roles": [
+  {
+   "title": "Senior Management Consultant",
+   "employer": "Civic Horizon Advisors",
+   "city": "Chicago, IL",
+   "start": "Jan 2022",
+   "end": "Present",
+   "bullets": [
+    "Led 14 comprehensive organizational assessments for mid-sized municipal departments, improving workflow efficiency by 22%.",
+    "Facilitated stakeholder interviews across 8 county agencies to overhaul staffing models and resource allocation strategies."
+   ]
+  },
+  {
+   "title": "Operations Improvement Analyst",
+   "employer": "Veritas Public Solutions",
+   "city": "Chicago, IL",
+   "start": "Nov 2018",
+   "end": "Dec 2021",
+   "bullets": [
+    "Conducted operational reviews and public budgeting audits for city governments, identifying cost-saving opportunities totaling $3.5M.",
+    "Designed evidence-based recommendations and presented operational findings to elected officials and executive leadership."
+   ]
+  }
+ ],
+ "skills": [
+  "Organizational assessments",
+  "Public budgeting",
+  "Operational reviews",
+  "Process improvement",
+  "Stakeholder facilitation",
+  "Performance benchmarking",
+  "Change management"
+ ],
+ "education": {
+  "degree": "Master of Public Administration",
+  "institution": "Midwest State University",
+  "year": 2018
+ },
+ "certifications": [
+  "Lean Six Sigma Black Belt"
+ ],
+ "_model": "gemini:gemini-flash-lite-latest"
+}

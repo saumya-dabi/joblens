@@ -1,0 +1,638 @@
+"""Stage 1: hard filters + BM25 (FTS5) + dense retrieval, fused with reciprocal rank fusion (P4, DR-005).
+
+Hard filters (a job must pass all of them; `violations()` is the row-wise reference and `filter_mask()` the
+vectorised version used at query time; tests check they agree):
+
+- visible: open and fresh within 45 days (the visible_jobs rule), or `max_age_days` when smaller;
+- owner: public jobs, or private jobs of this user;
+- geography: allowed countries = prefs.countries + prefs.work_authorization. When that list is non-empty a job
+  passes if its country is allowed, or if prefs.remote_ok and it is remote with no country of its own and no
+  region restriction that excludes every allowed country ("Remote - Europe" fails for a US-only user). Remote jobs
+  that carry a country (e.g. remote, US) count as restricted to that country. remote_ok only widens the country
+  filter; with no countries at all there is no geographic filter;
+- job type: prefs.job_types, with unknown types passing;
+- seniority: the preferred bands plus the adjacent band on each side; unknown passes;
+- salary floor: only when the job states a salary in the same currency with a known period (annualised top of the
+  range must reach the floor); otherwise the job passes;
+- dealbreakers: case-insensitive substrings of the title or company name exclude the job.
+
+The filterable columns of all visible jobs are kept in an in-process snapshot (JobMeta, ~0.8 s to load, refreshed
+in the background every few minutes) so filtering is a numpy mask instead of a scan of the jobs table, whose rows
+overflow pages because of descriptions. Final candidates are re-read from SQL and re-checked with violations(), so
+a stale snapshot can never surface a closed or non-matching job.
+"""
+
+from __future__ import annotations
+
+import json
+import re
+import sqlite3
+import threading
+import time
+from collections.abc import Iterable, Mapping
+from dataclasses import dataclass, field
+from datetime import UTC, datetime, timedelta
+from typing import Any
+
+import numpy as np
+
+from joblens.ingest.freshness import VISIBLE_DAYS, visible_where
+from joblens.match.score import PERIOD_TO_YEAR, TITLE_STOP, parse_ts
+from joblens.match.vectors import VectorIndex
+from joblens.profile.models import SENIORITIES, Preferences, Profile
+
+META_TTL_S = 300.0
+RRF_K = 60
+BM25_K = 300
+DENSE_K = 300
+BM25_WEIGHTS = (8.0, 0.5, 0.0, 1.0)  # title, company_name, location_raw, description_text
+
+_EU = [
+    "AT",
+    "BE",
+    "BG",
+    "HR",
+    "CY",
+    "CZ",
+    "DK",
+    "EE",
+    "FI",
+    "FR",
+    "DE",
+    "GR",
+    "HU",
+    "IE",
+    "IT",
+    "LV",
+    "LT",
+    "LU",
+    "MT",
+    "NL",
+    "PL",
+    "PT",
+    "RO",
+    "SK",
+    "SI",
+    "ES",
+    "SE",
+]
+_EUROPE = [*_EU, "GB", "CH", "NO", "IS", "UA", "RS", "BA", "AL", "MK", "ME", "MD", "LI"]
+_LATAM = [
+    "MX",
+    "BR",
+    "AR",
+    "CL",
+    "CO",
+    "PE",
+    "UY",
+    "EC",
+    "BO",
+    "PY",
+    "VE",
+    "CR",
+    "PA",
+    "GT",
+    "SV",
+    "HN",
+    "NI",
+    "DO",
+    "CU",
+    "PR",
+]
+_APAC = ["IN", "SG", "AU", "NZ", "JP", "KR", "CN", "HK", "TW", "MY", "ID", "PH", "TH", "VN", "PK", "BD", "LK"]
+REGIONS: dict[str, set[str]] = {
+    "europe": set(_EUROPE),
+    "european union": set(_EU),
+    "eu": set(_EU),
+    "emea": {*_EUROPE, "AE", "SA", "IL", "EG", "ZA", "NG", "KE", "MA", "QA", "TR"},
+    "latam": set(_LATAM),
+    "latin america": set(_LATAM),
+    "south america": set(_LATAM) - {"MX"},
+    "apac": set(_APAC),
+    "asia": set(_APAC) - {"AU", "NZ"},
+    "north america": {"US", "CA", "MX"},
+    "americas": {"US", "CA", *_LATAM},
+    "usa": {"US"},
+    "united states": {"US"},
+    "us": {"US"},
+    "uk": {"GB"},
+    "united kingdom": {"GB"},
+    "canada": {"CA"},
+    "india": {"IN"},
+    "germany": {"DE"},
+}
+_REGION_RX = re.compile(
+    r"(?<![a-z])(" + "|".join(sorted(map(re.escape, REGIONS), key=len, reverse=True)) + r")(?![a-z])"
+)
+
+
+def remote_regions(location_raw: str | None) -> set[str] | None:
+    """Countries a country-less remote job is restricted to, from region words in its location (None = anywhere)."""
+    if not location_raw:
+        return None
+    hits = _REGION_RX.findall(location_raw.lower())
+    if not hits:
+        return None
+    out: set[str] = set()
+    for h in hits:
+        out |= REGIONS[h]
+    return out
+
+
+# ---------------------------------------------------------------------------------------------------------------
+# Hard filters
+# ---------------------------------------------------------------------------------------------------------------
+
+
+@dataclass
+class FeedOptions:
+    """Extra per-request filters from the feed API (all optional)."""
+
+    max_age_days: int | None = None
+    remote_only: bool = False
+    seniority: list[str] | None = None  # overrides prefs.seniority
+    source: str | None = None
+
+
+def allowed_countries(prefs: Preferences) -> set[str]:
+    return {c.upper() for c in (*prefs.countries, *prefs.work_authorization)}
+
+
+def allowed_seniority(targets: Iterable[str]) -> set[str] | None:
+    bands = [SENIORITIES.index(s) for s in targets if s in SENIORITIES]
+    if not bands:
+        return None
+    out = set()
+    for b in bands:
+        for d in (-1, 0, 1):
+            if 0 <= b + d < len(SENIORITIES):
+                out.add(SENIORITIES[b + d])
+    return out
+
+
+def annual_top(job: Mapping[str, Any]) -> float | None:
+    vals = [v for v in (job.get("salary_min"), job.get("salary_max")) if v is not None]
+    if not vals or max(vals) <= 0:
+        return None
+    mult = PERIOD_TO_YEAR.get((job.get("salary_period") or "").lower())
+    return None if mult is None else float(max(vals)) * mult
+
+
+def _dealbreaker_rx(prefs: Preferences) -> re.Pattern | None:
+    words = [d.lower().strip() for d in prefs.dealbreakers if d.strip()]
+    return re.compile("|".join(re.escape(w) for w in words)) if words else None
+
+
+def violations(
+    job: Mapping[str, Any],
+    prefs: Preferences,
+    *,
+    user_id: int | None = None,
+    now: datetime | None = None,
+    options: FeedOptions | None = None,
+) -> list[str]:
+    """Row-wise reference implementation of every hard filter. Returns the names of the violated ones."""
+    now = now or datetime.now(UTC)
+    opts = options or FeedOptions()
+    out: list[str] = []
+    if job.get("closed_at"):
+        out.append("closed")
+    days = min(VISIBLE_DAYS, opts.max_age_days or VISIBLE_DAYS)
+    fresh = parse_ts(job.get("posted_at") or job.get("first_seen_at"))
+    if fresh is None or fresh < now - timedelta(days=days):
+        out.append("stale")
+    owner = job.get("owner_user_id")
+    if owner is not None and owner != user_id:
+        out.append("owner")
+    cc = (job.get("country_code") or "").upper()
+    remote = job.get("workplace") == "remote"
+    allowed = allowed_countries(prefs)
+    if allowed and cc not in allowed:
+        ok = False
+        if prefs.remote_ok and remote and not cc:
+            reg = remote_regions(job.get("location_raw"))
+            ok = reg is None or bool(reg & allowed)
+        if not ok:
+            out.append("country")
+    if opts.remote_only and not remote:
+        out.append("remote")
+    et = job.get("employment_type") or "unknown"
+    if prefs.job_types and et != "unknown" and et not in prefs.job_types:
+        out.append("job_type")
+    sen = allowed_seniority(opts.seniority if opts.seniority is not None else prefs.seniority)
+    js = job.get("seniority") or "unknown"
+    if sen is not None and js != "unknown" and js not in sen:
+        out.append("seniority")
+    if prefs.salary_floor and prefs.salary_currency:
+        top = annual_top(job)
+        same = (job.get("salary_currency") or "").upper() == prefs.salary_currency.upper()
+        if top is not None and same and top < prefs.salary_floor:
+            out.append("salary")
+    rx = _dealbreaker_rx(prefs)
+    if rx is not None and (
+        rx.search((job.get("title") or "").lower()) or rx.search((job.get("company_name") or "").lower())
+    ):
+        out.append("dealbreaker")
+    return out
+
+
+# ---------------------------------------------------------------------------------------------------------------
+# Snapshot of filterable columns
+# ---------------------------------------------------------------------------------------------------------------
+
+META_COLS = (
+    "id, country_code, workplace, employment_type, seniority, COALESCE(posted_at, first_seen_at) AS fresh_at,"
+    " owner_user_id, salary_min, salary_max, salary_currency, salary_period, title, company_name, location_raw"
+)
+
+
+@dataclass
+class JobMeta:
+    ids: np.ndarray  # int64, sorted
+    country: np.ndarray  # '<U2' ('' = unknown)
+    workplace: np.ndarray
+    emp: np.ndarray
+    seniority: np.ndarray
+    fresh: np.ndarray  # float64 epoch seconds
+    owner: np.ndarray  # int64, -1 = public
+    sal_top: np.ndarray  # float64 annualised top of range, NaN = unknown
+    sal_cur: np.ndarray
+    text: list[str]  # lowercase "title \x00 company" for dealbreakers
+    region_idx: dict[
+        int, set[str]
+    ]  # row -> countries, for country-less remote jobs with a region restriction
+    loaded_at: float = 0.0
+    load_secs: float = 0.0
+    _src_cache: dict[str, tuple[float, np.ndarray]] = field(default_factory=dict)
+
+    @property
+    def n(self) -> int:
+        return int(self.ids.size)
+
+    @classmethod
+    def load(cls, conn: sqlite3.Connection) -> JobMeta:
+        t0 = time.perf_counter()
+        w, p = visible_where()
+        rows = conn.execute(f"SELECT {META_COLS} FROM jobs WHERE {w} ORDER BY id", p).fetchall()
+        n = len(rows)
+        ids = np.fromiter((r[0] for r in rows), dtype=np.int64, count=n)
+        country = np.array([(r[1] or "").upper() for r in rows], dtype="<U2")
+        workplace = np.array([r[2] or "unknown" for r in rows], dtype="<U8")
+        emp = np.array([r[3] or "unknown" for r in rows], dtype="<U12")
+        seniority = np.array([r[4] or "unknown" for r in rows], dtype="<U10")
+        fresh = np.array([_epoch(r[5]) for r in rows], dtype=np.float64)
+        owner = np.array([-1 if r[6] is None else int(r[6]) for r in rows], dtype=np.int64)
+        sal_top = np.array(
+            [
+                annual_top({"salary_min": r[7], "salary_max": r[8], "salary_period": r[10]}) or np.nan
+                for r in rows
+            ],
+            dtype=np.float64,
+        )
+        sal_cur = np.array([(r[9] or "").upper()[:3] for r in rows], dtype="<U3")
+        text = [f"{(r[11] or '').lower()}\x00{(r[12] or '').lower()}" for r in rows]
+        region_idx = {}
+        for i, r in enumerate(rows):
+            if r[2] == "remote" and not r[1]:
+                reg = remote_regions(r[13])
+                if reg is not None:
+                    region_idx[i] = reg
+        return cls(
+            ids, country, workplace, emp, seniority, fresh, owner, sal_top, sal_cur, text, region_idx,
+            loaded_at=time.monotonic(), load_secs=time.perf_counter() - t0,
+        )  # fmt: skip
+
+    def source_ids(self, conn: sqlite3.Connection, source: str, ttl: float = META_TTL_S) -> np.ndarray:
+        hit = self._src_cache.get(source)
+        if hit and time.monotonic() - hit[0] < ttl:
+            return hit[1]
+        rows = conn.execute(
+            "SELECT DISTINCT job_id FROM job_sources WHERE source_id = ? AND gone_at IS NULL", (source,)
+        ).fetchall()
+        arr = np.unique(np.array([r[0] for r in rows], dtype=np.int64))
+        self._src_cache[source] = (time.monotonic(), arr)
+        return arr
+
+    def mask(
+        self,
+        prefs: Preferences,
+        *,
+        user_id: int | None = None,
+        now: datetime | None = None,
+        options: FeedOptions | None = None,
+        conn: sqlite3.Connection | None = None,
+    ) -> np.ndarray:
+        """Boolean mask over `ids` of the jobs passing every hard filter (vectorised `violations`)."""
+        now = now or datetime.now(UTC)
+        opts = options or FeedOptions()
+        days = min(VISIBLE_DAYS, opts.max_age_days or VISIBLE_DAYS)
+        m = self.fresh >= (now - timedelta(days=days)).timestamp()
+        m &= (self.owner == -1) | (self.owner == (-2 if user_id is None else user_id))
+        remote = self.workplace == "remote"
+        allowed = allowed_countries(prefs)
+        if allowed:
+            geo = np.isin(self.country, sorted(allowed))
+            if prefs.remote_ok:
+                any_remote = remote & (self.country == "")
+                for i, reg in self.region_idx.items():
+                    if any_remote[i] and not (reg & allowed):
+                        any_remote[i] = False
+                geo |= any_remote
+            m &= geo
+        if opts.remote_only:
+            m &= remote
+        if prefs.job_types:
+            m &= (self.emp == "unknown") | np.isin(self.emp, list(prefs.job_types))
+        sen = allowed_seniority(opts.seniority if opts.seniority is not None else prefs.seniority)
+        if sen is not None:
+            m &= (self.seniority == "unknown") | np.isin(self.seniority, sorted(sen))
+        if prefs.salary_floor and prefs.salary_currency:
+            comparable = (self.sal_cur == prefs.salary_currency.upper()) & ~np.isnan(self.sal_top)
+            with np.errstate(invalid="ignore"):
+                m &= ~comparable | (self.sal_top >= prefs.salary_floor)
+        rx = _dealbreaker_rx(prefs)
+        if rx is not None:
+            idx = np.flatnonzero(m)
+            bad = [i for i in idx.tolist() if rx.search(self.text[i])]
+            m[bad] = False
+        if opts.source and conn is not None:
+            m &= np.isin(self.ids, self.source_ids(conn, opts.source))
+        return m
+
+    def contains(self, ids: np.ndarray, mask: np.ndarray) -> np.ndarray:
+        """For each id: is it in the snapshot and allowed by `mask`?"""
+        ids = np.asarray(ids, dtype=np.int64)
+        if not self.ids.size or not ids.size:
+            return np.zeros(ids.size, dtype=bool)
+        pos = np.minimum(np.searchsorted(self.ids, ids), self.ids.size - 1)
+        return (self.ids[pos] == ids) & mask[pos]
+
+
+def _epoch(s: str | None) -> float:
+    dt = parse_ts(s)
+    return dt.timestamp() if dt else 0.0
+
+
+def db_file(conn: sqlite3.Connection) -> str:
+    for row in conn.execute("PRAGMA database_list"):
+        if row[1] == "main":
+            return row[2] or ""
+    return ""
+
+
+_META: dict[str, JobMeta] = {}
+_META_LOCK = threading.Lock()
+_REFRESHING: set[str] = set()
+
+
+def get_meta(conn: sqlite3.Connection, ttl: float = META_TTL_S) -> JobMeta:
+    """Per-database snapshot. First load is synchronous; later refreshes run in a background thread on their own
+    read-only connection while the stale snapshot keeps serving (final candidates are re-checked in SQL)."""
+    path = db_file(conn)
+    key = path or f"mem:{id(conn)}"
+    cur = _META.get(key)
+    if cur is None:
+        with _META_LOCK:
+            cur = _META.get(key)
+            if cur is None:
+                cur = JobMeta.load(conn)
+                _META[key] = cur
+        return cur
+    if time.monotonic() - cur.loaded_at > ttl and key not in _REFRESHING:
+        if not path:
+            _META[key] = cur = JobMeta.load(conn)
+            return cur
+        _REFRESHING.add(key)
+
+        def refresh() -> None:
+            try:
+                rc = sqlite3.connect(f"file:{path}?mode=ro", uri=True, timeout=30)
+                try:
+                    _META[key] = JobMeta.load(rc)
+                finally:
+                    rc.close()
+            except Exception:  # keep serving the old snapshot
+                pass
+            finally:
+                _REFRESHING.discard(key)
+
+        threading.Thread(target=refresh, name="joblens-meta-refresh", daemon=True).start()
+    return cur
+
+
+def clear_meta_cache() -> None:
+    _META.clear()
+
+
+# ---------------------------------------------------------------------------------------------------------------
+# BM25 (FTS5)
+# ---------------------------------------------------------------------------------------------------------------
+
+_FTS_TOKEN = re.compile(r"\w+", re.UNICODE)
+
+
+def _fts_phrase(tokens: list[str]) -> str:
+    return " ".join('"' + t.replace('"', '""') + '"' for t in tokens)
+
+
+def fts_query(
+    profile: Profile, prefs: Preferences, *, max_titles: int = 5, max_skills: int = 12
+) -> str | None:
+    """FTS5 query. Each target title becomes a NEAR group on the title column (seniority words dropped, so "Senior
+    Backend Engineer" also finds "Backend Engineer II"). Skills only count in jobs that mention a target title's
+    words somewhere: `T1 OR T2 OR ((T1any OR T2any) AND (skill1 OR skill2 ...))`. That keeps common skills
+    ("Excel") from matching most of the index, which made BM25 slow and noisy. Without titles the skills alone are
+    OR'd. Every token is double-quoted, so FTS5 operators or punctuation in user text can't break the syntax."""
+    title_clauses: list[str] = []
+    any_clauses: list[str] = []
+    titles = list(prefs.target_titles) or list(profile.titles[:3])
+    seen: set[str] = set()
+    for t in titles[:max_titles]:
+        toks = [x for x in _FTS_TOKEN.findall(t.lower()) if x not in TITLE_STOP and len(x) > 1][:6]
+        if not toks:
+            continue
+        key = " ".join(toks)
+        if key in seen:
+            continue
+        seen.add(key)
+        if len(toks) == 1:
+            title_clauses.append(f"title : {_fts_phrase(toks)}")
+            any_clauses.append(_fts_phrase(toks))
+        else:
+            near = f"NEAR({_fts_phrase(toks)}, {max(3, len(toks) + 1)})"
+            title_clauses.append(f"title : {near}")
+            any_clauses.append(near)
+    skills: list[str] = []
+    for s in profile.skills[:max_skills]:
+        toks = _FTS_TOKEN.findall(s.lower())
+        if not toks or (len(toks) == 1 and len(toks[0]) < 2):
+            continue
+        phrase = '"' + " ".join(toks).replace('"', '""') + '"'
+        if phrase not in skills:
+            skills.append(phrase)
+    if not title_clauses:
+        return " OR ".join(skills) if skills else None
+    if not skills:
+        return " OR ".join(title_clauses)
+    return " OR ".join(title_clauses) + f" OR (({' OR '.join(any_clauses)}) AND ({' OR '.join(skills)}))"
+
+
+def bm25_search(
+    conn: sqlite3.Connection, query: str | None, meta: JobMeta, mask: np.ndarray, k: int = BM25_K
+) -> list[int]:
+    """Top-k job ids by BM25 among jobs allowed by `mask` (over-fetch, filter, widen once if too few survive)."""
+    if not query:
+        return []
+    w = ", ".join(str(x) for x in BM25_WEIGHTS)
+    sql = f"SELECT rowid FROM jobs_fts WHERE jobs_fts MATCH ? ORDER BY bm25(jobs_fts, {w}) LIMIT ?"
+    frac = max(float(mask.mean()) if mask.size else 1.0, 1e-4)
+    first = int(min(100_000, max(3000, 2 * k / frac)))  # expect ~k allowed hits after filtering
+    out: list[int] = []
+    for limit in dict.fromkeys((first, 100_000)):
+        try:
+            rows = conn.execute(sql, (query, limit)).fetchall()
+        except sqlite3.OperationalError:
+            return []
+        ids = np.array([r[0] for r in rows], dtype=np.int64)
+        ok = meta.contains(ids, mask)
+        out = ids[ok][:k].tolist()
+        if len(out) >= k or len(rows) < limit:
+            break
+    return out
+
+
+# ---------------------------------------------------------------------------------------------------------------
+# Dense
+# ---------------------------------------------------------------------------------------------------------------
+
+
+@dataclass
+class DenseResult:
+    ids: list[int]
+    title_sim: dict[int, float]
+    body_sim: dict[int, float]
+    dense: dict[int, float]
+
+
+def dense_search(
+    index: VectorIndex,
+    title_q: np.ndarray,
+    body_q: np.ndarray | None,
+    meta: JobMeta,
+    mask: np.ndarray,
+    k: int = DENSE_K,
+    extra_ids: Iterable[int] = (),
+) -> DenseResult:
+    """Top-k allowed jobs by 0.7*title + 0.3*body similarity. The allowed mask is applied BEFORE the top-k, so
+    restrictive filters never empty the result. Also returns the similarities of `extra_ids` (BM25 candidates)."""
+    if not index.n_jobs:
+        return DenseResult([], {}, {}, {})
+    tsim, bsim, fused = index.dense(title_q, body_q)
+    allowed = meta.contains(index.job_ids, mask)
+    cand = np.flatnonzero(allowed)
+    part = cand[np.argpartition(-fused[cand], k - 1)[:k]] if cand.size > k else cand
+    top = part[np.argsort(-fused[part], kind="stable")]
+    pos_extra = index.positions(np.fromiter(extra_ids, dtype=np.int64))
+    rows = np.unique(np.concatenate([top, pos_extra[pos_extra >= 0]]))
+    jid = index.job_ids
+    return DenseResult(
+        ids=[int(jid[i]) for i in top],
+        title_sim={int(jid[i]): float(tsim[i]) for i in rows},
+        body_sim={int(jid[i]): float(bsim[i]) for i in rows if not np.isnan(bsim[i])},
+        dense={int(jid[i]): float(fused[i]) for i in rows},
+    )
+
+
+# ---------------------------------------------------------------------------------------------------------------
+# Fusion
+# ---------------------------------------------------------------------------------------------------------------
+
+
+@dataclass
+class Candidate:
+    job_id: int
+    bm25_rank: int | None
+    dense_rank: int | None
+    rrf: float
+    title_sim: float | None = None
+    body_sim: float | None = None
+    dense: float | None = None
+
+    def retrieval(self) -> dict[str, Any]:
+        return {
+            "bm25_rank": self.bm25_rank,
+            "dense_rank": self.dense_rank,
+            "rrf": round(self.rrf, 6),
+            "dense": None if self.dense is None else round(self.dense, 4),
+        }
+
+
+def rrf_fuse(bm25_ids: list[int], dense_ids: list[int], k: int = RRF_K) -> list[Candidate]:
+    """Reciprocal rank fusion: rrf = sum 1/(k + rank) over the lists a job appears in (ranks start at 1)."""
+    c: dict[int, Candidate] = {}
+    for r, j in enumerate(bm25_ids, 1):
+        c[j] = Candidate(j, r, None, 1.0 / (k + r))
+    for r, j in enumerate(dense_ids, 1):
+        if j in c:
+            c[j].dense_rank = r
+            c[j].rrf += 1.0 / (k + r)
+        else:
+            c[j] = Candidate(j, None, r, 1.0 / (k + r))
+    return sorted(c.values(), key=lambda x: -x.rrf)
+
+
+def retrieve(
+    conn: sqlite3.Connection,
+    profile: Profile,
+    prefs: Preferences,
+    *,
+    index: VectorIndex,
+    title_q: np.ndarray | None,
+    body_q: np.ndarray | None,
+    user_id: int | None = None,
+    now: datetime | None = None,
+    options: FeedOptions | None = None,
+    timing: dict[str, float] | None = None,
+) -> list[Candidate]:
+    """Stage 1. Returns fused candidates (all hard filters applied via the snapshot)."""
+    timing = timing if timing is not None else {}
+    t = time.perf_counter()
+    meta = get_meta(conn)
+    mask = meta.mask(prefs, user_id=user_id, now=now, options=options, conn=conn)
+    timing["filter_ms"] = _ms(t)
+    timing["allowed"] = int(mask.sum())
+    t = time.perf_counter()
+    bm = bm25_search(conn, fts_query(profile, prefs), meta, mask)
+    timing["bm25_ms"] = _ms(t)
+    t = time.perf_counter()
+    dr = (
+        dense_search(index, title_q, body_q, meta, mask, extra_ids=bm)
+        if title_q is not None
+        else DenseResult([], {}, {}, {})
+    )
+    timing["dense_ms"] = _ms(t)
+    cands = rrf_fuse(bm, dr.ids)
+    for c in cands:
+        c.title_sim = dr.title_sim.get(c.job_id)
+        c.body_sim = dr.body_sim.get(c.job_id)
+        c.dense = dr.dense.get(c.job_id)
+    return cands
+
+
+def fetch_jobs(conn: sqlite3.Connection, ids: list[int]) -> dict[int, dict[str, Any]]:
+    """Current rows for the candidates (open jobs only)."""
+    if not ids:
+        return {}
+    sql = (
+        "SELECT id, title, company_name, location_raw, city, region, country_code, workplace, employment_type,"
+        " seniority, salary_min, salary_max, salary_currency, salary_period, description_text, apply_url,"
+        " canonical_url, posted_at, first_seen_at, closed_at, applicant_count, owner_user_id FROM jobs"
+        " WHERE id IN (SELECT value FROM json_each(?)) AND closed_at IS NULL"
+    )
+    cur = conn.execute(sql, (json.dumps(ids),))
+    names = [d[0] for d in cur.description]
+    return {int(r[0]): dict(zip(names, r, strict=True)) for r in cur.fetchall()}
+
+
+def _ms(t: float) -> float:
+    return round((time.perf_counter() - t) * 1000, 1)

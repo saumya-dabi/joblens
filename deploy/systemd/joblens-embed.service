@@ -1,0 +1,16 @@
+[Unit]
+Description=JobLens embeddings: embed new visible jobs (titles, then bodies) into data/vectors
+After=network-online.target
+
+[Service]
+Type=oneshot
+User=opc
+WorkingDirectory=/home/opc/projects/joblens
+Environment=PYTHONUNBUFFERED=1
+Environment=OMP_NUM_THREADS=3
+# SELinux: code under /home must be exec'd through bash. Opens the DB read-only; only writes data/vectors/.
+ExecStart=/bin/bash -c 'exec /home/opc/projects/joblens/.venv/bin/python -m joblens.cli embed --threads 3'
+Nice=10
+IOSchedulingClass=idle
+MemoryMax=2G
+TimeoutStartSec=3h

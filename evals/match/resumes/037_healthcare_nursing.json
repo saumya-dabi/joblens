@@ -1,0 +1,49 @@
+{
+ "headline": "Licensed Practical Nurse",
+ "summary": "Compassionate and reliable junior nurse with over a year of hands-on experience delivering individualized in-home care. Adept at managing overnight shifts and partnering with multidisciplinary teams to ensure optimal client outcomes.",
+ "roles": [
+  {
+   "title": "Licensed Practical Nurse",
+   "employer": "Beacon Home Health Partners",
+   "city": "Milford, MI",
+   "start": "Oct 2025",
+   "end": "Present",
+   "bullets": [
+    "Delivered personalized one-on-one nursing care during overnight shifts for 4 pediatric patients, maintaining strict adherence to individual care plans.",
+    "Traveled reliably to secondary locations across neighboring towns to provide split-custody care and monitor vital signs.",
+    "Maintained 100% compliance with weekend availability requirements while managing complex medical equipment independently."
+   ]
+  },
+  {
+   "title": "Junior Nurse Extern",
+   "employer": "Pinecrest Care Services",
+   "city": "Milford, MI",
+   "start": "Oct 2025",
+   "end": "Sep 2025",
+   "bullets": [
+    "Assisted senior nurses with private duty home care tasks for approximately 15 pediatric clients weekly.",
+    "Documented patient progress accurately and supported medication administration routines under direct supervision."
+   ]
+  }
+ ],
+ "skills": [
+  "Private duty in-home care",
+  "Pediatric patient support",
+  "Overnight shift nursing",
+  "Independent clinical judgment",
+  "Vitals monitoring",
+  "Patient care plan execution",
+  "Reliable transportation"
+ ],
+ "education": {
+  "degree": "Diploma in Practical Nursing",
+  "institution": "Oakridge Vocational Institute",
+  "year": 2025
+ },
+ "certifications": [
+  "Michigan LPN License",
+  "Basic Life Support (BLS)",
+  "Valid Driver's License"
+ ],
+ "_model": "gemini:gemini-flash-lite-latest"
+}

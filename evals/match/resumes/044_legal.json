@@ -1,0 +1,49 @@
+{
+ "headline": "Senior Public Benefits Attorney",
+ "summary": "Dedicated legal advocate with nearly 10 years of experience championing low-income urban residents in administrative hearings, SNAP disputes, and entitlement appeals. Committed to advancing economic justice through direct representation and community education.",
+ "roles": [
+  {
+   "title": "Senior Public Benefits Attorney",
+   "employer": "Metropolitan Poverty Law Project",
+   "city": "New York City, New York",
+   "start": "Jan 2019",
+   "end": "Present",
+   "bullets": [
+    "Represented over 320 vulnerable clients in administrative proceedings and state courts to secure vital entitlements including public assistance, Medicaid, and emergency grants.",
+    "Collaborated with housing court advocates to evaluate tenant eligibility for rental subsidies, successfully preserving housing stability for 140 families.",
+    "Facilitated 18 community workshops educating neighborhood groups on public assistance rights and application strategies."
+   ]
+  },
+  {
+   "title": "Staff Attorney",
+   "employer": "Empire Justice & Equality Center",
+   "city": "New York City, New York",
+   "start": "Sep 2016",
+   "end": "Dec 2018",
+   "bullets": [
+    "Conducted thorough intake interviews for 250+ individuals facing reductions or terminations of SNAP and public benefits.",
+    "Challenged agency determinations through formal administrative appeals, achieving a favorable resolution rate of 82%.",
+    "Partnered with local grassroots organizations to expand outreach initiatives targeting underserved urban populations."
+   ]
+  }
+ ],
+ "skills": [
+  "Public benefits advocacy",
+  "SNAP and Medicaid appeals",
+  "Administrative agency hearings",
+  "Client intake and screening",
+  "Housing subsidy applications",
+  "Community outreach and education",
+  "Poverty law",
+  "Civil litigation"
+ ],
+ "education": {
+  "degree": "Juris Doctor",
+  "institution": "Gotham City University School of Law",
+  "year": 2016
+ },
+ "certifications": [
+  "Admitted to the New York State Bar"
+ ],
+ "_model": "gemini:gemini-flash-lite-latest"
+}

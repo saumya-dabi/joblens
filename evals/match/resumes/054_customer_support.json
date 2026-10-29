@@ -1,0 +1,59 @@
+{
+ "headline": "Senior Customer Success Manager",
+ "summary": "Dedicated relationship leader with 11 years of experience maximizing platform retention and enterprise adoption within biotechnology and pharmaceutical sectors. Proven expertise in orchestrating complex global accounts, conducting executive training, and driving measurable client ROI.",
+ "roles": [
+  {
+   "title": "Senior Customer Success Manager",
+   "employer": "Vanguard Intelligence Group",
+   "city": "London",
+   "start": "Jan 2020",
+   "end": "Present",
+   "bullets": [
+    "Managed a strategic portfolio of global accounts representing $8M in recurring revenue, achieving a 98% gross retention rate.",
+    "Designed and executed multi-quarter adoption roadmaps that accelerated platform usage across multiple business units in top-tier pharmaceutical organizations.",
+    "Facilitated high-stakes executive briefings and technical workshops focused on AI-driven search capabilities and API integrations."
+   ]
+  },
+  {
+   "title": "Customer Success Manager",
+   "employer": "Apex Analytical Solutions",
+   "city": "London",
+   "start": "Nov 2015",
+   "end": "Dec 2019",
+   "bullets": [
+    "Onboarded over 45 enterprise accounts across biotech and medical device sectors, reducing time-to-value by 35%.",
+    "Partnered with account executives to uncover expansion opportunities, generating $1.5M in net-new annual contract value.",
+    "Delivered tailored training sessions and best-practice workshops for power users and senior stakeholders."
+   ]
+  },
+  {
+   "title": "Account Coordinator",
+   "employer": "Meridian Data Systems",
+   "city": "London",
+   "start": "Oct 2015",
+   "end": "Oct 2015",
+   "bullets": [
+    "Provided dedicated operational support for tier-one life sciences clients, streamlining issue resolution and reporting workflows.",
+    "Synthesized user engagement metrics to create monthly value realization summaries for leadership review."
+   ]
+  }
+ ],
+ "skills": [
+  "Strategic Account Management",
+  "Life Sciences Domain Expertise",
+  "Executive Presence & Communication",
+  "Technical User Training",
+  "Adoption Roadmapping",
+  "Generative AI & LLM Platforms",
+  "API & Content Integration"
+ ],
+ "education": {
+  "degree": "BSc in Biomedical Sciences",
+  "institution": "Thames Valley University",
+  "year": 2015
+ },
+ "certifications": [
+  "Certified Customer Success Manager (CCSM)"
+ ],
+ "_model": "gemini:gemini-flash-lite-latest"
+}

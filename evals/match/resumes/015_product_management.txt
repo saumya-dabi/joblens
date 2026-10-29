@@ -1,0 +1,30 @@
+FICTIONAL PERSONA — synthetic test data
+
+CHLOE FONTAINE
+Fintech Product Manager
+Singapore, Singapore | chloe.fontaine@example.com | Open to remote work
+
+SUMMARY
+Results-driven Fintech Product Manager with 5 years of experience shaping trading platforms and multi-asset investment solutions across international markets.
+
+EXPERIENCE
+Fintech Product Manager | Apex Trading Systems | Singapore, Singapore
+Jan 2024 – Present
+- Directed end-to-end product lifecycles for foreign exchange and equity derivatives, increasing active user engagement by 35% within the first year.
+- Collaborated cross-functionally with engineering, risk, and compliance teams to launch three new digital asset offerings.
+- Analyzed user behavior and trading metrics using SQL queries to optimize platform performance and feature adoption.
+
+Junior Product Analyst | Meridian Financial Group | Singapore, Singapore
+Nov 2021 – Dec 2023
+- Conducted comprehensive competitor benchmarking and market research covering commodities and fixed income instruments.
+- Authored detailed product requirement documents, workflow manuals, and operational SOPs for internal stakeholder enablement.
+- Gathered client feedback to resolve platform friction points, contributing to a 20% reduction in support ticket escalation rates.
+
+SKILLS
+Product Lifecycle Management, Market Research, SQL, Cross-functional Collaboration, Competitive Analysis, Product Roadmapping, Data Analysis, Trading Workflows
+
+EDUCATION
+Bachelor of Science in Finance and Economics, Nanyang Technological University, 2021
+
+CERTIFICATIONS
+Certified Scrum Product Owner

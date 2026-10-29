@@ -1,0 +1,49 @@
+{
+ "headline": "Senior Product Designer",
+ "summary": "Strategic product designer with 6 years of experience creating scalable, data-intensive SaaS interfaces. Specialist in building intuitive geospatial workflows and design systems that bridge the gap between complex backend information and actionable user insights.",
+ "roles": [
+  {
+   "title": "Senior Product Designer",
+   "employer": "Zenith Analytics",
+   "city": "Haarlem",
+   "start": "Jan 2023",
+   "end": "Present",
+   "bullets": [
+    "Led the redesign of a complex mapping dashboard, improving data-layer visualization for 50+ enterprise clients by 40%.",
+    "Collaborated with engineering to implement a modular UI component library, reducing design-to-code turnaround time by 30%.",
+    "Spearheaded user research initiatives, conducting 15+ interviews with data scientists to refine automated reporting workflows."
+   ]
+  },
+  {
+   "title": "Product Designer",
+   "employer": "Orbit Systems",
+   "city": "Amsterdam",
+   "start": "Oct 2020",
+   "end": "Dec 2022",
+   "bullets": [
+    "Designed end-to-end interfaces for a predictive logistics tool, utilizing time-series analysis to visualize global supply chain fluctuations.",
+    "Partnered with developers to prototype interactive UI elements using Git and AI-assisted coding, ensuring seamless implementation of high-fidelity designs."
+   ]
+  }
+ ],
+ "skills": [
+  "Geospatial Data Visualization",
+  "Enterprise Design Systems",
+  "Figma Prototyping",
+  "UX Research & Usability Testing",
+  "Interaction Design",
+  "AI-Assisted Prototyping",
+  "Git & Version Control",
+  "Accessibility Standards"
+ ],
+ "education": {
+  "degree": "Bachelor of Interaction Design",
+  "institution": "Northern Institute of Arts",
+  "year": 2015
+ },
+ "certifications": [
+  "Certified User Experience Professional (CUXP)",
+  "Advanced Data Analytics Certificate"
+ ],
+ "_model": "omniroute:auto/best-free"
+}
