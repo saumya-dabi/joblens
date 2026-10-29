@@ -1,0 +1,7 @@
+{
+  "key": "0152a58c73c045394ae421d9a8c9d8aa3b8c7d551a11e1889ac56914da079c2c",
+  "model": "gemini:gemini-flash-lite-latest",
+  "kind": "profile",
+  "latency_ms": 1108,
+  "response": "{\n  \"titles\": [\n    \"UX/UI Designer\",\n    \"UX Design Intern\"\n  ],\n  \"total_years_experience\": 2.5,\n  \"seniority\": \"mid\",\n  \"skills\": [\n    \"Figma\",\n    \"Adobe XD\",\n    \"Prototyping\",\n    \"Wireframing\",\n    \"Usability Testing\",\n    \"Design Systems\",\n    \"Accessibility (WCAG)\",\n    \"HTML\",\n    \"CSS\",\n    \"User Research\",\n    \"Miro\"\n  ],\n  \"industries\": [\n    \"Financial Technology\",\n    \"Design\"\n  ],\n  \"education\": [\n    {\n      \"degree\": \"Bachelor of Arts in Design\",\n      \"institution\": \"Example Polytechnic University\"\n    }\n  ],\n  \"locations\": [\n    \"Singapore\"\n  ],\n  \"links\": [\n    \"behance.net/meiling-sample-example\"\n  ],\n  \"email\": \"meiling.sample@example.com\",\n  \"summary\": \"Product designer specializing in mobile banking flows, design systems, and accessibility, with experience in user research and prototyping.\"\n}"
+}

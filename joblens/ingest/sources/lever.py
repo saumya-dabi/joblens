@@ -1,7 +1,8 @@
 """Lever public Postings API (no auth): api.lever.co/v0/postings/<slug>?mode=json.
 
 EU-hosted boards live on api.eu.lever.co and 404 on the global host, so a 404 retries the EU host once.
-The response carries no company name, so it is derived from the slug.
+The response carries no company name, so it comes from data/seeds/company_names.tsv (built from the
+hosted board pages by scripts/build_company_names.py), falling back to the prettified slug.
 """
 
 from __future__ import annotations
@@ -9,7 +10,7 @@ from __future__ import annotations
 from joblens.ingest.base import register
 from joblens.ingest.http import PoliteClient
 from joblens.ingest.models import FetchResult, RawJob
-from joblens.ingest.seeds import load_seeds
+from joblens.ingest.seeds import company_name, load_seeds
 
 HOSTS = ("https://api.lever.co", "https://api.eu.lever.co")
 
@@ -24,8 +25,7 @@ _INTERVALS = {
 
 
 def company_from_slug(slug: str) -> str:
-    words = slug.replace("-", " ").replace("_", " ").split()
-    return " ".join(w[:1].upper() + w[1:] if w.islower() else w for w in words) or slug
+    return company_name("lever", slug)
 
 
 def salary_period(interval: str | None) -> str | None:

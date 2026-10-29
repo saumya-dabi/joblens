@@ -1,0 +1,7 @@
+{
+  "key": "5130968a25eb026c65547655372336525ea19477d785730a63011b51e63a7acc",
+  "model": "gemini:gemini-flash-lite-latest",
+  "kind": "profile",
+  "latency_ms": 1335,
+  "response": "{\n  \"titles\": [\n    \"Mathematics Teacher & Department Head\",\n    \"Mathematics Teacher\"\n  ],\n  \"total_years_experience\": 13.2,\n  \"seniority\": \"lead\",\n  \"skills\": [\n    \"Algebra\",\n    \"Geometry\",\n    \"AP Calculus\",\n    \"Google Classroom\",\n    \"educational technology\",\n    \"Lesson planning\",\n    \"classroom management\",\n    \"differentiated instruction\",\n    \"Massachusetts Educator License — Mathematics (8–12)\"\n  ],\n  \"industries\": [\n    \"Education\"\n  ],\n  \"education\": [\n    {\n      \"degree\": \"M.Ed. Secondary Education\",\n      \"institution\": \"Fictional State University\"\n    },\n    {\n      \"degree\": \"B.A. Mathematics\",\n      \"institution\": \"Fictional State University\"\n    }\n  ],\n  \"locations\": [\n    \"Boston, MA, United States\"\n  ],\n  \"links\": [],\n  \"email\": \"thomas.sampleton@example.com\",\n  \"summary\": \"Experienced mathematics teacher and department head with over 13 years of experience in curriculum development, classroom instruction, and educational technology integration. Proven track record of improving student pass rates and mentoring teaching staff.\"\n}"
+}

@@ -1,6 +1,8 @@
 """Ashby public Job Posting API (no auth): api.ashbyhq.com/posting-api/job-board/<slug>?includeCompensation=true.
 
-The response carries no company name, so it is derived from the slug. Unlisted postings are skipped.
+The response carries no company name, so it comes from data/seeds/company_names.tsv (built from the
+hosted board pages by scripts/build_company_names.py), falling back to the prettified slug. Unlisted postings
+are skipped.
 """
 
 from __future__ import annotations
@@ -8,14 +10,13 @@ from __future__ import annotations
 from joblens.ingest.base import register
 from joblens.ingest.http import PoliteClient
 from joblens.ingest.models import FetchResult, RawJob
-from joblens.ingest.seeds import load_seeds
+from joblens.ingest.seeds import company_name, load_seeds
 
 _INTERVALS = {"YEAR": "year", "MONTH": "month", "WEEK": "week", "DAY": "day", "HOUR": "hour"}
 
 
 def company_from_slug(slug: str) -> str:
-    words = slug.replace("-", " ").replace("_", " ").split()
-    return " ".join(w[:1].upper() + w[1:] if w.islower() else w for w in words) or slug
+    return company_name("ashby", slug)
 
 
 def _salary(comp: dict) -> tuple[float | None, float | None, str | None, str | None]:

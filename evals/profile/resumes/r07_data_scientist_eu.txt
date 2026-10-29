@@ -1,0 +1,26 @@
+FICTIONAL — synthetic test resume (JobLens spike S3). Not a real person.
+
+CURRICULUM VITAE
+
+Personal information
+Name: Lena Mustermann-Example
+Address: Berlin, Germany
+E-mail: lena.mustermann@example.com
+GitHub: https://github.com/lena-example-ds
+Languages: German (native), English (C1), Dutch (A2)
+
+Work experience
+09/2022 – present    Data Scientist, Example Mobility GmbH, Berlin (Germany)
+                     Demand forecasting (time series forecasting) with PyTorch and scikit-learn;
+                     feature pipelines in Spark and Airflow; model tracking in MLflow; Docker deployments.
+2020-10 – 2022-08    Junior Data Scientist, Fictional Analytics B.V., Amsterdam (Netherlands)
+                     NLP for customer-support ticket routing; Pandas, SQL, statistics.
+2020-04 – 2021-03    Research Assistant (part-time), Example Technical University, Berlin
+                     Deep learning experiments for traffic prediction.
+
+Education and training
+2018 – 2020          M.Sc. Data Science, Example Technical University Berlin
+2015 – 2018          B.Sc. Mathematics, Fictional University of Leipzig
+
+Digital skills
+Python, PyTorch, scikit-learn, SQL, Spark, Pandas, NLP, Machine Learning, Deep Learning, Time Series Forecasting, MLflow, Airflow, Docker, Statistics

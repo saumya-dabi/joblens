@@ -5,7 +5,7 @@ from __future__ import annotations
 from joblens.ingest.base import register
 from joblens.ingest.http import PoliteClient
 from joblens.ingest.models import FetchResult, RawJob
-from joblens.ingest.seeds import load_seeds
+from joblens.ingest.seeds import company_name, load_seeds
 
 
 @register
@@ -29,7 +29,7 @@ class Greenhouse:
         company = None
         jobs = []
         for j in data.get("jobs", []):
-            company = company or j.get("company_name") or target
+            company = company or j.get("company_name") or company_name("greenhouse", target)
             loc = (j.get("location") or {}).get("name")
             offices = j.get("offices") or []
             office_loc = offices[0].get("location") if offices else None
@@ -40,16 +40,18 @@ class Greenhouse:
                     source_id=self.source_id,
                     external_id=f"{target}:{j['id']}",
                     title=j.get("title") or "",
-                    company_name=j.get("company_name") or company or target,
+                    company_name=j.get("company_name") or company,
                     location_raw=loc or office_loc,
                     description_html=j.get("content"),
                     apply_url=j.get("absolute_url"),
                     source_url=j.get("absolute_url"),
-                    posted_at=j.get("first_published") or j.get("updated_at"),
+                    # updated_at changes on any edit, so it is not a posting date (docs/sources.md).
+                    posted_at=j.get("first_published"),
                     employment_type_raw=emp,
                     department=((j.get("departments") or [{}])[0] or {}).get("name"),
                     company_ats="greenhouse",
                     company_ats_slug=target,
+                    extra={"requisition_id": str(j["requisition_id"])} if j.get("requisition_id") else {},
                 )
             )
         return FetchResult(jobs=jobs, complete=True)

@@ -1,0 +1,7 @@
+{
+  "key": "348eb1c8709f79f82a14eee62ad4a1382c76cff51e08a0093956a68a4354a343",
+  "model": "gemini:gemini-flash-lite-latest",
+  "kind": "profile",
+  "latency_ms": 1621,
+  "response": "{\n  \"titles\": [\n    \"Senior Mechanical Design Engineer\",\n    \"Mechanical Engineer\"\n  ],\n  \"total_years_experience\": 12.4,\n  \"seniority\": \"senior\",\n  \"skills\": [\n    \"SolidWorks\",\n    \"CATIA\",\n    \"AutoCAD\",\n    \"GD&T\",\n    \"FEA\",\n    \"ANSYS\",\n    \"DFMEA\",\n    \"Six Sigma\",\n    \"Lean Manufacturing\",\n    \"MATLAB\",\n    \"Root Cause Analysis\",\n    \"PLM\"\n  ],\n  \"industries\": [\n    \"Automotive\",\n    \"Mechanical Engineering\"\n  ],\n  \"education\": [\n    {\n      \"degree\": \"B.S. Mechanical Engineering\",\n      \"institution\": \"Fictional Tech University\"\n    }\n  ],\n  \"locations\": [\n    \"Detroit, MI, USA\"\n  ],\n  \"links\": [\n    \"linkedin.com/in/dan-ostrander-example\"\n  ],\n  \"email\": \"daniel.ostrander@example.com\",\n  \"summary\": \"Senior Mechanical Design Engineer with extensive experience in automotive brake-caliper design, finite element analysis, and manufacturing optimization. Proven track record of applying GD&T, DFMEA, and Lean Six Sigma methodologies across multiple vehicle programs.\"\n}"
+}

@@ -14,6 +14,7 @@ from joblens import __version__
 from joblens.config import Settings, get_settings
 from joblens.db import connect, current_version, migrate
 from joblens.logging import setup_logging
+from joblens.profile.api import router as profile_router
 
 log = logging.getLogger("joblens.api")
 
@@ -35,6 +36,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     # host behind the Vercel proxy (S4).
     app = FastAPI(title="JobLens", version=__version__, lifespan=lifespan, redirect_slashes=False)
     app.state.settings = settings
+    app.include_router(profile_router)
 
     @app.middleware("http")
     async def request_context(request: Request, call_next):

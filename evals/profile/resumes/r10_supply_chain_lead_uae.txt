@@ -1,0 +1,26 @@
+FICTIONAL — synthetic test resume (JobLens spike S3). Not a real person.
+
+OMAR EXEMPLAR
+Dubai, UAE  |  omar.exemplar@example.com
+
+PROFESSIONAL SUMMARY
+Supply-chain operations leader for FMCG distribution across the GCC.
+
+EMPLOYMENT HISTORY
+Supply Chain Operations Lead — Example Distribution LLC, Jebel Ali
+Since April 2022
+• Run S&OP and demand planning for 1,800 SKUs; inventory turns up from 7 to 10.
+• Manage 3PL vendors, freight forwarding and customs clearance; Incoterms negotiation.
+
+Senior Logistics Coordinator — Fictional Foods FZE, Dubai (Jan 2019 – Mar 2022)
+• Implemented a warehouse management system (WMS) and Power BI dashboards.
+
+Logistics Coordinator — Sample Trading Co., Sharjah (2016 – 2018)
+• Purchase orders in SAP MM, procurement support, advanced Excel reporting.
+
+AREAS OF EXPERTISE
+S&OP / Demand Planning / Inventory Management / Warehouse Management Systems / Procurement / Vendor Management /
+Lean / Power BI / Advanced Excel / SAP MM / Incoterms / Freight Forwarding / Customs Clearance
+
+EDUCATION
+B.Sc. Supply Chain Management, Example University of Sharjah, 2015

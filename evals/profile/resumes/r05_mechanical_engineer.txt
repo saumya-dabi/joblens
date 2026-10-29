@@ -1,0 +1,28 @@
+FICTIONAL — synthetic test resume (JobLens spike S3). Not a real person.
+
+DANIEL OSTRANDER
+Senior Mechanical Design Engineer
+
+CONTACT                                 EXPERIENCE
+daniel.ostrander@example.com            Senior Mechanical Design Engineer
+Detroit, MI, USA                        Example Motors, Detroit, MI
+linkedin.com/in/dan-ostrander-example   Feb 2019 – Present
+                                        - Own brake-caliper design; GD&T and tolerance
+SKILLS                                    stack-ups for 3 vehicle programs.
+SolidWorks                              - FEA in ANSYS cut bracket mass 12%.
+CATIA
+AutoCAD                                 Mechanical Engineer
+GD&T                                    Fictional Automotive Components, Troy, MI
+FEA                                     Jun 2014 – Jan 2019
+ANSYS                                   - 3D modelling in SolidWorks and CATIA;
+DFMEA                                     DFMEA and root cause analysis.
+Six Sigma                               - Six Sigma Green Belt; led lean
+Lean Manufacturing                        manufacturing kaizen events.
+MATLAB
+Root Cause Analysis
+PLM
+
+EDUCATION
+B.S. Mechanical Engineering
+Fictional Tech University
+2014

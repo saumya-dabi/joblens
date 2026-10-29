@@ -9,7 +9,7 @@ from __future__ import annotations
 from joblens.ingest.base import register
 from joblens.ingest.http import PoliteClient
 from joblens.ingest.models import FetchResult, RawJob
-from joblens.ingest.seeds import load_seeds
+from joblens.ingest.seeds import company_name, load_seeds
 
 # Workable experience labels -> hints the seniority classifier understands ("Mid-Senior level" is left to the title).
 _EXPERIENCE = {
@@ -39,7 +39,7 @@ class Workable:
             return FetchResult(jobs=[], complete=False, error="board not found (404)")
         r.raise_for_status()
         data = r.json()
-        company = data.get("name") or target
+        company = data.get("name") or company_name("workable", target)
         jobs = []
         for j in data.get("jobs") or []:
             locs = [x for x in j.get("locations") or [] if x and not x.get("hidden")]

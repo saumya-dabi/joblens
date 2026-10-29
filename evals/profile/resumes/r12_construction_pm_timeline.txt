@@ -1,0 +1,23 @@
+FICTIONAL — synthetic test resume (JobLens P3 hold-out). Not a real person.
+
+J O R D A N   S A M P L E
+Construction Project Manager · PE (Civil)
+Denver, CO · jordan.sample@example.com · linkedin.com/in/jordan-sample-example
+
+▌ W O R K
+2021/06 → now    Construction Project Manager (contract)
+    Example Builders LLC · Denver, CO
+    ▸ Delivered a $40M mixed-use build on schedule; owned the budget, RFIs, submittals and change orders.
+    ▸ Scheduling in Primavera P6; daily coordination with subcontractors; OSHA 30 site safety.
+2020/03 → 2021/05    Career break — family caregiving
+2014/09 → 2020/02    Site Engineer, then Project Engineer
+    Fictional Infrastructure Group · Boulder, CO
+    ▸ Bridge and roadway projects up to $25M; quantity takeoffs, cost estimating, AutoCAD Civil 3D.
+    ▸ Quality control inspections; concrete and asphalt testing; stormwater (SWPPP) compliance.
+2013/05 → 2013/08    Engineering Intern · Example County Public Works
+
+▌ T O O L K I T
+Primavera P6 ▪ Procore ▪ AutoCAD Civil 3D ▪ Bluebeam ▪ MS Project ▪ Cost Estimating ▪ Quantity Takeoff ▪ Contract Administration ▪ OSHA 30 ▪ Scheduling
+
+▌ S C H O O L
+B.S. Civil Engineering — Example State University, 2014

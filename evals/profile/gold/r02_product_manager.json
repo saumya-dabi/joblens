@@ -1,0 +1,51 @@
+{
+  "id": "r02_product_manager",
+  "fictional": true,
+  "split": "dev",
+  "titles": [
+    "Lead Product Manager",
+    "Senior Product Manager",
+    "Product Manager",
+    "Business Analyst"
+  ],
+  "total_years_experience": 11.7,
+  "seniority": "lead",
+  "skills": [
+    "Product Strategy",
+    "Roadmapping",
+    "A/B Testing",
+    "SQL",
+    "Jira",
+    "Figma",
+    "User Research",
+    "Agile",
+    "Scrum",
+    "Stakeholder Management",
+    "Amplitude",
+    "OKRs",
+    "Requirements Gathering",
+    "Product Requirements Documents"
+  ],
+  "industries": [
+    "Software",
+    "Analytics"
+  ],
+  "education": [
+    {
+      "degree": "MBA",
+      "institution": "Example Business School"
+    },
+    {
+      "degree": "B.A. Economics",
+      "institution": "Fictional State College"
+    }
+  ],
+  "locations": [
+    "Austin, TX, USA",
+    "Dallas, TX, USA"
+  ],
+  "links": [
+    "linkedin.com/in/marcus-reed-example"
+  ],
+  "email": "marcus.reed@example.com"
+}

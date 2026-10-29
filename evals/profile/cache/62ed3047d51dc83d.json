@@ -1,0 +1,7 @@
+{
+  "key": "62ed3047d51dc83d637c7cce69ec8ac34f8a1956360080c0ff83cfa2b3ab0edf",
+  "model": "gemini:gemini-flash-lite-latest",
+  "kind": "profile",
+  "latency_ms": 3142,
+  "response": "{\n  \"titles\": [\n    \"Construction Project Manager\",\n    \"Project Engineer\",\n    \"Site Engineer\",\n    \"Engineering Intern\"\n  ],\n  \"total_years_experience\": 11.0,\n  \"seniority\": \"senior\",\n  \"skills\": [\n    \"Primavera P6\",\n    \"Procore\",\n    \"AutoCAD Civil 3D\",\n    \"Bluebeam\",\n    \"MS Project\",\n    \"Cost Estimating\",\n    \"Quantity Takeoff\",\n    \"Contract Administration\",\n    \"OSHA 30\",\n    \"Scheduling\"\n  ],\n  \"industries\": [\n    \"Construction\",\n    \"Civil Engineering\"\n  ],\n  \"education\": [\n    {\n      \"degree\": \"B.S. Civil Engineering\",\n      \"institution\": \"Example State University\"\n    }\n  ],\n  \"locations\": [\n    \"Denver, CO, USA\",\n    \"Boulder, CO, USA\"\n  ],\n  \"links\": [\n    \"linkedin.com/in/jordan-sample-example\"\n  ],\n  \"email\": \"jordan.sample@example.com\",\n  \"summary\": \"Construction project manager with over a decade of experience delivering multi-million dollar mixed-use builds, bridge, and roadway projects. Expert in project scheduling, cost estimating, and civil engineering software.\"\n}"
+}

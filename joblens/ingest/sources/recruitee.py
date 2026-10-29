@@ -8,7 +8,7 @@ from __future__ import annotations
 from joblens.ingest.base import register
 from joblens.ingest.http import PoliteClient
 from joblens.ingest.models import FetchResult, RawJob
-from joblens.ingest.seeds import load_seeds
+from joblens.ingest.seeds import company_name, load_seeds
 
 # experience_code -> hints the seniority classifier understands ("experienced"/"manager" are left to the title).
 _EXPERIENCE = {
@@ -81,7 +81,7 @@ class Recruitee:
                     source_id=self.source_id,
                     external_id=f"{target}:{o['id']}",
                     title=o.get("title") or "",
-                    company_name=o.get("company_name") or target,
+                    company_name=o.get("company_name") or company_name("recruitee", target),
                     location_raw=loc_raw,
                     description_html=desc,
                     apply_url=o.get("careers_apply_url") or o.get("careers_url"),

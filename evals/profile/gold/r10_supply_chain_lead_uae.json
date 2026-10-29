@@ -1,0 +1,45 @@
+{
+  "id": "r10_supply_chain_lead_uae",
+  "fictional": true,
+  "split": "holdout",
+  "titles": [
+    "Supply Chain Operations Lead",
+    "Senior Logistics Coordinator",
+    "Logistics Coordinator"
+  ],
+  "total_years_experience": 10.8,
+  "seniority": "lead",
+  "skills": [
+    "S&OP",
+    "Demand Planning",
+    "Inventory Management",
+    "Warehouse Management Systems",
+    "Procurement",
+    "Vendor Management",
+    "Lean",
+    "Power BI",
+    "Advanced Excel",
+    "SAP MM",
+    "Incoterms",
+    "Freight Forwarding",
+    "Customs Clearance",
+    "Negotiation"
+  ],
+  "industries": [
+    "FMCG",
+    "Logistics"
+  ],
+  "education": [
+    {
+      "degree": "B.Sc. Supply Chain Management",
+      "institution": "Example University of Sharjah"
+    }
+  ],
+  "locations": [
+    "Dubai, UAE",
+    "Jebel Ali, UAE",
+    "Sharjah, UAE"
+  ],
+  "links": [],
+  "email": "omar.exemplar@example.com"
+}

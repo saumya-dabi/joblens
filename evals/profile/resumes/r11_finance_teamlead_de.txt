@@ -1,0 +1,30 @@
+FICTIONAL — synthetic test resume (JobLens P3 hold-out). Not a real person.
+
+LEBENSLAUF
+
+Katrin Beispiel
+Teamleiterin Finanzbuchhaltung
+Hamburg, Deutschland · katrin.beispiel@example.com · xing.com/profile/Katrin_Beispiel_Example
+
+PROFIL
+Bilanzbuchhalterin (IHK) mit über zehn Jahren Erfahrung in Abschlüssen nach HGB und IFRS für Logistik- und Handelsunternehmen.
+
+BERUFSERFAHRUNG
+seit 04/2021 | Teamleiterin Finanzbuchhaltung | Beispiel Logistik GmbH, Hamburg
+• Führung eines Teams von 6 Mitarbeitenden; Monats- und Jahresabschluss nach HGB und IFRS
+• Einführung von SAP S/4HANA FI; Automatisierung des Rechnungseingangs
+10/2016 – 03/2021 | Bilanzbuchhalterin | Musterhandel AG, Bremen
+• Umsatzsteuervoranmeldungen, Anlagenbuchhaltung, Intercompany-Abstimmung
+• Reporting mit Excel (SVERWEIS, Pivot) und DATEV
+08/2013 – 09/2016 | Finanzbuchhalterin | Fiktiv Spedition GmbH & Co. KG, Hamburg
+• Kreditoren- und Debitorenbuchhaltung, Zahlungsverkehr, Mahnwesen
+
+AUSBILDUNG
+2014 – 2016 | Weiterbildung zur Bilanzbuchhalterin (IHK) | Handelskammer Hamburg
+2010 – 2013 | Ausbildung zur Industriekauffrau | Beispiel Werke GmbH, Lübeck
+
+KENNTNISSE
+HGB, IFRS, SAP FI, SAP S/4HANA, DATEV, Excel, Monatsabschluss, Jahresabschluss, Umsatzsteuer, Anlagenbuchhaltung, Kreditorenbuchhaltung, Debitorenbuchhaltung, Konzernabschluss
+
+SPRACHEN
+Deutsch (Muttersprache), Englisch (verhandlungssicher)

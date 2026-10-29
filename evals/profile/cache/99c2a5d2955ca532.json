@@ -1,0 +1,7 @@
+{
+  "key": "99c2a5d2955ca5322ef2faa4d0136ff0db360afd44aed143eeefb1af558ad63f",
+  "model": "gemini:gemini-flash-lite-latest",
+  "kind": "profile",
+  "latency_ms": 1303,
+  "response": "{\"titles\": [\"Digital Marketing Manager\", \"Digital Marketing Specialist\", \"Marketing Coordinator\"], \"total_years_experience\": 10.2, \"seniority\": \"senior\", \"skills\": [\"SEO\", \"SEM\", \"Google Ads\", \"Google Analytics\", \"Meta Ads\", \"Content Marketing\", \"Email Marketing\", \"HubSpot\", \"Marketing Automation\", \"Social Media Marketing\", \"CRO\", \"A/B Testing\", \"Copywriting\", \"Google Ads Search Certification\"], \"industries\": [\"Retail\", \"Marketing Agencies\"], \"education\": [{\"degree\": \"BBA (Marketing)\", \"institution\": \"Fictional College of Commerce\"}], \"locations\": [\"Toronto, ON, Canada\"], \"links\": [\"aisha-portfolio.example.com\"], \"email\": \"aisha.placeholder@example.com\", \"summary\": \"Performance marketer with over a decade of experience across retail and agency environments, specializing in paid media, SEO, and marketing automation.\"}"
+}

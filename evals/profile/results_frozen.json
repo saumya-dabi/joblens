@@ -1,0 +1,2125 @@
+{
+  "as_of": [
+    2026,
+    10
+  ],
+  "n_resumes": 12,
+  "llm_cache_entries_loaded": 0,
+  "llm_cache_entries_saved": 12,
+  "scanned_pdf": "rejected with UnsupportedScan (asks for DOCX/TXT)",
+  "results": {
+    "rules[golden10]": {
+      "n": 10,
+      "title_f1": 0.96,
+      "top_title_acc": 1.0,
+      "years_within_1y": 1.0,
+      "years_mae": 0.03,
+      "skills_p": 0.918,
+      "skills_r": 0.993,
+      "skills_f1": 0.954,
+      "seniority_acc": 0.9,
+      "ms_per_resume": 58.8
+    },
+    "rules_txt[golden10]": {
+      "n": 10,
+      "title_f1": 0.96,
+      "top_title_acc": 1.0,
+      "years_within_1y": 1.0,
+      "years_mae": 0.03,
+      "skills_p": 0.918,
+      "skills_r": 0.993,
+      "skills_f1": 0.954,
+      "seniority_acc": 0.9,
+      "ms_per_resume": 19.4
+    },
+    "llm[golden10]": {
+      "n": 10,
+      "title_f1": 1.0,
+      "top_title_acc": 1.0,
+      "years_within_1y": 0.9,
+      "years_mae": 0.2,
+      "skills_p": 0.976,
+      "skills_r": 0.919,
+      "skills_f1": 0.947,
+      "seniority_acc": 0.8,
+      "ms_per_resume": 3694.8
+    },
+    "hybrid[golden10]": {
+      "n": 10,
+      "title_f1": 1.0,
+      "top_title_acc": 1.0,
+      "years_within_1y": 1.0,
+      "years_mae": 0.03,
+      "skills_p": 0.899,
+      "skills_r": 0.993,
+      "skills_f1": 0.944,
+      "seniority_acc": 0.8,
+      "ms_per_resume": 3753.6
+    },
+    "rules[p3_holdout]": {
+      "n": 2,
+      "title_f1": 0.6,
+      "top_title_acc": 0.5,
+      "years_within_1y": 0.5,
+      "years_mae": 5.6,
+      "skills_p": 0.722,
+      "skills_r": 0.448,
+      "skills_f1": 0.553,
+      "seniority_acc": 0.5,
+      "ms_per_resume": 33.8
+    },
+    "rules_txt[p3_holdout]": {
+      "n": 2,
+      "title_f1": 0.6,
+      "top_title_acc": 0.5,
+      "years_within_1y": 0.5,
+      "years_mae": 5.6,
+      "skills_p": 0.737,
+      "skills_r": 0.483,
+      "skills_f1": 0.583,
+      "seniority_acc": 0.5,
+      "ms_per_resume": 22.4
+    },
+    "llm[p3_holdout]": {
+      "n": 2,
+      "title_f1": 1.0,
+      "top_title_acc": 1.0,
+      "years_within_1y": 1.0,
+      "years_mae": 0.15,
+      "skills_p": 1.0,
+      "skills_r": 0.793,
+      "skills_f1": 0.885,
+      "seniority_acc": 1.0,
+      "ms_per_resume": 2424.0
+    },
+    "hybrid[p3_holdout]": {
+      "n": 2,
+      "title_f1": 1.0,
+      "top_title_acc": 1.0,
+      "years_within_1y": 1.0,
+      "years_mae": 0.1,
+      "skills_p": 0.821,
+      "skills_r": 0.793,
+      "skills_f1": 0.807,
+      "seniority_acc": 1.0,
+      "ms_per_resume": 2457.8
+    }
+  },
+  "llm_meta": {
+    "r01_software_engineer": {
+      "model": "gemini:gemini-3-flash-preview",
+      "cached": false,
+      "latency_ms": 15376,
+      "prompt_version": "p3-v1",
+      "rotations": 0,
+      "file": "r01_software_engineer.pdf"
+    },
+    "r02_product_manager": {
+      "model": "gemini:gemini-flash-lite-latest",
+      "cached": false,
+      "latency_ms": 1384,
+      "prompt_version": "p3-v1",
+      "rotations": 1,
+      "file": "r02_product_manager.docx"
+    },
+    "r03_registered_nurse": {
+      "model": "gemini:gemini-flash-lite-latest",
+      "cached": false,
+      "latency_ms": 3077,
+      "prompt_version": "p3-v1",
+      "rotations": 1,
+      "file": "r03_registered_nurse.pdf"
+    },
+    "r04_chartered_accountant_india": {
+      "model": "gemini:gemini-flash-lite-latest",
+      "cached": false,
+      "latency_ms": 6153,
+      "prompt_version": "p3-v1",
+      "rotations": 1,
+      "file": "r04_chartered_accountant_india.docx"
+    },
+    "r05_mechanical_engineer": {
+      "model": "gemini:gemini-flash-lite-latest",
+      "cached": false,
+      "latency_ms": 1621,
+      "prompt_version": "p3-v1",
+      "rotations": 1,
+      "file": "r05_mechanical_engineer.pdf"
+    },
+    "r06_digital_marketing_manager": {
+      "model": "gemini:gemini-flash-lite-latest",
+      "cached": false,
+      "latency_ms": 1303,
+      "prompt_version": "p3-v1",
+      "rotations": 1,
+      "file": "r06_digital_marketing_manager.txt"
+    },
+    "r07_data_scientist_eu": {
+      "model": "gemini:gemini-flash-lite-latest",
+      "cached": false,
+      "latency_ms": 1533,
+      "prompt_version": "p3-v1",
+      "rotations": 1,
+      "file": "r07_data_scientist_eu.pdf"
+    },
+    "r08_high_school_teacher": {
+      "model": "gemini:gemini-flash-lite-latest",
+      "cached": false,
+      "latency_ms": 1335,
+      "prompt_version": "p3-v1",
+      "rotations": 1,
+      "file": "r08_high_school_teacher.txt"
+    },
+    "r09_ux_designer_sg": {
+      "model": "gemini:gemini-flash-lite-latest",
+      "cached": false,
+      "latency_ms": 1108,
+      "prompt_version": "p3-v1",
+      "rotations": 1,
+      "file": "r09_ux_designer_sg.docx"
+    },
+    "r10_supply_chain_lead_uae": {
+      "model": "gemini:gemini-flash-lite-latest",
+      "cached": false,
+      "latency_ms": 4058,
+      "prompt_version": "p3-v1",
+      "rotations": 1,
+      "file": "r10_supply_chain_lead_uae.pdf"
+    },
+    "r11_finance_teamlead_de": {
+      "model": "gemini:gemini-flash-lite-latest",
+      "cached": false,
+      "latency_ms": 1706,
+      "prompt_version": "p3-v1",
+      "rotations": 1,
+      "file": "r11_finance_teamlead_de.docx"
+    },
+    "r12_construction_pm_timeline": {
+      "model": "gemini:gemini-flash-lite-latest",
+      "cached": false,
+      "latency_ms": 3142,
+      "prompt_version": "p3-v1",
+      "rotations": 1,
+      "file": "r12_construction_pm_timeline.pdf"
+    }
+  },
+  "differences": {
+    "rules": [
+      "r03_registered_nurse skills: extra=['clinical documentation'] missed=[]",
+      "r04_chartered_accountant_india titles: pred=['Finance Manager', 'Senior Associate'] gold=['Finance Manager', 'Senior Associate – Audit & Assurance']",
+      "r04_chartered_accountant_india skills: extra=['audit', 'compliance'] missed=[]",
+      "r05_mechanical_engineer skills: extra=['3d modeling', 'mechanical design'] missed=[]",
+      "r06_digital_marketing_manager skills: extra=['digital marketing', 'paid media', 'roadmapping'] missed=[]",
+      "r09_ux_designer_sg seniority: pred=mid gold=junior",
+      "r09_ux_designer_sg skills: extra=['ux design'] missed=['workshop facilitation']",
+      "r10_supply_chain_lead_uae skills: extra=['logistics', 'sap', 'supply chain management'] missed=[]",
+      "r11_finance_teamlead_de skills: extra=['sap'] missed=['mahnwesen', 'zahlungsverkehr']",
+      "r12_construction_pm_timeline titles: pred=[] gold=['Construction Project Manager', 'Project Engineer', 'Site Engineer', 'Engineering Intern']",
+      "r12_construction_pm_timeline years: pred=0.0 gold=11.2",
+      "r12_construction_pm_timeline seniority: pred=junior gold=senior",
+      "r12_construction_pm_timeline skills: extra=['autocad', 'civil engineering', 'compliance', 'r'] missed=['autocad civil 3d', 'bluebeam', 'change orders', 'contract administration', 'cost estimating', 'ms project', 'osha 30', 'primavera p6', 'procore', 'quality control', 'quantity takeoff', 'scheduling', 'submittals', 'swppp']"
+    ],
+    "hybrid": [
+      "r03_registered_nurse seniority: pred=lead gold=senior",
+      "r03_registered_nurse skills: extra=['clinical documentation', 'registered nurse state of illinois'] missed=[]",
+      "r04_chartered_accountant_india skills: extra=['audit', 'compliance'] missed=[]",
+      "r05_mechanical_engineer skills: extra=['3d modeling', 'mechanical design'] missed=[]",
+      "r06_digital_marketing_manager skills: extra=['digital marketing', 'google ads search certification', 'paid media', 'roadmapping'] missed=[]",
+      "r08_high_school_teacher skills: extra=['massachusetts educator license mathematics'] missed=[]",
+      "r09_ux_designer_sg seniority: pred=mid gold=junior",
+      "r09_ux_designer_sg skills: extra=['ux design'] missed=['workshop facilitation']",
+      "r10_supply_chain_lead_uae skills: extra=['logistics', 'sap', 'supply chain management'] missed=[]",
+      "r11_finance_teamlead_de skills: extra=['sap'] missed=['mahnwesen', 'zahlungsverkehr']",
+      "r12_construction_pm_timeline skills: extra=['autocad', 'civil engineering', 'compliance', 'r'] missed=['change orders', 'quality control', 'submittals', 'swppp']"
+    ],
+    "llm": [
+      "r02_product_manager skills: extra=[] missed=['product requirements documents', 'requirements gathering']",
+      "r03_registered_nurse seniority: pred=lead gold=senior",
+      "r03_registered_nurse skills: extra=['registered nurse state of illinois'] missed=[]",
+      "r04_chartered_accountant_india skills: extra=[] missed=['month end close', 'tax audit']",
+      "r05_mechanical_engineer skills: extra=[] missed=['tolerance stack up']",
+      "r06_digital_marketing_manager skills: extra=['google ads search certification'] missed=['programmatic advertising']",
+      "r07_data_scientist_eu years: pred=5.4 gold=6.6",
+      "r08_high_school_teacher skills: extra=['massachusetts educator license mathematics'] missed=['curriculum development', 'mentoring', 'student assessment']",
+      "r09_ux_designer_sg seniority: pred=mid gold=junior",
+      "r09_ux_designer_sg skills: extra=[] missed=['workshop facilitation']",
+      "r10_supply_chain_lead_uae skills: extra=[] missed=['negotiation']",
+      "r11_finance_teamlead_de skills: extra=[] missed=['mahnwesen', 'zahlungsverkehr']",
+      "r12_construction_pm_timeline skills: extra=[] missed=['change orders', 'quality control', 'submittals', 'swppp']"
+    ]
+  },
+  "predictions": {
+    "rules": {
+      "r01_software_engineer": {
+        "titles": [
+          "Senior Software Engineer",
+          "Software Engineer"
+        ],
+        "total_years": 11.3,
+        "seniority": "senior",
+        "skills": [
+          "Python",
+          "Go",
+          "Microservices",
+          "Kubernetes",
+          "AWS",
+          "Kafka",
+          "PostgreSQL",
+          "Terraform",
+          "CI/CD",
+          "GitHub Actions",
+          "gRPC",
+          "Django",
+          "Redis",
+          "Docker",
+          "REST APIs"
+        ],
+        "industries": [
+          "Software",
+          "Fintech"
+        ],
+        "education": [],
+        "locations": [
+          "Seattle, WA, USA"
+        ],
+        "links": [
+          "github.com/priya-fictional",
+          "linkedin.com/in/priya-fictional-example"
+        ],
+        "email": "priya.fictional@example.com",
+        "summary": "Backend engineer with 11 years building distributed payment and cloud systems in Python and Go."
+      },
+      "r02_product_manager": {
+        "titles": [
+          "Lead Product Manager",
+          "Senior Product Manager",
+          "Product Manager",
+          "Business Analyst"
+        ],
+        "total_years": 11.8,
+        "seniority": "lead",
+        "skills": [
+          "SQL",
+          "OKRs",
+          "Amplitude",
+          "Agile",
+          "Scrum",
+          "Jira",
+          "Product Requirements Documents",
+          "Figma",
+          "User Research",
+          "Requirements Gathering",
+          "Product Strategy",
+          "Roadmapping",
+          "A/B Testing",
+          "Stakeholder Management"
+        ],
+        "industries": [
+          "Education",
+          "Software",
+          "Analytics"
+        ],
+        "education": [],
+        "locations": [
+          "Austin, TX, USA",
+          "Dallas, TX, USA"
+        ],
+        "links": [
+          "linkedin.com/in/marcus-reed-example"
+        ],
+        "email": "marcus.reed@example.com",
+        "summary": "Product leader who ships B2B analytics products. Comfortable with SQL, user research and messy stakeholder maps."
+      },
+      "r03_registered_nurse": {
+        "titles": [
+          "Charge Nurse",
+          "Registered Nurse"
+        ],
+        "total_years": 10.4,
+        "seniority": "senior",
+        "skills": [
+          "Triage",
+          "Critical Care",
+          "Telemetry",
+          "IV Therapy",
+          "Medication Administration",
+          "Patient Education",
+          "Patient Assessment",
+          "Wound Care",
+          "Clinical Documentation",
+          "Epic EHR",
+          "BLS",
+          "ACLS",
+          "CCRN",
+          "Ventilator Management"
+        ],
+        "industries": [
+          "Healthcare"
+        ],
+        "education": [],
+        "locations": [
+          "Chicago, IL, USA",
+          "Evanston, IL, USA"
+        ],
+        "links": [],
+        "email": "grace.testwell@example.com",
+        "summary": ""
+      },
+      "r04_chartered_accountant_india": {
+        "titles": [
+          "Finance Manager",
+          "Senior Associate"
+        ],
+        "total_years": 9.2,
+        "seniority": "senior",
+        "skills": [
+          "Month-End Close",
+          "MIS Reporting",
+          "Budgeting",
+          "Ind AS",
+          "IFRS",
+          "Financial Reporting",
+          "GST",
+          "Direct Taxation",
+          "Compliance",
+          "SAP FICO",
+          "Audit",
+          "Statutory Audit",
+          "Internal Audit",
+          "Transfer Pricing",
+          "Tax Audit",
+          "Tally",
+          "Advanced Excel"
+        ],
+        "industries": [
+          "Accounting",
+          "Manufacturing"
+        ],
+        "education": [],
+        "locations": [
+          "Mumbai, Maharashtra, India",
+          "Pune"
+        ],
+        "links": [],
+        "email": "rohan.samplekar@example.com",
+        "summary": "Qualified Chartered Accountant seeking a Finance Controller role in a listed manufacturing company."
+      },
+      "r05_mechanical_engineer": {
+        "titles": [
+          "Senior Mechanical Design Engineer",
+          "Mechanical Engineer"
+        ],
+        "total_years": 12.4,
+        "seniority": "senior",
+        "skills": [
+          "Mechanical Design",
+          "SolidWorks",
+          "CATIA",
+          "AutoCAD",
+          "GD&T",
+          "FEA",
+          "ANSYS",
+          "DFMEA",
+          "Lean Manufacturing",
+          "MATLAB",
+          "Root Cause Analysis",
+          "PLM",
+          "Tolerance Stack-up",
+          "3D Modeling",
+          "Six Sigma"
+        ],
+        "industries": [
+          "Manufacturing",
+          "Automotive"
+        ],
+        "education": [],
+        "locations": [
+          "Detroit, MI, USA",
+          "Troy, MI, USA"
+        ],
+        "links": [
+          "linkedin.com/in/dan-ostrander-example"
+        ],
+        "email": "daniel.ostrander@example.com",
+        "summary": ""
+      },
+      "r06_digital_marketing_manager": {
+        "titles": [
+          "Digital Marketing Manager",
+          "Digital Marketing Specialist",
+          "Marketing Coordinator"
+        ],
+        "total_years": 10.2,
+        "seniority": "senior",
+        "skills": [
+          "Digital Marketing",
+          "Paid Media",
+          "Google Ads",
+          "Meta Ads",
+          "Programmatic Advertising",
+          "SEO",
+          "CRO",
+          "Roadmapping",
+          "HubSpot",
+          "Marketing Automation",
+          "Email Marketing",
+          "SEM",
+          "Social Media Marketing",
+          "Google Analytics",
+          "A/B Testing",
+          "Copywriting",
+          "Content Marketing"
+        ],
+        "industries": [
+          "Marketing",
+          "Retail",
+          "Analytics"
+        ],
+        "education": [],
+        "locations": [
+          "Toronto, ON, Canada"
+        ],
+        "links": [
+          "aisha-portfolio.example.com"
+        ],
+        "email": "aisha.placeholder@example.com",
+        "summary": "performance marketer who blends paid media with content. 10 years across retail and agencies."
+      },
+      "r07_data_scientist_eu": {
+        "titles": [
+          "Data Scientist",
+          "Junior Data Scientist",
+          "Research Assistant"
+        ],
+        "total_years": 6.6,
+        "seniority": "mid",
+        "skills": [
+          "Time Series Forecasting",
+          "PyTorch",
+          "scikit-learn",
+          "Spark",
+          "Airflow",
+          "MLflow",
+          "Docker",
+          "NLP",
+          "Pandas",
+          "SQL",
+          "Statistics",
+          "Deep Learning",
+          "Python",
+          "Machine Learning"
+        ],
+        "industries": [
+          "Education",
+          "Analytics",
+          "Mobility"
+        ],
+        "education": [],
+        "locations": [
+          "Berlin, Germany",
+          "Amsterdam, Netherlands"
+        ],
+        "links": [
+          "github.com/lena-example-ds"
+        ],
+        "email": "lena.mustermann@example.com",
+        "summary": ""
+      },
+      "r08_high_school_teacher": {
+        "titles": [
+          "Mathematics Teacher & Department Head",
+          "Mathematics Teacher"
+        ],
+        "total_years": 13.1,
+        "seniority": "lead",
+        "skills": [
+          "Curriculum Development",
+          "Algebra",
+          "Geometry",
+          "AP Calculus",
+          "Mentoring",
+          "Google Classroom",
+          "Educational Technology",
+          "Lesson Planning",
+          "Classroom Management",
+          "Differentiated Instruction",
+          "Student Assessment"
+        ],
+        "industries": [
+          "Education"
+        ],
+        "education": [],
+        "locations": [
+          "Boston, MA, USA",
+          "Quincy, MA, USA"
+        ],
+        "links": [],
+        "email": "thomas.sampleton@example.com",
+        "summary": ""
+      },
+      "r09_ux_designer_sg": {
+        "titles": [
+          "UX/UI Designer",
+          "UX Design Intern"
+        ],
+        "total_years": 2.8,
+        "seniority": "mid",
+        "skills": [
+          "UX Design",
+          "Figma",
+          "HTML",
+          "CSS",
+          "Prototyping",
+          "User Research",
+          "Adobe XD",
+          "Wireframing",
+          "Usability Testing",
+          "Design Systems",
+          "Accessibility",
+          "Miro"
+        ],
+        "industries": [
+          "Fintech"
+        ],
+        "education": [],
+        "locations": [
+          "Fictional Studio, Singapore",
+          "Singapore"
+        ],
+        "links": [
+          "behance.net/meiling-sample-example"
+        ],
+        "email": "meiling.sample@example.com",
+        "summary": "Product designer focused on mobile banking flows, design systems and accessibility."
+      },
+      "r10_supply_chain_lead_uae": {
+        "titles": [
+          "Supply Chain Operations Lead",
+          "Senior Logistics Coordinator",
+          "Logistics Coordinator"
+        ],
+        "total_years": 10.8,
+        "seniority": "lead",
+        "skills": [
+          "Negotiation",
+          "Logistics",
+          "Power BI",
+          "SAP",
+          "Procurement",
+          "Advanced Excel",
+          "Inventory Management",
+          "Vendor Management",
+          "Lean Manufacturing",
+          "Supply Chain Management",
+          "S&OP",
+          "Demand Planning",
+          "Warehouse Management Systems",
+          "SAP MM",
+          "Incoterms",
+          "Freight Forwarding",
+          "Customs Clearance"
+        ],
+        "industries": [
+          "Manufacturing",
+          "Logistics"
+        ],
+        "education": [],
+        "locations": [
+          "Dubai, UAE"
+        ],
+        "links": [],
+        "email": "omar.exemplar@example.com",
+        "summary": "Supply-chain operations leader for FMCG distribution across the GCC."
+      },
+      "r11_finance_teamlead_de": {
+        "titles": [
+          "Teamleiterin Finanzbuchhaltung",
+          "Bilanzbuchhalterin",
+          "Finanzbuchhalterin"
+        ],
+        "total_years": 13.2,
+        "seniority": "lead",
+        "skills": [
+          "IFRS",
+          "SAP",
+          "Advanced Excel",
+          "HGB",
+          "SAP FI",
+          "SAP S/4HANA",
+          "DATEV",
+          "Monatsabschluss",
+          "Jahresabschluss",
+          "Umsatzsteuer",
+          "Anlagenbuchhaltung",
+          "Kreditorenbuchhaltung",
+          "Debitorenbuchhaltung",
+          "Konzernabschluss"
+        ],
+        "industries": [],
+        "education": [],
+        "locations": [
+          "Hamburg"
+        ],
+        "links": [
+          "xing.com/profile/Katrin_Beispiel_Example"
+        ],
+        "email": "katrin.beispiel@example.com",
+        "summary": "Bilanzbuchhalterin (IHK) mit über zehn Jahren Erfahrung in Abschlüssen nach HGB und IFRS für Logistik- und Handelsunternehmen."
+      },
+      "r12_construction_pm_timeline": {
+        "titles": [],
+        "total_years": 0.0,
+        "seniority": "junior",
+        "skills": [
+          "R",
+          "AutoCAD",
+          "Compliance",
+          "Civil Engineering"
+        ],
+        "industries": [
+          "Construction"
+        ],
+        "education": [],
+        "locations": [
+          "Denver, CO, USA",
+          "Boulder, CO, USA"
+        ],
+        "links": [
+          "linkedin.com/in/jordan-sample-example"
+        ],
+        "email": "jordan.sample@example.com",
+        "summary": ""
+      }
+    },
+    "rules_txt": {
+      "r01_software_engineer": {
+        "titles": [
+          "Senior Software Engineer",
+          "Software Engineer"
+        ],
+        "total_years": 11.3,
+        "seniority": "senior",
+        "skills": [
+          "Python",
+          "Go",
+          "Microservices",
+          "Kubernetes",
+          "AWS",
+          "Kafka",
+          "PostgreSQL",
+          "Terraform",
+          "CI/CD",
+          "GitHub Actions",
+          "gRPC",
+          "Django",
+          "Redis",
+          "Docker",
+          "REST APIs"
+        ],
+        "industries": [
+          "Software",
+          "Fintech"
+        ],
+        "education": [],
+        "locations": [
+          "Seattle, WA, USA"
+        ],
+        "links": [
+          "github.com/priya-fictional",
+          "linkedin.com/in/priya-fictional-example"
+        ],
+        "email": "priya.fictional@example.com",
+        "summary": "Backend engineer with 11 years building distributed payment and cloud systems in Python and Go."
+      },
+      "r02_product_manager": {
+        "titles": [
+          "Lead Product Manager",
+          "Senior Product Manager",
+          "Product Manager",
+          "Business Analyst"
+        ],
+        "total_years": 11.8,
+        "seniority": "lead",
+        "skills": [
+          "SQL",
+          "OKRs",
+          "Amplitude",
+          "Agile",
+          "Scrum",
+          "Jira",
+          "Product Requirements Documents",
+          "Figma",
+          "User Research",
+          "Requirements Gathering",
+          "Product Strategy",
+          "Roadmapping",
+          "A/B Testing",
+          "Stakeholder Management"
+        ],
+        "industries": [
+          "Education",
+          "Software",
+          "Analytics"
+        ],
+        "education": [],
+        "locations": [
+          "Austin, TX, USA",
+          "Dallas, TX, USA"
+        ],
+        "links": [
+          "linkedin.com/in/marcus-reed-example"
+        ],
+        "email": "marcus.reed@example.com",
+        "summary": "Product leader who ships B2B analytics products. Comfortable with SQL, user research and messy stakeholder maps."
+      },
+      "r03_registered_nurse": {
+        "titles": [
+          "Charge Nurse",
+          "Registered Nurse"
+        ],
+        "total_years": 10.4,
+        "seniority": "senior",
+        "skills": [
+          "Triage",
+          "Critical Care",
+          "Telemetry",
+          "IV Therapy",
+          "Medication Administration",
+          "Patient Education",
+          "Patient Assessment",
+          "Wound Care",
+          "Clinical Documentation",
+          "Epic EHR",
+          "BLS",
+          "ACLS",
+          "CCRN",
+          "Ventilator Management"
+        ],
+        "industries": [
+          "Healthcare"
+        ],
+        "education": [],
+        "locations": [
+          "Chicago, IL, USA",
+          "Evanston, IL, USA"
+        ],
+        "links": [],
+        "email": "grace.testwell@example.com",
+        "summary": ""
+      },
+      "r04_chartered_accountant_india": {
+        "titles": [
+          "Finance Manager",
+          "Senior Associate"
+        ],
+        "total_years": 9.2,
+        "seniority": "senior",
+        "skills": [
+          "Month-End Close",
+          "MIS Reporting",
+          "Budgeting",
+          "Ind AS",
+          "IFRS",
+          "Financial Reporting",
+          "GST",
+          "Direct Taxation",
+          "Compliance",
+          "SAP FICO",
+          "Audit",
+          "Statutory Audit",
+          "Internal Audit",
+          "Transfer Pricing",
+          "Tax Audit",
+          "Tally",
+          "Advanced Excel"
+        ],
+        "industries": [
+          "Accounting",
+          "Manufacturing"
+        ],
+        "education": [],
+        "locations": [
+          "Mumbai, Maharashtra, India",
+          "Pune"
+        ],
+        "links": [],
+        "email": "rohan.samplekar@example.com",
+        "summary": "Qualified Chartered Accountant seeking a Finance Controller role in a listed manufacturing company."
+      },
+      "r05_mechanical_engineer": {
+        "titles": [
+          "Senior Mechanical Design Engineer",
+          "Mechanical Engineer"
+        ],
+        "total_years": 12.4,
+        "seniority": "senior",
+        "skills": [
+          "Mechanical Design",
+          "SolidWorks",
+          "CATIA",
+          "AutoCAD",
+          "GD&T",
+          "FEA",
+          "ANSYS",
+          "DFMEA",
+          "Lean Manufacturing",
+          "MATLAB",
+          "Root Cause Analysis",
+          "PLM",
+          "Tolerance Stack-up",
+          "3D Modeling",
+          "Six Sigma"
+        ],
+        "industries": [
+          "Manufacturing",
+          "Automotive"
+        ],
+        "education": [],
+        "locations": [
+          "Detroit, MI, USA",
+          "Troy, MI, USA"
+        ],
+        "links": [
+          "linkedin.com/in/dan-ostrander-example"
+        ],
+        "email": "daniel.ostrander@example.com",
+        "summary": ""
+      },
+      "r06_digital_marketing_manager": {
+        "titles": [
+          "Digital Marketing Manager",
+          "Digital Marketing Specialist",
+          "Marketing Coordinator"
+        ],
+        "total_years": 10.2,
+        "seniority": "senior",
+        "skills": [
+          "Digital Marketing",
+          "Paid Media",
+          "Google Ads",
+          "Meta Ads",
+          "Programmatic Advertising",
+          "SEO",
+          "CRO",
+          "Roadmapping",
+          "HubSpot",
+          "Marketing Automation",
+          "Email Marketing",
+          "SEM",
+          "Social Media Marketing",
+          "Google Analytics",
+          "A/B Testing",
+          "Copywriting",
+          "Content Marketing"
+        ],
+        "industries": [
+          "Marketing",
+          "Retail",
+          "Analytics"
+        ],
+        "education": [],
+        "locations": [
+          "Toronto, ON, Canada"
+        ],
+        "links": [
+          "aisha-portfolio.example.com"
+        ],
+        "email": "aisha.placeholder@example.com",
+        "summary": "performance marketer who blends paid media with content. 10 years across retail and agencies."
+      },
+      "r07_data_scientist_eu": {
+        "titles": [
+          "Data Scientist",
+          "Junior Data Scientist",
+          "Research Assistant"
+        ],
+        "total_years": 6.6,
+        "seniority": "mid",
+        "skills": [
+          "Time Series Forecasting",
+          "PyTorch",
+          "scikit-learn",
+          "Spark",
+          "Airflow",
+          "MLflow",
+          "Docker",
+          "NLP",
+          "Pandas",
+          "SQL",
+          "Statistics",
+          "Deep Learning",
+          "Python",
+          "Machine Learning"
+        ],
+        "industries": [
+          "Education",
+          "Analytics",
+          "Mobility"
+        ],
+        "education": [],
+        "locations": [
+          "Berlin, Germany",
+          "Amsterdam, Netherlands"
+        ],
+        "links": [
+          "github.com/lena-example-ds"
+        ],
+        "email": "lena.mustermann@example.com",
+        "summary": ""
+      },
+      "r08_high_school_teacher": {
+        "titles": [
+          "Mathematics Teacher & Department Head",
+          "Mathematics Teacher"
+        ],
+        "total_years": 13.1,
+        "seniority": "lead",
+        "skills": [
+          "Curriculum Development",
+          "Algebra",
+          "Geometry",
+          "AP Calculus",
+          "Mentoring",
+          "Google Classroom",
+          "Educational Technology",
+          "Lesson Planning",
+          "Classroom Management",
+          "Differentiated Instruction",
+          "Student Assessment"
+        ],
+        "industries": [
+          "Education"
+        ],
+        "education": [],
+        "locations": [
+          "Boston, MA, USA",
+          "Quincy, MA, USA"
+        ],
+        "links": [],
+        "email": "thomas.sampleton@example.com",
+        "summary": ""
+      },
+      "r09_ux_designer_sg": {
+        "titles": [
+          "UX/UI Designer",
+          "UX Design Intern"
+        ],
+        "total_years": 2.8,
+        "seniority": "mid",
+        "skills": [
+          "Figma",
+          "HTML",
+          "CSS",
+          "UX Design",
+          "Prototyping",
+          "User Research",
+          "Adobe XD",
+          "Wireframing",
+          "Usability Testing",
+          "Design Systems",
+          "Accessibility",
+          "Miro"
+        ],
+        "industries": [
+          "Fintech"
+        ],
+        "education": [],
+        "locations": [
+          "Fictional Studio, Singapore",
+          "Singapore"
+        ],
+        "links": [
+          "behance.net/meiling-sample-example"
+        ],
+        "email": "meiling.sample@example.com",
+        "summary": "Product designer focused on mobile banking flows, design systems and accessibility."
+      },
+      "r10_supply_chain_lead_uae": {
+        "titles": [
+          "Supply Chain Operations Lead",
+          "Senior Logistics Coordinator",
+          "Logistics Coordinator"
+        ],
+        "total_years": 10.8,
+        "seniority": "lead",
+        "skills": [
+          "Negotiation",
+          "Logistics",
+          "Power BI",
+          "SAP",
+          "Procurement",
+          "Advanced Excel",
+          "Inventory Management",
+          "Vendor Management",
+          "Lean Manufacturing",
+          "Supply Chain Management",
+          "S&OP",
+          "Demand Planning",
+          "Warehouse Management Systems",
+          "SAP MM",
+          "Incoterms",
+          "Freight Forwarding",
+          "Customs Clearance"
+        ],
+        "industries": [
+          "Manufacturing",
+          "Logistics"
+        ],
+        "education": [],
+        "locations": [
+          "Dubai, UAE"
+        ],
+        "links": [],
+        "email": "omar.exemplar@example.com",
+        "summary": "Supply-chain operations leader for FMCG distribution across the GCC."
+      },
+      "r11_finance_teamlead_de": {
+        "titles": [
+          "Teamleiterin Finanzbuchhaltung",
+          "Bilanzbuchhalterin",
+          "Finanzbuchhalterin"
+        ],
+        "total_years": 13.2,
+        "seniority": "lead",
+        "skills": [
+          "IFRS",
+          "SAP",
+          "Advanced Excel",
+          "HGB",
+          "SAP FI",
+          "SAP S/4HANA",
+          "DATEV",
+          "Monatsabschluss",
+          "Jahresabschluss",
+          "Umsatzsteuer",
+          "Anlagenbuchhaltung",
+          "Kreditorenbuchhaltung",
+          "Debitorenbuchhaltung",
+          "Konzernabschluss"
+        ],
+        "industries": [],
+        "education": [],
+        "locations": [
+          "Hamburg"
+        ],
+        "links": [
+          "xing.com/profile/Katrin_Beispiel_Example"
+        ],
+        "email": "katrin.beispiel@example.com",
+        "summary": "Bilanzbuchhalterin (IHK) mit über zehn Jahren Erfahrung in Abschlüssen nach HGB und IFRS für Logistik- und Handelsunternehmen."
+      },
+      "r12_construction_pm_timeline": {
+        "titles": [],
+        "total_years": 0.0,
+        "seniority": "junior",
+        "skills": [
+          "R",
+          "AutoCAD",
+          "Quality Control",
+          "Compliance",
+          "Civil Engineering"
+        ],
+        "industries": [
+          "Construction"
+        ],
+        "education": [],
+        "locations": [
+          "Denver, CO, USA",
+          "Boulder, CO, USA"
+        ],
+        "links": [
+          "linkedin.com/in/jordan-sample-example"
+        ],
+        "email": "jordan.sample@example.com",
+        "summary": ""
+      }
+    },
+    "llm": {
+      "r01_software_engineer": {
+        "titles": [
+          "Senior Software Engineer",
+          "Software Engineer"
+        ],
+        "total_years": 11.3,
+        "seniority": "senior",
+        "skills": [
+          "Python",
+          "Go",
+          "Kubernetes",
+          "Docker",
+          "AWS",
+          "PostgreSQL",
+          "Redis",
+          "Kafka",
+          "gRPC",
+          "Terraform",
+          "CI/CD",
+          "Microservices",
+          "Django",
+          "REST APIs",
+          "GitHub Actions"
+        ],
+        "industries": [
+          "Cloud",
+          "Payments"
+        ],
+        "education": [
+          {
+            "degree": "B.S. Computer Science",
+            "institution": "Lakeside State University"
+          }
+        ],
+        "locations": [
+          "Seattle, WA, USA"
+        ],
+        "links": [
+          "github.com/priya-fictional",
+          "linkedin.com/in/priya-fictional-example"
+        ],
+        "email": "priya.fictional@example.com",
+        "summary": "Backend engineer with over 11 years of experience building distributed payment and cloud systems. Expertise includes Python, Go, and managing large-scale microservices on Kubernetes."
+      },
+      "r02_product_manager": {
+        "titles": [
+          "Lead Product Manager",
+          "Senior Product Manager",
+          "Product Manager",
+          "Business Analyst"
+        ],
+        "total_years": 11.6,
+        "seniority": "lead",
+        "skills": [
+          "SQL",
+          "A/B Testing",
+          "Amplitude",
+          "Agile",
+          "Scrum",
+          "Jira",
+          "Figma",
+          "User Research",
+          "Product Strategy",
+          "Roadmapping",
+          "Stakeholder Management",
+          "OKRs"
+        ],
+        "industries": [
+          "B2B Analytics",
+          "Software"
+        ],
+        "education": [
+          {
+            "degree": "MBA",
+            "institution": "Example Business School"
+          },
+          {
+            "degree": "B.A. Economics",
+            "institution": "Fictional State College"
+          }
+        ],
+        "locations": [
+          "Austin, Texas, United States",
+          "Dallas, Texas, United States"
+        ],
+        "links": [
+          "linkedin.com/in/marcus-reed-example"
+        ],
+        "email": "marcus.reed@example.com",
+        "summary": "Product leader with over 11 years of experience in B2B analytics, specializing in product strategy, roadmapping, and user research. Proven track record of launching data-driven products using Agile methodologies and SQL."
+      },
+      "r03_registered_nurse": {
+        "titles": [
+          "Charge Nurse (RN) — Medical ICU",
+          "Registered Nurse — ICU"
+        ],
+        "total_years": 10.3,
+        "seniority": "lead",
+        "skills": [
+          "Patient Assessment",
+          "Critical Care",
+          "IV Therapy",
+          "Medication Administration",
+          "Wound Care",
+          "Triage",
+          "Patient Education",
+          "Telemetry",
+          "Epic EHR",
+          "Ventilator Management",
+          "Registered Nurse, State of Illinois",
+          "BLS",
+          "ACLS",
+          "CCRN"
+        ],
+        "industries": [
+          "Healthcare",
+          "Nursing"
+        ],
+        "education": [
+          {
+            "degree": "Bachelor of Science in Nursing (BSN)",
+            "institution": "Fictional University College of Nursing"
+          }
+        ],
+        "locations": [
+          "Chicago, IL, United States",
+          "Evanston, IL, United States"
+        ],
+        "links": [],
+        "email": "grace.testwell@example.com",
+        "summary": "Experienced Registered Nurse with a background in critical care and intensive care unit settings. Demonstrated leadership in charge nurse roles and proficiency in patient assessment and clinical management."
+      },
+      "r04_chartered_accountant_india": {
+        "titles": [
+          "Finance Manager",
+          "Senior Associate – Audit & Assurance"
+        ],
+        "total_years": 9.2,
+        "seniority": "senior",
+        "skills": [
+          "Ind AS",
+          "IFRS",
+          "GST",
+          "Direct Taxation",
+          "Statutory Audit",
+          "Internal Audit",
+          "Financial Reporting",
+          "SAP FICO",
+          "Tally",
+          "MIS Reporting",
+          "Budgeting",
+          "Advanced Excel",
+          "Transfer Pricing"
+        ],
+        "industries": [
+          "Manufacturing",
+          "FMCG",
+          "Finance",
+          "Audit & Assurance"
+        ],
+        "education": [
+          {
+            "degree": "Chartered Accountant (CA)",
+            "institution": "The Institute of Chartered Accountants of India (ICAI)"
+          },
+          {
+            "degree": "B.Com",
+            "institution": "University of Mumbai"
+          }
+        ],
+        "locations": [
+          "Mumbai, Maharashtra, India",
+          "Pune, India"
+        ],
+        "links": [],
+        "email": "rohan.samplekar@example.com",
+        "summary": "Qualified Chartered Accountant with over 9 years of experience in financial reporting, taxation, auditing, and SAP FICO rollouts within manufacturing and FMCG sectors."
+      },
+      "r05_mechanical_engineer": {
+        "titles": [
+          "Senior Mechanical Design Engineer",
+          "Mechanical Engineer"
+        ],
+        "total_years": 12.4,
+        "seniority": "senior",
+        "skills": [
+          "SolidWorks",
+          "CATIA",
+          "AutoCAD",
+          "GD&T",
+          "FEA",
+          "ANSYS",
+          "DFMEA",
+          "Six Sigma",
+          "Lean Manufacturing",
+          "MATLAB",
+          "Root Cause Analysis",
+          "PLM"
+        ],
+        "industries": [
+          "Automotive",
+          "Mechanical Engineering"
+        ],
+        "education": [
+          {
+            "degree": "B.S. Mechanical Engineering",
+            "institution": "Fictional Tech University"
+          }
+        ],
+        "locations": [
+          "Detroit, MI, USA"
+        ],
+        "links": [
+          "linkedin.com/in/dan-ostrander-example"
+        ],
+        "email": "daniel.ostrander@example.com",
+        "summary": "Senior Mechanical Design Engineer with extensive experience in automotive brake-caliper design, finite element analysis, and manufacturing optimization. Proven track record of applying GD&T, DFMEA, and Lean Six Sigma methodologies across multiple vehicle programs."
+      },
+      "r06_digital_marketing_manager": {
+        "titles": [
+          "Digital Marketing Manager",
+          "Digital Marketing Specialist",
+          "Marketing Coordinator"
+        ],
+        "total_years": 10.2,
+        "seniority": "senior",
+        "skills": [
+          "SEO",
+          "SEM",
+          "Google Ads",
+          "Google Analytics",
+          "Meta Ads",
+          "Content Marketing",
+          "Email Marketing",
+          "HubSpot",
+          "Marketing Automation",
+          "Social Media Marketing",
+          "CRO",
+          "A/B Testing",
+          "Copywriting",
+          "Google Ads Search Certification"
+        ],
+        "industries": [
+          "Retail",
+          "Marketing Agencies"
+        ],
+        "education": [
+          {
+            "degree": "BBA (Marketing)",
+            "institution": "Fictional College of Commerce"
+          }
+        ],
+        "locations": [
+          "Toronto, ON, Canada"
+        ],
+        "links": [
+          "aisha-portfolio.example.com"
+        ],
+        "email": "aisha.placeholder@example.com",
+        "summary": "Performance marketer with over a decade of experience across retail and agency environments, specializing in paid media, SEO, and marketing automation."
+      },
+      "r07_data_scientist_eu": {
+        "titles": [
+          "Data Scientist",
+          "Junior Data Scientist",
+          "Research Assistant"
+        ],
+        "total_years": 5.4,
+        "seniority": "mid",
+        "skills": [
+          "PyTorch",
+          "scikit-learn",
+          "Spark",
+          "Airflow",
+          "MLflow",
+          "Docker",
+          "Pandas",
+          "SQL",
+          "NLP",
+          "Machine Learning",
+          "Deep Learning",
+          "Time Series Forecasting",
+          "Statistics",
+          "Python"
+        ],
+        "industries": [
+          "Mobility",
+          "Analytics"
+        ],
+        "education": [
+          {
+            "degree": "M.Sc. Data Science",
+            "institution": "Example Technical University Berlin"
+          },
+          {
+            "degree": "B.Sc. Mathematics",
+            "institution": "Fictional University of Leipzig"
+          }
+        ],
+        "locations": [
+          "Berlin, Germany",
+          "Amsterdam, Netherlands"
+        ],
+        "links": [
+          "github.com/lena-example-ds"
+        ],
+        "email": "lena.mustermann@example.com",
+        "summary": "Data Scientist with over 5 years of experience specializing in demand forecasting, NLP, and machine learning using Python, PyTorch, and Spark. Holds an M.Sc. in Data Science and a B.Sc. in Mathematics."
+      },
+      "r08_high_school_teacher": {
+        "titles": [
+          "Mathematics Teacher & Department Head",
+          "Mathematics Teacher"
+        ],
+        "total_years": 13.2,
+        "seniority": "lead",
+        "skills": [
+          "Algebra",
+          "Geometry",
+          "AP Calculus",
+          "Google Classroom",
+          "educational technology",
+          "Lesson planning",
+          "classroom management",
+          "differentiated instruction",
+          "Massachusetts Educator License — Mathematics (8–12)"
+        ],
+        "industries": [
+          "Education"
+        ],
+        "education": [
+          {
+            "degree": "M.Ed. Secondary Education",
+            "institution": "Fictional State University"
+          },
+          {
+            "degree": "B.A. Mathematics",
+            "institution": "Fictional State University"
+          }
+        ],
+        "locations": [
+          "Boston, MA, United States"
+        ],
+        "links": [],
+        "email": "thomas.sampleton@example.com",
+        "summary": "Experienced mathematics teacher and department head with over 13 years of experience in curriculum development, classroom instruction, and educational technology integration. Proven track record of improving student pass rates and mentoring teaching staff."
+      },
+      "r09_ux_designer_sg": {
+        "titles": [
+          "UX/UI Designer",
+          "UX Design Intern"
+        ],
+        "total_years": 2.5,
+        "seniority": "mid",
+        "skills": [
+          "Figma",
+          "Adobe XD",
+          "Prototyping",
+          "Wireframing",
+          "Usability Testing",
+          "Design Systems",
+          "Accessibility (WCAG)",
+          "HTML",
+          "CSS",
+          "User Research",
+          "Miro"
+        ],
+        "industries": [
+          "Financial Technology",
+          "Design"
+        ],
+        "education": [
+          {
+            "degree": "Bachelor of Arts in Design",
+            "institution": "Example Polytechnic University"
+          }
+        ],
+        "locations": [
+          "Singapore"
+        ],
+        "links": [
+          "behance.net/meiling-sample-example"
+        ],
+        "email": "meiling.sample@example.com",
+        "summary": "Product designer specializing in mobile banking flows, design systems, and accessibility, with experience in user research and prototyping."
+      },
+      "r10_supply_chain_lead_uae": {
+        "titles": [
+          "Supply Chain Operations Lead",
+          "Senior Logistics Coordinator",
+          "Logistics Coordinator"
+        ],
+        "total_years": 10.8,
+        "seniority": "lead",
+        "skills": [
+          "S&OP",
+          "Demand Planning",
+          "Inventory Management",
+          "Warehouse Management Systems",
+          "Procurement",
+          "Vendor Management",
+          "Lean",
+          "Power BI",
+          "Advanced Excel",
+          "SAP MM",
+          "Incoterms",
+          "Freight Forwarding",
+          "Customs Clearance"
+        ],
+        "industries": [
+          "FMCG",
+          "Supply Chain",
+          "Logistics",
+          "Distribution"
+        ],
+        "education": [
+          {
+            "degree": "B.Sc. Supply Chain Management",
+            "institution": "Example University of Sharjah"
+          }
+        ],
+        "locations": [
+          "Dubai, UAE",
+          "Sharjah, UAE"
+        ],
+        "links": [],
+        "email": "omar.exemplar@example.com",
+        "summary": "Supply-chain operations leader specializing in FMCG distribution, demand planning, and logistics across the GCC. Experienced in optimizing warehouse operations, managing 3PL vendors, and leveraging tools like SAP MM and Power BI."
+      },
+      "r11_finance_teamlead_de": {
+        "titles": [
+          "Teamleiterin Finanzbuchhaltung",
+          "Bilanzbuchhalterin",
+          "Finanzbuchhalterin"
+        ],
+        "total_years": 13.3,
+        "seniority": "lead",
+        "skills": [
+          "HGB",
+          "IFRS",
+          "SAP FI",
+          "SAP S/4HANA",
+          "DATEV",
+          "Excel",
+          "Monatsabschluss",
+          "Jahresabschluss",
+          "Umsatzsteuer",
+          "Anlagenbuchhaltung",
+          "Kreditorenbuchhaltung",
+          "Debitorenbuchhaltung",
+          "Konzernabschluss"
+        ],
+        "industries": [
+          "Logistik",
+          "Handel"
+        ],
+        "education": [
+          {
+            "degree": "Bilanzbuchhalterin (IHK)",
+            "institution": "Handelskammer Hamburg"
+          },
+          {
+            "degree": "Industriekauffrau",
+            "institution": "Beispiel Werke GmbH, Lübeck"
+          }
+        ],
+        "locations": [
+          "Hamburg, Deutschland",
+          "Bremen, Deutschland",
+          "Lübeck, Deutschland"
+        ],
+        "links": [
+          "xing.com/profile/Katrin_Beispiel_Example"
+        ],
+        "email": "katrin.beispiel@example.com",
+        "summary": "Experienced financial accounting team lead and certified accountant with over a decade of expertise in HGB and IFRS reporting for logistics and trading companies. Proven track record in team leadership, ERP implementations, and process automation."
+      },
+      "r12_construction_pm_timeline": {
+        "titles": [
+          "Construction Project Manager",
+          "Project Engineer",
+          "Site Engineer",
+          "Engineering Intern"
+        ],
+        "total_years": 11.0,
+        "seniority": "senior",
+        "skills": [
+          "Primavera P6",
+          "Procore",
+          "AutoCAD Civil 3D",
+          "Bluebeam",
+          "MS Project",
+          "Cost Estimating",
+          "Quantity Takeoff",
+          "Contract Administration",
+          "OSHA 30",
+          "Scheduling"
+        ],
+        "industries": [
+          "Construction",
+          "Civil Engineering"
+        ],
+        "education": [
+          {
+            "degree": "B.S. Civil Engineering",
+            "institution": "Example State University"
+          }
+        ],
+        "locations": [
+          "Denver, CO, USA",
+          "Boulder, CO, USA"
+        ],
+        "links": [
+          "linkedin.com/in/jordan-sample-example"
+        ],
+        "email": "jordan.sample@example.com",
+        "summary": "Construction project manager with over a decade of experience delivering multi-million dollar mixed-use builds, bridge, and roadway projects. Expert in project scheduling, cost estimating, and civil engineering software."
+      }
+    },
+    "hybrid": {
+      "r01_software_engineer": {
+        "titles": [
+          "Senior Software Engineer",
+          "Software Engineer"
+        ],
+        "total_years": 11.3,
+        "seniority": "senior",
+        "skills": [
+          "Python",
+          "Go",
+          "Kubernetes",
+          "Docker",
+          "AWS",
+          "PostgreSQL",
+          "Redis",
+          "Kafka",
+          "gRPC",
+          "Terraform",
+          "CI/CD",
+          "Microservices",
+          "Django",
+          "REST APIs",
+          "GitHub Actions"
+        ],
+        "industries": [
+          "Cloud",
+          "Payments"
+        ],
+        "education": [],
+        "locations": [
+          "Seattle, WA, USA"
+        ],
+        "links": [
+          "github.com/priya-fictional",
+          "linkedin.com/in/priya-fictional-example"
+        ],
+        "email": "priya.fictional@example.com",
+        "summary": "Backend engineer with over 11 years of experience building distributed payment and cloud systems. Expertise includes Python, Go, and managing large-scale microservices on Kubernetes."
+      },
+      "r02_product_manager": {
+        "titles": [
+          "Lead Product Manager",
+          "Senior Product Manager",
+          "Product Manager",
+          "Business Analyst"
+        ],
+        "total_years": 11.8,
+        "seniority": "lead",
+        "skills": [
+          "SQL",
+          "A/B Testing",
+          "Amplitude",
+          "Agile",
+          "Scrum",
+          "Jira",
+          "Figma",
+          "User Research",
+          "Product Strategy",
+          "Roadmapping",
+          "Stakeholder Management",
+          "OKRs",
+          "Product Requirements Documents",
+          "Requirements Gathering"
+        ],
+        "industries": [
+          "B2B Analytics",
+          "Software"
+        ],
+        "education": [],
+        "locations": [
+          "Austin, Texas, United States",
+          "Dallas, Texas, United States"
+        ],
+        "links": [
+          "linkedin.com/in/marcus-reed-example"
+        ],
+        "email": "marcus.reed@example.com",
+        "summary": "Product leader with over 11 years of experience in B2B analytics, specializing in product strategy, roadmapping, and user research. Proven track record of launching data-driven products using Agile methodologies and SQL."
+      },
+      "r03_registered_nurse": {
+        "titles": [
+          "Charge Nurse (RN) — Medical ICU",
+          "Registered Nurse — ICU"
+        ],
+        "total_years": 10.4,
+        "seniority": "lead",
+        "skills": [
+          "Patient Assessment",
+          "Critical Care",
+          "IV Therapy",
+          "Medication Administration",
+          "Wound Care",
+          "Triage",
+          "Patient Education",
+          "Telemetry",
+          "Epic EHR",
+          "Ventilator Management",
+          "Registered Nurse, State of Illinois",
+          "BLS",
+          "ACLS",
+          "CCRN",
+          "Clinical Documentation"
+        ],
+        "industries": [
+          "Healthcare",
+          "Nursing"
+        ],
+        "education": [],
+        "locations": [
+          "Chicago, IL, United States",
+          "Evanston, IL, United States"
+        ],
+        "links": [],
+        "email": "grace.testwell@example.com",
+        "summary": "Experienced Registered Nurse with a background in critical care and intensive care unit settings. Demonstrated leadership in charge nurse roles and proficiency in patient assessment and clinical management."
+      },
+      "r04_chartered_accountant_india": {
+        "titles": [
+          "Finance Manager",
+          "Senior Associate – Audit & Assurance"
+        ],
+        "total_years": 9.2,
+        "seniority": "senior",
+        "skills": [
+          "Ind AS",
+          "IFRS",
+          "GST",
+          "Direct Taxation",
+          "Statutory Audit",
+          "Internal Audit",
+          "Financial Reporting",
+          "SAP FICO",
+          "Tally",
+          "MIS Reporting",
+          "Budgeting",
+          "Advanced Excel",
+          "Transfer Pricing",
+          "Month-End Close",
+          "Compliance",
+          "Audit",
+          "Tax Audit"
+        ],
+        "industries": [
+          "Manufacturing",
+          "FMCG",
+          "Finance",
+          "Audit & Assurance"
+        ],
+        "education": [],
+        "locations": [
+          "Mumbai, Maharashtra, India",
+          "Pune, India"
+        ],
+        "links": [],
+        "email": "rohan.samplekar@example.com",
+        "summary": "Qualified Chartered Accountant with over 9 years of experience in financial reporting, taxation, auditing, and SAP FICO rollouts within manufacturing and FMCG sectors."
+      },
+      "r05_mechanical_engineer": {
+        "titles": [
+          "Senior Mechanical Design Engineer",
+          "Mechanical Engineer"
+        ],
+        "total_years": 12.4,
+        "seniority": "senior",
+        "skills": [
+          "SolidWorks",
+          "CATIA",
+          "AutoCAD",
+          "GD&T",
+          "FEA",
+          "ANSYS",
+          "DFMEA",
+          "Six Sigma",
+          "Lean Manufacturing",
+          "MATLAB",
+          "Root Cause Analysis",
+          "PLM",
+          "Mechanical Design",
+          "Tolerance Stack-up",
+          "3D Modeling"
+        ],
+        "industries": [
+          "Automotive",
+          "Mechanical Engineering"
+        ],
+        "education": [],
+        "locations": [
+          "Detroit, MI, USA"
+        ],
+        "links": [
+          "linkedin.com/in/dan-ostrander-example"
+        ],
+        "email": "daniel.ostrander@example.com",
+        "summary": "Senior Mechanical Design Engineer with extensive experience in automotive brake-caliper design, finite element analysis, and manufacturing optimization. Proven track record of applying GD&T, DFMEA, and Lean Six Sigma methodologies across multiple vehicle programs."
+      },
+      "r06_digital_marketing_manager": {
+        "titles": [
+          "Digital Marketing Manager",
+          "Digital Marketing Specialist",
+          "Marketing Coordinator"
+        ],
+        "total_years": 10.2,
+        "seniority": "senior",
+        "skills": [
+          "SEO",
+          "SEM",
+          "Google Ads",
+          "Google Analytics",
+          "Meta Ads",
+          "Content Marketing",
+          "Email Marketing",
+          "HubSpot",
+          "Marketing Automation",
+          "Social Media Marketing",
+          "CRO",
+          "A/B Testing",
+          "Copywriting",
+          "Google Ads Search Certification",
+          "Digital Marketing",
+          "Paid Media",
+          "Programmatic Advertising",
+          "Roadmapping"
+        ],
+        "industries": [
+          "Retail",
+          "Marketing Agencies"
+        ],
+        "education": [],
+        "locations": [
+          "Toronto, ON, Canada"
+        ],
+        "links": [
+          "aisha-portfolio.example.com"
+        ],
+        "email": "aisha.placeholder@example.com",
+        "summary": "Performance marketer with over a decade of experience across retail and agency environments, specializing in paid media, SEO, and marketing automation."
+      },
+      "r07_data_scientist_eu": {
+        "titles": [
+          "Data Scientist",
+          "Junior Data Scientist",
+          "Research Assistant"
+        ],
+        "total_years": 6.6,
+        "seniority": "mid",
+        "skills": [
+          "PyTorch",
+          "scikit-learn",
+          "Spark",
+          "Airflow",
+          "MLflow",
+          "Docker",
+          "Pandas",
+          "SQL",
+          "NLP",
+          "Machine Learning",
+          "Deep Learning",
+          "Time Series Forecasting",
+          "Statistics",
+          "Python"
+        ],
+        "industries": [
+          "Mobility",
+          "Analytics"
+        ],
+        "education": [],
+        "locations": [
+          "Berlin, Germany",
+          "Amsterdam, Netherlands"
+        ],
+        "links": [
+          "github.com/lena-example-ds"
+        ],
+        "email": "lena.mustermann@example.com",
+        "summary": "Data Scientist with over 5 years of experience specializing in demand forecasting, NLP, and machine learning using Python, PyTorch, and Spark. Holds an M.Sc. in Data Science and a B.Sc. in Mathematics."
+      },
+      "r08_high_school_teacher": {
+        "titles": [
+          "Mathematics Teacher & Department Head",
+          "Mathematics Teacher"
+        ],
+        "total_years": 13.1,
+        "seniority": "lead",
+        "skills": [
+          "Algebra",
+          "Geometry",
+          "AP Calculus",
+          "Google Classroom",
+          "educational technology",
+          "Lesson planning",
+          "classroom management",
+          "differentiated instruction",
+          "Massachusetts Educator License — Mathematics (8–12)",
+          "Curriculum Development",
+          "Mentoring",
+          "Student Assessment"
+        ],
+        "industries": [
+          "Education"
+        ],
+        "education": [],
+        "locations": [
+          "Boston, MA, United States"
+        ],
+        "links": [],
+        "email": "thomas.sampleton@example.com",
+        "summary": "Experienced mathematics teacher and department head with over 13 years of experience in curriculum development, classroom instruction, and educational technology integration. Proven track record of improving student pass rates and mentoring teaching staff."
+      },
+      "r09_ux_designer_sg": {
+        "titles": [
+          "UX/UI Designer",
+          "UX Design Intern"
+        ],
+        "total_years": 2.8,
+        "seniority": "mid",
+        "skills": [
+          "Figma",
+          "Adobe XD",
+          "Prototyping",
+          "Wireframing",
+          "Usability Testing",
+          "Design Systems",
+          "Accessibility (WCAG)",
+          "HTML",
+          "CSS",
+          "User Research",
+          "Miro",
+          "UX Design"
+        ],
+        "industries": [
+          "Financial Technology",
+          "Design"
+        ],
+        "education": [],
+        "locations": [
+          "Singapore"
+        ],
+        "links": [
+          "behance.net/meiling-sample-example"
+        ],
+        "email": "meiling.sample@example.com",
+        "summary": "Product designer specializing in mobile banking flows, design systems, and accessibility, with experience in user research and prototyping."
+      },
+      "r10_supply_chain_lead_uae": {
+        "titles": [
+          "Supply Chain Operations Lead",
+          "Senior Logistics Coordinator",
+          "Logistics Coordinator"
+        ],
+        "total_years": 10.8,
+        "seniority": "lead",
+        "skills": [
+          "S&OP",
+          "Demand Planning",
+          "Inventory Management",
+          "Warehouse Management Systems",
+          "Procurement",
+          "Vendor Management",
+          "Lean",
+          "Power BI",
+          "Advanced Excel",
+          "SAP MM",
+          "Incoterms",
+          "Freight Forwarding",
+          "Customs Clearance",
+          "Negotiation",
+          "Logistics",
+          "SAP",
+          "Supply Chain Management"
+        ],
+        "industries": [
+          "FMCG",
+          "Supply Chain",
+          "Logistics",
+          "Distribution"
+        ],
+        "education": [],
+        "locations": [
+          "Dubai, UAE",
+          "Sharjah, UAE"
+        ],
+        "links": [],
+        "email": "omar.exemplar@example.com",
+        "summary": "Supply-chain operations leader specializing in FMCG distribution, demand planning, and logistics across the GCC. Experienced in optimizing warehouse operations, managing 3PL vendors, and leveraging tools like SAP MM and Power BI."
+      },
+      "r11_finance_teamlead_de": {
+        "titles": [
+          "Teamleiterin Finanzbuchhaltung",
+          "Bilanzbuchhalterin",
+          "Finanzbuchhalterin"
+        ],
+        "total_years": 13.2,
+        "seniority": "lead",
+        "skills": [
+          "HGB",
+          "IFRS",
+          "SAP FI",
+          "SAP S/4HANA",
+          "DATEV",
+          "Excel",
+          "Monatsabschluss",
+          "Jahresabschluss",
+          "Umsatzsteuer",
+          "Anlagenbuchhaltung",
+          "Kreditorenbuchhaltung",
+          "Debitorenbuchhaltung",
+          "Konzernabschluss",
+          "SAP"
+        ],
+        "industries": [
+          "Logistik",
+          "Handel"
+        ],
+        "education": [],
+        "locations": [
+          "Hamburg, Deutschland",
+          "Bremen, Deutschland",
+          "Lübeck, Deutschland"
+        ],
+        "links": [
+          "xing.com/profile/Katrin_Beispiel_Example"
+        ],
+        "email": "katrin.beispiel@example.com",
+        "summary": "Experienced financial accounting team lead and certified accountant with over a decade of expertise in HGB and IFRS reporting for logistics and trading companies. Proven track record in team leadership, ERP implementations, and process automation."
+      },
+      "r12_construction_pm_timeline": {
+        "titles": [
+          "Construction Project Manager",
+          "Project Engineer",
+          "Site Engineer",
+          "Engineering Intern"
+        ],
+        "total_years": 11.0,
+        "seniority": "senior",
+        "skills": [
+          "Primavera P6",
+          "Procore",
+          "AutoCAD Civil 3D",
+          "Bluebeam",
+          "MS Project",
+          "Cost Estimating",
+          "Quantity Takeoff",
+          "Contract Administration",
+          "OSHA 30",
+          "Scheduling",
+          "R",
+          "AutoCAD",
+          "Compliance",
+          "Civil Engineering"
+        ],
+        "industries": [
+          "Construction",
+          "Civil Engineering"
+        ],
+        "education": [],
+        "locations": [
+          "Denver, CO, USA",
+          "Boulder, CO, USA"
+        ],
+        "links": [
+          "linkedin.com/in/jordan-sample-example"
+        ],
+        "email": "jordan.sample@example.com",
+        "summary": "Construction project manager with over a decade of experience delivering multi-million dollar mixed-use builds, bridge, and roadway projects. Expert in project scheduling, cost estimating, and civil engineering software."
+      }
+    }
+  }
+}

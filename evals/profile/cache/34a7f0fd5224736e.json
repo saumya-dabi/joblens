@@ -1,0 +1,7 @@
+{
+  "key": "34a7f0fd5224736e178e024591bf27984388e14207cbc6f14dff62d91f6f8c5a",
+  "model": "gemini:gemini-3-flash-preview",
+  "kind": "profile",
+  "latency_ms": 15376,
+  "response": "{\n  \"titles\": [\n    \"Senior Software Engineer\",\n    \"Software Engineer\"\n  ],\n  \"total_years_experience\": 11.3,\n  \"seniority\": \"senior\",\n  \"skills\": [\n    \"Python\",\n    \"Go\",\n    \"Kubernetes\",\n    \"Docker\",\n    \"AWS\",\n    \"PostgreSQL\",\n    \"Redis\",\n    \"Kafka\",\n    \"gRPC\",\n    \"Terraform\",\n    \"CI/CD\",\n    \"Microservices\",\n    \"Django\",\n    \"REST APIs\",\n    \"GitHub Actions\"\n  ],\n  \"industries\": [\n    \"Cloud\",\n    \"Payments\"\n  ],\n  \"education\": [\n    {\n      \"degree\": \"B.S. Computer Science\",\n      \"institution\": \"Lakeside State University\"\n    }\n  ],\n  \"locations\": [\n    \"Seattle, WA, USA\"\n  ],\n  \"links\": [\n    \"github.com/priya-fictional\",\n    \"linkedin.com/in/priya-fictional-example\"\n  ],\n  \"email\": \"priya.fictional@example.com\",\n  \"summary\": \"Backend engineer with over 11 years of experience building distributed payment and cloud systems. Expertise includes Python, Go, and managing large-scale microservices on Kubernetes.\"\n}"
+}

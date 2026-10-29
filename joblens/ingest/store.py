@@ -4,12 +4,14 @@ from __future__ import annotations
 
 import json
 import logging
+import re
 import sqlite3
+import unicodedata
 from dataclasses import dataclass
 from datetime import UTC, datetime
 
 from joblens.db import transaction
-from joblens.ingest.dedupe import is_duplicate, normalize_title
+from joblens.ingest.dedupe import DESC_NEAR_DUP, description_similarity, is_duplicate, normalize_title
 from joblens.ingest.models import Job
 from joblens.ingest.normalize import fingerprint, norm_key
 
@@ -18,6 +20,42 @@ log = logging.getLogger("joblens.store")
 
 def now_iso() -> str:
     return datetime.now(UTC).strftime("%Y-%m-%dT%H:%M:%SZ")
+
+
+EARLIEST_POSTED = "2000-01-01T00:00:00Z"
+
+
+def sane_posted_at(posted_at: str | None, seen_at: str) -> str | None:
+    """A posting date in the future (clock skew, scheduled 'valid from' dates) becomes the time we first saw it;
+    an implausible one (before 2000) is dropped, so freshness falls back to first_seen_at."""
+    if not posted_at:
+        return None
+    if posted_at < EARLIEST_POSTED:
+        return None
+    return min(posted_at, seen_at)
+
+
+def badge_json(job: Job) -> str:
+    """job_sources.raw_json: the connector's extras plus `_badge`, this source's own view of the posting (the jobs
+    row is the merged record), so merges can be audited offline (evals/dedupe/prod_check.py)."""
+    badge = {
+        "title": job.title,
+        "company_name": job.company_name,
+        "location_raw": job.location_raw,
+        "city": job.city,
+        "country_code": job.country_code,
+        "workplace": job.workplace,
+        "posted_at": job.posted_at,
+        "canonical_url": job.canonical_url,
+        "desc_len": len(job.description_text or ""),
+        "desc_head": (job.description_text or "")[:200],
+    }
+    extra = dict(job.raw or {})
+    while True:
+        out = json.dumps({**extra, "_badge": badge})
+        if len(out) <= 20000 or not extra:
+            return out
+        extra.popitem()  # oversized connector extras: drop keys rather than cut the JSON mid-way
 
 
 @dataclass
@@ -51,6 +89,22 @@ def _company_id(conn: sqlite3.Connection, job: Job) -> int:
                 (job.company_ats, job.company_ats_slug, row["id"], job.company_ats, job.company_ats_slug),
             )
         return row["id"]
+    if job.company_ats and job.company_ats_slug:
+        # The board already has a company under another name. If that name was only the slug (e.g. 'Aavelabs'
+        # before company_names.tsv had 'Aave Labs'), rename it: no company holds the new name yet.
+        row = conn.execute(
+            "SELECT id, name FROM companies WHERE ats = ? AND ats_slug = ?",
+            (job.company_ats, job.company_ats_slug),
+        ).fetchone()
+        if row:
+            if norm_key(row["name"]).replace(" ", "") == re.sub(
+                r"[^a-z0-9]", "", job.company_ats_slug.lower()
+            ):
+                conn.execute(
+                    "UPDATE companies SET name = ?, normalized_name = ? WHERE id = ?",
+                    (job.company_name, key, row["id"]),
+                )
+            return row["id"]
     cur = conn.execute(
         "INSERT INTO companies(name, normalized_name, ats, ats_slug) VALUES (?, ?, ?, ?)"
         " ON CONFLICT DO NOTHING",
@@ -58,7 +112,74 @@ def _company_id(conn: sqlite3.Connection, job: Job) -> int:
     )
     if cur.lastrowid and cur.rowcount:
         return cur.lastrowid
-    return conn.execute("SELECT id FROM companies WHERE normalized_name = ?", (key,)).fetchone()["id"]
+    row = conn.execute("SELECT id FROM companies WHERE normalized_name = ?", (key,)).fetchone()
+    if row is None:  # lost a race on the (ats, ats_slug) index
+        row = conn.execute(
+            "SELECT id FROM companies WHERE ats = ? AND ats_slug = ?", (job.company_ats, job.company_ats_slug)
+        ).fetchone()
+    return row["id"]
+
+
+# Strong identity signals from is_duplicate; the store's extra vetoes below only apply to fuzzy matches.
+_STRONG = ("same source id", "same canonical url", "same ATS job id on two boards")
+REQ_KEYS = ("ref_number", "req_id", "requisition_id")  # connector extras that identify a requisition
+_NON_LATIN = re.compile(r"[^\W\d_a-zA-Z\u00C0-\u024F]+")
+
+
+def _non_latin_tokens(title: str | None) -> frozenset[str]:
+    """Words outside the Latin script ('梅田', 'Москва'), which normalize_title's ASCII folding drops."""
+    return frozenset(_NON_LATIN.findall(unicodedata.normalize("NFKC", title or "")))
+
+
+def _req_id(raw: dict | None) -> str | None:
+    raw = raw or {}
+    return next((str(raw[k]).strip().lower() for k in REQ_KEYS if raw.get(k)), None)
+
+
+def _badge_req_id(conn: sqlite3.Connection, job_id: int, source_id: str) -> tuple[bool, str | None]:
+    """(candidate has a badge from this source, that badge's requisition id)."""
+    row = conn.execute(
+        "SELECT raw_json FROM job_sources WHERE job_id = ? AND source_id = ? ORDER BY first_seen_at LIMIT 1",
+        (job_id, source_id),
+    ).fetchone()
+    if not row:
+        return False, None
+    try:
+        return True, _req_id(json.loads(row["raw_json"])) if row["raw_json"] else None
+    except ValueError:
+        return True, None
+
+
+def merge_veto(conn: sqlite3.Connection, job: Job, cand: sqlite3.Row | dict) -> str | None:
+    """Production guards on top of is_duplicate (evals/dedupe/PROD_CHECK.md found these false merges):
+    - same country but a different region ('Norfolk, MA' vs 'Norfolk, VA');
+    - titles that differ only in non-Latin words (store names such as '梅田|...' vs '心斎橋|...');
+    - two postings on one board: a shared company boilerplate inflates text similarity, so they merge only as
+      identical listings (text Jaccard >= DESC_NEAR_DUP) or with the same requisition id; without text, postings
+      with different requisition ids stay apart."""
+    same_board, cand_req = _badge_req_id(conn, cand["id"], job.source_id)
+    return veto_reason(job, cand, same_board, cand_req)
+
+
+def veto_reason(job, cand, same_board: bool, cand_req: str | None) -> str | None:
+    """Pure part of merge_veto (also used by evals/dedupe/prod_check.py). `job` is a Job (or has its fields),
+    `cand` a mapping with title, region, country_code and description_text."""
+    cc, rg = cand["country_code"], cand["region"]
+    if job.country_code and job.country_code == cc and job.region and rg and job.region.lower() != rg.lower():
+        return "different region"
+    ta, tb = _non_latin_tokens(job.title), _non_latin_tokens(cand["title"])
+    if (ta or tb) and ta != tb:
+        return "different non-Latin title words"
+    if same_board:
+        req = _req_id(job.raw)
+        if req and req == cand_req:
+            return None
+        sim = description_similarity(job, dict(cand))
+        if sim is not None:
+            return f"same board, text not identical (J={sim[0]:.2f})" if sim[0] < DESC_NEAR_DUP else None
+        if req and cand_req:
+            return "different requisition id on one board"
+    return None
 
 
 def _find_existing(conn: sqlite3.Connection, job: Job, company_id: int, title_key: str) -> sqlite3.Row | None:
@@ -79,7 +200,7 @@ def _find_existing(conn: sqlite3.Connection, job: Job, company_id: int, title_ke
         if row:
             return row
     candidates = conn.execute(
-        "SELECT j.id, j.title, j.company_name, j.city, j.country_code, j.workplace, j.location_raw,"
+        "SELECT j.id, j.title, j.company_name, j.city, j.region, j.country_code, j.workplace, j.location_raw,"
         " j.canonical_url, j.description_text, j.posted_at,"
         " (SELECT source_id FROM job_sources WHERE job_id = j.id LIMIT 1) AS source_id,"
         " (SELECT external_id FROM job_sources WHERE job_id = j.id LIMIT 1) AS external_id"
@@ -100,8 +221,8 @@ def _find_existing(conn: sqlite3.Connection, job: Job, company_id: int, title_ke
         "description_text": job.description_text,
     }
     for cand in candidates:
-        dup, _reason = is_duplicate(new, dict(cand))
-        if dup:
+        dup, reason = is_duplicate(new, dict(cand))
+        if dup and (reason in _STRONG or merge_veto(conn, job, cand) is None):
             return cand
     return None
 
@@ -112,6 +233,7 @@ def upsert_jobs(conn: sqlite3.Connection, jobs: list[Job], seen_at: str | None =
     with transaction(conn):
         for job in jobs:
             stats.seen += 1
+            job.posted_at = sane_posted_at(job.posted_at, seen_at)
             fp = fingerprint(job.company_name, job.title, job.city, job.country_code, job.workplace)
             cid = _company_id(conn, job)
             title_key = normalize_title(job.title)
@@ -163,6 +285,16 @@ def upsert_jobs(conn: sqlite3.Connection, jobs: list[Job], seen_at: str | None =
                     stats.merged += 1
                 else:
                     stats.updated += 1
+                    # A job only this source knows follows the source's (possibly corrected) company name.
+                    only_this = not conn.execute(
+                        "SELECT 1 FROM job_sources WHERE job_id = ? AND source_id != ?",
+                        (job_id, job.source_id),
+                    ).fetchone()
+                    if only_this:
+                        conn.execute(
+                            "UPDATE jobs SET company_name = ?, company_id = ? WHERE id = ? AND company_name != ?",
+                            (job.company_name, cid, job_id, job.company_name),
+                        )
                 # Keep the richest description and the earliest posting date; reopen if it was closed.
                 longer = len(job.description_text or "") > len(existing["description_text"] or "")
                 conn.execute(
@@ -195,16 +327,9 @@ def upsert_jobs(conn: sqlite3.Connection, jobs: list[Job], seen_at: str | None =
                 "INSERT INTO job_sources(job_id, source_id, external_id, source_url, first_seen_at, last_seen_at,"
                 " raw_json) VALUES (?,?,?,?,?,?,?)"
                 " ON CONFLICT(source_id, external_id) DO UPDATE SET job_id = excluded.job_id,"
-                " last_seen_at = excluded.last_seen_at, gone_at = NULL, source_url = excluded.source_url",
-                (
-                    job_id,
-                    job.source_id,
-                    job.external_id,
-                    job.source_url,
-                    seen_at,
-                    seen_at,
-                    json.dumps(job.raw)[:20000] if job.raw else None,
-                ),
+                " last_seen_at = excluded.last_seen_at, gone_at = NULL, source_url = excluded.source_url,"
+                " raw_json = excluded.raw_json",
+                (job_id, job.source_id, job.external_id, job.source_url, seen_at, seen_at, badge_json(job)),
             )
     return stats
 

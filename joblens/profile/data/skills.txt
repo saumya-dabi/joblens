@@ -1,0 +1,383 @@
+# JobLens curated skill dictionary (ported from spike S3, extended in P3).
+# Format: Canonical Name | alias 1 | alias 2 ...   Matching is case-insensitive on word boundaries, except entries
+# marked with a leading "!" (and any term of 3 characters or fewer), which match case-sensitively.
+# ---- software / cloud / data
+Python
+!Go | Golang
+Java
+JavaScript | JS
+TypeScript
+!C++ | cpp
+!C#
+Rust
+Ruby
+PHP
+Kotlin
+Swift
+Scala
+!R | R programming
+SQL
+Bash | Shell Scripting
+HTML
+CSS
+React | React.js | ReactJS
+Angular
+Vue.js | Vue
+Next.js
+Node.js | NodeJS
+Django
+Flask
+FastAPI
+Spring Boot
+Ruby on Rails | Rails
+.NET | dotnet
+GraphQL
+REST APIs | REST | RESTful APIs | REST API
+gRPC
+Microservices | microservice
+Kubernetes | k8s
+Docker | containers
+Terraform
+Ansible
+AWS | Amazon Web Services
+Azure | Microsoft Azure
+GCP | Google Cloud | Google Cloud Platform
+Linux
+Git
+GitHub Actions
+Jenkins
+CI/CD | continuous integration | continuous delivery
+DevOps
+PostgreSQL | Postgres
+MySQL
+MongoDB
+Redis
+Elasticsearch
+Cassandra
+DynamoDB
+Snowflake
+BigQuery
+Kafka | Apache Kafka
+RabbitMQ
+Spark | Apache Spark | PySpark
+Hadoop
+Airflow | Apache Airflow
+dbt
+Pandas
+NumPy
+scikit-learn | sklearn | scikit learn
+PyTorch
+TensorFlow
+Keras
+MLflow
+Machine Learning | ML
+Deep Learning
+NLP | Natural Language Processing
+Computer Vision
+LLMs | Large Language Models
+Generative AI | GenAI
+Statistics | statistical analysis
+Time Series Forecasting | time series forecasting | demand forecasting
+Data Analysis
+Data Visualization
+Tableau
+Power BI | PowerBI
+Looker
+ETL
+Data Engineering
+Data Modeling
+A/B Testing | AB testing | split testing | A/B tests
+Experimentation
+System Design
+Distributed Systems
+Unit Testing
+Test Automation
+Selenium
+Agile
+Scrum
+Kanban
+Jira
+Confluence
+Figma
+Sketch
+UX Design
+UI Design
+Security
+Networking
+Observability
+Prometheus
+Grafana
+# ---- product / management / business
+Product Management
+Product Strategy
+Roadmapping | roadmap
+User Research | user interviews | research interviews
+Product Discovery
+Stakeholder Management
+OKRs | OKR
+Requirements Gathering | requirements gathering
+Product Requirements Documents | PRD | PRDs
+Go-to-Market | GTM
+Pricing Strategy
+Amplitude
+Mixpanel
+Product Analytics
+Market Competitive Analysis
+Business Analysis
+Project Management
+Program Management
+Change Management
+Risk Management
+Vendor Management
+People Management | team leadership
+Mentoring | mentorship | mentor
+Strategic Planning
+Business Development
+Sales
+Negotiation
+Customer Success
+Account Management
+CRM
+Salesforce
+Operations Management
+Supply Chain Management | supply chain
+Procurement
+Logistics
+Inventory Management
+PMP
+Prince2
+Lean Six Sigma
+Public Speaking
+Presentation Skills
+# ---- finance / accounting
+Financial Reporting
+Financial Analysis
+Financial Modeling | financial modelling
+Budgeting | budgets
+Forecasting & Planning | FP&A
+Month-End Close | monthly close | month end close | financial close
+Accounts Payable
+Accounts Receivable
+General Ledger
+Reconciliation | bank reconciliation
+Statutory Audit
+Internal Audit
+External Audit
+Tax Audit
+Audit | auditing
+IFRS
+Ind AS
+US GAAP | GAAP
+GST | Goods and Services Tax
+Direct Taxation | direct tax | income tax
+Indirect Taxation | indirect tax
+Transfer Pricing
+TDS
+Tally | Tally ERP
+SAP FICO | SAP FI/CO
+SAP
+Oracle Financials
+QuickBooks
+Xero
+MIS Reporting | MIS
+Advanced Excel | MS Excel | Excel | Microsoft Excel
+VBA
+Cost Accounting
+Treasury
+Valuation
+Due Diligence
+Mergers & Acquisitions | M&A
+Compliance
+Corporate Finance
+Investment Banking
+Equity Payroll
+Bookkeeping
+Credit Analysis
+SOX Compliance | SOX
+# ---- healthcare / nursing
+Patient Assessment | patient assessments
+Critical Care | intensive care
+IV Therapy | IV therapy | intravenous therapy
+Medication Administration
+Wound Care
+Triage
+Patient Education
+Telemetry | telemetry monitoring
+Epic EHR | Epic | EHR | electronic health records
+Cerner
+Ventilator Management | ventilated patients | mechanical ventilation
+BLS | Basic Life Support
+ACLS | Advanced Cardiac Life Support
+PALS
+CCRN
+Infection Control
+Phlebotomy
+Vital Signs
+Care Planning | care plans
+Patient Care
+Emergency Nursing | emergency care
+Pediatrics
+Oncology
+Medical Terminology
+HIPAA
+Clinical Documentation | charting
+Case Management
+Discharge Planning
+Pharmacology
+Physical Therapy
+Patient Safety
+# ---- mechanical / manufacturing / engineering
+SolidWorks
+CATIA
+AutoCAD
+Creo | Pro/Engineer
+Siemens NX | NX
+Inventor | Autodesk Inventor
+GD&T | geometric dimensioning and tolerancing
+Tolerance Stack-up | tolerance stack-ups | tolerance analysis | stack-ups
+FEA | finite element analysis
+CFD | computational fluid dynamics
+ANSYS
+Abaqus
+DFMEA
+PFMEA
+FMEA
+DFM | design for manufacturing
+Six Sigma | Six Sigma Green Belt | Six Sigma Black Belt
+Lean Manufacturing | lean | kaizen
+Root Cause Analysis | RCA | root-cause analysis
+8D
+MATLAB
+Simulink
+PLM | product lifecycle management
+3D Modeling | 3D modelling | 3D modeling
+Prototyping
+Injection Molding
+Sheet Metal Design | sheet metal
+Thermodynamics
+Heat Transfer
+HVAC
+PLC Programming | PLC
+Robotics
+CNC Machining | CNC
+Quality Control
+Quality Assurance | QA
+ISO 9001
+APQP
+PPAP
+Manufacturing Engineering
+Product Design
+Mechanical Design
+Structural Analysis
+Embedded Systems
+Electrical Engineering
+Circuit Design
+# ---- marketing / sales / content
+SEO | search engine optimization
+SEM | search engine marketing
+Google Ads | AdWords | Google AdWords
+Google Analytics | GA4
+Meta Ads | Facebook Ads | Instagram Ads
+LinkedIn Ads
+Programmatic Advertising | programmatic
+Paid Media | paid social | performance marketing
+Content Marketing
+Content Strategy
+Email Marketing | email campaigns
+Marketing Automation
+HubSpot
+Marketo
+Mailchimp
+Social Media Marketing | social media
+CRO | conversion rate optimization
+Copywriting
+Brand Management | branding
+Influencer Marketing
+Affiliate Marketing
+Growth Marketing | growth hacking
+Marketing Analytics
+Digital Marketing
+Public Relations | PR
+Event Management
+Market Segmentation
+Customer Acquisition
+Lead Generation
+Google Tag Manager | GTM container
+Canva
+Adobe Photoshop | Photoshop
+Adobe Illustrator | Illustrator
+Adobe Creative Suite
+Video # ---- education / teaching
+Curriculum Development | curriculum design
+Lesson Planning | lesson plans
+Classroom Management
+Differentiated Instruction
+Student Assessment | assessment design | assessments
+AP Calculus
+Calculus
+Algebra
+Geometry
+Statistics Teaching
+Google Classroom
+Educational Technology | edtech | EdTech
+Special Education
+IEP Development | IEP
+Tutoring
+Instructional Design
+Learning Management Systems | LMS
+Moodle
+Canvas LMS
+Parent Communication
+Classroom Technology
+STEM Education | STEM
+ESL Teaching | ESL | TESOL
+Early Childhood Education
+Student Engagement
+Coaching
+# ---- general / soft / office
+Microsoft Office | MS Office
+PowerPoint
+Microsoft Word
+Google Workspace | G Suite
+Communication
+Leadership
+Teamwork
+Problem Solving
+Time Management
+Customer Service
+Training & Development
+Recruitment | recruiting
+Talent Acquisition
+HR Management | human resources
+Employee Relations
+Legal Contract Management | contracts
+Data Entry
+Technical Translation
+Hospitality
+Retail Management
+Real Estate
+Construction Management
+Civil Engineering
+Architecture
+Graphic Design
+Photography
+Customer Experience | CX
+# ---- P3 additions: common tools and aliases (deliberately nothing taken from the eval gold labels)
+SQL Server | Microsoft SQL Server | MS SQL Server | MSSQL
+Oracle Database | Oracle DB | PL/SQL
+SQLite
+Azure DevOps
+Power Automate
+SharePoint
+Jupyter | Jupyter Notebook
+LangChain
+Retrieval-Augmented Generation | RAG
+Prompt Engineering
+Data Warehousing | data warehouse
+Microsoft Dynamics | Dynamics 365
+NetSuite | Oracle NetSuite
+Workday HCM
+ServiceNow
+Zendesk
+Revit | Autodesk Revit
+BIM | Building Information Modeling

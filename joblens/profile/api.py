@@ -1,0 +1,240 @@
+"""Profile API (P3): upload a resume, poll the parsed profile, edit preferences, delete my data.
+
+POST   /api/profile                    multipart field `file` (PDF/DOCX/TXT, <= max_upload_mb), optional `use_llm`
+                                       ("0"/"false" opts out of sending text to the LLM, DR-008). Creates or reuses
+                                       the guest session cookie, parses with the rules synchronously, stores the
+                                       profile and schedules the LLM merge in the background.
+                                       -> 201 {profile_id, profile, preferences, status: rules, llm: pending|disabled}
+GET    /api/profile/{id}               session-checked; poll until llm is done|failed|disabled.
+PUT    /api/profile/{id}/preferences   body = Preferences; 422 on invalid input.
+DELETE /api/me                         deletes the session's profiles, saved jobs, cached LLM parses and the session.
+
+The upload body is read into memory with a hard cap and parsed there (Starlette's default parser spools files over
+1 MB to a temporary file, which DR-008 rules out). Resume text lives only in memory, for the request and the
+background task.
+"""
+
+from __future__ import annotations
+
+import contextlib
+import logging
+import sqlite3
+from collections.abc import AsyncIterator, Callable
+from datetime import date
+from typing import Annotated, Any
+
+from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Request, Response
+from fastapi.responses import JSONResponse
+from starlette.concurrency import run_in_threadpool
+from starlette.datastructures import UploadFile
+from starlette.formparsers import MultiPartException, MultiPartParser
+
+from joblens.db import connect
+from joblens.llm import LLMClient
+from joblens.profile import store
+from joblens.profile.extract import ExtractionError, extract_text
+from joblens.profile.llm_parse import parse_with_llm
+from joblens.profile.merge import merge
+from joblens.profile.models import Preferences, Profile, default_preferences
+from joblens.profile.retention import purge_expired
+from joblens.profile.rules import parse_text
+
+log = logging.getLogger("joblens.profile")
+
+router = APIRouter(prefix="/api", tags=["profile"])
+
+COOKIE = "jl_sid"
+MULTIPART_OVERHEAD = 64 * 1024
+
+
+def get_llm_client(request: Request) -> LLMClient:
+    """Dependency (tests override it): the configured free-LLM chain, honouring the kill switch."""
+    return LLMClient.from_settings(request.app.state.settings)
+
+
+class _InMemoryParser(MultiPartParser):
+    spool_max_size = 64 * 1024 * 1024  # keep the uploaded file in memory; the body is already capped
+
+
+async def _read_capped(request: Request, limit: int) -> bytes:
+    declared = request.headers.get("content-length")
+    if declared and declared.isdigit() and int(declared) > limit:
+        raise HTTPException(413, "The file is too large.")
+    chunks, size = [], 0
+    async for chunk in request.stream():
+        size += len(chunk)
+        if size > limit:
+            raise HTTPException(413, "The file is too large.")
+        chunks.append(chunk)
+    return b"".join(chunks)
+
+
+async def _read_upload(request: Request, max_bytes: int) -> tuple[bytes, dict[str, str]]:
+    ctype = request.headers.get("content-type", "")
+    if not ctype.lower().startswith("multipart/form-data"):
+        raise HTTPException(415, "Send the resume as multipart/form-data in a field named 'file'.")
+    body = await _read_capped(request, max_bytes + MULTIPART_OVERHEAD)
+
+    async def stream() -> AsyncIterator[bytes]:
+        yield body
+        yield b""
+
+    try:
+        form = await _InMemoryParser(request.headers, stream(), max_files=1, max_fields=5).parse()
+    except MultiPartException as exc:
+        raise HTTPException(400, f"Malformed upload: {exc.message}") from exc
+    upload = form.get("file")
+    if not isinstance(upload, UploadFile):
+        raise HTTPException(400, "No file found: send it in a multipart field named 'file'.")
+    data = await upload.read()
+    await upload.close()
+    fields = {k: v for k, v in form.items() if isinstance(v, str)}
+    if len(data) > max_bytes:
+        raise HTTPException(413, f"The file is larger than {max_bytes // (1024 * 1024)} MB.")
+    return data, fields
+
+
+def _as_of() -> tuple[int, int]:
+    d = date.today()
+    return d.year, d.month
+
+
+def _db_opener(request: Request) -> Callable[[], tuple[sqlite3.Connection, bool]]:
+    """The background task gets its own connection (the shared one is not for concurrent transactions)."""
+    settings = request.app.state.settings
+    shared = request.app.state.db
+
+    def open_conn() -> tuple[sqlite3.Connection, bool]:
+        if str(settings.db_path) == ":memory:":
+            return shared, False
+        return connect(settings.db_path), True
+
+    return open_conn
+
+
+def run_llm_merge(
+    open_conn: Callable[[], tuple[sqlite3.Connection, bool]],
+    profile_id: int,
+    text: str,
+    rules_profile: Profile,
+    client: LLMClient,
+    as_of: tuple[int, int],
+) -> None:
+    """Background step: LLM parse, DR-011 merge, update the row to parser='hybrid' (or llm_status='failed')."""
+    conn, close = open_conn()
+    try:
+        llm_profile, meta = parse_with_llm(text, client, conn=conn, as_of=as_of)
+        merged = merge(rules_profile, llm_profile, text) if llm_profile is not None else None
+        prefs = default_preferences(merged) if merged is not None else None
+        store.finish_llm_merge(conn, profile_id, merged, prefs, meta)
+        log.info(
+            "profile llm merge",
+            extra={"profile_id": profile_id, "ok": merged is not None, "model": meta.get("model")},
+        )
+    except Exception:
+        log.exception("profile llm merge failed", extra={"profile_id": profile_id})
+        with contextlib.suppress(Exception):  # best effort
+            store.finish_llm_merge(conn, profile_id, None, None, {"error": "exception"})
+    finally:
+        if close:
+            conn.close()
+
+
+def _set_cookie(response: Response, token: str) -> None:
+    # Host-only (no Domain), Secure, HttpOnly, SameSite=Lax, Path=/ (DR-002 requirement 3); 24 h like the data.
+    response.set_cookie(
+        COOKIE,
+        token,
+        max_age=int(store.GUEST_TTL.total_seconds()),
+        path="/",
+        secure=True,
+        httponly=True,
+        samesite="lax",
+    )
+
+
+def _session_or_401(request: Request) -> str:
+    sid = store.session_for_token(request.app.state.db, request.cookies.get(COOKIE))
+    if sid is None:
+        raise HTTPException(401, "No active session. Upload a resume first.")
+    return sid
+
+
+@router.post("/profile", status_code=201)
+async def upload_profile(
+    request: Request,
+    background: BackgroundTasks,
+    llm: Annotated[LLMClient, Depends(get_llm_client)],
+) -> JSONResponse:
+    settings = request.app.state.settings
+    conn: sqlite3.Connection = request.app.state.db
+    max_bytes = int(settings.max_upload_mb) * 1024 * 1024
+    data, fields = await _read_upload(request, max_bytes)
+    try:
+        extracted = await run_in_threadpool(extract_text, data, max_bytes)
+    except ExtractionError as exc:
+        raise HTTPException(exc.status_code, str(exc)) from exc
+    del data
+    as_of = _as_of()
+    rules_profile = await run_in_threadpool(parse_text, extracted.text, as_of)
+    prefs = default_preferences(rules_profile)
+
+    use_llm = fields.get("use_llm", "1").strip().lower() not in ("0", "false", "no", "off")
+    llm_on = bool(settings.llm_enabled and llm.enabled and use_llm)
+
+    purge_expired(conn)
+    token = request.cookies.get(COOKIE)
+    sid = store.session_for_token(conn, token)
+    new_token = None
+    if sid is None:
+        new_token, sid = store.new_guest_session(conn)
+    profile_id = store.insert_profile(
+        conn, sid, extracted.sha256, rules_profile, prefs, "pending" if llm_on else "disabled"
+    )
+    if llm_on:
+        background.add_task(
+            run_llm_merge, _db_opener(request), profile_id, extracted.text, rules_profile, llm, as_of
+        )
+    body: dict[str, Any] = {
+        "profile_id": profile_id,
+        "profile": rules_profile.model_dump(),
+        "preferences": prefs.model_dump(),
+        "status": "rules",
+        "llm": "pending" if llm_on else "disabled",
+        "poll": f"/api/profile/{profile_id}",
+    }
+    response = JSONResponse(body, status_code=201, background=background)
+    if new_token:
+        _set_cookie(response, new_token)
+    log.info("profile uploaded", extra={"profile_id": profile_id, "kind": extracted.kind, "llm": llm_on})
+    return response
+
+
+@router.get("/profile/{profile_id}")
+async def get_profile(profile_id: int, request: Request) -> dict[str, Any]:
+    sid = _session_or_401(request)
+    row = store.get_profile_row(request.app.state.db, profile_id, sid)
+    if row is None:
+        raise HTTPException(404, "Profile not found.")
+    return store.row_payload(row)
+
+
+@router.put("/profile/{profile_id}/preferences")
+async def put_preferences(profile_id: int, prefs: Preferences, request: Request) -> dict[str, Any]:
+    sid = _session_or_401(request)
+    if not store.update_preferences(request.app.state.db, profile_id, sid, prefs):
+        raise HTTPException(404, "Profile not found.")
+    return {"profile_id": profile_id, "preferences": prefs.model_dump()}
+
+
+@router.delete("/me")
+async def delete_me(request: Request) -> JSONResponse:
+    conn = request.app.state.db
+    sid = store.session_for_token(conn, request.cookies.get(COOKIE))
+    if sid is None:  # also covers expired sessions: their rows go with the purge
+        token = request.cookies.get(COOKIE)
+        sid = store.token_hash(token) if token and len(token) <= 200 else None
+    deleted = store.delete_session_data(conn, sid) if sid else {"profiles": 0, "saved_jobs": 0, "sessions": 0}
+    response = JSONResponse({"deleted": deleted})
+    response.delete_cookie(COOKIE, path="/", secure=True, httponly=True, samesite="lax")
+    return response

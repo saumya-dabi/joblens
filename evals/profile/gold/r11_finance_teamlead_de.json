@@ -1,0 +1,52 @@
+{
+  "id": "r11_finance_teamlead_de",
+  "fictional": true,
+  "split": "p3_holdout",
+  "titles": [
+    "Teamleiterin Finanzbuchhaltung",
+    "Bilanzbuchhalterin",
+    "Finanzbuchhalterin"
+  ],
+  "total_years_experience": 13.2,
+  "seniority": "lead",
+  "skills": [
+    "HGB",
+    "IFRS",
+    "SAP FI",
+    "SAP S/4HANA",
+    "DATEV",
+    "Excel",
+    "Monatsabschluss",
+    "Jahresabschluss",
+    "Umsatzsteuer",
+    "Anlagenbuchhaltung",
+    "Kreditorenbuchhaltung",
+    "Debitorenbuchhaltung",
+    "Konzernabschluss",
+    "Zahlungsverkehr",
+    "Mahnwesen"
+  ],
+  "industries": [
+    "Logistics",
+    "Accounting"
+  ],
+  "education": [
+    {
+      "degree": "Bilanzbuchhalterin (IHK)",
+      "institution": "Handelskammer Hamburg"
+    },
+    {
+      "degree": "Industriekauffrau",
+      "institution": "Beispiel Werke GmbH"
+    }
+  ],
+  "locations": [
+    "Hamburg, Germany",
+    "Bremen, Germany"
+  ],
+  "links": [
+    "xing.com/profile/Katrin_Beispiel_Example"
+  ],
+  "email": "katrin.beispiel@example.com",
+  "language": "de"
+}

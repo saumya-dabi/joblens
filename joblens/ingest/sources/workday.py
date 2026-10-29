@@ -15,7 +15,7 @@ from datetime import UTC, datetime, timedelta
 from joblens.ingest.base import register
 from joblens.ingest.http import PoliteClient, SourceBlocked
 from joblens.ingest.models import FetchResult, RawJob
-from joblens.ingest.seeds import load_seeds
+from joblens.ingest.seeds import company_name, load_seeds
 from joblens.ingest.sources._keys import feed_max_pages
 
 PAGE_SIZE = 20
@@ -91,7 +91,7 @@ def clean_company(name: str | None, tenant: str = "") -> str | None:
     A leading number that is part of the tenant ('2020 Companies' for tenant '2020companies') is kept."""
     if not name:
         return None
-    n = name.strip()
+    n = name.strip().lstrip("-–_ ").strip()
     n = re.sub(r"^[A-Za-z .]{2,30}\s+-\s+\d+\s+", "", n)  # 'USA - 3310 '
     n = re.sub(r"^[A-Z][A-Za-z .]{1,30}?\s{2,}", "", n)  # 'United Kingdom  '
     m = re.match(r"^(\d+)[\s_-]+", n)
@@ -127,7 +127,7 @@ class Workday:
             raise
         except Exception:  # the name is a nicety; never fail the site for it
             pass
-        return tenant.replace("_", " ").replace("-", " ").title()
+        return company_name("workday", tenant, tenant.replace("_", " ").replace("-", " ").title())
 
     def fetch(self, client: PoliteClient, target: str) -> FetchResult:
         p = parse_target(target)

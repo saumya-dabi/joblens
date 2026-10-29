@@ -1,0 +1,7 @@
+{
+  "key": "40895e633bd830e296a470bb31d315cadcb38717c370c74cae8405a3d1786a1f",
+  "model": "gemini:gemini-flash-lite-latest",
+  "kind": "profile",
+  "latency_ms": 6153,
+  "response": "{\"titles\": [\"Finance Manager\", \"Senior Associate \\u2013 Audit & Assurance\"], \"total_years_experience\": 9.2, \"seniority\": \"senior\", \"skills\": [\"Ind AS\", \"IFRS\", \"GST\", \"Direct Taxation\", \"Statutory Audit\", \"Internal Audit\", \"Financial Reporting\", \"SAP FICO\", \"Tally\", \"MIS Reporting\", \"Budgeting\", \"Advanced Excel\", \"Transfer Pricing\"], \"industries\": [\"Manufacturing\", \"FMCG\", \"Finance\", \"Audit & Assurance\"], \"education\": [{\"degree\": \"Chartered Accountant (CA)\", \"institution\": \"The Institute of Chartered Accountants of India (ICAI)\"}, {\"degree\": \"B.Com\", \"institution\": \"University of Mumbai\"}], \"locations\": [\"Mumbai, Maharashtra, India\", \"Pune, India\"], \"links\": [], \"email\": \"rohan.samplekar@example.com\", \"summary\": \"Qualified Chartered Accountant with over 9 years of experience in financial reporting, taxation, auditing, and SAP FICO rollouts within manufacturing and FMCG sectors.\"}"
+}

@@ -1,0 +1,7 @@
+{
+  "key": "01a741303fa8b6d641b9579c64083e67ceb6de192287e525817a454e0795125a",
+  "model": "gemini:gemini-flash-lite-latest",
+  "kind": "profile",
+  "latency_ms": 3077,
+  "response": "{\n  \"titles\": [\n    \"Charge Nurse (RN) — Medical ICU\",\n    \"Registered Nurse — ICU\"\n  ],\n  \"total_years_experience\": 10.3,\n  \"seniority\": \"lead\",\n  \"skills\": [\n    \"Patient Assessment\",\n    \"Critical Care\",\n    \"IV Therapy\",\n    \"Medication Administration\",\n    \"Wound Care\",\n    \"Triage\",\n    \"Patient Education\",\n    \"Telemetry\",\n    \"Epic EHR\",\n    \"Ventilator Management\",\n    \"Registered Nurse, State of Illinois\",\n    \"BLS\",\n    \"ACLS\",\n    \"CCRN\"\n  ],\n  \"industries\": [\n    \"Healthcare\",\n    \"Nursing\"\n  ],\n  \"education\": [\n    {\n      \"degree\": \"Bachelor of Science in Nursing (BSN)\",\n      \"institution\": \"Fictional University College of Nursing\"\n    }\n  ],\n  \"locations\": [\n    \"Chicago, IL, United States\",\n    \"Evanston, IL, United States\"\n  ],\n  \"links\": [],\n  \"email\": \"grace.testwell@example.com\",\n  \"summary\": \"Experienced Registered Nurse with a background in critical care and intensive care unit settings. Demonstrated leadership in charge nurse roles and proficiency in patient assessment and clinical management.\"\n}"
+}

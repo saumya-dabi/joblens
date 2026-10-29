@@ -1,0 +1,7 @@
+{
+  "key": "153ae6fcecc1bac8baa176c42b49033bd57c5c1fcc63ccb168a9ad93aecfbb53",
+  "model": "gemini:gemini-flash-lite-latest",
+  "kind": "profile",
+  "latency_ms": 1706,
+  "response": "{\n  \"titles\": [\n    \"Teamleiterin Finanzbuchhaltung\",\n    \"Bilanzbuchhalterin\",\n    \"Finanzbuchhalterin\"\n  ],\n  \"total_years_experience\": 13.3,\n  \"seniority\": \"lead\",\n  \"skills\": [\n    \"HGB\",\n    \"IFRS\",\n    \"SAP FI\",\n    \"SAP S/4HANA\",\n    \"DATEV\",\n    \"Excel\",\n    \"Monatsabschluss\",\n    \"Jahresabschluss\",\n    \"Umsatzsteuer\",\n    \"Anlagenbuchhaltung\",\n    \"Kreditorenbuchhaltung\",\n    \"Debitorenbuchhaltung\",\n    \"Konzernabschluss\"\n  ],\n  \"industries\": [\n    \"Logistik\",\n    \"Handel\"\n  ],\n  \"education\": [\n    {\n      \"degree\": \"Bilanzbuchhalterin (IHK)\",\n      \"institution\": \"Handelskammer Hamburg\"\n    },\n    {\n      \"degree\": \"Industriekauffrau\",\n      \"institution\": \"Beispiel Werke GmbH, Lübeck\"\n    }\n  ],\n  \"locations\": [\n    \"Hamburg, Deutschland\",\n    \"Bremen, Deutschland\",\n    \"Lübeck, Deutschland\"\n  ],\n  \"links\": [\n    \"xing.com/profile/Katrin_Beispiel_Example\"\n  ],\n  \"email\": \"katrin.beispiel@example.com\",\n  \"summary\": \"Experienced financial accounting team lead and certified accountant with over a decade of expertise in HGB and IFRS reporting for logistics and trading companies. Proven track record in team leadership, ERP implementations, and process automation.\"\n}"
+}

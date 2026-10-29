@@ -1,4 +1,4 @@
-"""`joblens` command line: migrate, serve, sources."""
+"""`joblens` command line: migrate, serve, sources, stats, ingest, ingest-group, fanout, expire."""
 
 from __future__ import annotations
 
@@ -32,24 +32,68 @@ def cmd_serve(args: argparse.Namespace) -> int:
     return 0
 
 
-def cmd_sources(_: argparse.Namespace) -> int:
+def cmd_sources(args: argparse.Namespace) -> int:
+    """Health table for every registered connector (read-only, so it is safe while ingest timers run)."""
+    import json
+
+    from joblens.ingest.base import REGISTRY, all_source_ids
+    from joblens.ingest.stats import connect_ro, format_health, source_health
+
+    settings = get_settings()
+    if not settings.db_path.exists():
+        migrate(connect(settings.db_path))
+    rows = source_health(connect_ro(settings.db_path))
+    known = {r["id"] for r in rows}
+    for sid in all_source_ids():  # list connectors that have never run, too
+        if sid not in known:
+            cls = REGISTRY[sid]
+            rows.append(
+                {
+                    "id": sid,
+                    "kind": cls.kind,
+                    "enabled": 1,
+                    "live": False,
+                    "open_jobs": 0,
+                    "runs_ok_24h": 0,
+                    "runs_err_24h": 0,
+                    "requests_24h": 0,
+                    "budget_used": 0,
+                    "daily_cap": cls.daily_cap,
+                    "last_success_at": None,
+                    "last_error": "never run",
+                    "paused_until": None,
+                }
+            )
+    print(json.dumps(rows, indent=1) if args.json else format_health(rows))
+    return 0
+
+
+def cmd_stats(args: argparse.Namespace) -> int:
+    """P2 acceptance metrics as JSON plus a readable table (read-only)."""
+    import json
+
+    from joblens.ingest.stats import compute_stats, connect_ro, format_stats
+
+    settings = get_settings()
+    if not settings.db_path.exists():
+        migrate(connect(settings.db_path))
+    stats = compute_stats(connect_ro(settings.db_path))
+    print(json.dumps(stats, indent=None if args.table else 1))
+    if not args.json:
+        print()
+        print(format_stats(stats))
+    return 0
+
+
+def cmd_expire(args: argparse.Namespace) -> int:
+    import json
+
+    from joblens.ingest.expire import expire_stale
+
     settings = get_settings()
     conn = connect(settings.db_path)
     migrate(conn)
-    rows = conn.execute(
-        "SELECT s.id, s.kind, s.enabled, s.last_success_at, s.last_error,"
-        " (SELECT COUNT(DISTINCT js.job_id) FROM job_sources js JOIN jobs j ON j.id = js.job_id"
-        "   WHERE js.source_id = s.id AND j.closed_at IS NULL) AS open_jobs"
-        " FROM sources s ORDER BY s.id"
-    ).fetchall()
-    print(f"{'source':<20}{'kind':<12}{'on':<4}{'open_jobs':>10}  last_success          last_error")
-    for r in rows:
-        print(
-            f"{r['id']:<20}{r['kind']:<12}{r['enabled']:<4}{r['open_jobs']:>10}  "
-            f"{(r['last_success_at'] or '-'):<22}{(r['last_error'] or '')[:60]}"
-        )
-    if not rows:
-        print("(no sources registered yet)")
+    print(json.dumps(expire_stale(conn, days=args.days, dry_run=args.dry_run)))
     return 0
 
 
@@ -113,6 +157,27 @@ def cmd_ingest_group(args: argparse.Namespace) -> int:
     with ThreadPoolExecutor(len(GROUPS[args.group])) as ex:
         for out in ex.map(one, GROUPS[args.group]):
             print(json.dumps(out), flush=True)
+    if args.group == "feeds":  # search/feed postings expire when unseen for 21 days (joblens.ingest.expire)
+        from joblens.ingest.expire import expire_stale
+
+        conn = connect(settings.db_path)
+        try:
+            print(json.dumps({"expire": expire_stale(conn)}), flush=True)
+        finally:
+            conn.close()
+    return 0
+
+
+def cmd_purge(_: argparse.Namespace) -> int:
+    """Delete guest data older than 24 h (DR-008). Run hourly from a timer."""
+    import json
+
+    from joblens.profile.retention import purge_expired
+
+    settings = get_settings()
+    conn = connect(settings.db_path)
+    migrate(conn)
+    print(json.dumps({"purged": purge_expired(conn)}))
     return 0
 
 
@@ -124,7 +189,17 @@ def main(argv: list[str] | None = None) -> int:
     serve.add_argument("--host")
     serve.add_argument("--port", type=int)
     serve.set_defaults(func=cmd_serve)
-    sub.add_parser("sources", help="source health table").set_defaults(func=cmd_sources)
+    src = sub.add_parser("sources", help="source health table")
+    src.add_argument("--json", action="store_true")
+    src.set_defaults(func=cmd_sources)
+    st = sub.add_parser("stats", help="P2 acceptance metrics (JSON + table)")
+    st.add_argument("--json", action="store_true", help="JSON only")
+    st.add_argument("--table", action="store_true", help="compact one-line JSON before the table")
+    st.set_defaults(func=cmd_stats)
+    exp = sub.add_parser("expire", help="close search/feed jobs not seen for N days")
+    exp.add_argument("--days", type=float, default=21)
+    exp.add_argument("--dry-run", action="store_true")
+    exp.set_defaults(func=cmd_expire)
     ing = sub.add_parser("ingest", help="run one connector (or 'all')")
     ing.add_argument("source")
     ing.add_argument("--target", action="append", help="board slug(s); default: the seed list")
@@ -141,6 +216,9 @@ def main(argv: list[str] | None = None) -> int:
     grp.add_argument("--limit", type=int)
     grp.add_argument("--workers", type=int, default=4)
     grp.set_defaults(func=cmd_ingest_group)
+    sub.add_parser("purge", help="delete guest sessions/profiles older than 24 h").set_defaults(
+        func=cmd_purge
+    )
     args = parser.parse_args(argv)
     return args.func(args)
 

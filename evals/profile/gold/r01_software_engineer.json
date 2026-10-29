@@ -1,0 +1,46 @@
+{
+  "id": "r01_software_engineer",
+  "fictional": true,
+  "split": "dev",
+  "titles": [
+    "Senior Software Engineer",
+    "Software Engineer"
+  ],
+  "total_years_experience": 11.3,
+  "seniority": "senior",
+  "skills": [
+    "Python",
+    "Go",
+    "Kubernetes",
+    "Docker",
+    "AWS",
+    "PostgreSQL",
+    "Redis",
+    "Kafka",
+    "gRPC",
+    "Terraform",
+    "CI/CD",
+    "Microservices",
+    "Django",
+    "REST APIs",
+    "GitHub Actions"
+  ],
+  "industries": [
+    "Software",
+    "Fintech"
+  ],
+  "education": [
+    {
+      "degree": "B.S. Computer Science",
+      "institution": "Lakeside State University"
+    }
+  ],
+  "locations": [
+    "Seattle, WA, USA"
+  ],
+  "links": [
+    "github.com/priya-fictional",
+    "linkedin.com/in/priya-fictional-example"
+  ],
+  "email": "priya.fictional@example.com"
+}

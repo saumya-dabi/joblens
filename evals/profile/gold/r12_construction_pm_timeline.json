@@ -1,0 +1,46 @@
+{
+  "id": "r12_construction_pm_timeline",
+  "fictional": true,
+  "split": "p3_holdout",
+  "titles": [
+    "Construction Project Manager",
+    "Project Engineer",
+    "Site Engineer",
+    "Engineering Intern"
+  ],
+  "total_years_experience": 11.2,
+  "seniority": "senior",
+  "skills": [
+    "Primavera P6",
+    "Procore",
+    "AutoCAD Civil 3D",
+    "Bluebeam",
+    "MS Project",
+    "Cost Estimating",
+    "Quantity Takeoff",
+    "Contract Administration",
+    "OSHA 30",
+    "Scheduling",
+    "Change Orders",
+    "Submittals",
+    "Quality Control",
+    "SWPPP"
+  ],
+  "industries": [
+    "Construction"
+  ],
+  "education": [
+    {
+      "degree": "B.S. Civil Engineering",
+      "institution": "Example State University"
+    }
+  ],
+  "locations": [
+    "Denver, CO, USA",
+    "Boulder, CO, USA"
+  ],
+  "links": [
+    "linkedin.com/in/jordan-sample-example"
+  ],
+  "email": "jordan.sample@example.com"
+}

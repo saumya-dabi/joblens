@@ -10,6 +10,7 @@ from dataclasses import asdict
 from datetime import UTC, datetime, timedelta
 
 from joblens.ingest.base import get_connector
+from joblens.ingest.freshness import FEED_KINDS, VISIBLE_DAYS, iso_days_ago
 from joblens.ingest.http import PoliteClient, SourceBlocked
 from joblens.ingest.normalize import normalize
 from joblens.ingest.store import UpsertStats, ensure_source, mark_gone, now_iso, upsert_jobs
@@ -62,6 +63,17 @@ def _write(conn: sqlite3.Connection, connector, target, started, result, exc, n_
             jobs.append(normalize(raw))
         except Exception as e:  # one bad posting must not sink the board
             log.warning("normalize failed", extra={"source": connector.source_id, "err": repr(e)})
+    if getattr(connector, "kind", "ats") in FEED_KINDS:
+        # Feeds can't tell us a posting closed, and some (The Muse) serve postings years old: index only what the
+        # default view would show (P2: older than 45 days is hidden). Unseen feed postings expire (expire.py).
+        cutoff = iso_days_ago(VISIBLE_DAYS)
+        fresh = [j for j in jobs if not j.posted_at or j.posted_at >= cutoff]
+        if len(fresh) < len(jobs):
+            log.info(
+                "skipped stale feed postings",
+                extra={"source": connector.source_id, "n": len(jobs) - len(fresh)},
+            )
+        jobs = fresh
     stats = upsert_jobs(conn, jobs, seen_at=started)
     if result.complete and not result.error:
         stats.closed = mark_gone(

@@ -1,0 +1,43 @@
+{
+  "id": "r08_high_school_teacher",
+  "fictional": true,
+  "split": "dev",
+  "titles": [
+    "Mathematics Teacher & Department Head",
+    "Mathematics Teacher"
+  ],
+  "total_years_experience": 13.1,
+  "seniority": "lead",
+  "skills": [
+    "Curriculum Development",
+    "Lesson Planning",
+    "Classroom Management",
+    "Differentiated Instruction",
+    "AP Calculus",
+    "Algebra",
+    "Geometry",
+    "Google Classroom",
+    "Student Assessment",
+    "Mentoring",
+    "Educational Technology"
+  ],
+  "industries": [
+    "Education"
+  ],
+  "education": [
+    {
+      "degree": "M.Ed. Secondary Education",
+      "institution": "Fictional State University"
+    },
+    {
+      "degree": "B.A. Mathematics",
+      "institution": "Fictional State University"
+    }
+  ],
+  "locations": [
+    "Boston, MA, USA",
+    "Quincy, MA, USA"
+  ],
+  "links": [],
+  "email": "thomas.sampleton@example.com"
+}

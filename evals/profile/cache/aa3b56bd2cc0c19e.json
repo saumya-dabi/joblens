@@ -1,0 +1,7 @@
+{
+  "key": "aa3b56bd2cc0c19e20a2fae5573b48e2c107a50e4357663ada7f96b5cd6f9ee5",
+  "model": "gemini:gemini-flash-lite-latest",
+  "kind": "profile",
+  "latency_ms": 1384,
+  "response": "{\"titles\": [\"Lead Product Manager\", \"Senior Product Manager\", \"Product Manager\", \"Business Analyst\"], \"total_years_experience\": 11.6, \"seniority\": \"lead\", \"skills\": [\"SQL\", \"A/B Testing\", \"Amplitude\", \"Agile\", \"Scrum\", \"Jira\", \"Figma\", \"User Research\", \"Product Strategy\", \"Roadmapping\", \"Stakeholder Management\", \"OKRs\"], \"industries\": [\"B2B Analytics\", \"Software\"], \"education\": [{\"degree\": \"MBA\", \"institution\": \"Example Business School\"}, {\"degree\": \"B.A. Economics\", \"institution\": \"Fictional State College\"}], \"locations\": [\"Austin, Texas, United States\", \"Dallas, Texas, United States\"], \"links\": [\"linkedin.com/in/marcus-reed-example\"], \"email\": \"marcus.reed@example.com\", \"summary\": \"Product leader with over 11 years of experience in B2B analytics, specializing in product strategy, roadmapping, and user research. Proven track record of launching data-driven products using Agile methodologies and SQL.\"}"
+}

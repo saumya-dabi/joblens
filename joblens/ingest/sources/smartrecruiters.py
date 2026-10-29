@@ -11,7 +11,7 @@ from __future__ import annotations
 from joblens.ingest.base import register
 from joblens.ingest.http import PoliteClient
 from joblens.ingest.models import FetchResult, RawJob
-from joblens.ingest.seeds import load_seeds
+from joblens.ingest.seeds import company_name, load_seeds
 
 PAGE = 100
 MAX_POSTINGS = 2000
@@ -89,7 +89,8 @@ class SmartRecruiters:
                     source_id=self.source_id,
                     external_id=f"{target}:{pid}",
                     title=p.get("name") or "",
-                    company_name=(p.get("company") or {}).get("name") or target,
+                    company_name=(p.get("company") or {}).get("name")
+                    or company_name("smartrecruiters", target),
                     location_raw=loc_raw,
                     description_html=None,
                     apply_url=url,

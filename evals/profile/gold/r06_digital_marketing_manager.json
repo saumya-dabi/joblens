@@ -1,0 +1,46 @@
+{
+  "id": "r06_digital_marketing_manager",
+  "fictional": true,
+  "split": "dev",
+  "titles": [
+    "Digital Marketing Manager",
+    "Digital Marketing Specialist",
+    "Marketing Coordinator"
+  ],
+  "total_years_experience": 10.3,
+  "seniority": "senior",
+  "skills": [
+    "SEO",
+    "SEM",
+    "Google Ads",
+    "Google Analytics",
+    "Meta Ads",
+    "Content Marketing",
+    "Email Marketing",
+    "HubSpot",
+    "Marketing Automation",
+    "Social Media Marketing",
+    "CRO",
+    "A/B Testing",
+    "Copywriting",
+    "Programmatic Advertising"
+  ],
+  "industries": [
+    "Retail",
+    "Marketing",
+    "Advertising"
+  ],
+  "education": [
+    {
+      "degree": "BBA (Marketing)",
+      "institution": "Fictional College of Commerce"
+    }
+  ],
+  "locations": [
+    "Toronto, ON, Canada"
+  ],
+  "links": [
+    "aisha-portfolio.example.com"
+  ],
+  "email": "aisha.placeholder@example.com"
+}
