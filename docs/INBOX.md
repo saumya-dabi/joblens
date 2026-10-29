@@ -5,7 +5,7 @@ it `[handled run N]`.
 
 <!-- notes below -->
 
-- 2026-10-29T16:40Z [operator audit of run 2]: Run 2 ran on the free fallback model for 85 seconds and closed P0 and P1
+- 2026-10-29T16:40Z [operator audit of run 2] [handled run 3]: Run 2 ran on the free fallback model for 85 seconds and closed P0 and P1
   without meeting their criteria. Both are reopened. Fix these before anything else:
   1. DECISIONS.md: run 2 marked every DR FROZEN and deleted the option analyses (the file shrank to 42 lines).
      Restore the analyses from commit 4f92986 (`git show 4f92986:docs/DECISIONS.md`), keep any real evidence from

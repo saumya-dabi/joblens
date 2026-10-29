@@ -16,6 +16,15 @@ evidence is recorded in BUILD_LOG.md.
 | P8 Launch | README, eval report, portfolio link, launch report | 1 |
 | Buffer | | 1 |
 
+## Scope changes after P0 (run 3, see DR-010 and DR-011)
+- Server-side sources follow DR-006. Naukri, Indeed, iimjobs/hirist, Wellfound, Instahyre and Cutshort come in only
+  user-side (alert emails, extension, paste link). Remotive is dropped (ToS).
+- ATS seeding streams Common Crawl `cluster.idx` (the index API timed out) and merges the free board directory.
+- No SSE; progress is polled. No request may run longer than 120 s (Vercel external-rewrite limit).
+- Embeddings: bge-small-en-v1.5 via fastembed, a title vector plus a 500-char body vector, numpy search.
+- Resume parsing: rules first, then an LLM merge in the background.
+- P1 health route is `/healthz` on port 8710; interpreter is Python 3.12 in `.venv`.
+
 ## P0 Decide: the decision loop
 Loop until the decisions converge (at most 2 runs):
 1. For each OPEN or PROVISIONAL decision in DECISIONS.md, list 2 to 4 real options and score them against weighted
@@ -59,8 +68,9 @@ Acceptance: `make check` passes, `curl localhost:8710/healthz` returns ok, and t
   The merged record keeps every source badge.
 - Expiry: a job is marked closed when its source drops it. Jobs older than 45 days are hidden by default.
 - A company seed list for ATS boards (from open lists and the S1 method), grown by a discovery script.
-- On-demand fan-out: when a user's profile is ready, query the search-style sources (LinkedIn guest, Naukri,
-  Adzuna, Jooble) for their titles and locations, cache the results for 6 hours, and respect global daily caps.
+- On-demand fan-out: when a user's profile is ready, query the search-style sources (LinkedIn guest within its
+  caps, Himalayas and The Muse search, and Adzuna and Jooble when keys exist) for their titles and locations, cache
+  the results for 6 hours, and respect global daily caps. Naukri is out (reCAPTCHA; DR-010).
 - Scheduled ingestion through systemd timers.
 
 Acceptance: at least 8 live sources, at least 20,000 unique open jobs, at least 25 countries, at least 50% posted in

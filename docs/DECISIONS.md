@@ -3,19 +3,29 @@
 Statuses: **OPEN** (decide in P0), **PROVISIONAL** (default chosen, validate in P0), **FROZEN** (decided;
 change it only with a new DR), **FIXED** (set by the owner's brief or a hard constraint).
 
-| ID | Decision | Status |
-|---|---|---|
-| DR-001 | How "sign in to every platform and sync jobs per user" works | PROVISIONAL |
-| DR-002 | A stable public URL for $0 | PROVISIONAL |
-| DR-003 | The OAuth callback contract | FIXED |
-| DR-004 | LLM usage on free tiers | FIXED |
-| DR-005 | Matching architecture | PROVISIONAL |
-| DR-006 | Source mix for the global index | OPEN |
-| DR-007 | App stack (backend, frontend, storage) | OPEN |
-| DR-008 | Guest data and privacy | PROVISIONAL |
-| DR-009 | Name | PROVISIONAL |
+Scoring (P0 rule): each option gets a 0-10 subscore per criterion, weighted user value 30, $0 feasibility on this
+VM 25, legal/ToS and privacy risk 20 (10 = no risk), build effort within budget 15 (10 = cheapest),
+differentiation 10. The weighted total is out of 100. A decision converges when its top option didn't change after
+the spike evidence, or its margin is more than 10 points.
 
-## DR-001: Per-user platform sync
+| ID | Decision | Status | Evidence |
+|---|---|---|---|
+| DR-001 | How "sign in to every platform and sync jobs per user" works | FROZEN (run 3) | S5, S1, S4 |
+| DR-002 | A stable public URL for $0 | FROZEN (run 3) | S4 |
+| DR-003 | The OAuth callback contract | FIXED | S4 round trip |
+| DR-004 | LLM usage on free tiers | FIXED | S3 model availability |
+| DR-005 | Matching architecture | FROZEN (run 3) | S2 |
+| DR-006 | Source mix for the global index | FROZEN (run 3) | S1 |
+| DR-007 | App stack (backend, frontend, storage) | FROZEN (run 3) | S4, S2, S3 |
+| DR-008 | Guest data and privacy | FROZEN (run 3) | S3, S4 |
+| DR-009 | Name | FROZEN (run 3) | owner brief |
+| DR-010 | P0 scope cuts and changes | FROZEN (run 3) | S1, S2, S4 |
+| DR-011 | Resume parsing design | FROZEN (run 3) | S3 |
+
+> Audit note (run 3): run 2 marked every DR FROZEN without spike evidence and deleted the option analyses. They
+> were restored from commit 83773fe and re-scored below with the S1 to S5 evidence.
+
+## DR-001: Per-user platform sync (FROZEN)
 **Context.** The brief asks for "sign-in options for all the platforms, and use them to get the jobs available per
 user".
 
@@ -29,65 +39,206 @@ user".
   4. paste any job URL.
 - **C.** Public listings only, searched with the user's profile, with no per-user connections.
 
-**Provisional choice: B, with C as the baseline every user gets.** A is rejected for three reasons:
-- it breaks the platforms' terms of service;
-- it gets users' accounts restricted, because LinkedIn and Naukri challenge automated logins from data-centre IPs
-  with CAPTCHA and 2FA;
-- storing third-party passwords is an unacceptable security liability for a public app.
-
-LinkedIn's official APIs don't expose job recommendations, so "Sign in with LinkedIn" provides identity only. The
-extension and the alert emails provide the personalised feed.
-
-**P0 score (criteria: user value 30, $0 feasibility 25, legal/privacy risk 20, effort 15, differentiation 10; each subscore /10, weighted to /100).** Scores are initial evidence-based assessment; S5 validates only synthetic parsing feasibility, not real sender templates.
+A is rejected. It breaks the platforms' terms. Data-centre logins get CAPTCHA and 2FA challenges: in S1, Naukri's
+search API already answers 406 "recaptcha required" and Indeed answers 403 Cloudflare to anonymous server traffic.
+And storing third-party passwords is an unacceptable liability for a public app. LinkedIn's official APIs don't
+expose job recommendations, so "Sign in with LinkedIn" provides identity only.
 
 | Option | Value | Free | Legal/privacy | Effort | Differentiation | Weighted |
 |---|---:|---:|---:|---:|---:|---:|
-| A. Server-side user credentials | 8 | 6 | 0 | 3 | 7 | 49.5 |
-| B. User-side extension + read-only alerts + identity OAuth + URL paste | 9 | 8 | 9 | 5 | 9 | 81.5 |
-| C. Public listings only | 5 | 10 | 10 | 9 | 3 | 76.5 |
+| A. Server-side user credentials | 8 | 3 | 0 | 3 | 7 | 43.0 |
+| **B. Extension + Gmail alerts + identity OAuth + paste URL (C as baseline)** | 9 | 8 | 9 | 5 | 9 | **81.5** |
+| C. Public listings only | 4 | 10 | 10 | 9 | 3 | 73.5 |
 
-S5 verdict (`spikes/005-alert-email/`): four fictional plain-text fixtures (LinkedIn, Naukri, Indeed, Glassdoor) parse source/title/company/location/apply URL; 4/4 unit cases pass. This shows deterministic parsing is feasible, but **does not** establish actual sender layouts, broad coverage or real message accuracy. Option B remains provisional pending connector/extension validation; alert parsing remains fixture-first.
+**Evidence.**
+- S5: deterministic parsing of synthetic LinkedIn, Naukri, Indeed and Glassdoor alerts passes 4 of 4.
+- S1: the India-heavy platforms (Naukri, Indeed, iimjobs, hirist) can't be reached server-side. That lowers C's user
+  value from 5 to 4, and leaves B as the only legitimate way to get their jobs.
+- S4: an OAuth-style state-cookie round trip through the stable URL works, so the identity and Gmail flows are
+  feasible.
 
-## DR-002: A stable public URL for $0
+**Decision: B, with C as the baseline every user gets.** The top option didn't change after the evidence; margin 8.0.
+
+## DR-002: A stable public URL for $0 (FROZEN)
 Quick-tunnel URLs change on every restart, and OAuth needs fixed redirect URIs.
 
-**Provisional:** the Vercel project `joblens` serves https://getjoblens.vercel.app with an external rewrite (a
-reverse proxy) to the current tunnel. A timer re-points it whenever the tunnel URL changes.
+| Option | Value | Free | Legal/privacy | Effort | Differentiation | Weighted |
+|---|---:|---:|---:|---:|---:|---:|
+| **A. Vercel `joblens` external rewrite to a Cloudflare quick tunnel** | 9 | 9 | 9 | 8 | 6 | **85.5** |
+| B. Static frontend on Vercel, API proxied the same way | 8 | 9 | 9 | 5 | 6 | 78.0 |
+| C. Cloudflare named tunnel (needs a domain we own) | 9 | 2 | 9 | 7 | 6 | 66.5 |
+| D. Vercel redirect to the raw tunnel URL | 4 | 10 | 9 | 9 | 3 | 71.5 |
 
-**Validate in S4:** cookies, redirects, upload size and latency. **Fallback:** a static frontend hosted on Vercel,
-with API calls proxied the same way.
+**Evidence (S4, `spikes/004-vercel-proxy/`).** What works through https://getjoblens.vercel.app:
+- both Set-Cookie headers (HttpOnly, Secure, SameSite=Lax) round-trip;
+- relative and absolute 302s work, and query strings pass through `/(.*) -> https://<tunnel>/$1`;
+- uploads up to 120 MB pass with a matching sha256, so external rewrites have no 4.5 MB limit;
+- the fake OAuth round trip with a state cookie works, and a forged state gets a 400;
+- median latency is 46.9 ms through Vercel against 26.4 ms direct.
+
+Limits found:
+- requests longer than 120 s get a 502 `ROUTER_EXTERNAL_TARGET_ERROR`;
+- SSE is buffered on the quick tunnel, so it doesn't stream;
+- Starlette's trailing-slash redirect leaks the tunnel host.
+
+Redeploying through the REST API switches production in about 6 s.
+
+**Decision: A.** The top option didn't change after the evidence; margin 7.5. Binding requirements for P6 and P7:
+1. Build absolute URLs from PUBLIC_BASE_URL only, and set `redirect_slashes=False`.
+2. Take the client IP from `X-Vercel-Forwarded-For`.
+3. Use host-only cookies (`Secure; HttpOnly; SameSite=Lax; Path=/`) and a short-lived OAuth state cookie.
+4. Send `Cache-Control: no-store` on every dynamic response.
+5. Send uploads through the proxy, with an in-app cap (5 MB for resumes).
+6. Finish every request in under 120 s. Long work runs in the background and the browser polls (no SSE).
+7. The proxy-sync timer redeploys through the Vercel REST API after cloudflared logs "Registered tunnel connection".
+8. Once P7 switches production, the Vercel project holds only `vercel.json`, because static files shadow the rewrite.
 
 ## DR-003: OAuth callback contract (FIXED)
 The callback is `https://getjoblens.vercel.app/auth/callback/{provider}` for google, github and linkedin. The app builds
-every absolute URL from PUBLIC_BASE_URL, never from the request's Host header.
+every absolute URL from PUBLIC_BASE_URL, never from the request's Host header. S4 confirmed this is required: the
+origin sees `Host: <tunnel>.trycloudflare.com`.
 
 ## DR-004: LLM usage (FIXED)
 Free tiers only: the Gemini free tier (with model rotation that respects per-day quotas), OpenRouter free models, and
 a local OpenAI-compatible gateway. Every LLM result is cached. Every feature must still work, in a degraded form,
 when no LLM is available.
 
-## DR-005: Matching architecture (PROVISIONAL)
-Retrieve (filters, BM25 and local embeddings), then apply a deterministic multi-factor score, then use an LLM rerank
-with cited evidence for the top N only (ported from the JD Fit Engine).
+S3 note: for the current key, gemini-2.5-flash, 2.5-flash-lite and 2.0-flash return 404. The working chain is
+`gemini-3-flash-preview` then `gemini-flash-lite-latest`; 3 of 10 calls rotated to the second after rate limits.
+The model list is configuration, not code.
 
-**Rationale:** running an LLM on every job doesn't scale to a global index on free tiers, and deterministic scoring
-keeps the feed fast and explainable.
+## DR-005: Matching architecture (FROZEN)
+| Option | Value | Free | Legal/privacy | Effort | Differentiation | Weighted |
+|---|---:|---:|---:|---:|---:|---:|
+| **A. Retrieve (filters + BM25 + local embeddings), deterministic score, LLM rerank of the top N** | 9 | 8 | 10 | 7 | 9 | **86.5** |
+| B. The LLM scores every job | 9 | 1 | 10 | 6 | 8 | 66.5 |
+| C. Embeddings only | 6 | 9 | 10 | 9 | 4 | 78.0 |
+| D. Deterministic score only | 6 | 10 | 10 | 9 | 5 | 81.5 |
 
-## DR-006: Source mix (OPEN)
-Decide from the S1 evidence.
+**Evidence (S2, `spikes/002-embeddings/`).**
+- Runtime: fastembed with `BAAI/bge-small-en-v1.5` installs on aarch64 with Python 3.12, loads in 0.18 s and embeds
+  a resume in 29 ms.
+- Throughput: job bodies run at about 5 jobs/s with 1,500 chars and 17.7 jobs/s with 500 chars; titles alone run at
+  131 jobs/s.
+- Search: brute-force numpy top-10 over 100k vectors takes 4.0 ms median, using 146 MB in float32.
+- Relevance (precision@5 on six fictional personas): one title-plus-body vector scored 0.73 mean, with the UX
+  designer at 0/5 because company boilerplate dominated. A title vector alone scored 0.93, and the 0.7 title + 0.3
+  body fusion scored 0.97.
 
-## DR-007: Stack (OPEN)
-**Default proposal:** Python FastAPI, SQLite (WAL and FTS5) and in-process vector search. For the frontend, either
-server-rendered pages (Jinja and HTMX) or a Vite/React single-page app served by the API.
+**Decision: A.** The top option didn't change. The margin over D is only 5.0, but S2 shows the dense component is
+what fixes title and synonym matching that D can't, at negligible cost. Specifics:
+- Model `bge-small-en-v1.5` (384-d) via fastembed, cached under `models/`.
+- Two vectors per job: the title, and about 500 chars of description with company boilerplate stripped. Dense
+  similarity = 0.7 × title + 0.3 × body.
+- Plain numpy search with no ANN index up to 100k jobs; float16 storage is allowed.
+- Embed new and changed jobs at ingest with `nice`, 2 or 3 threads and batch 16 (under 1 GB RSS). Embed resumes
+  online.
+- Stage 3 is an LLM rerank of the top N only, ported from the JD Fit Engine and cached per (resume hash, job id).
 
-Decide on build speed, UX quality and the constraints of the Vercel proxy.
+## DR-006: Source mix (FROZEN)
+| Option | Value | Free | Legal/privacy | Effort | Differentiation | Weighted |
+|---|---:|---:|---:|---:|---:|---:|
+| A. ATS boards + keyless aggregator APIs + keyed APIs when keys exist; LinkedIn, Naukri and Indeed only user-side | 8 | 9 | 8 | 7 | 8 | 81.0 |
+| **B. A + LinkedIn guest search on demand, under the runbook caps** | 9 | 7 | 4 | 6 | 9 | **70.5** |
+| C. Aggregator APIs only | 5 | 10 | 9 | 9 | 3 | 74.5 |
+| D. A + HTML scraping of Wellfound, Instahyre and Cutshort | 9 | 6 | 2 | 4 | 8 | 60.0 |
 
-## DR-008: Guest data and privacy (PROVISIONAL)
-**Guests:** the resume is processed on the server. The profile is kept against an anonymous session for 24 hours,
-then deleted. The raw file is never stored.
+**Evidence (S1, `spikes/001-source-reachability/`, 24 sources).**
+- Live without auth: Greenhouse, Lever, Ashby, Workable, SmartRecruiters, Recruitee, Workday cxs, Himalayas
+  (127,692 total), The Muse (414,879 reported), Arbeitnow, Jobicy and RemoteOK.
+- Need a free key: Adzuna, Jooble and USAJobs.
+- Blocked: Naukri (406 reCAPTCHA), Indeed (403 Cloudflare), and iimjobs and hirist (rendered in the browser; Info
+  Edge ToS).
+- Remotive's free feed has 12 jobs, and its legal notice forbids showing them to collect signups.
+- LinkedIn guest works (2 requests, no 429), but robots.txt disallows the path.
+- Seeding: Common Crawl's index API timed out (504), but streaming `cluster.idx` and range-fetching blocks works in
+  about 3 minutes. It found 3,830 Greenhouse, 1,025 Ashby, 261 Lever, 3,818 Workable and 3,425 Workday slugs, with
+  live hit rates of 0.80, 0.93, 1.00, 0.27 and 0.93.
+- Conservative estimate: about 27.6k (Greenhouse) + 13.4k (Ashby) + 11.7k (Lever) open jobs before any aggregator,
+  well above the 20k P2 target.
 
-**Signed-in users:** the profile and saved jobs are stored, and one click deletes all of it. No resale and no
-third-party tracking.
+**Decision: A as the index, plus LinkedIn guest on demand (option B's addition), because the owner's brief fixes
+"LinkedIn and Naukri public listings" as sources.** This overrides the pure score, and is recorded as such.
+- LinkedIn guest constraints:
+  - on-demand fan-out only, never a bulk crawl;
+  - at most 1 request per 4 s and 400 a day, and a 6 h stop on any 429 or 999;
+  - store only card fields (title, company, location, date, link), and send users to LinkedIn to apply;
+  - kill switch `SOURCE_LINKEDIN_GUEST=0`.
+- Naukri, Indeed, iimjobs/hirist, Wellfound, Instahyre and Cutshort come in only user-side (DR-001: alerts,
+  extension, paste link).
+- Remotive is excluded.
+- Adzuna, Jooble and USAJobs turn on automatically when their keys exist.
 
-## DR-009: Name (PROVISIONAL)
-JobLens: "every job board, one lens". The `getjoblens.vercel.app` subdomain is reserved.
+Converged: the brief fixes the top choice, and S1 removed the volume risk.
+
+## DR-007: Stack (FROZEN)
+| Option | Value | Free | Legal/privacy | Effort | Differentiation | Weighted |
+|---|---:|---:|---:|---:|---:|---:|
+| **A. FastAPI + SQLite (WAL, FTS5) + server-rendered Jinja/HTMX, all served through the proxy** | 8 | 10 | 10 | 9 | 6 | **88.5** |
+| B. FastAPI + SQLite + a Vite/React SPA served by the API | 9 | 10 | 10 | 6 | 7 | 88.0 |
+| C. Next.js on Vercel + API on the VM | 9 | 7 | 10 | 4 | 7 | 77.5 |
+| D. FastAPI + Postgres | 8 | 8 | 10 | 6 | 6 | 79.0 |
+
+**Evidence.**
+- S4: everything is served through one proxy origin, so cookies stay first-party and no CORS is needed.
+- S4: SSE doesn't stream, and polling (HTMX `hx-trigger="every 2s"`) fits A.
+- S4: the Vercel project must contain only `vercel.json`, which rules out C's static hosting.
+- S2: in-process numpy vector search is enough at 100k jobs, so there is no vector DB.
+- SQLite in the venv is 3.34.1, and FTS5 works.
+
+**Decision: A.** The top option didn't change after the evidence. A and B are within 0.5; the tiebreaker is build
+effort across the remaining 21 runs with no Node build step. The P5 polish risk is handled by loading the design
+skills. Interpreter: Python 3.12 (`/usr/bin/python3.12`) in a project `.venv`, because some wheels lag behind 3.14.
+Checks: ruff plus pytest via `make check`. Port 8710.
+
+## DR-008: Guest data and privacy (FROZEN)
+| Option | Value | Free | Legal/privacy | Effort | Differentiation | Weighted |
+|---|---:|---:|---:|---:|---:|---:|
+| **A. Server-side parsing; guest profile kept 24 h against an anonymous session; raw file never stored** | 8 | 9 | 9 | 8 | 7 | **83.5** |
+| B. Store everything indefinitely | 7 | 9 | 4 | 9 | 4 | 69.0 |
+| C. Parse in the browser only | 6 | 6 | 10 | 4 | 8 | 67.0 |
+
+**Evidence.** S3: deterministic parsing takes about 56 ms per resume on the server, and the LLM path needs a key
+held on the server, so C can't offer it. S4: same-origin uploads work through the proxy. Margin 14.5.
+
+**Decision: A.**
+- Signed-in users: the profile, saved jobs and tracker are stored, and one click deletes all of it.
+- No resale and no third-party tracking.
+- LLM calls send resume text to the free LLM provider. The privacy page says so, and guests can turn the LLM off.
+
+## DR-009: Name (FROZEN)
+JobLens: "every job board, one lens". The `getjoblens.vercel.app` subdomain is reserved and serves HTTP 200. No
+spike needed; the owner can override it through the inbox.
+
+## DR-010: P0 scope cuts and changes (FROZEN)
+1. Server-side sources follow DR-006. Naukri, Indeed, iimjobs/hirist, Wellfound, Instahyre and Cutshort are
+   user-side only (alerts, extension, paste link). Remotive is dropped.
+2. P2's on-demand fan-out uses LinkedIn guest (capped), Himalayas and The Muse search, and Adzuna and Jooble when
+   their keys exist. Naukri is removed from the fan-out because of its reCAPTCHA.
+3. ATS seeding streams Common Crawl's `cluster.idx` and range-fetches blocks, because the index API timed out. The
+   result is merged with the free directory at kalebconfer-sys.github.io/job-board-directory (12,236 boards).
+4. No SSE anywhere; progress is polled. No request may run longer than 120 s.
+5. Workday: at most 2,000 jobs per tenant via cxs, at 1 request/s per tenant, with descriptions fetched lazily.
+
+## DR-011: Resume parsing design (FROZEN)
+| Option | Value | Free | Legal/privacy | Effort | Differentiation | Weighted |
+|---|---:|---:|---:|---:|---:|---:|
+| **A. Rules parser first (instant, and also the fallback), LLM in the background, field-by-field merge** | 9 | 9 | 8 | 6 | 8 | **82.5** |
+| B. LLM only | 8 | 6 | 7 | 8 | 6 | 71.0 |
+| C. Rules only | 6 | 10 | 10 | 8 | 4 | 79.0 |
+
+**Evidence (S3, `spikes/003-resume-parsing/`, 10 fictional resumes in .txt, .pdf and .docx).**
+- Rules: title F1 0.96, years within 1 year 1.00, skills F1 0.95, 56 ms.
+- LLM (Gemini): 1.00 / 1.00 / 0.95, about 9.3 s.
+- On the 2 hold-outs, before any fixes, rules scored title 0.57, years 0.00 and skills 0.69, while the LLM scored
+  1.00 / 1.00 / 0.92. Rules alone are brittle on unseen layouts.
+
+Margin 3.5 over C. The top option didn't change, and the hold-out collapse is the evidence against rules-only.
+
+**Decision: A.** Merge rules:
+- titles and seniority from the LLM;
+- years from rules, unless the LLM differs by more than 1.5 years;
+- skills as the union, minus any LLM skill not found in the resume text;
+- email and links from regexes.
+
+P3 must add fresh hold-outs, a scanned-PDF case and a non-English CV, and fix year-only ranges.
