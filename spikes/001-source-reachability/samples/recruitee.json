@@ -1,0 +1,98 @@
+{
+ "source": "Recruitee",
+ "probe": {
+  "url": "https://bunq.recruitee.com/api/offers/",
+  "status": 200,
+  "tried": [
+   [
+    "bunq",
+    200
+   ]
+  ],
+  "rl_headers": {
+   "server": "Cowboy"
+  },
+  "total": 24,
+  "slug": "bunq",
+  "raw_keys": [
+   "careers_apply_url",
+   "careers_url",
+   "category_code",
+   "city",
+   "close_at",
+   "company_name",
+   "country",
+   "country_code",
+   "cover_image",
+   "created_at",
+   "department",
+   "description",
+   "dynamic_fields",
+   "education_code",
+   "employment_type_code",
+   "experience_code",
+   "guid",
+   "highlight",
+   "hybrid",
+   "id",
+   "location",
+   "location_question_visible",
+   "locations",
+   "locations_question",
+   "locations_question_required",
+   "locations_question_type",
+   "mailbox_email",
+   "max_hours",
+   "max_hours_per_week",
+   "min_hours",
+   "min_hours_per_week",
+   "on_site",
+   "open_questions",
+   "options_cover_letter",
+   "options_cv",
+   "options_phone",
+   "options_photo",
+   "options_salutation",
+   "options_title",
+   "position",
+   "postal_code",
+   "published_at",
+   "remote",
+   "requirements",
+   "salary",
+   "sharing_description",
+   "sharing_image",
+   "sharing_title",
+   "slug",
+   "state_code",
+   "state_name",
+   "status",
+   "tags",
+   "title",
+   "translations",
+   "updated_at"
+  ],
+  "seconds": 1.0
+ },
+ "sample_jobs": [
+  {
+   "title": "Data Scientist Marketing",
+   "date": "2026-10-28 13:21:58 UTC",
+   "location": "Amsterdam, Noord-Holland, Netherlands",
+   "salary": null,
+   "desc": "At bunq, we\u2019re on a mission to Make Life Easy for our users by creating the most user-centric banking experience out there. Our paid marketing campaigns run on predictions about which new users will turn out to be valuable. This role makes ",
+   "salary_in_desc": false,
+   "country": "NL"
+  },
+  {
+   "title": "Support Experience Lead",
+   "date": "2026-10-27 12:11:34 UTC",
+   "location": "Sofia, Sofia (stolitsa), Bulgaria",
+   "salary": null,
+   "desc": "At bunq, we\u2019re here to make life easy for our users; and that starts with support they can truly trust. When something goes wrong, we don\u2019t pass it around. We own it. As a Support Team Lead, you\u2019ll play a key role in keeping our promise of ",
+   "salary_in_desc": false,
+   "country": "BG"
+  }
+ ],
+ "n_jobs": 24
+}

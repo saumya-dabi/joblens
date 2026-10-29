@@ -1,0 +1,24 @@
+{
+ "source": "Naukri",
+ "probe": {
+  "robots": {
+   "robots_status": 200,
+   "path": "/jobapi/v3/search",
+   "allowed_for_*": true,
+   "allowed_for_JobLensBot": true,
+   "allowed_for_Googlebot": true,
+   "n_disallow_rules": 28,
+   "mentions_ai_or_bots": true
+  },
+  "url": "https://www.naukri.com/jobapi/v3/search?noOfResults=20&urlType=search_by_keyword&searchType=adv&keyword=product%20manager&pageNo=1&k=product%20manager&seoKey=product-manager-jobs&src=jobsearchDesk",
+  "status": 406,
+  "ua": "browser+appid",
+  "rl_headers": {
+   "server": "nginx"
+  },
+  "body_head": "{\"message\":\"recaptcha required\",\"statusCode\":406,\"validationErrors\":[],\"data\":null}",
+  "seconds": 1.3
+ },
+ "sample_jobs": [],
+ "n_jobs": 0
+}

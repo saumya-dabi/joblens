@@ -1,0 +1,56 @@
+{
+ "source": "Instahyre",
+ "probe": {
+  "robots": {
+   "robots_status": 200,
+   "path": "/api/v1/job_search",
+   "allowed_for_*": true,
+   "allowed_for_JobLensBot": true,
+   "allowed_for_Googlebot": true,
+   "n_disallow_rules": 0,
+   "mentions_ai_or_bots": false
+  },
+  "url": "https://www.instahyre.com/api/v1/job_search?company_size=0&isLandingPage=true&job_type=0&limit=20&offset=0",
+  "status": 200,
+  "ua": "browser",
+  "body_head": "{\"objects\": [{\"resource_uri\": \"/api/v1/job_search/436828\", \"employer\": {\"resource_uri\": \"/api/v1/candidate_opportunity_employer/55279\", \"profile_image_src\": \"ht",
+  "total": 12656,
+  "raw_keys": [
+   "accept_outstation",
+   "candidate_title",
+   "employer",
+   "gender",
+   "id",
+   "interview_status",
+   "is_sourced",
+   "is_strong_match",
+   "keywords",
+   "locations",
+   "public_url",
+   "resource_uri",
+   "reviewed_at",
+   "score",
+   "title"
+  ],
+  "seconds": 1.6
+ },
+ "sample_jobs": [
+  {
+   "title": "Founding Backend Engineer - Golang",
+   "date": null,
+   "location": "Bangalore",
+   "salary": null,
+   "desc": "Flutter Golang",
+   "salary_in_desc": false
+  },
+  {
+   "title": "SDE III - Backend",
+   "date": null,
+   "location": "Bangalore",
+   "salary": null,
+   "desc": "Architecture Backend cursor HLD Java Python System Design",
+   "salary_in_desc": false
+  }
+ ],
+ "n_jobs": 20
+}

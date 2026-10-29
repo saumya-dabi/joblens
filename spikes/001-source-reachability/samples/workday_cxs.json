@@ -1,0 +1,78 @@
+{
+ "source": "Workday (cxs)",
+ "probe": {
+  "url": "https://nvidia.wd5.myworkdayjobs.com/wday/cxs/nvidia/NVIDIAExternalCareerSite/jobs",
+  "status": 200,
+  "rl_headers": {
+   "server": "cloudflare",
+   "cf-ray": "a523dc70fc5a76a2-SEA"
+  },
+  "raw_keys": [
+   "bulletFields",
+   "externalPath",
+   "locationsText",
+   "postedOn",
+   "title"
+  ],
+  "total": 2000,
+  "detail_keys": [
+   "additionalLocations",
+   "canApply",
+   "country",
+   "externalUrl",
+   "id",
+   "includeResumeParsing",
+   "jobDescription",
+   "jobPostingId",
+   "jobPostingSiteId",
+   "jobReqId",
+   "jobRequisitionLocation",
+   "location",
+   "posted",
+   "postedOn",
+   "questionnaireId",
+   "startDate",
+   "timeType",
+   "title"
+  ],
+  "detail_call_needed_for_desc": true,
+  "tenants": [
+   {
+    "tenant": "nvidia.wd5/NVIDIAExternalCareerSite",
+    "status": 200,
+    "total": 2000,
+    "returned": 20
+   },
+   {
+    "tenant": "salesforce.wd12/External_Career_Site",
+    "status": 200,
+    "total": 1576,
+    "returned": 20
+   },
+   {
+    "tenant": "adobe.wd5/external_experienced",
+    "status": 200,
+    "total": 286,
+    "returned": 20
+   }
+  ],
+  "seconds": 7.2
+ },
+ "sample_jobs": [
+  {
+   "title": "Senior Linux Systems Engineer - EDA Infrastructure",
+   "date": "2026-10-29",
+   "location": "6 Locations",
+   "salary": null,
+   "desc": "We are seeking a Linux Systems Engineer to join our Infrastructure Engineering team, dedicated to supporting high-performance EDA compute farms. You will be responsible for designing, deploying, and maintaining enterprise-grade Linux enviro"
+  },
+  {
+   "title": "AI Developer Technology Engineer",
+   "date": "Posted Today",
+   "location": "Switzerland, Remote",
+   "salary": null,
+   "desc": null
+  }
+ ],
+ "n_jobs": 20
+}

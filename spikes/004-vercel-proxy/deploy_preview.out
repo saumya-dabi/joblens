@@ -1,0 +1,41 @@
+{
+  "status": "ok",
+  "deployment": {
+    "id": "dpl_DKcYqcG9y3ie2FKmMC7WLyghrxzz",
+    "url": "https://joblens-74bkey00t-saumyadabi-projects.vercel.app",
+    "productionUrl": null,
+    "inspectorUrl": "https://vercel.com/saumyadabi-projects/joblens/DKcYqcG9y3ie2FKmMC7WLyghrxzz",
+    "readyState": "READY",
+    "target": null,
+    "deploymentApiUrl": "https://api.vercel.com/v13/deployments/dpl_DKcYqcG9y3ie2FKmMC7WLyghrxzz",
+    "buildMachine": {
+      "cores": 2,
+      "memory": 8192,
+      "machine": "basic",
+      "selectionType": "fixed",
+      "selectionSource": "plan-default"
+    },
+    "deploymentProtection": [
+      "vercel_authentication"
+    ]
+  },
+  "message": "Deployment joblens-74bkey00t-saumyadabi-projects.vercel.app ready.",
+  "next": [
+    {
+      "command": "vercel git connect --scope saumyadabi-projects",
+      "when": "Automatically deploy changes on every push"
+    },
+    {
+      "command": "vercel curl https://joblens-74bkey00t-saumyadabi-projects.vercel.app",
+      "when": "Verify deployment, including when Deployment Protection is enabled"
+    },
+    {
+      "command": "vercel inspect joblens-74bkey00t-saumyadabi-projects.vercel.app --scope saumyadabi-projects",
+      "when": "Inspect deployment"
+    },
+    {
+      "command": "vercel deploy --prod --scope saumyadabi-projects",
+      "when": "Promote to production"
+    }
+  ]
+}

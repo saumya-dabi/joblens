@@ -1,0 +1,20 @@
+FICTIONAL — synthetic test resume (JobLens spike S3). Not a real person.
+
+Mei Ling Sample
+UX/UI Designer · Singapore · meiling.sample@example.com · behance.net/meiling-sample-example
+
+Summary
+Product designer focused on mobile banking flows, design systems and accessibility.
+
+Experience
+Jun 2024 – Present | UX/UI Designer | Example Fintech Pte. Ltd., Singapore
+- Redesigned onboarding in Figma; usability testing with 40 users cut drop-off 22%.
+- Maintain the design system and WCAG accessibility checklist; hand-off with HTML/CSS specs.
+May 2023 – Aug 2023 | UX Design Intern | Fictional Studio, Singapore
+- Wireframing and prototyping in Adobe XD; workshop facilitation on Miro.
+
+Skills
+Figma, Adobe XD, Prototyping, Wireframing, Usability Testing, Design Systems, Accessibility (WCAG), HTML, CSS, User Research, Miro
+
+Education
+Bachelor of Arts in Design, Example Polytechnic University, 2024

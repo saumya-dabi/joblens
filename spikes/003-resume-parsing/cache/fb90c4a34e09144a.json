@@ -1,0 +1,53 @@
+{
+  "provider": "gemini",
+  "model": "gemini-3-flash-preview",
+  "latency_ms": 6873,
+  "prompt_version": "v1",
+  "profile": {
+    "titles": [
+      "Data Scientist",
+      "Junior Data Scientist",
+      "Research Assistant"
+    ],
+    "total_years_experience": 6.4,
+    "seniority": "mid",
+    "skills": [
+      "Python",
+      "PyTorch",
+      "scikit-learn",
+      "SQL",
+      "Spark",
+      "Pandas",
+      "NLP",
+      "Machine Learning",
+      "Deep Learning",
+      "Time Series Forecasting",
+      "MLflow",
+      "Airflow",
+      "Docker",
+      "Statistics"
+    ],
+    "industries": [
+      "Mobility",
+      "Analytics"
+    ],
+    "education": [
+      {
+        "degree": "M.Sc. Data Science",
+        "institution": "Example Technical University Berlin"
+      },
+      {
+        "degree": "B.Sc. Mathematics",
+        "institution": "Fictional University of Leipzig"
+      }
+    ],
+    "locations": [
+      "Berlin, Germany",
+      "Amsterdam, Netherlands"
+    ],
+    "links": [
+      "github.com/lena-example-ds"
+    ],
+    "email": "lena.mustermann@example.com"
+  }
+}

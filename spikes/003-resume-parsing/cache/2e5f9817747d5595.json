@@ -1,0 +1,45 @@
+{
+  "provider": "gemini",
+  "model": "gemini-3-flash-preview",
+  "latency_ms": 6426,
+  "prompt_version": "v1",
+  "profile": {
+    "titles": [
+      "Charge Nurse (RN) — Medical ICU",
+      "Registered Nurse — ICU"
+    ],
+    "total_years_experience": 10.3,
+    "seniority": "lead",
+    "skills": [
+      "Patient Assessment",
+      "Critical Care",
+      "IV Therapy",
+      "Medication Administration",
+      "Wound Care",
+      "Triage",
+      "Patient Education",
+      "Telemetry",
+      "Epic EHR",
+      "Ventilator Management",
+      "BLS",
+      "ACLS",
+      "CCRN",
+      "Registered Nurse"
+    ],
+    "industries": [
+      "Healthcare"
+    ],
+    "education": [
+      {
+        "degree": "Bachelor of Science in Nursing (BSN)",
+        "institution": "Fictional University College of Nursing"
+      }
+    ],
+    "locations": [
+      "Chicago, IL, USA",
+      "Evanston, IL, USA"
+    ],
+    "links": [],
+    "email": "grace.testwell@example.com"
+  }
+}

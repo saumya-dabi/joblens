@@ -1,0 +1,71 @@
+{
+ "source": "Wellfound",
+ "probe": {
+  "robots": {
+   "robots_status": 200,
+   "path": "/jobs",
+   "allowed_for_*": true,
+   "allowed_for_JobLensBot": true,
+   "allowed_for_Googlebot": true,
+   "n_disallow_rules": 31,
+   "mentions_ai_or_bots": false,
+   "cached": true
+  },
+  "url": "https://wellfound.com/jobs",
+  "attempts": [
+   {
+    "ua": "browser",
+    "status": 200,
+    "bytes": 255315,
+    "final_url": "https://wellfound.com/jobs",
+    "server": "cloudflare",
+    "challenge": false,
+    "has_next_data": true,
+    "next_data": {
+     "job_like_objects": 49,
+     "keys": [
+      "__typename",
+      "acceptedRemoteLocationNames",
+      "compensation",
+      "id",
+      "liveStartAt",
+      "locationNames",
+      "primaryRole",
+      "remote",
+      "remoteConfig",
+      "slug",
+      "startup",
+      "title"
+     ]
+    },
+    "has_jsonld_jobposting": false,
+    "job_links": 49
+   }
+  ],
+  "status": 200,
+  "seconds": 0.2
+ },
+ "sample_jobs": [
+  {
+   "title": "Growth Marketing Manager",
+   "date": 1793287943,
+   "location": [
+    "Saint Petersburg"
+   ],
+   "salary": "$50k \u2013 $80k",
+   "desc": null,
+   "salary_in_desc": false
+  },
+  {
+   "title": "Product Manager",
+   "date": 1793285182,
+   "location": [
+    "Ann Arbor"
+   ],
+   "salary": "$127k \u2013 $134k \u2022 No equity",
+   "desc": null,
+   "salary_in_desc": false
+  }
+ ],
+ "n_jobs": 49
+}

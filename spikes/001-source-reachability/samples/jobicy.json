@@ -1,0 +1,64 @@
+{
+ "source": "Jobicy",
+ "probe": {
+  "url": "https://jobicy.com/api/v2/remote-jobs?count=50",
+  "status": 200,
+  "rl_headers": {
+   "server": "cloudflare",
+   "cf-ray": "a523dd592fd448fe-BOM"
+  },
+  "total": 50,
+  "api_notes": {
+   "friendlyNotice": "Thanks for using Jobicy API! Please ensure Jobicy is clearly credited with a direct link to the source, and all application buttons redirect to the original job URL provided in this feed. That\u2019s all! You might be building something amazing, we wish you the best of luck!",
+   "apiVersion": "2.2.19",
+   "documentationUrl": "https://jobi.cy/apidocs"
+  },
+  "raw_keys": [
+   "companyLogo",
+   "companyName",
+   "id",
+   "jobDescription",
+   "jobExcerpt",
+   "jobGeo",
+   "jobIndustry",
+   "jobLevel",
+   "jobSlug",
+   "jobTitle",
+   "jobType",
+   "pubDate",
+   "salaryCurrency",
+   "salaryMax",
+   "salaryMin",
+   "salaryPeriod",
+   "url"
+  ],
+  "seconds": 1.7
+ },
+ "sample_jobs": [
+  {
+   "title": "Senior Technical Writer",
+   "date": "2026-10-29T11:58:25+00:00",
+   "location": "Poland",
+   "salary": [
+    270895,
+    366505,
+    "PLN"
+   ],
+   "desc": "Are you ready to unlock intelligence? If you don\u2019t think you meet all of the criteria below but are still interested in the job, please apply. Nobody checks every box - we\u2019re looking for candidates that are particularly strong in a few area",
+   "salary_in_desc": false
+  },
+  {
+   "title": "Senior Software Engineer, Security Assurance | UK | Remote",
+   "date": "2026-10-29T11:58:09+00:00",
+   "location": "Germany,  Ireland,  Spain,  Sweden,  UK",
+   "salary": [
+    91755,
+    110106,
+    "GBP"
+   ],
+   "desc": "Grafana Labs is the company behind Grafana Cloud, the fully managed observability platform trusted by more than 10,000 organizations to ensure reliability, resolve incidents faster, and optimize telemetry at scale. Built on open source and ",
+   "salary_in_desc": true
+  }
+ ],
+ "n_jobs": 50
+}

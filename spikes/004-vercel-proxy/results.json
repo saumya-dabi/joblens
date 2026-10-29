@@ -1,0 +1,310 @@
+{
+  "echo": {
+    "status": 200,
+    "origin_saw": {
+      "host": "premises-lancaster-analog-prove.trycloudflare.com",
+      "client_ip": "13.232.132.162",
+      "query": "q=a%20b%26c&x=1",
+      "query_params": {
+        "q": "a b&c",
+        "x": "1"
+      },
+      "url_seen_by_app": "https://premises-lancaster-analog-prove.trycloudflare.com/echo?q=a%20b%26c&x=1"
+    },
+    "origin_headers": {
+      "host": "premises-lancaster-analog-prove.trycloudflare.com",
+      "user-agent": "python-httpx/0.28.1",
+      "accept": "*/*",
+      "accept-encoding": "gzip",
+      "cdn-loop": "cloudflare; loops=1; subreqs=1",
+      "cf-connecting-ip": "13.232.132.162",
+      "cf-ew-via": "15",
+      "cf-ipcountry": "IN",
+      "cf-ray": "<redacted>",
+      "cf-visitor": "{\"scheme\":\"https\"}",
+      "cf-warp-tag-id": "239884f6-f9bd-402d-b886-2754bba48f0c",
+      "cf-worker": "trycloudflare.com",
+      "connection": "keep-alive",
+      "forwarded": "for=80.225.247.159;host=premises-lancaster-analog-prove.trycloudflare.com;proto=https",
+      "x-forwarded-for": "80.225.247.159,13.232.132.162",
+      "x-forwarded-host": "getjoblens.vercel.app",
+      "x-forwarded-proto": "https",
+      "x-test": "hi",
+      "x-vercel-forwarded-for": "80.225.247.159",
+      "x-vercel-id": "bom1::bwtk7-1793294471199-63f639dd1b0c",
+      "x-vercel-ja4-digest": "t13d3514h1_bfa337485184_678a800b2221",
+      "x-vercel-proxied-for": "80.225.247.159",
+      "x-vercel-proxy-signature": "<redacted>",
+      "x-vercel-proxy-signature-ts": "1793294771"
+    },
+    "resp_headers": {
+      "cache-control": "public, max-age=0, must-revalidate",
+      "cf-cache-status": "DYNAMIC",
+      "cf-ray": "<redacted>",
+      "content-encoding": "gzip",
+      "content-type": "application/json",
+      "date": "Thu, 29 Oct 2026 17:21:12 GMT",
+      "server": "Vercel",
+      "strict-transport-security": "max-age=63072000; includeSubDomains; preload",
+      "vary": "Origin",
+      "x-robots-tag": "none, none",
+      "x-vercel-cache": "MISS",
+      "x-vercel-id": "bom1::bwtk7-1793294471199-63f639dd1b0c",
+      "transfer-encoding": "chunked"
+    }
+  },
+  "cookies": {
+    "set_status": 200,
+    "set_cookie_headers": [
+      "sid=<v>; HttpOnly; Path=/; SameSite=lax; Secure",
+      "pref=<v>; Max-Age=3600; Path=/; SameSite=lax; Secure"
+    ],
+    "read_back": [
+      "pref",
+      "sid"
+    ],
+    "sid_changes_between_calls": true,
+    "x_vercel_cache": "MISS"
+  },
+  "redirect": {
+    "/redirect": {
+      "status": 302,
+      "location": "/echo?from=redirect",
+      "followed_final_url": "https://getjoblens.vercel.app/echo?from=redirect",
+      "final_status": 200,
+      "final_query": "from=redirect"
+    },
+    "/redirect-abs": {
+      "status": 302,
+      "location": "https://getjoblens.vercel.app/echo?from=redirect-abs",
+      "followed_final_url": "https://getjoblens.vercel.app/echo?from=redirect-abs",
+      "final_status": 200,
+      "final_query": "from=redirect-abs"
+    }
+  },
+  "post": {
+    "form": {
+      "method": "POST",
+      "len": 9,
+      "body": "a=1&b=x+y",
+      "content_type": "application/x-www-form-urlencoded"
+    },
+    "json": {
+      "method": "POST",
+      "len": 11,
+      "body": "{\"k\":[1,2]}",
+      "content_type": "application/json"
+    }
+  },
+  "oauth": {
+    "final_url": "https://getjoblens.vercel.app/me",
+    "final_status": 200,
+    "final_body": {
+      "logged_in": true,
+      "user": "user-for-code-abc"
+    },
+    "chain": [
+      {
+        "status": 302,
+        "url": "/auth/start",
+        "location": "/fake-idp/authorize?state=<s>..."
+      },
+      {
+        "status": 302,
+        "url": "/fake-idp/authorize?state=<s>",
+        "location": "<V>/auth/callback/fake?code=abc&state=<s>..."
+      },
+      {
+        "status": 302,
+        "url": "/auth/callback/fake?code=abc&state=<s>",
+        "location": "/me"
+      }
+    ],
+    "cookies_in_jar": [
+      "session"
+    ],
+    "forged_state_status": 400
+  },
+  "cache": {
+    "first": "MISS",
+    "second": "MISS",
+    "same_vercel_id_in_body": false
+  },
+  "cors_direct_tunnel": {
+    "preflight_status": 200,
+    "preflight_acao": "https://getjoblens.vercel.app",
+    "preflight_acac": "true",
+    "post_status": 200,
+    "post_acao": "https://getjoblens.vercel.app",
+    "sha_ok": true
+  },
+  "latency": {
+    "local": {
+      "median_ms_keepalive": 1.0,
+      "min_ms": 0.9,
+      "max_ms": 1.1,
+      "median_ms_new_conn": 7.6
+    },
+    "tunnel_direct": {
+      "median_ms_keepalive": 26.4,
+      "min_ms": 16.9,
+      "max_ms": 58.1,
+      "median_ms_new_conn": 41.0
+    },
+    "via_vercel": {
+      "median_ms_keepalive": 46.9,
+      "min_ms": 27.9,
+      "max_ms": 327.1,
+      "median_ms_new_conn": 85.5
+    }
+  },
+  "sse": {
+    "vercel": {
+      "arrivals_s": [
+        5.05,
+        5.05,
+        5.05,
+        5.05,
+        5.05
+      ],
+      "headers": {
+        "content-type": "text/event-stream; charset=utf-8",
+        "x-vercel-cache": "MISS",
+        "transfer-encoding": "chunked"
+      }
+    },
+    "tunnel": {
+      "arrivals_s": [
+        5.65,
+        5.65,
+        5.65,
+        5.65,
+        5.65
+      ],
+      "headers": {
+        "content-type": "text/event-stream; charset=utf-8",
+        "x-vercel-cache": null,
+        "transfer-encoding": "chunked"
+      }
+    }
+  },
+  "upload_vercel": [
+    {
+      "bytes": 1048576,
+      "status": 200,
+      "sha_ok": true,
+      "secs": 1.56,
+      "body": null,
+      "x_vercel_error": null
+    },
+    {
+      "bytes": 4613734,
+      "status": 200,
+      "sha_ok": true,
+      "secs": 1.99,
+      "body": null,
+      "x_vercel_error": null
+    },
+    {
+      "bytes": 4718592,
+      "status": 200,
+      "sha_ok": true,
+      "secs": 1.82,
+      "body": null,
+      "x_vercel_error": null
+    },
+    {
+      "bytes": 5242880,
+      "status": 200,
+      "sha_ok": true,
+      "secs": 2.32,
+      "body": null,
+      "x_vercel_error": null
+    },
+    {
+      "bytes": 6291456,
+      "status": 200,
+      "sha_ok": true,
+      "secs": 2.68,
+      "body": null,
+      "x_vercel_error": null
+    },
+    {
+      "bytes": 10485760,
+      "status": 200,
+      "sha_ok": true,
+      "secs": 3.47,
+      "body": null,
+      "x_vercel_error": null
+    }
+  ],
+  "upload_tunnel_direct": [
+    {
+      "bytes": 5242880,
+      "status": 200,
+      "sha_ok": true,
+      "secs": 0.85,
+      "body": null,
+      "x_vercel_error": null
+    },
+    {
+      "bytes": 6291456,
+      "status": 200,
+      "sha_ok": true,
+      "secs": 1.1,
+      "body": null,
+      "x_vercel_error": null
+    },
+    {
+      "bytes": 20971520,
+      "status": 200,
+      "sha_ok": true,
+      "secs": 6.41,
+      "body": null,
+      "x_vercel_error": null
+    }
+  ],
+  "upload_bisect": "skipped (no boundary)",
+  "slow": [
+    {
+      "s": 20,
+      "status": 200,
+      "elapsed": 20.8,
+      "x_vercel_error": null,
+      "body": "{\"slept\":20.0}",
+      "via": "vercel"
+    },
+    {
+      "s": 35,
+      "status": 200,
+      "elapsed": 36.1,
+      "x_vercel_error": null,
+      "body": "{\"slept\":35.0}",
+      "via": "vercel"
+    },
+    {
+      "s": 65,
+      "status": 200,
+      "elapsed": 65.8,
+      "x_vercel_error": null,
+      "body": "{\"slept\":65.0}",
+      "via": "vercel"
+    },
+    {
+      "s": 125,
+      "status": 502,
+      "elapsed": 120.1,
+      "x_vercel_error": "ROUTER_EXTERNAL_TARGET_ERROR",
+      "body": "An error occurred with this application.\n\nROUTER_EXTERNAL_TARGET_ERROR\n\nbom1::hmq4f-1793294532741-5f7d5e9b3372\n",
+      "via": "vercel"
+    },
+    {
+      "s": 125,
+      "status": 200,
+      "elapsed": 125.7,
+      "x_vercel_error": null,
+      "body": "{\"slept\":125.0}",
+      "via": "tunnel"
+    }
+  ]
+}

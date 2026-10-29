@@ -1,0 +1,2272 @@
+{
+  "env": {
+    "python": "3.12.15",
+    "machine": "aarch64",
+    "cpu_count": 4,
+    "fastembed": "0.9.1",
+    "onnxruntime": "1.31.1",
+    "numpy": "2.5.4",
+    "nice": 10
+  },
+  "corpus": {
+    "n": 2118,
+    "desc_chars_embedded": 1500,
+    "per_source": {
+      "remotive": 12,
+      "remoteok": 99,
+      "greenhouse:stripe": 600,
+      "greenhouse:airbnb": 167,
+      "lever:spotify": 83,
+      "greenhouse:gitlab": 217,
+      "greenhouse:oscar": 147,
+      "lever:includedhealth": 37,
+      "lever:palantir": 156,
+      "arbeitnow": 600
+    },
+    "mean_text_chars": 1531
+  },
+  "models": {
+    "BAAI/bge-small-en-v1.5": {
+      "model": "BAAI/bge-small-en-v1.5",
+      "n_corpus": 2118,
+      "rss_baseline_mb": 111.2,
+      "load_s": 0.18,
+      "rss_after_load_mb": 216.5,
+      "max_tokens": 512,
+      "full_t4_b64": {
+        "n": 2118,
+        "reused_vectors": true
+      },
+      "dim": 384,
+      "rss_peak_after_full_mb": 216.6,
+      "single_text_embed_ms_median": 29.1,
+      "personas": {
+        "plain": {
+          "backend_engineer": {
+            "p_at_5": 1.0,
+            "top5": [
+              {
+                "title": "Software Engineer Backend / KI (m/w/d) - verhandlungssicheres Deutsch erforderlich",
+                "company": "Intrafind Software Ag",
+                "src": "arbeitnow",
+                "score": 0.801,
+                "relevant": true
+              },
+              {
+                "title": "Senior Software Engineer - Distributed Systems",
+                "company": "Datadog",
+                "src": "arbeitnow",
+                "score": 0.788,
+                "relevant": true
+              },
+              {
+                "title": "Senior/Staff Backend Engineer (London, Hybrid)",
+                "company": "Dualentry",
+                "src": "arbeitnow",
+                "score": 0.757,
+                "relevant": true
+              },
+              {
+                "title": "Senior Back-end Developer",
+                "company": "Lemon.io",
+                "src": "remotive",
+                "score": 0.755,
+                "relevant": true
+              },
+              {
+                "title": "Senior back-end Engineer",
+                "company": "Lemon.io",
+                "src": "remotive",
+                "score": 0.745,
+                "relevant": true
+              }
+            ]
+          },
+          "product_manager": {
+            "p_at_5": 0.8,
+            "top5": [
+              {
+                "title": "Product Manager, API Platform",
+                "company": "airbnb",
+                "src": "greenhouse:airbnb",
+                "score": 0.759,
+                "relevant": true
+              },
+              {
+                "title": "Product Program Manager, Roadmap Planning & Program Management",
+                "company": "airbnb",
+                "src": "greenhouse:airbnb",
+                "score": 0.758,
+                "relevant": false
+              },
+              {
+                "title": "Product Manager, Trips",
+                "company": "airbnb",
+                "src": "greenhouse:airbnb",
+                "score": 0.747,
+                "relevant": true
+              },
+              {
+                "title": "Product Owner Cloud",
+                "company": "Caseware",
+                "src": "arbeitnow",
+                "score": 0.742,
+                "relevant": true
+              },
+              {
+                "title": "Growth Product Manager (f/m/d)",
+                "company": "7NXT GmbH",
+                "src": "arbeitnow",
+                "score": 0.741,
+                "relevant": true
+              }
+            ]
+          },
+          "registered_nurse": {
+            "p_at_5": 0.6,
+            "top5": [
+              {
+                "title": "Remote Nurse Practitioner",
+                "company": "includedhealth",
+                "src": "lever:includedhealth",
+                "score": 0.756,
+                "relevant": true
+              },
+              {
+                "title": "Remote Physician",
+                "company": "includedhealth",
+                "src": "lever:includedhealth",
+                "score": 0.736,
+                "relevant": false
+              },
+              {
+                "title": "Urgent Care Nurse Practitioner",
+                "company": "includedhealth",
+                "src": "lever:includedhealth",
+                "score": 0.722,
+                "relevant": true
+              },
+              {
+                "title": "Remote Mental Health Therapist",
+                "company": "includedhealth",
+                "src": "lever:includedhealth",
+                "score": 0.709,
+                "relevant": false
+              },
+              {
+                "title": "CA Based & Licensed Nurse Care Manager, Adult",
+                "company": "includedhealth",
+                "src": "lever:includedhealth",
+                "score": 0.697,
+                "relevant": true
+              }
+            ]
+          },
+          "accountant": {
+            "p_at_5": 1.0,
+            "top5": [
+              {
+                "title": "Senior Accountant",
+                "company": "oscar",
+                "src": "greenhouse:oscar",
+                "score": 0.687,
+                "relevant": true
+              },
+              {
+                "title": "International Accountant",
+                "company": "palantir",
+                "src": "lever:palantir",
+                "score": 0.681,
+                "relevant": true
+              },
+              {
+                "title": "Corporate Accounting Analyst (Bangalore)",
+                "company": "stripe",
+                "src": "greenhouse:stripe",
+                "score": 0.671,
+                "relevant": true
+              },
+              {
+                "title": "Bridge Product Accountant",
+                "company": "stripe",
+                "src": "greenhouse:stripe",
+                "score": 0.67,
+                "relevant": true
+              },
+              {
+                "title": "Senior Revenue Accountant",
+                "company": "palantir",
+                "src": "lever:palantir",
+                "score": 0.663,
+                "relevant": true
+              }
+            ]
+          },
+          "ux_designer": {
+            "p_at_5": 0.0,
+            "top5": [
+              {
+                "title": "Account Executive, SMB (London, United Kingdom)",
+                "company": "figma",
+                "src": "arbeitnow",
+                "score": 0.754,
+                "relevant": false
+              },
+              {
+                "title": "Director, Strategic Sales (Berlin, Germany)",
+                "company": "figma",
+                "src": "arbeitnow",
+                "score": 0.741,
+                "relevant": false
+              },
+              {
+                "title": "Account Executive, SMB (Berlin, Germany)",
+                "company": "figma",
+                "src": "arbeitnow",
+                "score": 0.74,
+                "relevant": false
+              },
+              {
+                "title": "Account Executive, Mid-Market (London, United Kingdom)",
+                "company": "figma",
+                "src": "arbeitnow",
+                "score": 0.733,
+                "relevant": false
+              },
+              {
+                "title": "Account Executive, Enterprise (Berlin, Germany)",
+                "company": "figma",
+                "src": "arbeitnow",
+                "score": 0.728,
+                "relevant": false
+              }
+            ]
+          },
+          "sales_ae": {
+            "p_at_5": 1.0,
+            "top5": [
+              {
+                "title": "Global Account Executive at SetSales",
+                "company": "Setsales",
+                "src": "arbeitnow",
+                "score": 0.784,
+                "relevant": true
+              },
+              {
+                "title": "Account Executive",
+                "company": "Huzzle",
+                "src": "remoteok",
+                "score": 0.774,
+                "relevant": true
+              },
+              {
+                "title": "Account Executive, Enterprise, EMEA",
+                "company": "Fullstory",
+                "src": "arbeitnow",
+                "score": 0.771,
+                "relevant": true
+              },
+              {
+                "title": "Account Executive, Full-Cycle (m/f/d) — Build our sales motion from scratch | Berlin",
+                "company": "TechBiz Global GmbH",
+                "src": "arbeitnow",
+                "score": 0.763,
+                "relevant": true
+              },
+              {
+                "title": "Account Executive, Mid-Market (London, United Kingdom)",
+                "company": "figma",
+                "src": "arbeitnow",
+                "score": 0.753,
+                "relevant": true
+              }
+            ]
+          },
+          "_mean_p_at_5": 0.733
+        },
+        "bge_query_prefix": {
+          "backend_engineer": {
+            "p_at_5": 1.0,
+            "top5": [
+              {
+                "title": "Software Engineer Backend / KI (m/w/d) - verhandlungssicheres Deutsch erforderlich",
+                "company": "Intrafind Software Ag",
+                "src": "arbeitnow",
+                "score": 0.798,
+                "relevant": true
+              },
+              {
+                "title": "Senior Software Engineer - Distributed Systems",
+                "company": "Datadog",
+                "src": "arbeitnow",
+                "score": 0.774,
+                "relevant": true
+              },
+              {
+                "title": "Senior Back-end Developer",
+                "company": "Lemon.io",
+                "src": "remotive",
+                "score": 0.751,
+                "relevant": true
+              },
+              {
+                "title": "Senior/Staff Backend Engineer (London, Hybrid)",
+                "company": "Dualentry",
+                "src": "arbeitnow",
+                "score": 0.743,
+                "relevant": true
+              },
+              {
+                "title": "Senior back-end Engineer",
+                "company": "Lemon.io",
+                "src": "remotive",
+                "score": 0.741,
+                "relevant": true
+              }
+            ]
+          },
+          "product_manager": {
+            "p_at_5": 0.8,
+            "top5": [
+              {
+                "title": "Product Program Manager, Roadmap Planning & Program Management",
+                "company": "airbnb",
+                "src": "greenhouse:airbnb",
+                "score": 0.763,
+                "relevant": false
+              },
+              {
+                "title": "Product Manager, API Platform",
+                "company": "airbnb",
+                "src": "greenhouse:airbnb",
+                "score": 0.753,
+                "relevant": true
+              },
+              {
+                "title": "Growth Product Manager (f/m/d)",
+                "company": "7NXT GmbH",
+                "src": "arbeitnow",
+                "score": 0.737,
+                "relevant": true
+              },
+              {
+                "title": "Principal Product Manager - Content Platform",
+                "company": "spotify",
+                "src": "lever:spotify",
+                "score": 0.734,
+                "relevant": true
+              },
+              {
+                "title": "Product Owner Cloud",
+                "company": "Caseware",
+                "src": "arbeitnow",
+                "score": 0.734,
+                "relevant": true
+              }
+            ]
+          },
+          "registered_nurse": {
+            "p_at_5": 0.6,
+            "top5": [
+              {
+                "title": "Remote Nurse Practitioner",
+                "company": "includedhealth",
+                "src": "lever:includedhealth",
+                "score": 0.739,
+                "relevant": true
+              },
+              {
+                "title": "Remote Physician",
+                "company": "includedhealth",
+                "src": "lever:includedhealth",
+                "score": 0.713,
+                "relevant": false
+              },
+              {
+                "title": "Urgent Care Nurse Practitioner",
+                "company": "includedhealth",
+                "src": "lever:includedhealth",
+                "score": 0.707,
+                "relevant": true
+              },
+              {
+                "title": "Remote Mental Health Therapist",
+                "company": "includedhealth",
+                "src": "lever:includedhealth",
+                "score": 0.684,
+                "relevant": false
+              },
+              {
+                "title": "CA Based & Licensed Nurse Care Manager, Adult",
+                "company": "includedhealth",
+                "src": "lever:includedhealth",
+                "score": 0.677,
+                "relevant": true
+              }
+            ]
+          },
+          "accountant": {
+            "p_at_5": 1.0,
+            "top5": [
+              {
+                "title": "Senior Accountant",
+                "company": "oscar",
+                "src": "greenhouse:oscar",
+                "score": 0.686,
+                "relevant": true
+              },
+              {
+                "title": "International Accountant",
+                "company": "palantir",
+                "src": "lever:palantir",
+                "score": 0.68,
+                "relevant": true
+              },
+              {
+                "title": "Corporate Accounting Analyst (Bangalore)",
+                "company": "stripe",
+                "src": "greenhouse:stripe",
+                "score": 0.67,
+                "relevant": true
+              },
+              {
+                "title": "Accounting Operations",
+                "company": "Plaid",
+                "src": "remoteok",
+                "score": 0.667,
+                "relevant": true
+              },
+              {
+                "title": "Bridge Product Accountant",
+                "company": "stripe",
+                "src": "greenhouse:stripe",
+                "score": 0.666,
+                "relevant": true
+              }
+            ]
+          },
+          "ux_designer": {
+            "p_at_5": 0.0,
+            "top5": [
+              {
+                "title": "Account Executive, SMB (London, United Kingdom)",
+                "company": "figma",
+                "src": "arbeitnow",
+                "score": 0.719,
+                "relevant": false
+              },
+              {
+                "title": "Director, Strategic Sales (Berlin, Germany)",
+                "company": "figma",
+                "src": "arbeitnow",
+                "score": 0.712,
+                "relevant": false
+              },
+              {
+                "title": "Account Executive, SMB (Berlin, Germany)",
+                "company": "figma",
+                "src": "arbeitnow",
+                "score": 0.706,
+                "relevant": false
+              },
+              {
+                "title": "Account Executive, Mid-Market (London, United Kingdom)",
+                "company": "figma",
+                "src": "arbeitnow",
+                "score": 0.705,
+                "relevant": false
+              },
+              {
+                "title": "Account Executive, Enterprise (Berlin, Germany)",
+                "company": "figma",
+                "src": "arbeitnow",
+                "score": 0.697,
+                "relevant": false
+              }
+            ]
+          },
+          "sales_ae": {
+            "p_at_5": 1.0,
+            "top5": [
+              {
+                "title": "Global Account Executive at SetSales",
+                "company": "Setsales",
+                "src": "arbeitnow",
+                "score": 0.786,
+                "relevant": true
+              },
+              {
+                "title": "Account Executive, Enterprise, EMEA",
+                "company": "Fullstory",
+                "src": "arbeitnow",
+                "score": 0.782,
+                "relevant": true
+              },
+              {
+                "title": "Account Executive",
+                "company": "Huzzle",
+                "src": "remoteok",
+                "score": 0.776,
+                "relevant": true
+              },
+              {
+                "title": "Account Executive, Full-Cycle (m/f/d) — Build our sales motion from scratch | Berlin",
+                "company": "TechBiz Global GmbH",
+                "src": "arbeitnow",
+                "score": 0.763,
+                "relevant": true
+              },
+              {
+                "title": "Account Executive, Mid-Market (London, United Kingdom)",
+                "company": "figma",
+                "src": "arbeitnow",
+                "score": 0.759,
+                "relevant": true
+              }
+            ]
+          },
+          "_mean_p_at_5": 0.733
+        }
+      },
+      "short_t4_b64": {
+        "n": 2118,
+        "chars": 500,
+        "s": 119.44,
+        "jobs_per_s": 17.7
+      },
+      "personas_short_text": {
+        "plain": {
+          "backend_engineer": {
+            "p_at_5": 1.0,
+            "top5": [
+              {
+                "title": "Software Engineer Backend / KI (m/w/d) - verhandlungssicheres Deutsch erforderlich",
+                "company": "Intrafind Software Ag",
+                "src": "arbeitnow",
+                "score": 0.812,
+                "relevant": true
+              },
+              {
+                "title": "Senior Software Engineer - Distributed Systems",
+                "company": "Datadog",
+                "src": "arbeitnow",
+                "score": 0.749,
+                "relevant": true
+              },
+              {
+                "title": "Backend Software Engineer - Infrastructure, Foundations",
+                "company": "palantir",
+                "src": "lever:palantir",
+                "score": 0.735,
+                "relevant": true
+              },
+              {
+                "title": "Backend Engineer – Real-Time Video",
+                "company": "Stream",
+                "src": "arbeitnow",
+                "score": 0.727,
+                "relevant": true
+              },
+              {
+                "title": "Senior Backend Software Engineer - Application Development",
+                "company": "palantir",
+                "src": "lever:palantir",
+                "score": 0.726,
+                "relevant": true
+              }
+            ]
+          },
+          "product_manager": {
+            "p_at_5": 0.6,
+            "top5": [
+              {
+                "title": "Product Program Manager, Roadmap Planning & Program Management",
+                "company": "airbnb",
+                "src": "greenhouse:airbnb",
+                "score": 0.73,
+                "relevant": false
+              },
+              {
+                "title": "Forward Deployed Engineer",
+                "company": "True Talent Solutions Partners",
+                "src": "arbeitnow",
+                "score": 0.718,
+                "relevant": false
+              },
+              {
+                "title": "Product Manager, Social Features",
+                "company": "airbnb",
+                "src": "greenhouse:airbnb",
+                "score": 0.716,
+                "relevant": true
+              },
+              {
+                "title": "Product Manager, Trips",
+                "company": "airbnb",
+                "src": "greenhouse:airbnb",
+                "score": 0.714,
+                "relevant": true
+              },
+              {
+                "title": "Product Manager, API Platform",
+                "company": "airbnb",
+                "src": "greenhouse:airbnb",
+                "score": 0.713,
+                "relevant": true
+              }
+            ]
+          },
+          "registered_nurse": {
+            "p_at_5": 0.6,
+            "top5": [
+              {
+                "title": "Urgent Care Nurse Practitioner",
+                "company": "includedhealth",
+                "src": "lever:includedhealth",
+                "score": 0.725,
+                "relevant": true
+              },
+              {
+                "title": "Urgent Care Physician",
+                "company": "includedhealth",
+                "src": "lever:includedhealth",
+                "score": 0.705,
+                "relevant": false
+              },
+              {
+                "title": "Urgent Care Nocturnist Physician",
+                "company": "includedhealth",
+                "src": "lever:includedhealth",
+                "score": 0.698,
+                "relevant": false
+              },
+              {
+                "title": "CA Based & Licensed Nurse Care Manager, Adult",
+                "company": "includedhealth",
+                "src": "lever:includedhealth",
+                "score": 0.694,
+                "relevant": true
+              },
+              {
+                "title": "Remote Nurse Practitioner",
+                "company": "includedhealth",
+                "src": "lever:includedhealth",
+                "score": 0.675,
+                "relevant": true
+              }
+            ]
+          },
+          "accountant": {
+            "p_at_5": 1.0,
+            "top5": [
+              {
+                "title": "Senior Accountant",
+                "company": "oscar",
+                "src": "greenhouse:oscar",
+                "score": 0.667,
+                "relevant": true
+              },
+              {
+                "title": "Director US Tax & Accounting #35344",
+                "company": "Manila Recruitment",
+                "src": "remoteok",
+                "score": 0.661,
+                "relevant": true
+              },
+              {
+                "title": "(Senior) Accountant & Controller 80-100% (w/m/x)",
+                "company": "Bring! Labs AG",
+                "src": "arbeitnow",
+                "score": 0.661,
+                "relevant": true
+              },
+              {
+                "title": "Accounting and Implementation Manager",
+                "company": "Aprio",
+                "src": "remoteok",
+                "score": 0.653,
+                "relevant": true
+              },
+              {
+                "title": "Accounts Receivable Staff Accountant",
+                "company": "includedhealth",
+                "src": "lever:includedhealth",
+                "score": 0.651,
+                "relevant": true
+              }
+            ]
+          },
+          "ux_designer": {
+            "p_at_5": 0.0,
+            "top5": [
+              {
+                "title": "Account Executive, Mid-Market (London, United Kingdom)",
+                "company": "figma",
+                "src": "arbeitnow",
+                "score": 0.756,
+                "relevant": false
+              },
+              {
+                "title": "Senior Account Executive, UK Government (London, United Kingdom)",
+                "company": "figma",
+                "src": "arbeitnow",
+                "score": 0.743,
+                "relevant": false
+              },
+              {
+                "title": "Director, Strategic Sales (Berlin, Germany)",
+                "company": "figma",
+                "src": "arbeitnow",
+                "score": 0.734,
+                "relevant": false
+              },
+              {
+                "title": "Account Executive, Enterprise (Berlin, Germany)",
+                "company": "figma",
+                "src": "arbeitnow",
+                "score": 0.71,
+                "relevant": false
+              },
+              {
+                "title": "Account Executive, SMB (Berlin, Germany)",
+                "company": "figma",
+                "src": "arbeitnow",
+                "score": 0.695,
+                "relevant": false
+              }
+            ]
+          },
+          "sales_ae": {
+            "p_at_5": 1.0,
+            "top5": [
+              {
+                "title": "Account Executive, Enterprise, EMEA",
+                "company": "Fullstory",
+                "src": "arbeitnow",
+                "score": 0.744,
+                "relevant": true
+              },
+              {
+                "title": "Account Executive, Full-Cycle (m/f/d) — Build our sales motion from scratch | Berlin",
+                "company": "TechBiz Global GmbH",
+                "src": "arbeitnow",
+                "score": 0.738,
+                "relevant": true
+              },
+              {
+                "title": "Global Account Executive at SetSales",
+                "company": "Setsales",
+                "src": "arbeitnow",
+                "score": 0.725,
+                "relevant": true
+              },
+              {
+                "title": "Enterprise Account Executive",
+                "company": "Singlestore",
+                "src": "arbeitnow",
+                "score": 0.718,
+                "relevant": true
+              },
+              {
+                "title": "Account Executive - France",
+                "company": "Rubrik",
+                "src": "arbeitnow",
+                "score": 0.71,
+                "relevant": true
+              }
+            ]
+          },
+          "_mean_p_at_5": 0.7
+        }
+      },
+      "sweep": [
+        {
+          "threads": 4,
+          "batch": 16,
+          "length_sorted": false,
+          "n": 160,
+          "s": 26.91,
+          "jobs_per_s": 5.9,
+          "load_s": 0.18
+        },
+        {
+          "threads": 4,
+          "batch": 16,
+          "length_sorted": true,
+          "n": 160,
+          "s": 25.39,
+          "jobs_per_s": 6.3,
+          "load_s": 0.18
+        },
+        {
+          "threads": 4,
+          "batch": 64,
+          "length_sorted": false,
+          "n": 160,
+          "s": 33.48,
+          "jobs_per_s": 4.8,
+          "load_s": 0.18
+        },
+        {
+          "threads": 2,
+          "batch": 16,
+          "length_sorted": false,
+          "n": 160,
+          "s": 47.37,
+          "jobs_per_s": 3.4,
+          "load_s": 0.15
+        },
+        {
+          "threads": 2,
+          "batch": 64,
+          "length_sorted": false,
+          "n": 160,
+          "s": 75.43,
+          "jobs_per_s": 2.1,
+          "load_s": 0.15
+        }
+      ],
+      "rss_peak_mb": 4138.0,
+      "ru_maxrss_mb": 4138.0
+    },
+    "sentence-transformers/all-MiniLM-L6-v2": {
+      "model": "sentence-transformers/all-MiniLM-L6-v2",
+      "n_corpus": 2118,
+      "rss_baseline_mb": 111.1,
+      "load_s": 0.17,
+      "rss_after_load_mb": 249.5,
+      "max_tokens": 256,
+      "full_t4_b64": {
+        "n": 2118,
+        "s": 108.96,
+        "jobs_per_s": 19.4
+      },
+      "dim": 384,
+      "rss_peak_after_full_mb": 1241.0,
+      "single_text_embed_ms_median": 12.7,
+      "personas": {
+        "plain": {
+          "backend_engineer": {
+            "p_at_5": 1.0,
+            "top5": [
+              {
+                "title": "Senior Back-end Developer",
+                "company": "Lemon.io",
+                "src": "remotive",
+                "score": 0.585,
+                "relevant": true
+              },
+              {
+                "title": "Senior Software Engineer, Cloud Infrastructure / SRE",
+                "company": "oscar",
+                "src": "greenhouse:oscar",
+                "score": 0.575,
+                "relevant": true
+              },
+              {
+                "title": "Senior Software Engineer - Distributed Systems",
+                "company": "Datadog",
+                "src": "arbeitnow",
+                "score": 0.564,
+                "relevant": true
+              },
+              {
+                "title": "Senior back-end Engineer",
+                "company": "Lemon.io",
+                "src": "remotive",
+                "score": 0.539,
+                "relevant": true
+              },
+              {
+                "title": "Software Engineer - Environment Platform",
+                "company": "palantir",
+                "src": "lever:palantir",
+                "score": 0.525,
+                "relevant": true
+              }
+            ]
+          },
+          "product_manager": {
+            "p_at_5": 0.2,
+            "top5": [
+              {
+                "title": "Global Account Executive at SetSales",
+                "company": "Setsales",
+                "src": "arbeitnow",
+                "score": 0.576,
+                "relevant": false
+              },
+              {
+                "title": "Growth Product Manager (f/m/d)",
+                "company": "7NXT GmbH",
+                "src": "arbeitnow",
+                "score": 0.534,
+                "relevant": true
+              },
+              {
+                "title": "Account Executive",
+                "company": "Huzzle",
+                "src": "remoteok",
+                "score": 0.528,
+                "relevant": false
+              },
+              {
+                "title": "Forward Deployed Engineer",
+                "company": "True Talent Solutions Partners",
+                "src": "arbeitnow",
+                "score": 0.518,
+                "relevant": false
+              },
+              {
+                "title": "Paid Media Manager",
+                "company": "Jellyfish",
+                "src": "arbeitnow",
+                "score": 0.501,
+                "relevant": false
+              }
+            ]
+          },
+          "registered_nurse": {
+            "p_at_5": 0.6,
+            "top5": [
+              {
+                "title": "Remote Nurse Practitioner",
+                "company": "includedhealth",
+                "src": "lever:includedhealth",
+                "score": 0.554,
+                "relevant": true
+              },
+              {
+                "title": "Urgent Care Nurse Practitioner",
+                "company": "includedhealth",
+                "src": "lever:includedhealth",
+                "score": 0.52,
+                "relevant": true
+              },
+              {
+                "title": "Remote Physician",
+                "company": "includedhealth",
+                "src": "lever:includedhealth",
+                "score": 0.515,
+                "relevant": false
+              },
+              {
+                "title": "CA Based & Licensed Nurse Care Manager, Adult",
+                "company": "includedhealth",
+                "src": "lever:includedhealth",
+                "score": 0.456,
+                "relevant": true
+              },
+              {
+                "title": "Remote Mental Health Therapist",
+                "company": "includedhealth",
+                "src": "lever:includedhealth",
+                "score": 0.413,
+                "relevant": false
+              }
+            ]
+          },
+          "accountant": {
+            "p_at_5": 1.0,
+            "top5": [
+              {
+                "title": "Senior Accountant",
+                "company": "oscar",
+                "src": "greenhouse:oscar",
+                "score": 0.505,
+                "relevant": true
+              },
+              {
+                "title": "Director, Accounting",
+                "company": "oscar",
+                "src": "greenhouse:oscar",
+                "score": 0.498,
+                "relevant": true
+              },
+              {
+                "title": "Director US Tax & Accounting #35344",
+                "company": "Manila Recruitment",
+                "src": "remoteok",
+                "score": 0.494,
+                "relevant": true
+              },
+              {
+                "title": "Corporate Accounting Analyst (Bangalore)",
+                "company": "stripe",
+                "src": "greenhouse:stripe",
+                "score": 0.492,
+                "relevant": true
+              },
+              {
+                "title": "Accounts Payable Accountant",
+                "company": "Robin Radar",
+                "src": "arbeitnow",
+                "score": 0.475,
+                "relevant": true
+              }
+            ]
+          },
+          "ux_designer": {
+            "p_at_5": 0.0,
+            "top5": [
+              {
+                "title": "Account Executive, Mid-Market (Paris, France)",
+                "company": "figma",
+                "src": "arbeitnow",
+                "score": 0.471,
+                "relevant": false
+              },
+              {
+                "title": "Account Executive, Mid-Market (London, United Kingdom)",
+                "company": "figma",
+                "src": "arbeitnow",
+                "score": 0.46,
+                "relevant": false
+              },
+              {
+                "title": "Director, Strategic Sales (Berlin, Germany)",
+                "company": "figma",
+                "src": "arbeitnow",
+                "score": 0.446,
+                "relevant": false
+              },
+              {
+                "title": "Mixed Reality Developer",
+                "company": "palantir",
+                "src": "lever:palantir",
+                "score": 0.424,
+                "relevant": false
+              },
+              {
+                "title": "Forward Deployed Engineer - Mixed Reality",
+                "company": "palantir",
+                "src": "lever:palantir",
+                "score": 0.419,
+                "relevant": false
+              }
+            ]
+          },
+          "sales_ae": {
+            "p_at_5": 0.8,
+            "top5": [
+              {
+                "title": "Global Account Executive at SetSales",
+                "company": "Setsales",
+                "src": "arbeitnow",
+                "score": 0.679,
+                "relevant": true
+              },
+              {
+                "title": "Account Executive",
+                "company": "Huzzle",
+                "src": "remoteok",
+                "score": 0.644,
+                "relevant": true
+              },
+              {
+                "title": "Senior Finance Manager Management Accountant",
+                "company": "D2B",
+                "src": "remoteok",
+                "score": 0.54,
+                "relevant": false
+              },
+              {
+                "title": "Account Executive, Enterprise, EMEA",
+                "company": "Fullstory",
+                "src": "arbeitnow",
+                "score": 0.524,
+                "relevant": true
+              },
+              {
+                "title": "Enterprise Account Executive",
+                "company": "Staffbase",
+                "src": "arbeitnow",
+                "score": 0.514,
+                "relevant": true
+              }
+            ]
+          },
+          "_mean_p_at_5": 0.6
+        }
+      },
+      "rss_peak_mb": 1252.5,
+      "ru_maxrss_mb": 1252.5
+    },
+    "sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2": {
+      "model": "sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2",
+      "n_corpus": 2118,
+      "rss_baseline_mb": 111.2,
+      "load_s": 0.91,
+      "rss_after_load_mb": 637.9,
+      "max_tokens": 128,
+      "full_t4_b64": {
+        "n": 2118,
+        "s": 100.94,
+        "jobs_per_s": 21.0
+      },
+      "dim": 384,
+      "rss_peak_after_full_mb": 1082.5,
+      "single_text_embed_ms_median": 30.7,
+      "personas": {
+        "plain": {
+          "backend_engineer": {
+            "p_at_5": 1.0,
+            "top5": [
+              {
+                "title": "Software Engineer Backend / KI (m/w/d) - verhandlungssicheres Deutsch erforderlich",
+                "company": "Intrafind Software Ag",
+                "src": "arbeitnow",
+                "score": 0.653,
+                "relevant": true
+              },
+              {
+                "title": "Backend Engineer – Real-Time Video",
+                "company": "Stream",
+                "src": "arbeitnow",
+                "score": 0.627,
+                "relevant": true
+              },
+              {
+                "title": "Backend Software Engineer - Infrastructure",
+                "company": "palantir",
+                "src": "lever:palantir",
+                "score": 0.622,
+                "relevant": true
+              },
+              {
+                "title": "Backend Software Engineer - Infrastructure, Foundations",
+                "company": "palantir",
+                "src": "lever:palantir",
+                "score": 0.61,
+                "relevant": true
+              },
+              {
+                "title": "DESARROLLADOR FULL STACK",
+                "company": "Kruger NearShore LLC - Rekluti",
+                "src": "remoteok",
+                "score": 0.606,
+                "relevant": true
+              }
+            ]
+          },
+          "product_manager": {
+            "p_at_5": 0.0,
+            "top5": [
+              {
+                "title": "Forward Deployed Engineer",
+                "company": "True Talent Solutions Partners",
+                "src": "arbeitnow",
+                "score": 0.67,
+                "relevant": false
+              },
+              {
+                "title": "UI/UX Designer B2B SaaS - 80% (m/w/d)",
+                "company": "Smino",
+                "src": "arbeitnow",
+                "score": 0.641,
+                "relevant": false
+              },
+              {
+                "title": "Senior CRM & Lifecycle Analyst (B2C) – Marketing Automation (all genders)",
+                "company": "Foodji GmbH",
+                "src": "arbeitnow",
+                "score": 0.582,
+                "relevant": false
+              },
+              {
+                "title": "Senior Frontend Engineer",
+                "company": "B2spin",
+                "src": "remoteok",
+                "score": 0.561,
+                "relevant": false
+              },
+              {
+                "title": "Let op: deze procedure bevindt zich al in een gevorderd stadium: Marketing director @ Snelstart",
+                "company": "Sound People BV",
+                "src": "arbeitnow",
+                "score": 0.552,
+                "relevant": false
+              }
+            ]
+          },
+          "registered_nurse": {
+            "p_at_5": 0.4,
+            "top5": [
+              {
+                "title": "Urgent Care Nurse Practitioner",
+                "company": "includedhealth",
+                "src": "lever:includedhealth",
+                "score": 0.7,
+                "relevant": true
+              },
+              {
+                "title": "Urgent Care Nocturnist Physician",
+                "company": "includedhealth",
+                "src": "lever:includedhealth",
+                "score": 0.579,
+                "relevant": false
+              },
+              {
+                "title": "Urgent Care Physician",
+                "company": "includedhealth",
+                "src": "lever:includedhealth",
+                "score": 0.574,
+                "relevant": false
+              },
+              {
+                "title": "CA Based & Licensed Nurse Care Manager, Adult",
+                "company": "includedhealth",
+                "src": "lever:includedhealth",
+                "score": 0.567,
+                "relevant": true
+              },
+              {
+                "title": "Secrétaire Médical(e)",
+                "company": "Groupe Klarity",
+                "src": "arbeitnow",
+                "score": 0.518,
+                "relevant": false
+              }
+            ]
+          },
+          "accountant": {
+            "p_at_5": 0.6,
+            "top5": [
+              {
+                "title": "Senior Referent Accounting (m/w/d)",
+                "company": "CURRENTA GRUPPE",
+                "src": "arbeitnow",
+                "score": 0.544,
+                "relevant": true
+              },
+              {
+                "title": "Sr. Manager, Accounting",
+                "company": "includedhealth",
+                "src": "lever:includedhealth",
+                "score": 0.48,
+                "relevant": true
+              },
+              {
+                "title": "Accounting and Implementation Manager",
+                "company": "Aprio",
+                "src": "remoteok",
+                "score": 0.478,
+                "relevant": true
+              },
+              {
+                "title": "Interim Chief Privacy Officer | RVO",
+                "company": "Berenschot Groep B.V.",
+                "src": "arbeitnow",
+                "score": 0.474,
+                "relevant": false
+              },
+              {
+                "title": "Senior Contracts and Budget Associate",
+                "company": "Precision Medicine Group",
+                "src": "remoteok",
+                "score": 0.47,
+                "relevant": false
+              }
+            ]
+          },
+          "ux_designer": {
+            "p_at_5": 0.0,
+            "top5": [
+              {
+                "title": "Senior Account Executive, UK Government (London, United Kingdom)",
+                "company": "figma",
+                "src": "arbeitnow",
+                "score": 0.719,
+                "relevant": false
+              },
+              {
+                "title": "Account Executive, Mid-Market (London, United Kingdom)",
+                "company": "figma",
+                "src": "arbeitnow",
+                "score": 0.707,
+                "relevant": false
+              },
+              {
+                "title": "Account Executive, SMB (London, United Kingdom)",
+                "company": "figma",
+                "src": "arbeitnow",
+                "score": 0.704,
+                "relevant": false
+              },
+              {
+                "title": "Account Executive, Strategic (Paris, France)",
+                "company": "figma",
+                "src": "arbeitnow",
+                "score": 0.68,
+                "relevant": false
+              },
+              {
+                "title": "Account Executive, SMB (Berlin, Germany)",
+                "company": "figma",
+                "src": "arbeitnow",
+                "score": 0.673,
+                "relevant": false
+              }
+            ]
+          },
+          "sales_ae": {
+            "p_at_5": 0.4,
+            "top5": [
+              {
+                "title": "B2B Sales Manager - (m/w/d)",
+                "company": "Cyrus Digital GmbH",
+                "src": "arbeitnow",
+                "score": 0.566,
+                "relevant": true
+              },
+              {
+                "title": "Senior Fullstack Engineer",
+                "company": "BLP Digital AG",
+                "src": "arbeitnow",
+                "score": 0.55,
+                "relevant": false
+              },
+              {
+                "title": "Stage - Account Executive: Gestion locative",
+                "company": "Matera",
+                "src": "arbeitnow",
+                "score": 0.526,
+                "relevant": true
+              },
+              {
+                "title": "BLP Academy Facilitator",
+                "company": "BLP Digital AG",
+                "src": "arbeitnow",
+                "score": 0.519,
+                "relevant": false
+              },
+              {
+                "title": "Software Engineer",
+                "company": "BLP Digital AG",
+                "src": "arbeitnow",
+                "score": 0.506,
+                "relevant": false
+              }
+            ]
+          },
+          "_mean_p_at_5": 0.4
+        }
+      },
+      "rss_peak_mb": 1098.0,
+      "ru_maxrss_mb": 1097.9
+    }
+  },
+  "search": {
+    "2k_f32": {
+      "rows": 2118,
+      "median_ms": 0.061,
+      "p95_ms": 0.074,
+      "matrix_mb": 3.1
+    },
+    "20k_f32": {
+      "rows": 20000,
+      "median_ms": 0.554,
+      "p95_ms": 0.644,
+      "matrix_mb": 29.3
+    },
+    "100k_f32": {
+      "rows": 100000,
+      "median_ms": 4.013,
+      "p95_ms": 4.411,
+      "matrix_mb": 146.5
+    },
+    "100k_f32_batch32_per_query_ms": 1.502,
+    "numpy_threads_note": "numpy BLAS default threads (OpenBLAS), 4 cores"
+  },
+  "memory_100k": {
+    "float32_mb": 146.5,
+    "float16_mb": 73.2,
+    "int8_mb": 36.6
+  },
+  "reembed_50k_estimate_min": {
+    "bge_1500c_t4_b16": 141.2,
+    "bge_1500c_t4_b16_sorted": 132.3,
+    "bge_1500c_t4_b64": 173.6,
+    "bge_1500c_t2_b16": 245.1,
+    "bge_1500c_t2_b64": 396.8,
+    "bge_500c_t4_b64": 47.1,
+    "sentence-transformers-all-minilm-l6-v2_full_t4_b64": 43.0,
+    "sentence-transformers-paraphrase-multilingual-minilm-l12-v2_full_t4_b64": 39.7
+  },
+  "wall_s": 609.2,
+  "followup": {
+    "title_embed_jobs_per_s": 131.0,
+    "title_only": {
+      "backend_engineer": {
+        "p_at_5": 1.0,
+        "top5": [
+          {
+            "title": "Backend Software Engineer - Infrastructure, Foundations",
+            "company": "palantir",
+            "score": 0.793,
+            "relevant": true
+          },
+          {
+            "title": "Senior Backend Engineer, Platform Enablement",
+            "company": "gitlab",
+            "score": 0.782,
+            "relevant": true
+          },
+          {
+            "title": "Software Engineer, Backend",
+            "company": "stripe",
+            "score": 0.781,
+            "relevant": true
+          },
+          {
+            "title": "Software Engineer Backend / KI (m/w/d) - verhandlungssicheres Deutsch erforderlich",
+            "company": "Intrafind Software Ag",
+            "score": 0.78,
+            "relevant": true
+          },
+          {
+            "title": "Staff Backend Engineer, Database Automation (Go)",
+            "company": "gitlab",
+            "score": 0.78,
+            "relevant": true
+          }
+        ]
+      },
+      "product_manager": {
+        "p_at_5": 0.8,
+        "top5": [
+          {
+            "title": "Senior Product Manager - User Platform",
+            "company": "spotify",
+            "score": 0.748,
+            "relevant": true
+          },
+          {
+            "title": "Product Program Manager, Roadmap Planning & Program Management",
+            "company": "airbnb",
+            "score": 0.743,
+            "relevant": false
+          },
+          {
+            "title": "Senior Platform Product Manager, Trust and Safety",
+            "company": "airbnb",
+            "score": 0.737,
+            "relevant": true
+          },
+          {
+            "title": "Product Manager, Connected Account Onboarding Experiences",
+            "company": "stripe",
+            "score": 0.737,
+            "relevant": true
+          },
+          {
+            "title": "Product Manager, Ecosystem ",
+            "company": "stripe",
+            "score": 0.733,
+            "relevant": true
+          }
+        ]
+      },
+      "registered_nurse": {
+        "p_at_5": 0.8,
+        "top5": [
+          {
+            "title": "CA Based & Licensed Nurse Care Manager, Adult",
+            "company": "includedhealth",
+            "score": 0.66,
+            "relevant": true
+          },
+          {
+            "title": "Bilingual (Spanish) Nurse Practitioner - Virtual Health Assessment",
+            "company": "oscar",
+            "score": 0.649,
+            "relevant": true
+          },
+          {
+            "title": "Remote Nurse Practitioner",
+            "company": "includedhealth",
+            "score": 0.636,
+            "relevant": true
+          },
+          {
+            "title": "Associate, Health System Contracting",
+            "company": "oscar",
+            "score": 0.633,
+            "relevant": false
+          },
+          {
+            "title": "Bilingual Medical Assistant (Part-Time)",
+            "company": "oscar",
+            "score": 0.632,
+            "relevant": true
+          }
+        ]
+      },
+      "accountant": {
+        "p_at_5": 1.0,
+        "top5": [
+          {
+            "title": "Senior Accountant, Consolidations",
+            "company": "airbnb",
+            "score": 0.717,
+            "relevant": true
+          },
+          {
+            "title": "(Senior) Accountant & Controller 80-100% (w/m/x)",
+            "company": "Bring! Labs AG",
+            "score": 0.712,
+            "relevant": true
+          },
+          {
+            "title": "Senior Accountant",
+            "company": "oscar",
+            "score": 0.687,
+            "relevant": true
+          },
+          {
+            "title": "Senior Referent Accounting (m/w/d)",
+            "company": "CURRENTA GRUPPE",
+            "score": 0.687,
+            "relevant": true
+          },
+          {
+            "title": "International Accountant",
+            "company": "palantir",
+            "score": 0.684,
+            "relevant": true
+          }
+        ]
+      },
+      "ux_designer": {
+        "p_at_5": 1.0,
+        "top5": [
+          {
+            "title": "Vacature: Stagiair Illustrator / Designer",
+            "company": "Bigfish.nl",
+            "score": 0.689,
+            "relevant": true
+          },
+          {
+            "title": "Staff Brand Designer, Creative Lab",
+            "company": "stripe",
+            "score": 0.679,
+            "relevant": true
+          },
+          {
+            "title": "Design Engineer, Brand Studio",
+            "company": "stripe",
+            "score": 0.678,
+            "relevant": true
+          },
+          {
+            "title": "Product Designer, New Grad",
+            "company": "palantir",
+            "score": 0.678,
+            "relevant": true
+          },
+          {
+            "title": "Designer, Web Presence & Platform",
+            "company": "stripe",
+            "score": 0.675,
+            "relevant": true
+          }
+        ]
+      },
+      "sales_ae": {
+        "p_at_5": 1.0,
+        "top5": [
+          {
+            "title": "Account Executive, Product Sales (Data Pipeline) ",
+            "company": "stripe",
+            "score": 0.8,
+            "relevant": true
+          },
+          {
+            "title": "Account Executive 🇫🇷 (Mid-market)",
+            "company": "Alan",
+            "score": 0.789,
+            "relevant": true
+          },
+          {
+            "title": "Account Executive, Product Sales (Data)",
+            "company": "stripe",
+            "score": 0.776,
+            "relevant": true
+          },
+          {
+            "title": "Account Executive, SaaS Platforms Grower",
+            "company": "stripe",
+            "score": 0.775,
+            "relevant": true
+          },
+          {
+            "title": "Account Executive - Startup SaaS Platforms, Scaled UK Hunter",
+            "company": "stripe",
+            "score": 0.774,
+            "relevant": true
+          }
+        ]
+      },
+      "_mean_p_at_5": 0.933
+    },
+    "fusion_title0.3_body0.7": {
+      "backend_engineer": {
+        "p_at_5": 1.0,
+        "top5": [
+          {
+            "title": "Software Engineer Backend / KI (m/w/d) - verhandlungssicheres Deutsch erforderlich",
+            "company": "Intrafind Software Ag",
+            "score": 0.795,
+            "relevant": true
+          },
+          {
+            "title": "Senior Software Engineer - Distributed Systems",
+            "company": "Datadog",
+            "score": 0.773,
+            "relevant": true
+          },
+          {
+            "title": "Backend Software Engineer - Infrastructure, Foundations",
+            "company": "palantir",
+            "score": 0.754,
+            "relevant": true
+          },
+          {
+            "title": "Senior/Staff Backend Engineer (London, Hybrid)",
+            "company": "Dualentry",
+            "score": 0.752,
+            "relevant": true
+          },
+          {
+            "title": "Senior Backend Engineer, Platform (f/m/d)",
+            "company": "Apaleo",
+            "score": 0.751,
+            "relevant": true
+          }
+        ]
+      },
+      "product_manager": {
+        "p_at_5": 0.8,
+        "top5": [
+          {
+            "title": "Product Program Manager, Roadmap Planning & Program Management",
+            "company": "airbnb",
+            "score": 0.753,
+            "relevant": false
+          },
+          {
+            "title": "Product Manager, Trips",
+            "company": "airbnb",
+            "score": 0.739,
+            "relevant": true
+          },
+          {
+            "title": "Growth Product Manager (f/m/d)",
+            "company": "7NXT GmbH",
+            "score": 0.735,
+            "relevant": true
+          },
+          {
+            "title": "Product Manager, API Platform",
+            "company": "airbnb",
+            "score": 0.733,
+            "relevant": true
+          },
+          {
+            "title": "Senior Product Manager - User Platform",
+            "company": "spotify",
+            "score": 0.733,
+            "relevant": true
+          }
+        ]
+      },
+      "registered_nurse": {
+        "p_at_5": 0.8,
+        "top5": [
+          {
+            "title": "Remote Nurse Practitioner",
+            "company": "includedhealth",
+            "score": 0.72,
+            "relevant": true
+          },
+          {
+            "title": "Remote Physician",
+            "company": "includedhealth",
+            "score": 0.69,
+            "relevant": false
+          },
+          {
+            "title": "CA Based & Licensed Nurse Care Manager, Adult",
+            "company": "includedhealth",
+            "score": 0.686,
+            "relevant": true
+          },
+          {
+            "title": "Urgent Care Nurse Practitioner",
+            "company": "includedhealth",
+            "score": 0.685,
+            "relevant": true
+          },
+          {
+            "title": "Bilingual (Spanish) Nurse Practitioner - Virtual Health Assessment",
+            "company": "oscar",
+            "score": 0.675,
+            "relevant": true
+          }
+        ]
+      },
+      "accountant": {
+        "p_at_5": 1.0,
+        "top5": [
+          {
+            "title": "Senior Accountant",
+            "company": "oscar",
+            "score": 0.687,
+            "relevant": true
+          },
+          {
+            "title": "International Accountant",
+            "company": "palantir",
+            "score": 0.682,
+            "relevant": true
+          },
+          {
+            "title": "Senior Accountant, Consolidations",
+            "company": "airbnb",
+            "score": 0.674,
+            "relevant": true
+          },
+          {
+            "title": "(Senior) Accountant & Controller 80-100% (w/m/x)",
+            "company": "Bring! Labs AG",
+            "score": 0.67,
+            "relevant": true
+          },
+          {
+            "title": "Senior Revenue Accountant",
+            "company": "palantir",
+            "score": 0.664,
+            "relevant": true
+          }
+        ]
+      },
+      "ux_designer": {
+        "p_at_5": 0.0,
+        "top5": [
+          {
+            "title": "Account Executive, SMB (London, United Kingdom)",
+            "company": "figma",
+            "score": 0.69,
+            "relevant": false
+          },
+          {
+            "title": "Account Executive, SMB (Berlin, Germany)",
+            "company": "figma",
+            "score": 0.684,
+            "relevant": false
+          },
+          {
+            "title": "Director, Strategic Sales (Berlin, Germany)",
+            "company": "figma",
+            "score": 0.677,
+            "relevant": false
+          },
+          {
+            "title": "Account Executive, Enterprise (Berlin, Germany)",
+            "company": "figma",
+            "score": 0.676,
+            "relevant": false
+          },
+          {
+            "title": "Account Executive, Mid-Market (London, United Kingdom)",
+            "company": "figma",
+            "score": 0.673,
+            "relevant": false
+          }
+        ]
+      },
+      "sales_ae": {
+        "p_at_5": 1.0,
+        "top5": [
+          {
+            "title": "Account Executive, Full-Cycle (m/f/d) — Build our sales motion from scratch | Berlin",
+            "company": "TechBiz Global GmbH",
+            "score": 0.764,
+            "relevant": true
+          },
+          {
+            "title": "Account Executive, Enterprise, EMEA",
+            "company": "Fullstory",
+            "score": 0.762,
+            "relevant": true
+          },
+          {
+            "title": "Account Executive",
+            "company": "Huzzle",
+            "score": 0.76,
+            "relevant": true
+          },
+          {
+            "title": "Global Account Executive at SetSales",
+            "company": "Setsales",
+            "score": 0.757,
+            "relevant": true
+          },
+          {
+            "title": "Account Executive, Commercial (Hunter)",
+            "company": "stripe",
+            "score": 0.745,
+            "relevant": true
+          }
+        ]
+      },
+      "_mean_p_at_5": 0.767
+    },
+    "fusion_title0.5_body0.5": {
+      "backend_engineer": {
+        "p_at_5": 1.0,
+        "top5": [
+          {
+            "title": "Software Engineer Backend / KI (m/w/d) - verhandlungssicheres Deutsch erforderlich",
+            "company": "Intrafind Software Ag",
+            "score": 0.791,
+            "relevant": true
+          },
+          {
+            "title": "Backend Software Engineer - Infrastructure, Foundations",
+            "company": "palantir",
+            "score": 0.765,
+            "relevant": true
+          },
+          {
+            "title": "Senior Software Engineer - Distributed Systems",
+            "company": "Datadog",
+            "score": 0.763,
+            "relevant": true
+          },
+          {
+            "title": "Senior Backend Engineer, Platform (f/m/d)",
+            "company": "Apaleo",
+            "score": 0.756,
+            "relevant": true
+          },
+          {
+            "title": "Staff Backend Engineer, Database Automation (Go)",
+            "company": "gitlab",
+            "score": 0.754,
+            "relevant": true
+          }
+        ]
+      },
+      "product_manager": {
+        "p_at_5": 0.8,
+        "top5": [
+          {
+            "title": "Product Program Manager, Roadmap Planning & Program Management",
+            "company": "airbnb",
+            "score": 0.751,
+            "relevant": false
+          },
+          {
+            "title": "Senior Product Manager - User Platform",
+            "company": "spotify",
+            "score": 0.737,
+            "relevant": true
+          },
+          {
+            "title": "Product Manager, Trips",
+            "company": "airbnb",
+            "score": 0.734,
+            "relevant": true
+          },
+          {
+            "title": "Growth Product Manager (f/m/d)",
+            "company": "7NXT GmbH",
+            "score": 0.73,
+            "relevant": true
+          },
+          {
+            "title": "Senior Platform Product Manager, Trust and Safety",
+            "company": "airbnb",
+            "score": 0.726,
+            "relevant": true
+          }
+        ]
+      },
+      "registered_nurse": {
+        "p_at_5": 0.8,
+        "top5": [
+          {
+            "title": "Remote Nurse Practitioner",
+            "company": "includedhealth",
+            "score": 0.696,
+            "relevant": true
+          },
+          {
+            "title": "CA Based & Licensed Nurse Care Manager, Adult",
+            "company": "includedhealth",
+            "score": 0.678,
+            "relevant": true
+          },
+          {
+            "title": "Bilingual (Spanish) Nurse Practitioner - Virtual Health Assessment",
+            "company": "oscar",
+            "score": 0.668,
+            "relevant": true
+          },
+          {
+            "title": "Urgent Care Nurse Practitioner",
+            "company": "includedhealth",
+            "score": 0.661,
+            "relevant": true
+          },
+          {
+            "title": "Remote Physician",
+            "company": "includedhealth",
+            "score": 0.659,
+            "relevant": false
+          }
+        ]
+      },
+      "accountant": {
+        "p_at_5": 1.0,
+        "top5": [
+          {
+            "title": "Senior Accountant",
+            "company": "oscar",
+            "score": 0.687,
+            "relevant": true
+          },
+          {
+            "title": "Senior Accountant, Consolidations",
+            "company": "airbnb",
+            "score": 0.686,
+            "relevant": true
+          },
+          {
+            "title": "International Accountant",
+            "company": "palantir",
+            "score": 0.683,
+            "relevant": true
+          },
+          {
+            "title": "(Senior) Accountant & Controller 80-100% (w/m/x)",
+            "company": "Bring! Labs AG",
+            "score": 0.682,
+            "relevant": true
+          },
+          {
+            "title": "Senior Referent Accounting (m/w/d)",
+            "company": "CURRENTA GRUPPE",
+            "score": 0.668,
+            "relevant": true
+          }
+        ]
+      },
+      "ux_designer": {
+        "p_at_5": 1.0,
+        "top5": [
+          {
+            "title": "Vacature: Stagiair Illustrator / Designer",
+            "company": "Bigfish.nl",
+            "score": 0.674,
+            "relevant": true
+          },
+          {
+            "title": "UX Designer - Research Participants - United Kingdom",
+            "company": "Prolificacademicltd",
+            "score": 0.672,
+            "relevant": true
+          },
+          {
+            "title": "Product Designer, New Grad",
+            "company": "palantir",
+            "score": 0.669,
+            "relevant": true
+          },
+          {
+            "title": "UI/UX Designer B2B SaaS - 80% (m/w/d)",
+            "company": "Smino",
+            "score": 0.658,
+            "relevant": true
+          },
+          {
+            "title": "Product Designer, New Grad - US Government",
+            "company": "palantir",
+            "score": 0.656,
+            "relevant": true
+          }
+        ]
+      },
+      "sales_ae": {
+        "p_at_5": 1.0,
+        "top5": [
+          {
+            "title": "Account Executive, Full-Cycle (m/f/d) — Build our sales motion from scratch | Berlin",
+            "company": "TechBiz Global GmbH",
+            "score": 0.765,
+            "relevant": true
+          },
+          {
+            "title": "Account Executive, Product Sales (Data Pipeline) ",
+            "company": "stripe",
+            "score": 0.757,
+            "relevant": true
+          },
+          {
+            "title": "Account Executive, Enterprise, EMEA",
+            "company": "Fullstory",
+            "score": 0.756,
+            "relevant": true
+          },
+          {
+            "title": "Account Executive",
+            "company": "Huzzle",
+            "score": 0.75,
+            "relevant": true
+          },
+          {
+            "title": "Account Executive, Product Sales - Open Issuance",
+            "company": "stripe",
+            "score": 0.748,
+            "relevant": true
+          }
+        ]
+      },
+      "_mean_p_at_5": 0.933
+    },
+    "fusion_title0.7_body0.3": {
+      "backend_engineer": {
+        "p_at_5": 1.0,
+        "top5": [
+          {
+            "title": "Software Engineer Backend / KI (m/w/d) - verhandlungssicheres Deutsch erforderlich",
+            "company": "Intrafind Software Ag",
+            "score": 0.786,
+            "relevant": true
+          },
+          {
+            "title": "Backend Software Engineer - Infrastructure, Foundations",
+            "company": "palantir",
+            "score": 0.776,
+            "relevant": true
+          },
+          {
+            "title": "Software Engineer, Backend",
+            "company": "stripe",
+            "score": 0.765,
+            "relevant": true
+          },
+          {
+            "title": "Staff Backend Engineer, Database Automation (Go)",
+            "company": "gitlab",
+            "score": 0.764,
+            "relevant": true
+          },
+          {
+            "title": "Senior Backend Engineer, Platform (f/m/d)",
+            "company": "Apaleo",
+            "score": 0.761,
+            "relevant": true
+          }
+        ]
+      },
+      "product_manager": {
+        "p_at_5": 0.8,
+        "top5": [
+          {
+            "title": "Product Program Manager, Roadmap Planning & Program Management",
+            "company": "airbnb",
+            "score": 0.748,
+            "relevant": false
+          },
+          {
+            "title": "Senior Product Manager - User Platform",
+            "company": "spotify",
+            "score": 0.741,
+            "relevant": true
+          },
+          {
+            "title": "Senior Platform Product Manager, Trust and Safety",
+            "company": "airbnb",
+            "score": 0.73,
+            "relevant": true
+          },
+          {
+            "title": "Product Manager, Trips",
+            "company": "airbnb",
+            "score": 0.728,
+            "relevant": true
+          },
+          {
+            "title": "Growth Product Manager (f/m/d)",
+            "company": "7NXT GmbH",
+            "score": 0.726,
+            "relevant": true
+          }
+        ]
+      },
+      "registered_nurse": {
+        "p_at_5": 1.0,
+        "top5": [
+          {
+            "title": "Remote Nurse Practitioner",
+            "company": "includedhealth",
+            "score": 0.672,
+            "relevant": true
+          },
+          {
+            "title": "CA Based & Licensed Nurse Care Manager, Adult",
+            "company": "includedhealth",
+            "score": 0.671,
+            "relevant": true
+          },
+          {
+            "title": "Bilingual (Spanish) Nurse Practitioner - Virtual Health Assessment",
+            "company": "oscar",
+            "score": 0.66,
+            "relevant": true
+          },
+          {
+            "title": "Urgent Care Nurse Practitioner",
+            "company": "includedhealth",
+            "score": 0.636,
+            "relevant": true
+          },
+          {
+            "title": "Bilingual Medical Assistant (Part-Time)",
+            "company": "oscar",
+            "score": 0.634,
+            "relevant": true
+          }
+        ]
+      },
+      "accountant": {
+        "p_at_5": 1.0,
+        "top5": [
+          {
+            "title": "Senior Accountant, Consolidations",
+            "company": "airbnb",
+            "score": 0.698,
+            "relevant": true
+          },
+          {
+            "title": "(Senior) Accountant & Controller 80-100% (w/m/x)",
+            "company": "Bring! Labs AG",
+            "score": 0.694,
+            "relevant": true
+          },
+          {
+            "title": "Senior Accountant",
+            "company": "oscar",
+            "score": 0.687,
+            "relevant": true
+          },
+          {
+            "title": "International Accountant",
+            "company": "palantir",
+            "score": 0.683,
+            "relevant": true
+          },
+          {
+            "title": "Senior Referent Accounting (m/w/d)",
+            "company": "CURRENTA GRUPPE",
+            "score": 0.676,
+            "relevant": true
+          }
+        ]
+      },
+      "ux_designer": {
+        "p_at_5": 1.0,
+        "top5": [
+          {
+            "title": "Vacature: Stagiair Illustrator / Designer",
+            "company": "Bigfish.nl",
+            "score": 0.68,
+            "relevant": true
+          },
+          {
+            "title": "Product Designer, New Grad",
+            "company": "palantir",
+            "score": 0.673,
+            "relevant": true
+          },
+          {
+            "title": "UX Designer - Research Participants - United Kingdom",
+            "company": "Prolificacademicltd",
+            "score": 0.672,
+            "relevant": true
+          },
+          {
+            "title": "Product Designer, Design Systems",
+            "company": "stripe",
+            "score": 0.66,
+            "relevant": true
+          },
+          {
+            "title": "UI/UX Designer B2B SaaS - 80% (m/w/d)",
+            "company": "Smino",
+            "score": 0.658,
+            "relevant": true
+          }
+        ]
+      },
+      "sales_ae": {
+        "p_at_5": 1.0,
+        "top5": [
+          {
+            "title": "Account Executive, Product Sales (Data Pipeline) ",
+            "company": "stripe",
+            "score": 0.774,
+            "relevant": true
+          },
+          {
+            "title": "Account Executive, Full-Cycle (m/f/d) — Build our sales motion from scratch | Berlin",
+            "company": "TechBiz Global GmbH",
+            "score": 0.766,
+            "relevant": true
+          },
+          {
+            "title": "Account Executive 🇫🇷 (Mid-market)",
+            "company": "Alan",
+            "score": 0.756,
+            "relevant": true
+          },
+          {
+            "title": "Account Executive, Product Sales - Open Issuance",
+            "company": "stripe",
+            "score": 0.755,
+            "relevant": true
+          },
+          {
+            "title": "Account Executive, Product Sales (Data)",
+            "company": "stripe",
+            "score": 0.755,
+            "relevant": true
+          }
+        ]
+      },
+      "_mean_p_at_5": 0.967
+    },
+    "rss_by_batch_64_longest_texts": [
+      {
+        "batch": 16,
+        "n": 64,
+        "s": 14.34,
+        "peak_rss_mb": 747.0
+      },
+      {
+        "batch": 64,
+        "n": 64,
+        "s": 14.47,
+        "peak_rss_mb": 1458.1
+      }
+    ]
+  },
+  "notes": {
+    "bge_full_1500c_pass_first_run": "Full 2,118-job pass (t4,b64, 1,500 chars) ran in an earlier invocation of this same bench.py (killed after it saved vectors to cut wall time); file timestamps give ~425 s = ~5.0 jobs/s, consistent with the sweep's 4.8 jobs/s at t4/b64. results.json comes from `bench.py --reuse` which reused those vectors.",
+    "bge_rss_peak_4138mb": "The 4.1 GB VmHWM for bge is the high-water mark of one process that ran the 2,118-job 500-char pass plus 5 sweep configs with batch 64 on texts up to 512 tokens; ORT's arena does not shrink. A fresh process embedding the 64 longest texts peaks at 747 MB (batch 16) vs 1,458 MB (batch 64) -- see followup.rss_by_batch_64_longest_texts.",
+    "relevance": "p@5 is computed by a per-persona title regex (bench.RELEVANT), then spot-checked by hand; the nurse rule was tightened after review (therapist/physician/'health' admin roles not counted) and all stored top-5s re-scored with `bench.py --rescore`.",
+    "fastembed_models": "fastembed 0.9.1 serves bge-small-en-v1.5 from Qdrant/bge-small-en-v1.5-onnx-Q (quantized) and paraphrase-multilingual-MiniLM-L12-v2 from an -onnx-Q repo; all-MiniLM-L6-v2 is fp32 ONNX. Max tokens: bge 512, MiniLM-L6 256, multilingual 128, so throughput is not like-for-like."
+  }
+}

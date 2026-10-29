@@ -1,0 +1,42 @@
+{
+  "id": "r09_ux_designer_sg",
+  "fictional": true,
+  "split": "holdout",
+  "titles": [
+    "UX/UI Designer",
+    "UX Design Intern"
+  ],
+  "total_years_experience": 2.8,
+  "seniority": "junior",
+  "skills": [
+    "Figma",
+    "Adobe XD",
+    "Prototyping",
+    "Wireframing",
+    "Usability Testing",
+    "Design Systems",
+    "Accessibility",
+    "HTML",
+    "CSS",
+    "User Research",
+    "Miro",
+    "Workshop Facilitation"
+  ],
+  "industries": [
+    "Fintech",
+    "Design"
+  ],
+  "education": [
+    {
+      "degree": "Bachelor of Arts in Design",
+      "institution": "Example Polytechnic University"
+    }
+  ],
+  "locations": [
+    "Singapore"
+  ],
+  "links": [
+    "behance.net/meiling-sample-example"
+  ],
+  "email": "meiling.sample@example.com"
+}

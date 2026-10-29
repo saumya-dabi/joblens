@@ -1,0 +1,55 @@
+{
+ "source": "Ashby",
+ "probe": {
+  "url": "https://api.ashbyhq.com/posting-api/job-board/openai?includeCompensation=true",
+  "status": 200,
+  "rl_headers": {
+   "server": "cloudflare",
+   "cf-ray": "a523dd592a18e40f-BOM"
+  },
+  "total": 812,
+  "slug": "openai",
+  "raw_keys": [
+   "address",
+   "applyUrl",
+   "compensation",
+   "department",
+   "descriptionHtml",
+   "descriptionPlain",
+   "employmentType",
+   "id",
+   "isListed",
+   "isRemote",
+   "jobUrl",
+   "location",
+   "publishedAt",
+   "secondaryLocations",
+   "shouldDisplayCompensationOnJobPostings",
+   "team",
+   "title",
+   "workplaceType"
+  ],
+  "seconds": 1.7
+ },
+ "sample_jobs": [
+  {
+   "title": "Research Engineer",
+   "date": "2025-04-05T00:03:20.653+00:00",
+   "location": "San Francisco",
+   "salary": "$250K \u2013 $445K \u2022 Offers Equity",
+   "desc": "By applying to this role, you will be considered for Research Engineer roles across all teams at OpenAI. About the Role As a Research Engineer here, you will be responsible for building AI systems that can perform previously impossible task",
+   "salary_in_desc": false,
+   "country": "United States"
+  },
+  {
+   "title": "Researcher, Safety Training",
+   "date": "2023-05-25T04:06:29.356+00:00",
+   "location": "San Francisco",
+   "salary": "$380K \u2013 $500K \u2022 Offers Equity",
+   "desc": "ABOUT THE TEAM Safety Research at OpenAI is responsible for ensuring our most capable models can be safely deployed in the real world. The Safety Training team develops the research and engineering methods that shape model behavior through ",
+   "salary_in_desc": false,
+   "country": "United States"
+  }
+ ],
+ "n_jobs": 812
+}

@@ -1,0 +1,15 @@
+{
+ "source": "USAJobs",
+ "probe": {
+  "url": "https://data.usajobs.gov/api/search?Keyword=product%20manager&ResultsPerPage=25",
+  "status": 401,
+  "keys_present": {
+   "USAJOBS_API_KEY": false,
+   "USAJOBS_EMAIL": false
+  },
+  "body_head": "{\"type\":\"https://tools.ietf.org/html/rfc9110#section-15.5.2\",\"title\":\"Unauthorized\",\"status\":401,\"traceId\":\"00-13ee14c64414d4eb32ab0fc788b04ed6-f8d58622934e783e",
+  "seconds": 0.8
+ },
+ "sample_jobs": [],
+ "n_jobs": 0
+}

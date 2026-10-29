@@ -1,0 +1,61 @@
+{
+ "source": "Greenhouse",
+ "probe": {
+  "url": "https://boards-api.greenhouse.io/v1/boards/stripe/jobs?content=true&pay_transparency=true",
+  "status": 200,
+  "rl_headers": {
+   "server": "istio-envoy"
+  },
+  "total": 729,
+  "slug": "stripe",
+  "raw_keys": [
+   "absolute_url",
+   "ai_disclaimer",
+   "ai_opt_out_request_url",
+   "application_deadline",
+   "company_name",
+   "content",
+   "data_compliance",
+   "departments",
+   "education",
+   "first_published",
+   "id",
+   "include_ai_disclaimer",
+   "internal_job_id",
+   "language",
+   "location",
+   "metadata",
+   "offices",
+   "pay_input_ranges",
+   "requisition_id",
+   "title",
+   "updated_at"
+  ],
+  "seconds": 1.4
+ },
+ "sample_jobs": [
+  {
+   "title": "Abuse Investigator",
+   "date": "2026-09-03T13:30:34-04:00",
+   "location": "Dublin",
+   "salary": null,
+   "desc": "Who we are About Stripe Stripe is a financial infrastructure platform for businesses. Millions of companies - from the world\u2019s largest enterprises to the most ambitious startups - use Stripe to accept payments, grow their revenue, and accel",
+   "salary_in_desc": false,
+   "offices": [
+    "Ireland Locations"
+   ]
+  },
+  {
+   "title": "Abuse Investigator",
+   "date": "2026-09-03T13:32:53-04:00",
+   "location": "Dublin",
+   "salary": null,
+   "desc": "Who we are About Stripe Stripe is a financial infrastructure platform for businesses. Millions of companies - from the world\u2019s largest enterprises to the most ambitious startups - use Stripe to accept payments, grow their revenue, and accel",
+   "salary_in_desc": false,
+   "offices": [
+    "Ireland Locations"
+   ]
+  }
+ ],
+ "n_jobs": 729
+}

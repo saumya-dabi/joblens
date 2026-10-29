@@ -1,0 +1,5 @@
+# installed into /home/opc/projects/joblens/.venv for spike S3
+pypdf==6.21.4
+python-docx==1.2.0
+fpdf2==2.8.9  # only to generate the test PDFs
+httpx==0.28.1  # already present

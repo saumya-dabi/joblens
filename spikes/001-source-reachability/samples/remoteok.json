@@ -1,0 +1,50 @@
+{
+ "source": "RemoteOK",
+ "probe": {
+  "url": "https://remoteok.com/api",
+  "status": 200,
+  "rl_headers": {
+   "server": "cloudflare",
+   "server-timing": "cfCacheStatus;desc=\"DYNAMIC\", cfEdge;dur=6,cfOrigin;dur=554",
+   "cf-ray": "a523dc70ca2035b8-BOM"
+  },
+  "legal_notice": "API Terms of Service: Please link back (with follow, and without nofollow!) to the URL on Remote OK and mention Remote OK as a source, so we get traffic back from your site. If you do not we'll have to suspend API access.\n\nPlease don't use the Remote OK logo without written permission as it's a registered trademark, please DO use our name Remote OK though.",
+  "total": 99,
+  "raw_keys": [
+   "apply_url",
+   "company",
+   "company_logo",
+   "date",
+   "description",
+   "epoch",
+   "id",
+   "location",
+   "logo",
+   "original",
+   "position",
+   "salary_max",
+   "salary_min",
+   "slug",
+   "tags",
+   "url"
+  ],
+  "seconds": 0.6
+ },
+ "sample_jobs": [
+  {
+   "title": "z",
+   "date": "2026-10-28T15:49:49+00:00",
+   "location": "r",
+   "salary": null,
+   "desc": "d Please mention the word **SWANKY** and tag RODAuMjI1LjI0Ny4xNTk= when applying to show you read the job post completely (#RODAuMjI1LjI0Ny4xNTk=). This is a beta feature to avoid spam applicants. Companies can search these words to find ap"
+  },
+  {
+   "title": "z",
+   "date": "2026-10-28T15:49:45+00:00",
+   "location": "r",
+   "salary": null,
+   "desc": "d Please mention the word **EXTRAORDINARY** and tag RODAuMjI1LjI0Ny4xNTk= when applying to show you read the job post completely (#RODAuMjI1LjI0Ny4xNTk=). This is a beta feature to avoid spam applicants. Companies can search these words to "
+  }
+ ],
+ "n_jobs": 99
+}

@@ -1,0 +1,25 @@
+## curl run 2026-10-29T17:27:18Z via https://getjoblens.vercel.app (tunnel: https://coleman-head-privilege-your.trycloudflare.com, http2 protocol)
+### curl -L oauth round trip with cookie jar
+{"logged_in":true,"user":"user-for-code-abc"}
+final=https://getjoblens.vercel.app/me code=200 redirects=3
+### jar cookie names/flags (values redacted)
+#HttpOnly_getjoblens.vercel.app TRUE session
+### set-cookie headers
+set-cookie: sid=<v>; HttpOnly; Path=/; SameSite=lax; Secure
+set-cookie: pref=<v>; Max-Age=3600; Path=/; SameSite=lax; Secure
+{"cookies":{"session":"<v>","pref":"dark","sid":"<v>"}}
+### relative redirect
+HTTP/2 302 
+location: /echo?from=redirect
+### 5MB upload with curl
+expected 75118cc8c76e130e
+{"filename":"5.bin","size":5242880,"sha256":"75118cc8c76e130e9634790f4d402e7f8df06198e5abde5b6f96b8827710de1c"}
+### 404 passthrough
+404
+### HEAD/PUT/DELETE
+PUT 405
+DELETE 405
+PATCH 405
+### trailing-slash auto-redirect (Starlette redirect_slashes builds absolute URL from Host)
+HTTP/2 307 
+location: https://coleman-head-privilege-your.trycloudflare.com/echo

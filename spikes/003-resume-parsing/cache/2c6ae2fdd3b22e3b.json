@@ -1,0 +1,44 @@
+{
+  "provider": "gemini",
+  "model": "gemini-flash-lite-latest",
+  "latency_ms": 8888,
+  "prompt_version": "v1",
+  "profile": {
+    "titles": [
+      "UX/UI Designer",
+      "UX Design Intern"
+    ],
+    "total_years_experience": 2.5,
+    "seniority": "junior",
+    "skills": [
+      "Figma",
+      "Adobe XD",
+      "Prototyping",
+      "Wireframing",
+      "Usability Testing",
+      "Design Systems",
+      "Accessibility (WCAG)",
+      "HTML",
+      "CSS",
+      "User Research",
+      "Miro"
+    ],
+    "industries": [
+      "Fintech",
+      "Design"
+    ],
+    "education": [
+      {
+        "degree": "Bachelor of Arts in Design",
+        "institution": "Example Polytechnic University"
+      }
+    ],
+    "locations": [
+      "Singapore"
+    ],
+    "links": [
+      "behance.net/meiling-sample-example"
+    ],
+    "email": "meiling.sample@example.com"
+  }
+}

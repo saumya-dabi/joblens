@@ -1,0 +1,45 @@
+{
+  "provider": "gemini",
+  "model": "gemini-3-flash-preview",
+  "latency_ms": 6335,
+  "prompt_version": "v1",
+  "profile": {
+    "titles": [
+      "Mathematics Teacher & Department Head",
+      "Mathematics Teacher"
+    ],
+    "total_years_experience": 12.9,
+    "seniority": "lead",
+    "skills": [
+      "Algebra",
+      "Geometry",
+      "AP Calculus",
+      "Google Classroom",
+      "Educational Technology",
+      "Lesson planning",
+      "Classroom management",
+      "Differentiated instruction",
+      "Student assessment rubrics",
+      "Massachusetts Educator License"
+    ],
+    "industries": [
+      "Education"
+    ],
+    "education": [
+      {
+        "degree": "M.Ed. Secondary Education",
+        "institution": "Fictional State University"
+      },
+      {
+        "degree": "B.A. Mathematics",
+        "institution": "Fictional State University"
+      }
+    ],
+    "locations": [
+      "Boston, MA, USA",
+      "Quincy, MA, USA"
+    ],
+    "links": [],
+    "email": "thomas.sampleton@example.com"
+  }
+}

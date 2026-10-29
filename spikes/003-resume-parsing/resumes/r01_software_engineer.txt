@@ -1,0 +1,27 @@
+FICTIONAL — synthetic test resume (JobLens spike S3). Not a real person.
+
+PRIYA FICTIONAL
+Senior Software Engineer
+Seattle, WA, USA | priya.fictional@example.com | +1 555 010 0101
+github.com/priya-fictional | linkedin.com/in/priya-fictional-example
+
+SUMMARY
+Backend engineer with 11 years building distributed payment and cloud systems in Python and Go.
+
+EXPERIENCE
+Senior Software Engineer | Northwind Cloud Inc. | Seattle, WA
+Jan 2019 – Present
+- Led migration of 40 microservices to Kubernetes on AWS, cutting infra cost 30%.
+- Designed event pipeline on Kafka and PostgreSQL handling 2B events/day.
+- Introduced Terraform and CI/CD with GitHub Actions for all services.
+
+Software Engineer | Contoso Payments | Seattle, WA
+Jul 2015 – Dec 2018
+- Built REST and gRPC APIs in Python (Django) and Go.
+- Added Redis caching and Docker-based local dev environments.
+
+SKILLS
+Python, Go, Kubernetes, Docker, AWS, PostgreSQL, Redis, Kafka, gRPC, Terraform, CI/CD, Microservices, Django, REST APIs, GitHub Actions
+
+EDUCATION
+B.S. Computer Science, Lakeside State University, 2015

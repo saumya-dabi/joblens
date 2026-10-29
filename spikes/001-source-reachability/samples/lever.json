@@ -1,0 +1,51 @@
+{
+ "source": "Lever",
+ "probe": {
+  "url": "https://api.lever.co/v0/postings/spotify?mode=json",
+  "status": 200,
+  "rl_headers": {},
+  "total": 89,
+  "slug": "spotify",
+  "raw_keys": [
+   "additional",
+   "additionalPlain",
+   "applyUrl",
+   "categories",
+   "country",
+   "createdAt",
+   "description",
+   "descriptionBody",
+   "descriptionBodyPlain",
+   "descriptionPlain",
+   "hostedUrl",
+   "id",
+   "lists",
+   "opening",
+   "openingPlain",
+   "text",
+   "workplaceType"
+  ],
+  "seconds": 3.5
+ },
+ "sample_jobs": [
+  {
+   "title": "Account Executive - Commercial, Spotify Technology",
+   "date": 1792767640768,
+   "location": "New York, NY",
+   "salary": null,
+   "desc": "Spotify Technology is our business-to-business software team, helping organizations improve how they build and deliver software. Our products, including Backstage Portal, Confidence, and Xirp, support developers and AI-powered systems as th",
+   "salary_in_desc": false,
+   "country": "US"
+  },
+  {
+   "title": "Account Executive - Commercial, Spotify Technology",
+   "date": 1792792277203,
+   "location": "London",
+   "salary": null,
+   "desc": "Spotify Technology is our business-to-business software team, helping organizations improve how they build and deliver software. Our products, including Backstage Portal, Confidence, and Xirp, support developers and AI-powered systems as th",
+   "salary_in_desc": false,
+   "country": "GB"
+  }
+ ],
+ "n_jobs": 89
+}

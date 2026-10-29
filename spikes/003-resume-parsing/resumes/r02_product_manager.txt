@@ -1,0 +1,29 @@
+FICTIONAL — synthetic test resume (JobLens spike S3). Not a real person.
+
+Marcus Example-Reed
+Austin, Texas | marcus.reed@example.com | linkedin.com/in/marcus-reed-example
+
+Profile
+Product leader who ships B2B analytics products. Comfortable with SQL, user research and messy stakeholder maps.
+
+Professional Experience
+
+Tailspin Analytics, Austin, TX
+Lead Product Manager, March 2023 to present
+  • Own the self-serve analytics roadmap for a 3-squad product group; set OKRs with engineering.
+  • Ran 25+ A/B tests with Amplitude; lifted activation 18%.
+Senior Product Manager, March 2020 to February 2023
+  • Launched the dashboards product from discovery to GA using Agile/Scrum rituals and Jira.
+
+Litware Software, Dallas, TX
+Product Manager, 2017 – 2020
+  • Wrote PRDs, prototyped in Figma, ran user research interviews.
+Business Analyst, 2015 – 2017
+  • SQL reporting and requirements gathering for the billing platform.
+
+Core Competencies
+Product Strategy · Roadmapping · A/B Testing · SQL · Jira · Figma · User Research · Agile · Scrum · Stakeholder Management · Amplitude · OKRs
+
+Education
+MBA, Example Business School, 2015
+B.A. Economics, Fictional State College, 2013

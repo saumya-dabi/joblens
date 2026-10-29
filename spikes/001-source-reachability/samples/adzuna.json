@@ -1,0 +1,18 @@
+{
+ "source": "Adzuna",
+ "probe": {
+  "url": "https://api.adzuna.com/v1/api/jobs/gb/search/1?results_per_page=20&what=product%20manager",
+  "status": 400,
+  "keys_present": {
+   "ADZUNA_APP_ID": false,
+   "ADZUNA_APP_KEY": false
+  },
+  "body_head": "<!DOCTYPE html>\n<html>\n<!-- This file is managed by Chef -->\n    <head>\n        <meta charset=\"UTF-8\">\n        <title>Uh oh, something isn't right</title>\n     ",
+  "rl_headers": {
+   "server": "nginx/1.28.3"
+  },
+  "seconds": 1.1
+ },
+ "sample_jobs": [],
+ "n_jobs": 0
+}

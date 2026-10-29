@@ -1,0 +1,54 @@
+{
+  "id": "r04_chartered_accountant_india",
+  "fictional": true,
+  "split": "dev",
+  "titles": [
+    "Finance Manager",
+    "Senior Associate – Audit & Assurance"
+  ],
+  "total_years_experience": 9.3,
+  "seniority": "senior",
+  "skills": [
+    "Ind AS",
+    "IFRS",
+    "GST",
+    "Direct Taxation",
+    "Statutory Audit",
+    "Internal Audit",
+    "Financial Reporting",
+    "SAP FICO",
+    "Tally",
+    "MIS Reporting",
+    "Budgeting",
+    "Advanced Excel",
+    "Transfer Pricing",
+    "Tax Audit",
+    "Month-End Close"
+  ],
+  "industries": [
+    "Accounting",
+    "Manufacturing",
+    "Audit"
+  ],
+  "education": [
+    {
+      "degree": "Chartered Accountant (CA)",
+      "institution": "The Institute of Chartered Accountants of India (ICAI)"
+    },
+    {
+      "degree": "B.Com",
+      "institution": "University of Mumbai"
+    }
+  ],
+  "locations": [
+    "Mumbai, Maharashtra, India",
+    "Pune, India"
+  ],
+  "links": [],
+  "email": "rohan.samplekar@example.com",
+  "extra": {
+    "current_ctc": "24 LPA",
+    "expected_ctc": "32 LPA",
+    "notice_period_days": 60
+  }
+}

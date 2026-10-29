@@ -1,0 +1,44 @@
+{
+  "id": "r05_mechanical_engineer",
+  "fictional": true,
+  "split": "dev",
+  "titles": [
+    "Senior Mechanical Design Engineer",
+    "Mechanical Engineer"
+  ],
+  "total_years_experience": 12.4,
+  "seniority": "senior",
+  "skills": [
+    "SolidWorks",
+    "CATIA",
+    "AutoCAD",
+    "GD&T",
+    "FEA",
+    "ANSYS",
+    "DFMEA",
+    "Six Sigma",
+    "Lean Manufacturing",
+    "MATLAB",
+    "Root Cause Analysis",
+    "PLM",
+    "Tolerance Stack-up"
+  ],
+  "industries": [
+    "Automotive",
+    "Manufacturing"
+  ],
+  "education": [
+    {
+      "degree": "B.S. Mechanical Engineering",
+      "institution": "Fictional Tech University"
+    }
+  ],
+  "locations": [
+    "Detroit, MI, USA",
+    "Troy, MI, USA"
+  ],
+  "links": [
+    "linkedin.com/in/dan-ostrander-example"
+  ],
+  "email": "daniel.ostrander@example.com"
+}

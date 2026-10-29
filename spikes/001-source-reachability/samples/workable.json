@@ -1,0 +1,81 @@
+{
+ "source": "Workable",
+ "probe": {
+  "url": "https://apply.workable.com/api/v1/widget/accounts/huggingface?details=true",
+  "status": 200,
+  "rl_headers": {
+   "server": "cloudflare",
+   "cf-ray": "a523dc6c6a6c8609-BOM"
+  },
+  "tried": [
+   [
+    "huggingface",
+    200
+   ]
+  ],
+  "total": 6,
+  "slug": "huggingface",
+  "raw_keys": [
+   "application_url",
+   "city",
+   "code",
+   "country",
+   "created_at",
+   "department",
+   "description",
+   "education",
+   "employment_type",
+   "experience",
+   "function",
+   "industry",
+   "locations",
+   "published_on",
+   "shortcode",
+   "shortlink",
+   "state",
+   "telecommuting",
+   "title",
+   "url"
+  ],
+  "v3_status": 200,
+  "v3_total": 6,
+  "v3_keys": [
+   "accountUid",
+   "approvalStatus",
+   "code",
+   "department",
+   "id",
+   "isInternal",
+   "language",
+   "location",
+   "locations",
+   "published",
+   "remote",
+   "shortcode",
+   "state",
+   "title",
+   "type",
+   "workplace"
+  ],
+  "seconds": 1.7
+ },
+ "sample_jobs": [
+  {
+   "title": "Open-Source Machine Learning Engineer - EMEA Remote",
+   "date": "2026-05-29",
+   "location": "Paris, \u00cele-de-France, France",
+   "salary": null,
+   "desc": "At Hugging Face, we're on a journey to democratize good AI. We are building the fastest growing platform for AI builders with over 11 million users who collectively shared over 4 million models, 1 million datasets & 1.5 million Gradio apps.",
+   "country": "France"
+  },
+  {
+   "title": "Open-Source Machine Learning Engineer - US Remote",
+   "date": "2026-05-29",
+   "location": "New York, New York, United States",
+   "salary": null,
+   "desc": "At Hugging Face, we're on a journey to democratize good AI. We are building the fastest growing platform for AI builders with over 11 million users who collectively shared over 4 million models, 1 million datasets & 1.5 million Gradio apps.",
+   "country": "United States"
+  }
+ ],
+ "n_jobs": 6
+}

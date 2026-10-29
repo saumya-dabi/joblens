@@ -1,0 +1,20 @@
+FICTIONAL — synthetic test resume (JobLens spike S3). Not a real person.
+
+Aisha Placeholder — Digital Marketing Manager
+Toronto, ON, Canada / aisha.placeholder@example.com / aisha-portfolio.example.com
+
+About me: performance marketer who blends paid media with content. 10 years across retail and agencies.
+
+Work History:
+Digital Marketing Manager @ Example Retail Co. (Jul'21-Present)
+  Run a CAD 4M/yr budget across Google Ads, Meta Ads and programmatic; own SEO and CRO roadmap.
+  Built HubSpot marketing automation flows; email marketing revenue up 35%.
+Digital Marketing Specialist @ Fictional Media Agency (Mar'18-Jun'21)
+  SEM and social media marketing for 12 clients; Google Analytics reporting; A/B testing landing pages.
+Marketing Coordinator @ Small Example Startup (Aug'16-Feb'18)
+  Copywriting, content marketing and the company newsletter.
+
+Skills: SEO, SEM, Google Ads, Google Analytics, Meta Ads, Content Marketing, Email Marketing, HubSpot, Marketing Automation, Social Media Marketing, CRO, A/B Testing, Copywriting
+
+Education: BBA (Marketing), Fictional College of Commerce, 2016
+Certifications: Google Ads Search Certification

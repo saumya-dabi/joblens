@@ -1,0 +1,49 @@
+{
+ "source": "Remotive",
+ "probe": {
+  "url": "https://remotive.com/api/remote-jobs?limit=50",
+  "status": 200,
+  "rl_headers": {
+   "server": "cloudflare",
+   "server-timing": "cfCacheStatus;desc=\"HIT\", cfEdge;dur=7,cfOrigin;dur=0",
+   "cf-ray": "a523dd593f7dd20d-BOM"
+  },
+  "total": 12,
+  "legal_notice": "Legal warning - Hey, thanks for using Remotive's API, we appreciate it! Please note that API documentation and access is granted so that developers can share our jobs further. Please do not submit Remotive jobs to third Party websites, including but not limited to: Jooble, Neuvoo, Google Jobs, Linke",
+  "raw_keys": [
+   "candidate_required_location",
+   "category",
+   "company_logo",
+   "company_logo_url",
+   "company_name",
+   "description",
+   "id",
+   "job_type",
+   "publication_date",
+   "salary",
+   "tags",
+   "title",
+   "url"
+  ],
+  "seconds": 0.0
+ },
+ "sample_jobs": [
+  {
+   "title": "Senior Back-end Developer",
+   "date": "2026-10-27T12:56:13",
+   "location": "Europe, USA, Canada, Australia, Singapore, Mexico, Saudi Arabia",
+   "salary": "",
+   "desc": "Lemon.io helps companies in the US and Europe hire experienced engineers, from funded startups to teams like Klarna, Retool, and Pinterest. We\u2019ve been doing this since 2015, and more than 1,500 companies have hired engineers through us. Cur",
+   "salary_in_desc": false
+  },
+  {
+   "title": "Head of Engineering",
+   "date": "2026-10-26T12:20:09",
+   "location": "Worldwide",
+   "salary": "",
+   "desc": "About Lemon.io Lemon.io is a profitable, growing talent marketplace that connects vetted senior engineers with companies that need them. We\u2019ve been in business for 10 years, have 60 people across Ukraine, Europe, Canada, and the US, and pro",
+   "salary_in_desc": false
+  }
+ ],
+ "n_jobs": 12
+}

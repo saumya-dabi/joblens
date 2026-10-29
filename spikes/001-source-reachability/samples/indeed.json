@@ -1,0 +1,33 @@
+{
+ "source": "Indeed",
+ "probe": {
+  "robots": {
+   "robots_status": 200,
+   "path": "/jobs?q=product+manager",
+   "allowed_for_*": true,
+   "allowed_for_JobLensBot": true,
+   "allowed_for_Googlebot": true,
+   "n_disallow_rules": 482,
+   "mentions_ai_or_bots": true
+  },
+  "url": "https://in.indeed.com/jobs?q=product+manager",
+  "attempts": [
+   {
+    "ua": "browser",
+    "status": 403,
+    "bytes": 27735,
+    "final_url": "https://in.indeed.com/jobs?q=product+manager",
+    "server": "cloudflare",
+    "challenge": true
+   }
+  ],
+  "status": 403,
+  "rss": {
+   "status": 403,
+   "items": 0
+  },
+  "seconds": 2.4
+ },
+ "sample_jobs": [],
+ "n_jobs": 0
+}

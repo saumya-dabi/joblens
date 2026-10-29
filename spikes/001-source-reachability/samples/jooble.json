@@ -1,0 +1,14 @@
+{
+ "source": "Jooble",
+ "probe": {
+  "url": "https://jooble.org/api/",
+  "status": 403,
+  "keys_present": {
+   "JOOBLE_API_KEY": false
+  },
+  "body_head": "<!DOCTYPE html><html lang=\"en-US\"><head><title>Just a moment...</title><meta http-equiv=\"Content-Type\" content=\"text/html; charset=UTF-8\"><meta http-equiv=\"X-UA",
+  "seconds": 0.1
+ },
+ "sample_jobs": [],
+ "n_jobs": 0
+}

@@ -1,0 +1,50 @@
+{
+  "provider": "gemini",
+  "model": "gemini-3-flash-preview",
+  "latency_ms": 8340,
+  "prompt_version": "v1",
+  "profile": {
+    "titles": [
+      "Digital Marketing Manager",
+      "Digital Marketing Specialist",
+      "Marketing Coordinator"
+    ],
+    "total_years_experience": 10.0,
+    "seniority": "senior",
+    "skills": [
+      "SEO",
+      "SEM",
+      "Google Ads",
+      "Google Analytics",
+      "Meta Ads",
+      "Content Marketing",
+      "Email Marketing",
+      "HubSpot",
+      "Marketing Automation",
+      "Social Media Marketing",
+      "CRO",
+      "A/B Testing",
+      "Copywriting",
+      "Programmatic",
+      "Google Ads Search Certification"
+    ],
+    "industries": [
+      "Retail",
+      "Media Agency",
+      "Startup"
+    ],
+    "education": [
+      {
+        "degree": "BBA (Marketing)",
+        "institution": "Fictional College of Commerce"
+      }
+    ],
+    "locations": [
+      "Toronto, ON, Canada"
+    ],
+    "links": [
+      "aisha-portfolio.example.com"
+    ],
+    "email": "aisha.placeholder@example.com"
+  }
+}

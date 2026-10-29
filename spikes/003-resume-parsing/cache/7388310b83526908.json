@@ -1,0 +1,49 @@
+{
+  "provider": "gemini",
+  "model": "gemini-3-flash-preview",
+  "latency_ms": 6008,
+  "prompt_version": "v1",
+  "profile": {
+    "titles": [
+      "Finance Manager",
+      "Senior Associate – Audit & Assurance"
+    ],
+    "total_years_experience": 9.1,
+    "seniority": "senior",
+    "skills": [
+      "Ind AS",
+      "IFRS",
+      "GST",
+      "Direct Taxation",
+      "Statutory Audit",
+      "Internal Audit",
+      "Financial Reporting",
+      "SAP FICO",
+      "Tally",
+      "MIS Reporting",
+      "Budgeting",
+      "Advanced Excel",
+      "Transfer Pricing"
+    ],
+    "industries": [
+      "Manufacturing",
+      "FMCG"
+    ],
+    "education": [
+      {
+        "degree": "Chartered Accountant (CA)",
+        "institution": "The Institute of Chartered Accountants of India (ICAI)"
+      },
+      {
+        "degree": "B.Com",
+        "institution": "University of Mumbai"
+      }
+    ],
+    "locations": [
+      "Mumbai, Maharashtra, India",
+      "Pune, Maharashtra, India"
+    ],
+    "links": [],
+    "email": "rohan.samplekar@example.com"
+  }
+}

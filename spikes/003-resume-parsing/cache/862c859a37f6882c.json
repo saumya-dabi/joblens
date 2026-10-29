@@ -1,0 +1,53 @@
+{
+  "provider": "gemini",
+  "model": "gemini-flash-lite-latest",
+  "latency_ms": 13656,
+  "prompt_version": "v1",
+  "profile": {
+    "titles": [
+      "Lead Product Manager",
+      "Senior Product Manager",
+      "Product Manager",
+      "Business Analyst"
+    ],
+    "total_years_experience": 11.6,
+    "seniority": "lead",
+    "skills": [
+      "Product Strategy",
+      "Roadmapping",
+      "A/B Testing",
+      "SQL",
+      "Jira",
+      "Figma",
+      "User Research",
+      "Agile",
+      "Scrum",
+      "Stakeholder Management",
+      "Amplitude",
+      "OKRs"
+    ],
+    "industries": [
+      "Analytics",
+      "B2B Software",
+      "Software"
+    ],
+    "education": [
+      {
+        "degree": "MBA",
+        "institution": "Example Business School"
+      },
+      {
+        "degree": "B.A. Economics",
+        "institution": "Fictional State College"
+      }
+    ],
+    "locations": [
+      "Austin, Texas, United States",
+      "Dallas, Texas, United States"
+    ],
+    "links": [
+      "linkedin.com/in/marcus-reed-example"
+    ],
+    "email": "marcus.reed@example.com"
+  }
+}

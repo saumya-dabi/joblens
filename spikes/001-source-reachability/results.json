@@ -1,0 +1,1454 @@
+{
+ "generated_utc": "2026-10-29T17:24:39Z",
+ "user_agent": "JobLensBot/0.1 (+https://getjoblens.vercel.app)",
+ "sources": {
+  "Greenhouse": {
+   "source": "Greenhouse",
+   "kind": "ATS API",
+   "works": "yes",
+   "http_status": 200,
+   "auth": "none",
+   "jobs_per_request": 729,
+   "total_reported": 729,
+   "fields": {
+    "date": "Y",
+    "location": "Y",
+    "salary": "N",
+    "desc": "Y",
+    "salary_in_desc_text": "partial(25/729)"
+   },
+   "coverage_raw": {
+    "date": "729/729",
+    "location": "729/729",
+    "salary": "0/729",
+    "desc": "729/729",
+    "salary_in_desc": "25/729"
+   },
+   "rate_limit": "none documented; observed no limit headers",
+   "tos": "Public Job Board API (documented for embedding a company's own board); fine for per-board fetch, link to absolute_url",
+   "probe": {
+    "url": "https://boards-api.greenhouse.io/v1/boards/stripe/jobs?content=true&pay_transparency=true",
+    "status": 200,
+    "rl_headers": {
+     "server": "istio-envoy"
+    },
+    "total": 729,
+    "slug": "stripe",
+    "raw_keys": [
+     "absolute_url",
+     "ai_disclaimer",
+     "ai_opt_out_request_url",
+     "application_deadline",
+     "company_name",
+     "content",
+     "data_compliance",
+     "departments",
+     "education",
+     "first_published",
+     "id",
+     "include_ai_disclaimer",
+     "internal_job_id",
+     "language",
+     "location",
+     "metadata",
+     "offices",
+     "pay_input_ranges",
+     "requisition_id",
+     "title",
+     "updated_at"
+    ],
+    "seconds": 1.4
+   }
+  },
+  "Lever": {
+   "source": "Lever",
+   "kind": "ATS API",
+   "works": "yes",
+   "http_status": 200,
+   "auth": "none",
+   "jobs_per_request": 89,
+   "total_reported": 89,
+   "fields": {
+    "date": "Y",
+    "location": "Y",
+    "salary": "N",
+    "desc": "Y",
+    "salary_in_desc_text": "N"
+   },
+   "coverage_raw": {
+    "date": "89/89",
+    "location": "89/89",
+    "salary": "0/89",
+    "desc": "89/89",
+    "salary_in_desc": "0/89"
+   },
+   "rate_limit": "documented: postings API is public; Lever asks to cache, no hard number",
+   "tos": "Public Postings API (docs github.com/lever/postings-api); link back to hostedUrl",
+   "probe": {
+    "url": "https://api.lever.co/v0/postings/spotify?mode=json",
+    "status": 200,
+    "rl_headers": {},
+    "total": 89,
+    "slug": "spotify",
+    "raw_keys": [
+     "additional",
+     "additionalPlain",
+     "applyUrl",
+     "categories",
+     "country",
+     "createdAt",
+     "description",
+     "descriptionBody",
+     "descriptionBodyPlain",
+     "descriptionPlain",
+     "hostedUrl",
+     "id",
+     "lists",
+     "opening",
+     "openingPlain",
+     "text",
+     "workplaceType"
+    ],
+    "seconds": 3.5
+   }
+  },
+  "Ashby": {
+   "source": "Ashby",
+   "kind": "ATS API",
+   "works": "yes",
+   "http_status": 200,
+   "auth": "none",
+   "jobs_per_request": 812,
+   "total_reported": 812,
+   "fields": {
+    "date": "Y",
+    "location": "Y",
+    "salary": "partial(646/812)",
+    "desc": "Y",
+    "salary_in_desc_text": "partial(6/812)"
+   },
+   "coverage_raw": {
+    "date": "812/812",
+    "location": "812/812",
+    "salary": "646/812",
+    "desc": "812/812",
+    "salary_in_desc": "6/812"
+   },
+   "rate_limit": "none documented",
+   "tos": "Public Job Postings API (developers.ashbyhq.com) meant for custom career pages",
+   "probe": {
+    "url": "https://api.ashbyhq.com/posting-api/job-board/openai?includeCompensation=true",
+    "status": 200,
+    "rl_headers": {
+     "server": "cloudflare",
+     "cf-ray": "a523dd592a18e40f-BOM"
+    },
+    "total": 812,
+    "slug": "openai",
+    "raw_keys": [
+     "address",
+     "applyUrl",
+     "compensation",
+     "department",
+     "descriptionHtml",
+     "descriptionPlain",
+     "employmentType",
+     "id",
+     "isListed",
+     "isRemote",
+     "jobUrl",
+     "location",
+     "publishedAt",
+     "secondaryLocations",
+     "shouldDisplayCompensationOnJobPostings",
+     "team",
+     "title",
+     "workplaceType"
+    ],
+    "seconds": 1.7
+   }
+  },
+  "Workable": {
+   "source": "Workable",
+   "kind": "ATS API",
+   "works": "yes",
+   "http_status": 200,
+   "auth": "none (widget/v3 public)",
+   "jobs_per_request": 6,
+   "total_reported": 6,
+   "fields": {
+    "date": "Y",
+    "location": "Y",
+    "salary": "N",
+    "desc": "Y"
+   },
+   "coverage_raw": {
+    "date": "6/6",
+    "location": "6/6",
+    "salary": "0/6",
+    "desc": "6/6"
+   },
+   "rate_limit": "observed 429 on bursts (community reports); keep ~1 rps",
+   "tos": "Widget API is undocumented-public (used by embed widget); official API needs account token",
+   "probe": {
+    "url": "https://apply.workable.com/api/v1/widget/accounts/huggingface?details=true",
+    "status": 200,
+    "rl_headers": {
+     "server": "cloudflare",
+     "cf-ray": "a523dc6c6a6c8609-BOM"
+    },
+    "tried": [
+     [
+      "huggingface",
+      200
+     ]
+    ],
+    "total": 6,
+    "slug": "huggingface",
+    "raw_keys": [
+     "application_url",
+     "city",
+     "code",
+     "country",
+     "created_at",
+     "department",
+     "description",
+     "education",
+     "employment_type",
+     "experience",
+     "function",
+     "industry",
+     "locations",
+     "published_on",
+     "shortcode",
+     "shortlink",
+     "state",
+     "telecommuting",
+     "title",
+     "url"
+    ],
+    "v3_status": 200,
+    "v3_total": 6,
+    "v3_keys": [
+     "accountUid",
+     "approvalStatus",
+     "code",
+     "department",
+     "id",
+     "isInternal",
+     "language",
+     "location",
+     "locations",
+     "published",
+     "remote",
+     "shortcode",
+     "state",
+     "title",
+     "type",
+     "workplace"
+    ],
+    "seconds": 1.7
+   }
+  },
+  "SmartRecruiters": {
+   "source": "SmartRecruiters",
+   "kind": "ATS API",
+   "works": "yes",
+   "http_status": 200,
+   "auth": "none",
+   "jobs_per_request": 100,
+   "total_reported": 5039,
+   "fields": {
+    "date": "Y",
+    "location": "Y",
+    "salary": "N",
+    "desc": "partial(1/100)"
+   },
+   "coverage_raw": {
+    "date": "100/100",
+    "location": "100/100",
+    "salary": "0/100",
+    "desc": "1/100"
+   },
+   "rate_limit": "Posting API public; desc needs 1 detail call/job",
+   "tos": "Public Posting API (developers.smartrecruiters.com) intended for career sites",
+   "probe": {
+    "url": "https://api.smartrecruiters.com/v1/companies/BoschGroup/postings?limit=100",
+    "status": 200,
+    "rl_headers": {
+     "server": "cloudflare",
+     "cf-ray": "a523dc775a364737-BOM"
+    },
+    "total": 5039,
+    "slug": "BoschGroup",
+    "raw_keys": [
+     "company",
+     "customField",
+     "defaultJobAd",
+     "department",
+     "experienceLevel",
+     "function",
+     "id",
+     "industry",
+     "jobAdId",
+     "language",
+     "location",
+     "name",
+     "ref",
+     "refNumber",
+     "releasedDate",
+     "typeOfEmployment",
+     "uuid",
+     "visibility"
+    ],
+    "detail_call_needed_for_desc": true,
+    "seconds": 4.0
+   }
+  },
+  "Recruitee": {
+   "source": "Recruitee",
+   "kind": "ATS API",
+   "works": "yes",
+   "http_status": 200,
+   "auth": "none",
+   "jobs_per_request": 24,
+   "total_reported": 24,
+   "fields": {
+    "date": "Y",
+    "location": "Y",
+    "salary": "N",
+    "desc": "Y",
+    "salary_in_desc_text": "N"
+   },
+   "coverage_raw": {
+    "date": "24/24",
+    "location": "24/24",
+    "salary": "0/24",
+    "desc": "24/24",
+    "salary_in_desc": "0/24"
+   },
+   "rate_limit": "none documented",
+   "tos": "Public Careers Site API (docs.recruitee.com/reference/offers)",
+   "probe": {
+    "url": "https://bunq.recruitee.com/api/offers/",
+    "status": 200,
+    "tried": [
+     [
+      "bunq",
+      200
+     ]
+    ],
+    "rl_headers": {
+     "server": "Cowboy"
+    },
+    "total": 24,
+    "slug": "bunq",
+    "raw_keys": [
+     "careers_apply_url",
+     "careers_url",
+     "category_code",
+     "city",
+     "close_at",
+     "company_name",
+     "country",
+     "country_code",
+     "cover_image",
+     "created_at",
+     "department",
+     "description",
+     "dynamic_fields",
+     "education_code",
+     "employment_type_code",
+     "experience_code",
+     "guid",
+     "highlight",
+     "hybrid",
+     "id",
+     "location",
+     "location_question_visible",
+     "locations",
+     "locations_question",
+     "locations_question_required",
+     "locations_question_type",
+     "mailbox_email",
+     "max_hours",
+     "max_hours_per_week",
+     "min_hours",
+     "min_hours_per_week",
+     "on_site",
+     "open_questions",
+     "options_cover_letter",
+     "options_cv",
+     "options_phone",
+     "options_photo",
+     "options_salutation",
+     "options_title",
+     "position",
+     "postal_code",
+     "published_at",
+     "remote",
+     "requirements",
+     "salary",
+     "sharing_description",
+     "sharing_image",
+     "sharing_title",
+     "slug",
+     "state_code",
+     "state_name",
+     "status",
+     "tags",
+     "title",
+     "translations",
+     "updated_at"
+    ],
+    "seconds": 1.0
+   }
+  },
+  "Workday (cxs)": {
+   "source": "Workday (cxs)",
+   "kind": "ATS JSON (undocumented)",
+   "works": "yes",
+   "http_status": 200,
+   "auth": "none",
+   "jobs_per_request": 20,
+   "total_reported": 2000,
+   "fields": {
+    "date": "Y",
+    "location": "Y",
+    "salary": "N",
+    "desc": "partial(1/20)"
+   },
+   "coverage_raw": {
+    "date": "20/20",
+    "location": "20/20",
+    "salary": "0/20",
+    "desc": "1/20"
+   },
+   "rate_limit": "undocumented; 20/page max; desc = 1 call/job",
+   "tos": "Undocumented internal JSON behind public career sites; robots on *.myworkdayjobs.com allows /; grey area, be gentle",
+   "probe": {
+    "url": "https://nvidia.wd5.myworkdayjobs.com/wday/cxs/nvidia/NVIDIAExternalCareerSite/jobs",
+    "status": 200,
+    "rl_headers": {
+     "server": "cloudflare",
+     "cf-ray": "a523dc70fc5a76a2-SEA"
+    },
+    "raw_keys": [
+     "bulletFields",
+     "externalPath",
+     "locationsText",
+     "postedOn",
+     "title"
+    ],
+    "total": 2000,
+    "detail_keys": [
+     "additionalLocations",
+     "canApply",
+     "country",
+     "externalUrl",
+     "id",
+     "includeResumeParsing",
+     "jobDescription",
+     "jobPostingId",
+     "jobPostingSiteId",
+     "jobReqId",
+     "jobRequisitionLocation",
+     "location",
+     "posted",
+     "postedOn",
+     "questionnaireId",
+     "startDate",
+     "timeType",
+     "title"
+    ],
+    "detail_call_needed_for_desc": true,
+    "tenants": [
+     {
+      "tenant": "nvidia.wd5/NVIDIAExternalCareerSite",
+      "status": 200,
+      "total": 2000,
+      "returned": 20
+     },
+     {
+      "tenant": "salesforce.wd12/External_Career_Site",
+      "status": 200,
+      "total": 1576,
+      "returned": 20
+     },
+     {
+      "tenant": "adobe.wd5/external_experienced",
+      "status": 200,
+      "total": 286,
+      "returned": 20
+     }
+    ],
+    "seconds": 7.2
+   }
+  },
+  "Adzuna": {
+   "source": "Adzuna",
+   "kind": "aggregator API",
+   "works": "no",
+   "http_status": 400,
+   "auth": "app_id+app_key (free signup developer.adzuna.com)",
+   "jobs_per_request": null,
+   "total_reported": null,
+   "fields": {
+    "date": "?",
+    "location": "?",
+    "salary": "?",
+    "desc": "?"
+   },
+   "coverage_raw": {},
+   "rate_limit": "free tier: 25 req/min, 250/day, 1,000/week, 2,500/month (developer.adzuna.com)",
+   "tos": "API ToS: attribution 'Jobs by Adzuna' + link required; links must go via Adzuna redirect_url",
+   "probe": {
+    "url": "https://api.adzuna.com/v1/api/jobs/gb/search/1?results_per_page=20&what=product%20manager",
+    "status": 400,
+    "keys_present": {
+     "ADZUNA_APP_ID": false,
+     "ADZUNA_APP_KEY": false
+    },
+    "body_head": "<!DOCTYPE html>\n<html>\n<!-- This file is managed by Chef -->\n    <head>\n        <meta charset=\"UTF-8\">\n        <title>Uh oh, something isn't right</title>\n     ",
+    "rl_headers": {
+     "server": "nginx/1.28.3"
+    },
+    "seconds": 1.1
+   }
+  },
+  "Jooble": {
+   "source": "Jooble",
+   "kind": "aggregator API",
+   "works": "no",
+   "http_status": 403,
+   "auth": "API key (free signup jooble.org/api/about)",
+   "jobs_per_request": null,
+   "total_reported": null,
+   "fields": {
+    "date": "?",
+    "location": "?",
+    "salary": "?",
+    "desc": "?"
+   },
+   "coverage_raw": {},
+   "rate_limit": "key-based, ~500 req/key by default (raise on request)",
+   "tos": "Partner API; must link to Jooble job URLs",
+   "probe": {
+    "url": "https://jooble.org/api/",
+    "status": 403,
+    "keys_present": {
+     "JOOBLE_API_KEY": false
+    },
+    "body_head": "<!DOCTYPE html><html lang=\"en-US\"><head><title>Just a moment...</title><meta http-equiv=\"Content-Type\" content=\"text/html; charset=UTF-8\"><meta http-equiv=\"X-UA",
+    "seconds": 0.1
+   }
+  },
+  "Remotive": {
+   "source": "Remotive",
+   "kind": "job board API",
+   "works": "yes",
+   "http_status": 200,
+   "auth": "none",
+   "jobs_per_request": 12,
+   "total_reported": 12,
+   "fields": {
+    "date": "Y",
+    "location": "Y",
+    "salary": "partial(7/12)",
+    "desc": "Y",
+    "salary_in_desc_text": "partial(2/12)"
+   },
+   "coverage_raw": {
+    "date": "12/12",
+    "location": "12/12",
+    "salary": "7/12",
+    "desc": "12/12",
+    "salary_in_desc": "2/12"
+   },
+   "rate_limit": "docs: max ~4 req/day recommended (2/min hard); data delayed 24h",
+   "tos": "Public API; must credit Remotive + link back; no reposting to Jooble/Google Jobs-like aggregators",
+   "probe": {
+    "url": "https://remotive.com/api/remote-jobs?limit=50",
+    "status": 200,
+    "rl_headers": {
+     "server": "cloudflare",
+     "server-timing": "cfCacheStatus;desc=\"HIT\", cfEdge;dur=7,cfOrigin;dur=0",
+     "cf-ray": "a523dd593f7dd20d-BOM"
+    },
+    "total": 12,
+    "legal_notice": "Legal warning - Hey, thanks for using Remotive's API, we appreciate it! Please note that API documentation and access is granted so that developers can share our jobs further. Please do not submit Remotive jobs to third Party websites, including but not limited to: Jooble, Neuvoo, Google Jobs, Linke",
+    "raw_keys": [
+     "candidate_required_location",
+     "category",
+     "company_logo",
+     "company_logo_url",
+     "company_name",
+     "description",
+     "id",
+     "job_type",
+     "publication_date",
+     "salary",
+     "tags",
+     "title",
+     "url"
+    ],
+    "seconds": 0.0
+   }
+  },
+  "Arbeitnow": {
+   "source": "Arbeitnow",
+   "kind": "job board API",
+   "works": "yes",
+   "http_status": 200,
+   "auth": "none",
+   "jobs_per_request": 300,
+   "total_reported": null,
+   "fields": {
+    "date": "Y",
+    "location": "partial(294/300)",
+    "salary": "N",
+    "desc": "Y"
+   },
+   "coverage_raw": {
+    "date": "300/300",
+    "location": "294/300",
+    "salary": "0/300",
+    "desc": "300/300"
+   },
+   "rate_limit": "none documented; paginated 100/page",
+   "tos": "Free public API (arbeitnow.com/blog/job-board-api); link to job url",
+   "probe": {
+    "url": "https://www.arbeitnow.com/api/job-board-api",
+    "status": 200,
+    "rl_headers": {
+     "server": "cloudflare",
+     "x-ratelimit-limit": "50",
+     "x-ratelimit-remaining": "49",
+     "cf-ray": "a523dc6f3f833a32-BOM"
+    },
+    "meta": {
+     "current_page": 1,
+     "current_page_url": "https://www.arbeitnow.com/api/job-board-api?page=1",
+     "from": 1,
+     "path": "https://www.arbeitnow.com/api/job-board-api",
+     "per_page": 300,
+     "to": 300,
+     "terms": "This is a free public API for jobs, please do not abuse. I would appreciate linking back to the site. By using the API, you agree to the terms of service present on Arbeitnow.com",
+     "info": "Jobs are updated every hour and order by the `created_at` timestamp. Use `?page=` to paginate. Read more information here: https://www.arbeitnow.com/blog/job-board-api"
+    },
+    "links": {
+     "first": "https://www.arbeitnow.com/api/job-board-api?page=1",
+     "last": null,
+     "prev": null,
+     "next": "https://www.arbeitnow.com/api/job-board-api?page=2"
+    },
+    "raw_keys": [
+     "company_name",
+     "created_at",
+     "description",
+     "job_types",
+     "location",
+     "remote",
+     "slug",
+     "tags",
+     "title",
+     "url"
+    ],
+    "seconds": 0.3
+   }
+  },
+  "RemoteOK": {
+   "source": "RemoteOK",
+   "kind": "job board API",
+   "works": "yes",
+   "http_status": 200,
+   "auth": "none",
+   "jobs_per_request": 99,
+   "total_reported": 99,
+   "fields": {
+    "date": "Y",
+    "location": "partial(44/99)",
+    "salary": "partial(22/99)",
+    "desc": "Y"
+   },
+   "coverage_raw": {
+    "date": "99/99",
+    "location": "44/99",
+    "salary": "22/99",
+    "desc": "99/99"
+   },
+   "rate_limit": "none documented; feed updates ~hourly",
+   "tos": "API legal notice: must link back to the job URL on Remote OK and mention Remote OK as source (no noindex)",
+   "probe": {
+    "url": "https://remoteok.com/api",
+    "status": 200,
+    "rl_headers": {
+     "server": "cloudflare",
+     "server-timing": "cfCacheStatus;desc=\"DYNAMIC\", cfEdge;dur=6,cfOrigin;dur=554",
+     "cf-ray": "a523dc70ca2035b8-BOM"
+    },
+    "legal_notice": "API Terms of Service: Please link back (with follow, and without nofollow!) to the URL on Remote OK and mention Remote OK as a source, so we get traffic back from your site. If you do not we'll have to suspend API access.\n\nPlease don't use the Remote OK logo without written permission as it's a registered trademark, please DO use our name Remote OK though.",
+    "total": 99,
+    "raw_keys": [
+     "apply_url",
+     "company",
+     "company_logo",
+     "date",
+     "description",
+     "epoch",
+     "id",
+     "location",
+     "logo",
+     "original",
+     "position",
+     "salary_max",
+     "salary_min",
+     "slug",
+     "tags",
+     "url"
+    ],
+    "seconds": 0.6
+   }
+  },
+  "Himalayas": {
+   "source": "Himalayas",
+   "kind": "job board API",
+   "works": "yes",
+   "http_status": 200,
+   "auth": "none",
+   "jobs_per_request": 20,
+   "total_reported": 127692,
+   "fields": {
+    "date": "Y",
+    "location": "partial(17/20)",
+    "salary": "partial(10/20)",
+    "desc": "Y"
+   },
+   "coverage_raw": {
+    "date": "20/20",
+    "location": "17/20",
+    "salary": "10/20",
+    "desc": "20/20"
+   },
+   "rate_limit": "max 20 jobs/request (docs); 429 if abused",
+   "tos": "Public API (himalayas.app/api); attribution + link back required, no resale",
+   "probe": {
+    "url": "https://himalayas.app/jobs/api?limit=20&offset=0",
+    "status": 200,
+    "rl_headers": {
+     "cf-ray": "a523dc72e980bc9a-BOM",
+     "server": "cloudflare"
+    },
+    "total": 127692,
+    "limit_echo": 20,
+    "raw_keys": [
+     "applicationLink",
+     "categories",
+     "companyLogo",
+     "companyName",
+     "companySlug",
+     "currency",
+     "description",
+     "employmentType",
+     "excerpt",
+     "expiryDate",
+     "guid",
+     "locationRestrictions",
+     "maxSalary",
+     "minSalary",
+     "parentCategories",
+     "pubDate",
+     "salaryPeriod",
+     "seniority",
+     "timezoneRestrictions",
+     "title"
+    ],
+    "seconds": 0.0
+   }
+  },
+  "The Muse": {
+   "source": "The Muse",
+   "kind": "job board API",
+   "works": "yes",
+   "http_status": 200,
+   "auth": "none (key optional)",
+   "jobs_per_request": 20,
+   "total_reported": 414879,
+   "fields": {
+    "date": "Y",
+    "location": "Y",
+    "salary": "N",
+    "desc": "Y"
+   },
+   "coverage_raw": {
+    "date": "20/20",
+    "location": "20/20",
+    "salary": "0/20",
+    "desc": "20/20"
+   },
+   "rate_limit": "docs: 500 req/hr without key, 3,600/hr with key",
+   "tos": "Public API v2; ToS requires attribution/linking to The Muse",
+   "probe": {
+    "url": "https://www.themuse.com/api/public/jobs?page=1",
+    "status": 200,
+    "rl_headers": {
+     "server": "TornadoServer/4.5.3",
+     "x-ratelimit-remaining": "499",
+     "x-ratelimit-limit": "500",
+     "x-ratelimit-reset": "3600"
+    },
+    "total": 414879,
+    "page_count": 20744,
+    "raw_keys": [
+     "categories",
+     "company",
+     "contents",
+     "id",
+     "levels",
+     "locations",
+     "model_type",
+     "name",
+     "publication_date",
+     "refs",
+     "short_name",
+     "tags",
+     "type"
+    ],
+    "seconds": 1.4
+   }
+  },
+  "Jobicy": {
+   "source": "Jobicy",
+   "kind": "job board API",
+   "works": "yes",
+   "http_status": 200,
+   "auth": "none",
+   "jobs_per_request": 50,
+   "total_reported": 50,
+   "fields": {
+    "date": "Y",
+    "location": "Y",
+    "salary": "partial(24/50)",
+    "desc": "Y",
+    "salary_in_desc_text": "partial(13/50)"
+   },
+   "coverage_raw": {
+    "date": "50/50",
+    "location": "50/50",
+    "salary": "24/50",
+    "desc": "50/50",
+    "salary_in_desc": "13/50"
+   },
+   "rate_limit": "docs: poll at most ~1/hour; max 100 jobs/req (count)",
+   "tos": "Public API; must link back to Jobicy + credit; no redistribution to other boards",
+   "probe": {
+    "url": "https://jobicy.com/api/v2/remote-jobs?count=50",
+    "status": 200,
+    "rl_headers": {
+     "server": "cloudflare",
+     "cf-ray": "a523dd592fd448fe-BOM"
+    },
+    "total": 50,
+    "api_notes": {
+     "friendlyNotice": "Thanks for using Jobicy API! Please ensure Jobicy is clearly credited with a direct link to the source, and all application buttons redirect to the original job URL provided in this feed. That\u2019s all! You might be building something amazing, we wish you the best of luck!",
+     "apiVersion": "2.2.19",
+     "documentationUrl": "https://jobi.cy/apidocs"
+    },
+    "raw_keys": [
+     "companyLogo",
+     "companyName",
+     "id",
+     "jobDescription",
+     "jobExcerpt",
+     "jobGeo",
+     "jobIndustry",
+     "jobLevel",
+     "jobSlug",
+     "jobTitle",
+     "jobType",
+     "pubDate",
+     "salaryCurrency",
+     "salaryMax",
+     "salaryMin",
+     "salaryPeriod",
+     "url"
+    ],
+    "seconds": 1.7
+   }
+  },
+  "USAJobs": {
+   "source": "USAJobs",
+   "kind": "gov API",
+   "works": "no",
+   "http_status": 401,
+   "auth": "API key + email User-Agent (free signup developer.usajobs.gov)",
+   "jobs_per_request": null,
+   "total_reported": null,
+   "fields": {
+    "date": "?",
+    "location": "?",
+    "salary": "?",
+    "desc": "?"
+   },
+   "coverage_raw": {},
+   "rate_limit": "documented: 10,000 rows/query max; reasonable use",
+   "tos": "US federal open data; free with key; US-only jobs",
+   "probe": {
+    "url": "https://data.usajobs.gov/api/search?Keyword=product%20manager&ResultsPerPage=25",
+    "status": 401,
+    "keys_present": {
+     "USAJOBS_API_KEY": false,
+     "USAJOBS_EMAIL": false
+    },
+    "body_head": "{\"type\":\"https://tools.ietf.org/html/rfc9110#section-15.5.2\",\"title\":\"Unauthorized\",\"status\":401,\"traceId\":\"00-13ee14c64414d4eb32ab0fc788b04ed6-f8d58622934e783e",
+    "seconds": 0.8
+   }
+  },
+  "LinkedIn (guest)": {
+   "source": "LinkedIn (guest)",
+   "kind": "scrape (HTML fragment)",
+   "works": "yes",
+   "http_status": 200,
+   "auth": "none (guest)",
+   "jobs_per_request": 10,
+   "total_reported": null,
+   "fields": {
+    "date": "Y",
+    "location": "Y",
+    "salary": "N",
+    "desc": "N",
+    "salary_in_desc_text": "N"
+   },
+   "coverage_raw": {
+    "date": "10/10",
+    "location": "10/10",
+    "salary": "0/10",
+    "desc": "0/10",
+    "salary_in_desc": "0/10"
+   },
+   "rate_limit": "aggressive anti-bot: 429/999 after short bursts; shared VM IP -> keep at near-zero volume",
+   "tos": "User Agreement \u00a78.2 prohibits scraping/automated access; robots.txt disallows non-whitelisted bots",
+   "probe": {
+    "robots": {
+     "robots_status": 200,
+     "path": "/jobs-guest/jobs/api/seeMoreJobPostings/search",
+     "allowed_for_*": false,
+     "allowed_for_JobLensBot": false,
+     "allowed_for_Googlebot": false,
+     "n_disallow_rules": 4398,
+     "mentions_ai_or_bots": true
+    },
+    "url": "https://www.linkedin.com/jobs-guest/jobs/api/seeMoreJobPostings/search?keywords=product%20manager&location=India&start=0",
+    "status": 200,
+    "ua": "browser",
+    "rl_headers": {
+     "server": "cloudflare",
+     "cf-ray": "a523df23f92b3e34-BOM"
+    },
+    "note": "desc requires a per-job /jobs-guest/jobs/api/jobPosting/<id> call (not made: request cap)",
+    "seconds": 5.4
+   }
+  },
+  "Naukri": {
+   "source": "Naukri",
+   "kind": "internal JSON API",
+   "works": "no",
+   "http_status": 406,
+   "auth": "appid/systemid headers (+ anti-bot)",
+   "jobs_per_request": null,
+   "total_reported": null,
+   "fields": {
+    "date": "?",
+    "location": "?",
+    "salary": "?",
+    "desc": "?",
+    "salary_in_desc_text": "?"
+   },
+   "coverage_raw": {},
+   "rate_limit": "undocumented; Akamai bot manager",
+   "tos": "ToS prohibits automated access/scraping of Naukri content",
+   "probe": {
+    "robots": {
+     "robots_status": 200,
+     "path": "/jobapi/v3/search",
+     "allowed_for_*": true,
+     "allowed_for_JobLensBot": true,
+     "allowed_for_Googlebot": true,
+     "n_disallow_rules": 28,
+     "mentions_ai_or_bots": true
+    },
+    "url": "https://www.naukri.com/jobapi/v3/search?noOfResults=20&urlType=search_by_keyword&searchType=adv&keyword=product%20manager&pageNo=1&k=product%20manager&seoKey=product-manager-jobs&src=jobsearchDesk",
+    "status": 406,
+    "ua": "browser+appid",
+    "rl_headers": {
+     "server": "nginx"
+    },
+    "body_head": "{\"message\":\"recaptcha required\",\"statusCode\":406,\"validationErrors\":[],\"data\":null}",
+    "seconds": 1.3
+   }
+  },
+  "Wellfound": {
+   "source": "Wellfound",
+   "kind": "scrape",
+   "works": "yes",
+   "http_status": 200,
+   "auth": "login for full data",
+   "jobs_per_request": 49,
+   "total_reported": null,
+   "fields": {
+    "date": "Y",
+    "location": "partial(48/49)",
+    "salary": "Y",
+    "desc": "N",
+    "salary_in_desc_text": "N"
+   },
+   "coverage_raw": {
+    "date": "49/49",
+    "location": "48/49",
+    "salary": "49/49",
+    "desc": "0/49",
+    "salary_in_desc": "0/49"
+   },
+   "rate_limit": "DataDome/Cloudflare bot protection",
+   "tos": "ToS prohibits scraping; bot-walled",
+   "probe": {
+    "robots": {
+     "robots_status": 200,
+     "path": "/jobs",
+     "allowed_for_*": true,
+     "allowed_for_JobLensBot": true,
+     "allowed_for_Googlebot": true,
+     "n_disallow_rules": 31,
+     "mentions_ai_or_bots": false,
+     "cached": true
+    },
+    "url": "https://wellfound.com/jobs",
+    "attempts": [
+     {
+      "ua": "browser",
+      "status": 200,
+      "bytes": 255315,
+      "final_url": "https://wellfound.com/jobs",
+      "server": "cloudflare",
+      "challenge": false,
+      "has_next_data": true,
+      "next_data": {
+       "job_like_objects": 49,
+       "keys": [
+        "__typename",
+        "acceptedRemoteLocationNames",
+        "compensation",
+        "id",
+        "liveStartAt",
+        "locationNames",
+        "primaryRole",
+        "remote",
+        "remoteConfig",
+        "slug",
+        "startup",
+        "title"
+       ]
+      },
+      "has_jsonld_jobposting": false,
+      "job_links": 49
+     }
+    ],
+    "status": 200,
+    "seconds": 0.2
+   }
+  },
+  "Instahyre": {
+   "source": "Instahyre",
+   "kind": "internal JSON API",
+   "works": "yes",
+   "http_status": 200,
+   "auth": "none for listing (observed)",
+   "jobs_per_request": 20,
+   "total_reported": 12656,
+   "fields": {
+    "date": "N",
+    "location": "Y",
+    "salary": "N",
+    "desc": "Y",
+    "salary_in_desc_text": "N"
+   },
+   "coverage_raw": {
+    "date": "0/20",
+    "location": "20/20",
+    "salary": "0/20",
+    "desc": "20/20",
+    "salary_in_desc": "0/20"
+   },
+   "rate_limit": "undocumented",
+   "tos": "ToS prohibits automated scraping; internal API not offered for reuse",
+   "probe": {
+    "robots": {
+     "robots_status": 200,
+     "path": "/api/v1/job_search",
+     "allowed_for_*": true,
+     "allowed_for_JobLensBot": true,
+     "allowed_for_Googlebot": true,
+     "n_disallow_rules": 0,
+     "mentions_ai_or_bots": false
+    },
+    "url": "https://www.instahyre.com/api/v1/job_search?company_size=0&isLandingPage=true&job_type=0&limit=20&offset=0",
+    "status": 200,
+    "ua": "browser",
+    "body_head": "{\"objects\": [{\"resource_uri\": \"/api/v1/job_search/436828\", \"employer\": {\"resource_uri\": \"/api/v1/candidate_opportunity_employer/55279\", \"profile_image_src\": \"ht",
+    "total": 12656,
+    "raw_keys": [
+     "accept_outstation",
+     "candidate_title",
+     "employer",
+     "gender",
+     "id",
+     "interview_status",
+     "is_sourced",
+     "is_strong_match",
+     "keywords",
+     "locations",
+     "public_url",
+     "resource_uri",
+     "reviewed_at",
+     "score",
+     "title"
+    ],
+    "seconds": 1.6
+   }
+  },
+  "Cutshort": {
+   "source": "Cutshort",
+   "kind": "scrape",
+   "works": "partial",
+   "http_status": 200,
+   "auth": "none for listing pages",
+   "jobs_per_request": null,
+   "total_reported": null,
+   "fields": {
+    "date": "?",
+    "location": "?",
+    "salary": "?",
+    "desc": "?",
+    "salary_in_desc_text": "?"
+   },
+   "coverage_raw": {},
+   "rate_limit": "undocumented",
+   "tos": "ToS restricts automated access / content reuse",
+   "probe": {
+    "robots": {
+     "robots_status": 200,
+     "path": "/jobs/product-manager-jobs",
+     "allowed_for_*": true,
+     "allowed_for_JobLensBot": true,
+     "allowed_for_Googlebot": true,
+     "n_disallow_rules": 12,
+     "mentions_ai_or_bots": false,
+     "cached": true
+    },
+    "url": "https://cutshort.io/jobs/product-manager-jobs",
+    "attempts": [
+     {
+      "ua": "bot",
+      "status": 200,
+      "bytes": 1220377,
+      "final_url": "https://cutshort.io/jobs/product-manager-jobs",
+      "server": "cloudflare",
+      "challenge": false,
+      "has_next_data": true,
+      "next_data": {
+       "job_like_objects": 0
+      },
+      "has_jsonld_jobposting": false,
+      "job_links": 50
+     }
+    ],
+    "status": 200,
+    "seconds": 0.1
+   }
+  },
+  "iimjobs": {
+   "source": "iimjobs",
+   "kind": "scrape",
+   "works": "partial",
+   "http_status": 200,
+   "auth": "none for listing pages",
+   "jobs_per_request": null,
+   "total_reported": null,
+   "fields": {
+    "date": "?",
+    "location": "?",
+    "salary": "?",
+    "desc": "?",
+    "salary_in_desc_text": "?"
+   },
+   "coverage_raw": {},
+   "rate_limit": "undocumented",
+   "tos": "ToS prohibits copying/scraping content (Info Edge group)",
+   "probe": {
+    "robots": {
+     "robots_status": 200,
+     "path": "/c/product-management-jobs",
+     "allowed_for_*": true,
+     "allowed_for_JobLensBot": true,
+     "allowed_for_Googlebot": true,
+     "n_disallow_rules": 20,
+     "mentions_ai_or_bots": false,
+     "cached": true
+    },
+    "url": "https://www.iimjobs.com/c/product-management-jobs",
+    "attempts": [
+     {
+      "ua": "browser",
+      "status": 200,
+      "bytes": 203663,
+      "final_url": "https://www.iimjobs.com/c/product-management-jobs",
+      "server": "nginx",
+      "challenge": false,
+      "has_next_data": true,
+      "next_data": {
+       "job_like_objects": 0
+      },
+      "has_jsonld_jobposting": false,
+      "job_links": 0
+     }
+    ],
+    "status": 200,
+    "seconds": 0.4
+   }
+  },
+  "hirist": {
+   "source": "hirist",
+   "kind": "scrape",
+   "works": "partial",
+   "http_status": 200,
+   "auth": "none for listing pages",
+   "jobs_per_request": null,
+   "total_reported": null,
+   "fields": {
+    "date": "?",
+    "location": "?",
+    "salary": "?",
+    "desc": "?",
+    "salary_in_desc_text": "?"
+   },
+   "coverage_raw": {},
+   "rate_limit": "undocumented",
+   "tos": "ToS prohibits copying/scraping content (Info Edge group)",
+   "probe": {
+    "robots": {
+     "robots_status": 200,
+     "path": "/c/product-management-jobs",
+     "allowed_for_*": true,
+     "allowed_for_JobLensBot": true,
+     "allowed_for_Googlebot": true,
+     "n_disallow_rules": 20,
+     "mentions_ai_or_bots": false,
+     "cached": true
+    },
+    "url": "https://www.hirist.tech/c/product-management-jobs",
+    "attempts": [
+     {
+      "ua": "browser",
+      "status": 200,
+      "bytes": 196276,
+      "final_url": "https://www.hirist.tech/c/product-management-jobs",
+      "server": "nginx",
+      "challenge": false,
+      "has_next_data": true,
+      "next_data": {
+       "job_like_objects": 0
+      },
+      "has_jsonld_jobposting": false,
+      "job_links": 0
+     }
+    ],
+    "status": 200,
+    "seconds": 0.2
+   }
+  },
+  "Indeed": {
+   "source": "Indeed",
+   "kind": "scrape/RSS",
+   "works": "no",
+   "http_status": 403,
+   "auth": "n/a (Publisher API closed)",
+   "jobs_per_request": null,
+   "total_reported": null,
+   "fields": {
+    "date": "?",
+    "location": "?",
+    "salary": "?",
+    "desc": "?",
+    "salary_in_desc_text": "?"
+   },
+   "coverage_raw": {},
+   "rate_limit": "Cloudflare bot management",
+   "tos": "ToS prohibits scraping; RSS feeds discontinued; Publisher API closed to new partners",
+   "probe": {
+    "robots": {
+     "robots_status": 200,
+     "path": "/jobs?q=product+manager",
+     "allowed_for_*": true,
+     "allowed_for_JobLensBot": true,
+     "allowed_for_Googlebot": true,
+     "n_disallow_rules": 482,
+     "mentions_ai_or_bots": true
+    },
+    "url": "https://in.indeed.com/jobs?q=product+manager",
+    "attempts": [
+     {
+      "ua": "browser",
+      "status": 403,
+      "bytes": 27735,
+      "final_url": "https://in.indeed.com/jobs?q=product+manager",
+      "server": "cloudflare",
+      "challenge": true
+     }
+    ],
+    "status": 403,
+    "rss": {
+     "status": 403,
+     "items": 0
+    },
+    "seconds": 2.4
+   }
+  }
+ },
+ "request_counts_per_host": {
+  "wellfound.com": 1,
+  "cutshort.io": 1,
+  "www.iimjobs.com": 1,
+  "www.hirist.tech": 1
+ },
+ "common_crawl_seeding": {
+  "crawl_id": "CC-MAIN-2026-43",
+  "crawls_available": 129,
+  "ats": {
+   "greenhouse": {
+    "unique_slugs": 3830,
+    "sample": [
+     "place",
+     "blab",
+     "alamarbiosciences",
+     "sfaf",
+     "energage",
+     "dittoliveincorporated",
+     "daiyafoodsinc",
+     "cabify",
+     "sensei",
+     "betsson",
+     "radar",
+     "sevenrooms",
+     "visualconcepts",
+     "murj",
+     "axq"
+    ],
+    "hit_rate": 0.8,
+    "avg_jobs_per_live_board": 22.5,
+    "median_jobs_per_live_board": 9,
+    "est_open_jobs_from_seed_list": 68940,
+    "est_open_jobs_median_based": 27576
+   },
+   "lever": {
+    "unique_slugs": 261,
+    "sample": [
+     "cfsenergy",
+     "aledade",
+     "lessen",
+     "jobscan-2",
+     "hermeus",
+     "dadavidson",
+     "c12qe",
+     "brighte",
+     "sonarsource",
+     "amtengineering",
+     "altarum",
+     "brooksrunning",
+     "hashtagpaid",
+     "immiland-canada-inc",
+     "zimperium"
+    ],
+    "hit_rate": 1.0,
+    "avg_jobs_per_live_board": 53.7,
+    "median_jobs_per_live_board": 45,
+    "est_open_jobs_from_seed_list": 14015,
+    "est_open_jobs_median_based": 11745
+   },
+   "ashby": {
+    "unique_slugs": 1025,
+    "sample": [
+     "standardbots",
+     "applied",
+     "apex-technology-inc",
+     "choco",
+     "insitro",
+     "keyrock",
+     "answerthis",
+     "hellobrightline",
+     "spoton",
+     "interface-ai",
+     "tiny-health",
+     "moderntreasury",
+     "absentia-labs",
+     "fin",
+     "standardfleet"
+    ],
+    "hit_rate": 0.933,
+    "avg_jobs_per_live_board": 47.8,
+    "median_jobs_per_live_board": 14,
+    "est_open_jobs_from_seed_list": 45712,
+    "est_open_jobs_median_based": 13388
+   },
+   "workable": {
+    "unique_slugs": 3818,
+    "sample": [
+     "gencove",
+     "entropik",
+     "centah-inc",
+     "cur8-earth",
+     "startout-2",
+     "gameanalytics-jobs",
+     "bizee",
+     "bespot",
+     "help-scout",
+     "big-agency-llc",
+     "grafana-labs",
+     "turnoutpac",
+     "geoblink",
+     "overleaf",
+     "eldoradogold"
+    ],
+    "hit_rate": 0.267,
+    "avg_jobs_per_live_board": 13.5,
+    "median_jobs_per_live_board": 15,
+    "est_open_jobs_from_seed_list": 13761,
+    "est_open_jobs_median_based": 15291
+   },
+   "workday": {
+    "unique_slugs": 3425,
+    "sample": [
+     "wexinc.wd5/wexinc",
+     "alteryx.wd108/AlteryxCareers",
+     "tigo.wd103/tigocareers",
+     "mdtkangaroo.wd108/MiniMedCareers",
+     "omnissa.wd501/omnissa_external_career_site",
+     "broadcom.wd1/external_career",
+     "implantcast.wd103/001",
+     "avera.wd5/BHS-careers",
+     "oxford.wd5/TommyBahamaUS",
+     "freddiemac.wd5/External",
+     "xcelenergy.wd1/External",
+     "rohlig.wd103/Rohlig_Careersbusiness-development-manager-vietnam",
+     "risd.wd5/RISD",
+     "hp.wd5/externalcareersite",
+     "pnc.wd5/External"
+    ],
+    "hit_rate": 0.933,
+    "avg_jobs_per_live_board": 313.7,
+    "median_jobs_per_live_board": 116,
+    "est_open_jobs_from_seed_list": 1002436,
+    "est_open_jobs_median_based": 370680
+   }
+  }
+ }
+}

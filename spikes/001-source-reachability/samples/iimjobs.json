@@ -1,0 +1,36 @@
+{
+ "source": "iimjobs",
+ "probe": {
+  "robots": {
+   "robots_status": 200,
+   "path": "/c/product-management-jobs",
+   "allowed_for_*": true,
+   "allowed_for_JobLensBot": true,
+   "allowed_for_Googlebot": true,
+   "n_disallow_rules": 20,
+   "mentions_ai_or_bots": false,
+   "cached": true
+  },
+  "url": "https://www.iimjobs.com/c/product-management-jobs",
+  "attempts": [
+   {
+    "ua": "browser",
+    "status": 200,
+    "bytes": 203663,
+    "final_url": "https://www.iimjobs.com/c/product-management-jobs",
+    "server": "nginx",
+    "challenge": false,
+    "has_next_data": true,
+    "next_data": {
+     "job_like_objects": 0
+    },
+    "has_jsonld_jobposting": false,
+    "job_links": 0
+   }
+  ],
+  "status": 200,
+  "seconds": 0.4
+ },
+ "sample_jobs": [],
+ "n_jobs": 0
+}

@@ -1,0 +1,6 @@
+npm notice run npx
+npm notice run 'vc' deploy --yes --prod --scope saumyadabi-projects
+Vercel CLI 65.7.0 (Node.js 26.12.1)
+  Inspect         https://vercel.com/saumyadabi-projects/joblens/GSUnaY5VQAuZLFN1L3g6oncbkNoG
+  Production      https://joblens-jo3hgq4bi-saumyadabi-projects.vercel.app
+▲ Aliased         https://getjoblens.vercel.app

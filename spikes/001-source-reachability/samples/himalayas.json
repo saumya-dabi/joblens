@@ -1,0 +1,57 @@
+{
+ "source": "Himalayas",
+ "probe": {
+  "url": "https://himalayas.app/jobs/api?limit=20&offset=0",
+  "status": 200,
+  "rl_headers": {
+   "cf-ray": "a523dc72e980bc9a-BOM",
+   "server": "cloudflare"
+  },
+  "total": 127692,
+  "limit_echo": 20,
+  "raw_keys": [
+   "applicationLink",
+   "categories",
+   "companyLogo",
+   "companyName",
+   "companySlug",
+   "currency",
+   "description",
+   "employmentType",
+   "excerpt",
+   "expiryDate",
+   "guid",
+   "locationRestrictions",
+   "maxSalary",
+   "minSalary",
+   "parentCategories",
+   "pubDate",
+   "salaryPeriod",
+   "seniority",
+   "timezoneRestrictions",
+   "title"
+  ],
+  "seconds": 0.0
+ },
+ "sample_jobs": [
+  {
+   "title": "Customer Engineer",
+   "date": 1793289726,
+   "location": [
+    "Australia"
+   ],
+   "salary": null,
+   "desc": "About NCR Atleos NCR Atleos , headquartered in Atlanta, is a leader in expanding financial access. Our dedicated 20,000 employees optimize the branch, improve operational efficiency and maximize self-service availability for financial insti"
+  },
+  {
+   "title": "Senior iOS developer",
+   "date": 1793289694,
+   "location": [
+    "Switzerland"
+   ],
+   "salary": null,
+   "desc": "Tangem is a high-tech company in the blockchain sector was founded in 2017, headquartered in Zug, Switzerland, with branches in North America, Eastern Europe, and APAC. Tangem started with the idea of bringing digital assets to the masses u"
+  }
+ ],
+ "n_jobs": 20
+}

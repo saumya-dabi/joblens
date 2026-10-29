@@ -1,0 +1,54 @@
+{
+ "source": "SmartRecruiters",
+ "probe": {
+  "url": "https://api.smartrecruiters.com/v1/companies/BoschGroup/postings?limit=100",
+  "status": 200,
+  "rl_headers": {
+   "server": "cloudflare",
+   "cf-ray": "a523dc775a364737-BOM"
+  },
+  "total": 5039,
+  "slug": "BoschGroup",
+  "raw_keys": [
+   "company",
+   "customField",
+   "defaultJobAd",
+   "department",
+   "experienceLevel",
+   "function",
+   "id",
+   "industry",
+   "jobAdId",
+   "language",
+   "location",
+   "name",
+   "ref",
+   "refNumber",
+   "releasedDate",
+   "typeOfEmployment",
+   "uuid",
+   "visibility"
+  ],
+  "detail_call_needed_for_desc": true,
+  "seconds": 4.0
+ },
+ "sample_jobs": [
+  {
+   "title": "ASSISTENTE DE QUALIDADE SR - VAGA COM PRAZO DETERMINADO DE 1 ANO (36241)",
+   "date": "2026-10-29T17:21:27.008Z",
+   "location": "Campinas, SP, Brazil",
+   "salary": null,
+   "desc": "Atendimento a s\u00e9rie de linhas de galvanoplastia e c\u00e9lula de montagem SMAG. An\u00e1lise e tratativa de problemas utilizando m\u00e9todo 8D. Atualiza\u00e7\u00e3o de indicadores e apoio aos auditores de produto. Contato com clientes internos e gerenciamento de ",
+   "country": "br"
+  },
+  {
+   "title": "Senior Plant Controller (f/m/div.)",
+   "date": "2026-10-29T17:15:35.785Z",
+   "location": "Aveiro, , Portugal",
+   "salary": null,
+   "desc": null,
+   "country": "pt"
+  }
+ ],
+ "n_jobs": 100
+}

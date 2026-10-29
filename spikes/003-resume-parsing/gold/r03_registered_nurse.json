@@ -1,0 +1,41 @@
+{
+  "id": "r03_registered_nurse",
+  "fictional": true,
+  "split": "dev",
+  "titles": [
+    "Charge Nurse",
+    "Registered Nurse"
+  ],
+  "total_years_experience": 10.4,
+  "seniority": "senior",
+  "skills": [
+    "Patient Assessment",
+    "Critical Care",
+    "IV Therapy",
+    "Medication Administration",
+    "Wound Care",
+    "Triage",
+    "Patient Education",
+    "Telemetry",
+    "Epic EHR",
+    "Ventilator Management",
+    "BLS",
+    "ACLS",
+    "CCRN"
+  ],
+  "industries": [
+    "Healthcare"
+  ],
+  "education": [
+    {
+      "degree": "Bachelor of Science in Nursing (BSN)",
+      "institution": "Fictional University College of Nursing"
+    }
+  ],
+  "locations": [
+    "Chicago, IL, USA",
+    "Evanston, IL, USA"
+  ],
+  "links": [],
+  "email": "grace.testwell@example.com"
+}

@@ -1,0 +1,254 @@
+{
+  "as_of": [
+    2026,
+    10
+  ],
+  "n_resumes": 10,
+  "results": {
+    "rules": {
+      "n": 10,
+      "title_p": 0.9545454545454546,
+      "title_r": 0.84,
+      "title_f1": 0.8936170212765958,
+      "top_title_acc": 0.8,
+      "years_mae": 0.8600000000000005,
+      "years_within_1y": 0.8,
+      "skills_p": 0.9,
+      "skills_r": 0.9333333333333333,
+      "skills_f1": 0.9163636363636364,
+      "seniority_acc": 0.9,
+      "email_exact": 1.0,
+      "ms_per_resume": 57.18934419564903
+    },
+    "rules_txt": {
+      "n": 10,
+      "title_p": 0.9583333333333334,
+      "title_r": 0.92,
+      "title_f1": 0.9387755102040817,
+      "top_title_acc": 0.9,
+      "years_mae": 0.5800000000000005,
+      "years_within_1y": 0.9,
+      "skills_p": 0.9064748201438849,
+      "skills_r": 0.9333333333333333,
+      "skills_f1": 0.9197080291970804,
+      "seniority_acc": 0.8,
+      "email_exact": 1.0,
+      "ms_per_resume": 17.67298225313425
+    },
+    "llm": {
+      "n": 10,
+      "title_p": 1.0,
+      "title_r": 1.0,
+      "title_f1": 1.0,
+      "top_title_acc": 1.0,
+      "years_mae": 0.16000000000000006,
+      "years_within_1y": 1.0,
+      "skills_p": 0.9612403100775194,
+      "skills_r": 0.9185185185185185,
+      "skills_f1": 0.9393939393939394,
+      "seniority_acc": 0.9,
+      "email_exact": 1.0,
+      "ms_per_resume": 9018.1
+    },
+    "hybrid": {
+      "n": 10,
+      "title_p": 1.0,
+      "title_r": 1.0,
+      "title_f1": 1.0,
+      "top_title_acc": 1.0,
+      "years_mae": 0.6100000000000005,
+      "years_within_1y": 0.9,
+      "skills_p": 0.8807947019867549,
+      "skills_r": 0.9851851851851852,
+      "skills_f1": 0.93006993006993,
+      "seniority_acc": 0.9,
+      "email_exact": 1.0,
+      "ms_per_resume": 9075.28934419565
+    },
+    "rules[dev]": {
+      "n": 8,
+      "title_p": 0.95,
+      "title_r": 0.95,
+      "title_f1": 0.9500000000000001,
+      "top_title_acc": 1.0,
+      "years_mae": 0.03750000000000053,
+      "years_within_1y": 1.0,
+      "skills_p": 0.9316239316239316,
+      "skills_r": 1.0,
+      "skills_f1": 0.9646017699115045,
+      "seniority_acc": 1.0,
+      "email_exact": 1.0,
+      "ms_per_resume": 65.57718123076484
+    },
+    "llm[dev]": {
+      "n": 8,
+      "title_p": 1.0,
+      "title_r": 1.0,
+      "title_f1": 1.0,
+      "top_title_acc": 1.0,
+      "years_mae": 0.1625000000000001,
+      "years_within_1y": 1.0,
+      "skills_p": 0.9619047619047619,
+      "skills_r": 0.926605504587156,
+      "skills_f1": 0.9439252336448597,
+      "seniority_acc": 0.875,
+      "email_exact": 1.0,
+      "ms_per_resume": 7514.125
+    },
+    "hybrid[dev]": {
+      "n": 8,
+      "title_p": 1.0,
+      "title_r": 1.0,
+      "title_f1": 1.0,
+      "top_title_acc": 1.0,
+      "years_mae": 0.03750000000000053,
+      "years_within_1y": 1.0,
+      "skills_p": 0.9008264462809917,
+      "skills_r": 1.0,
+      "skills_f1": 0.9478260869565218,
+      "seniority_acc": 0.875,
+      "email_exact": 1.0,
+      "ms_per_resume": 7579.702181230765
+    },
+    "rules[holdout]": {
+      "n": 2,
+      "title_p": 1.0,
+      "title_r": 0.4,
+      "title_f1": 0.5714285714285715,
+      "top_title_acc": 0.0,
+      "years_mae": 4.15,
+      "years_within_1y": 0.0,
+      "skills_p": 0.7391304347826086,
+      "skills_r": 0.6538461538461539,
+      "skills_f1": 0.693877551020408,
+      "seniority_acc": 0.5,
+      "email_exact": 1.0,
+      "ms_per_resume": 23.637996055185795
+    },
+    "llm[holdout]": {
+      "n": 2,
+      "title_p": 1.0,
+      "title_r": 1.0,
+      "title_f1": 1.0,
+      "top_title_acc": 1.0,
+      "years_mae": 0.1499999999999999,
+      "years_within_1y": 1.0,
+      "skills_p": 0.9583333333333334,
+      "skills_r": 0.8846153846153846,
+      "skills_f1": 0.9199999999999999,
+      "seniority_acc": 1.0,
+      "email_exact": 1.0,
+      "ms_per_resume": 15034.0
+    },
+    "hybrid[holdout]": {
+      "n": 2,
+      "title_p": 1.0,
+      "title_r": 1.0,
+      "title_f1": 1.0,
+      "top_title_acc": 1.0,
+      "years_mae": 2.9000000000000004,
+      "years_within_1y": 0.5,
+      "skills_p": 0.8,
+      "skills_r": 0.9230769230769231,
+      "skills_f1": 0.8571428571428571,
+      "seniority_acc": 1.0,
+      "email_exact": 1.0,
+      "ms_per_resume": 15057.637996055186
+    }
+  },
+  "llm_meta": {
+    "r01_software_engineer": {
+      "provider": "gemini",
+      "model": "gemini-3-flash-preview",
+      "latency_ms": 6391,
+      "cached": true,
+      "file": "r01_software_engineer.pdf"
+    },
+    "r02_product_manager": {
+      "provider": "gemini",
+      "model": "gemini-flash-lite-latest",
+      "latency_ms": 13656,
+      "cached": true,
+      "file": "r02_product_manager.docx"
+    },
+    "r03_registered_nurse": {
+      "provider": "gemini",
+      "model": "gemini-3-flash-preview",
+      "latency_ms": 6426,
+      "cached": true,
+      "file": "r03_registered_nurse.pdf"
+    },
+    "r04_chartered_accountant_india": {
+      "provider": "gemini",
+      "model": "gemini-3-flash-preview",
+      "latency_ms": 6008,
+      "cached": true,
+      "file": "r04_chartered_accountant_india.docx"
+    },
+    "r05_mechanical_engineer": {
+      "provider": "gemini",
+      "model": "gemini-3-flash-preview",
+      "latency_ms": 6084,
+      "cached": true,
+      "file": "r05_mechanical_engineer.pdf"
+    },
+    "r06_digital_marketing_manager": {
+      "provider": "gemini",
+      "model": "gemini-3-flash-preview",
+      "latency_ms": 8340,
+      "cached": true,
+      "file": "r06_digital_marketing_manager.txt"
+    },
+    "r07_data_scientist_eu": {
+      "provider": "gemini",
+      "model": "gemini-3-flash-preview",
+      "latency_ms": 6873,
+      "cached": true,
+      "file": "r07_data_scientist_eu.pdf"
+    },
+    "r08_high_school_teacher": {
+      "provider": "gemini",
+      "model": "gemini-3-flash-preview",
+      "latency_ms": 6335,
+      "cached": true,
+      "file": "r08_high_school_teacher.txt"
+    },
+    "r09_ux_designer_sg": {
+      "provider": "gemini",
+      "model": "gemini-flash-lite-latest",
+      "latency_ms": 5662,
+      "cached": false,
+      "file": "r09_ux_designer_sg.docx"
+    },
+    "r10_supply_chain_lead_uae": {
+      "provider": "gemini",
+      "model": "gemini-flash-lite-latest",
+      "latency_ms": 24406,
+      "cached": false,
+      "file": "r10_supply_chain_lead_uae.pdf"
+    }
+  },
+  "failures": [
+    "[rules] r03_registered_nurse skills: extra=['clinical documentation'] missed=[]",
+    "[rules] r04_chartered_accountant_india titles: pred=['Finance Manager', 'Senior Associate'] gold=['Finance Manager', 'Senior Associate – Audit & Assurance']",
+    "[rules] r04_chartered_accountant_india skills: extra=['audit', 'compliance'] missed=[]",
+    "[rules] r05_mechanical_engineer skills: extra=['3d modeling', 'mechanical design'] missed=[]",
+    "[rules] r06_digital_marketing_manager skills: extra=['digital marketing', 'paid media', 'roadmapping'] missed=[]",
+    "[rules] r09_ux_designer_sg titles: pred=[] gold=['UX/UI Designer', 'UX Design Intern']",
+    "[rules] r09_ux_designer_sg years: pred=0.0 gold=2.8",
+    "[rules] r09_ux_designer_sg skills: extra=['accessibility wcag', 'ux design'] missed=['accessibility', 'workshop facilitation']",
+    "[rules] r10_supply_chain_lead_uae titles: pred=['Senior Logistics Coordinator', 'Logistics Coordinator'] gold=['Supply Chain Operations Lead', 'Senior Logistics Coordinator', 'Logistics Coordinator']",
+    "[rules] r10_supply_chain_lead_uae years: pred=5.3 gold=10.8",
+    "[rules] r10_supply_chain_lead_uae seniority: pred=senior gold=lead",
+    "[rules] r10_supply_chain_lead_uae skills: extra=['logistics', 'sap', 'supply chain management', 'vendor management /'] missed=['customs clearance', 'demand planning', 'freight forwarding', 'incoterms', 's&op', 'sap mm', 'warehouse management systems']",
+    "[llm] r02_product_manager skills: extra=[] missed=['product requirements documents', 'requirements gathering']",
+    "[llm] r03_registered_nurse seniority: pred=lead gold=senior",
+    "[llm] r03_registered_nurse skills: extra=['registered nurse'] missed=[]",
+    "[llm] r04_chartered_accountant_india skills: extra=[] missed=['month end close', 'tax audit']",
+    "[llm] r05_mechanical_engineer skills: extra=[] missed=['tolerance stack up']",
+    "[llm] r06_digital_marketing_manager skills: extra=['google ads search certification'] missed=[]",
+    "[llm] r08_high_school_teacher skills: extra=['massachusetts educator license', 'student assessment rubrics'] missed=['curriculum development', 'mentoring', 'student assessment']",
+    "[llm] r09_ux_designer_sg skills: extra=['accessibility wcag'] missed=['accessibility', 'workshop facilitation']",
+    "[llm] r10_supply_chain_lead_uae skills: extra=[] missed=['negotiation']"
+  ]
+}

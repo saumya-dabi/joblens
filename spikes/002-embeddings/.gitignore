@@ -1,0 +1,6 @@
+.venv/
+__pycache__/
+*.log
+corpus.jsonl
+vectors_*.npy
+worker_*.json

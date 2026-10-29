@@ -1,0 +1,5 @@
+.vercel/
+*.log
+*.pid
+__pycache__/
+testdata/

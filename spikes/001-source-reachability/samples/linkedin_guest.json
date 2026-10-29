@@ -1,0 +1,44 @@
+{
+ "source": "LinkedIn (guest)",
+ "probe": {
+  "robots": {
+   "robots_status": 200,
+   "path": "/jobs-guest/jobs/api/seeMoreJobPostings/search",
+   "allowed_for_*": false,
+   "allowed_for_JobLensBot": false,
+   "allowed_for_Googlebot": false,
+   "n_disallow_rules": 4398,
+   "mentions_ai_or_bots": true
+  },
+  "url": "https://www.linkedin.com/jobs-guest/jobs/api/seeMoreJobPostings/search?keywords=product%20manager&location=India&start=0",
+  "status": 200,
+  "ua": "browser",
+  "rl_headers": {
+   "server": "cloudflare",
+   "cf-ray": "a523df23f92b3e34-BOM"
+  },
+  "note": "desc requires a per-job /jobs-guest/jobs/api/jobPosting/<id> call (not made: request cap)",
+  "seconds": 5.4
+ },
+ "sample_jobs": [
+  {
+   "title": "Product Manager (B2C)",
+   "date": "2026-10-12",
+   "location": "Gurugram, Haryana, India",
+   "salary": null,
+   "desc": null,
+   "salary_in_desc": false,
+   "company": "Fareportal"
+  },
+  {
+   "title": "Product Manager, Platform",
+   "date": "2026-08-05",
+   "location": "Bengaluru East, Karnataka, India",
+   "salary": null,
+   "desc": null,
+   "salary_in_desc": false,
+   "company": "Zyris AI"
+  }
+ ],
+ "n_jobs": 10
+}

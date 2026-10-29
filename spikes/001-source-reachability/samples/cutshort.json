@@ -1,0 +1,36 @@
+{
+ "source": "Cutshort",
+ "probe": {
+  "robots": {
+   "robots_status": 200,
+   "path": "/jobs/product-manager-jobs",
+   "allowed_for_*": true,
+   "allowed_for_JobLensBot": true,
+   "allowed_for_Googlebot": true,
+   "n_disallow_rules": 12,
+   "mentions_ai_or_bots": false,
+   "cached": true
+  },
+  "url": "https://cutshort.io/jobs/product-manager-jobs",
+  "attempts": [
+   {
+    "ua": "bot",
+    "status": 200,
+    "bytes": 1220377,
+    "final_url": "https://cutshort.io/jobs/product-manager-jobs",
+    "server": "cloudflare",
+    "challenge": false,
+    "has_next_data": true,
+    "next_data": {
+     "job_like_objects": 0
+    },
+    "has_jsonld_jobposting": false,
+    "job_links": 50
+   }
+  ],
+  "status": 200,
+  "seconds": 0.1
+ },
+ "sample_jobs": [],
+ "n_jobs": 0
+}

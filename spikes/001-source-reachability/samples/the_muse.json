@@ -1,0 +1,53 @@
+{
+ "source": "The Muse",
+ "probe": {
+  "url": "https://www.themuse.com/api/public/jobs?page=1",
+  "status": 200,
+  "rl_headers": {
+   "server": "TornadoServer/4.5.3",
+   "x-ratelimit-remaining": "499",
+   "x-ratelimit-limit": "500",
+   "x-ratelimit-reset": "3600"
+  },
+  "total": 414879,
+  "page_count": 20744,
+  "raw_keys": [
+   "categories",
+   "company",
+   "contents",
+   "id",
+   "levels",
+   "locations",
+   "model_type",
+   "name",
+   "publication_date",
+   "refs",
+   "short_name",
+   "tags",
+   "type"
+  ],
+  "seconds": 1.4
+ },
+ "sample_jobs": [
+  {
+   "title": "Account Executive- Swedish speaker",
+   "date": "2025-03-19T23:37:39Z",
+   "location": [
+    "Madrid, Spain"
+   ],
+   "salary": null,
+   "desc": "We're Celonis, the global leader in Process Mining technology and one of the world's fastest-growing SaaS firms. We believe there is a massive opportunity to unlock productivity by placing data and intelligence at the core of business proce"
+  },
+  {
+   "title": "Software Engineer II",
+   "date": "2026-10-22T02:42:41Z",
+   "location": [
+    "San Francisco, CA",
+    "Sunnyvale, CA"
+   ],
+   "salary": null,
+   "desc": "About the Role What we do The Experimentation team provides cutting edge tooling and methodologies for all teams at Uber to make rapid decisions for their product iterations. Experimentation is an exciting domain that combines multiple disc"
+  }
+ ],
+ "n_jobs": 20
+}
