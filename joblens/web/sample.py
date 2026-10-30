@@ -1,0 +1,178 @@
+"""Public sample feed (`/jobs/sample`, S6 option B in docs/design/S6_FEED_SEO.md).
+
+A cookie-free, indexable page that shows what JobLens does: the live index ranked against the built-in FICTIONAL
+sample resume (`joblens/web/demo_resume.txt`, "Alex Rivera (fictional sample)"), rendered with the real feed's job
+card partial. Nothing per visitor is read or written for the ranking: no session, no profile row, no user jobs
+(rank_feed with no session/user only sees public jobs), so the page holds no personal data.
+
+Cost bound: the top of the ranking is cached in memory per (database, sample file, month) for `TTL_S`. A request
+that finds a stale entry gets it at once and starts at most one background refresh; only the very first request
+after a restart ranks synchronously, and concurrent first requests share one ranking (single flight). So a crawler
+can't make this page cost more than one ranking per `TTL_S` per process.
+"""
+
+from __future__ import annotations
+
+import logging
+import threading
+import time
+from dataclasses import dataclass
+from datetime import UTC, datetime
+from typing import Any
+
+from fastapi import APIRouter, Request
+from fastapi.responses import HTMLResponse
+
+from joblens.match import api as match_api
+from joblens.match.feed import filter_feed, pool_seniority, rank_feed
+from joblens.match.retrieve import FeedOptions
+from joblens.profile import api as profile_api
+from joblens.web import demo as web_demo
+from joblens.web.router import render, templates
+
+log = logging.getLogger("joblens.web.sample")
+
+PATH = "/jobs/sample"
+TTL_S = 600.0  # recompute at most every 10 minutes per process
+LIMIT = 20
+
+router = APIRouter(include_in_schema=False)
+# base.html shows the footer link only when this module is loaded (a template edit goes live before a restart).
+templates.env.globals["sample_feed_path"] = PATH
+
+
+@dataclass(frozen=True)
+class SampleFeed:
+    items: list[dict[str, Any]]  # the top LIMIT jobs as RankedJob.to_dict(), best first
+    total: int  # jobs in the sample's unfiltered feed
+    ranked_at: datetime  # UTC
+    monotonic: float
+
+
+_cache: dict[tuple, SampleFeed] = {}
+_lock = threading.Lock()  # guards _cache and _refreshing
+_compute_lock = threading.Lock()  # single flight: one ranking at a time
+_refreshing: set[tuple] = set()
+_stats = {"computed": 0}
+
+
+def clear_cache() -> None:
+    with _lock:
+        _cache.clear()
+        _refreshing.clear()
+    _stats["computed"] = 0
+
+
+def _key(db_path: str) -> tuple:
+    return (db_path, web_demo.demo_sha256(), profile_api._as_of())
+
+
+def _compute(conn: Any) -> SampleFeed:
+    s = web_demo.sample(profile_api._as_of())
+    items = rank_feed(
+        conn, s.profile, s.prefs, links=[], options=FeedOptions(seniority=pool_seniority(s.prefs, None))
+    )
+    kept = filter_feed(items, s.prefs, FeedOptions())  # the real feed with no on-screen filters
+    _stats["computed"] += 1
+    return SampleFeed(
+        items=[r.to_dict() for r in kept[:LIMIT]],
+        total=len(kept),
+        ranked_at=datetime.now(UTC),
+        monotonic=time.monotonic(),
+    )
+
+
+def _fresh(entry: SampleFeed | None, now: float) -> bool:
+    return entry is not None and now - entry.monotonic < TTL_S
+
+
+def _refresh_in_background(key: tuple, db_path: str) -> None:
+    import sqlite3
+
+    def run() -> None:
+        try:
+            conn = sqlite3.connect(f"file:{db_path}?mode=ro", uri=True, timeout=30, check_same_thread=False)
+            conn.row_factory = sqlite3.Row
+            try:
+                with _compute_lock:
+                    entry = _compute(conn)
+            finally:
+                conn.close()
+            with _lock:
+                _cache[key] = entry
+        except Exception:  # the stale copy keeps being served; the next request retries
+            log.warning("sample feed refresh failed", exc_info=True)
+        finally:
+            with _lock:
+                _refreshing.discard(key)
+
+    threading.Thread(target=run, name="sample-feed-refresh", daemon=True).start()
+
+
+def sample_feed(request: Request) -> SampleFeed:
+    """The cached sample ranking: fresh -> as is; stale -> as is plus one background refresh; missing -> rank now."""
+    db_path = str(request.app.state.settings.db_path)
+    key = _key(db_path)
+    now = time.monotonic()
+    with _lock:
+        entry = _cache.get(key)
+        if _fresh(entry, now):
+            return entry  # type: ignore[return-value]
+        if entry is not None:
+            if key not in _refreshing and db_path != ":memory:":
+                _refreshing.add(key)
+                _refresh_in_background(key, db_path)
+            return entry
+    with _compute_lock:
+        with _lock:
+            entry = _cache.get(key)
+        if entry is not None:  # another request ranked while this one waited
+            return entry
+        entry = _compute(match_api._read_conn(request))
+        with _lock:
+            if len(_cache) > 8:
+                _cache.clear()
+            _cache[key] = entry
+    log.info("sample feed ranked", extra={"total": entry.total})
+    return entry
+
+
+def _item_list_ld(request: Request, feed: SampleFeed) -> dict[str, Any]:
+    """schema.org ItemList of the ranked jobs (position = rank on the page, url = the public job page)."""
+    settings = request.app.state.settings
+    data = {
+        "@context": "https://schema.org",
+        "@type": "ItemList",
+        "name": "Jobs ranked for a fictional sample resume",
+        "itemListOrder": "https://schema.org/ItemListOrderDescending",
+        "numberOfItems": len(feed.items),
+        "itemListElement": [
+            {
+                "@type": "ListItem",
+                "position": i,
+                "url": settings.absolute_url(f"/jobs/{it['job_id']}"),
+                "name": f"{it['title']} at {it['company_name']}",
+            }
+            for i, it in enumerate(feed.items, start=1)
+        ],
+    }
+    return data  # the template's |tojson escapes <, >, & and ' so the JSON can't close the <script>
+
+
+@router.api_route(PATH, methods=["GET", "HEAD"], response_class=HTMLResponse)
+def sample_feed_page(request: Request):
+    feed = sample_feed(request)
+    return render(
+        request,
+        "sample.html",
+        page="sample",
+        items=feed.items,
+        total=feed.total,
+        ranked_at=feed.ranked_at,
+        profile_id=None,
+        public_sample=True,
+        demo_profile=False,  # this page carries its own fictional-sample banner
+        sample_name=web_demo.SAMPLE_NAME,
+        sample_role=web_demo.SAMPLE_ROLE,
+        item_list_ld=_item_list_ld(request, feed),
+    )

@@ -10,7 +10,7 @@
 <li class="job{% if mine %} job-yours{% endif %}" id="job-{{ it.job_id }}">
   <article class="job-card" aria-labelledby="jt-{{ it.job_id }}">
     <div class="job-main">
-      <h3 class="job-title" id="jt-{{ it.job_id }}"><a href="/jobs/{{ it.job_id }}?p={{ profile_id }}"{% if first_new is defined and first_new %} data-autofocus{% endif %}>{{ it.title }}</a></h3>
+      <h3 class="job-title" id="jt-{{ it.job_id }}"><a href="/jobs/{{ it.job_id }}{% if profile_id %}?p={{ profile_id }}{% endif %}"{% if first_new is defined and first_new %} data-autofocus{% endif %}>{{ it.title }}</a></h3>
       <p class="job-co"><span class="co">{{ it.company_name }}</span>
         {%- set loc_is_tag = wp and (it.location or "")|trim|lower == wp|lower %}
         {% if it.location and not loc_is_tag %}<span>{{ it.location }}</span>{% endif %}
@@ -32,8 +32,8 @@
     </div>
     <div class="fit-slot" id="fit-{{ it.job_id }}">{% with fit = it.fit, jid = it.job_id, match_score = it.score %}{% include "partials/fit_badge.html" %}{% endwith %}</div>
     <div class="job-actions">
-      {% if not it.fit %}<a class="btn btn-secondary btn-sm span2" href="/jobs/{{ it.job_id }}?p={{ profile_id }}#evidence">Deep check<span class="visually-hidden"> {{ it.title }}</span></a>{% endif %}
-      {% with job_id = it.job_id, status = it.saved_status, error = None, nxt = "/p/" ~ profile_id ~ "/feed" %}{% include "partials/save_button.html" %}{% endwith %}
+      {% if not it.fit %}<a class="btn btn-secondary btn-sm span2" href="/jobs/{{ it.job_id }}{% if profile_id %}?p={{ profile_id }}{% endif %}#evidence">Deep check<span class="visually-hidden"> {{ it.title }}</span></a>{% endif %}
+      {% if not public_sample|default(false) %}{% with job_id = it.job_id, status = it.saved_status, error = None, nxt = "/p/" ~ profile_id ~ "/feed" %}{% include "partials/save_button.html" %}{% endwith %}{% endif %}
       {% if it.url %}<a class="btn btn-quiet btn-sm" href="{{ it.url }}" rel="noopener nofollow" target="_blank">Apply {{ icon("external", cls="icon-sm") }}<span class="visually-hidden"> to {{ it.title }} (opens in a new tab)</span></a>{% endif %}
     </div>
   </article>

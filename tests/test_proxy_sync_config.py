@@ -39,7 +39,7 @@ def test_config_keeps_the_single_catch_all_rewrite():
 
 
 @pytest.mark.parametrize(
-    "path", ["/", "/start", "/connect", "/privacy", "/terms", "/robots.txt", "/sitemap.xml"]
+    "path", ["/", "/start", "/connect", "/privacy", "/terms", "/jobs/sample", "/robots.txt", "/sitemap.xml"]
 )
 def test_public_pages_are_indexable(path):
     assert _robots_values(vercel_json(ORIGIN), path) == ["all"]
@@ -59,6 +59,8 @@ def test_public_pages_are_indexable(path):
         "/delete",
         "/api/auth/providers",
         "/jobs/42",
+        "/jobs/samplex",
+        "/jobs/sample/fit",
         "/healthz",
         "/static/app.css",
         "/startx",

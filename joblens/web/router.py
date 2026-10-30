@@ -286,7 +286,7 @@ def favicon():
 
 
 # Public, indexable pages, in sitemap order. Everything per-session (/p/, /saved, /tracker, /delete) is noindex.
-SITEMAP_PATHS = ("/", "/start", "/check", "/connect", "/privacy", "/terms")
+SITEMAP_PATHS = ("/", "/start", "/check", "/connect", "/privacy", "/terms", "/jobs/sample")
 ROBOTS_DISALLOW = ("/demo", "/p/", "/api/")  # /demo creates a guest profile on GET: keep crawlers off it
 
 
