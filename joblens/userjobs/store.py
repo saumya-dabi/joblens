@@ -226,3 +226,13 @@ def finish_sync_run(
             "UPDATE sync_runs SET finished_at = ?, status = ?, items_seen = ?, items_new = ?, error = ? WHERE id = ?",
             (now_iso(), "error" if error else "ok", seen, new, (error or None) and error[:500], run_id),
         )
+
+
+def owner_from_request(request) -> Owner | None:
+    """The P6 owner behind the jl_sid cookie (signed-in user wins over the guest session), or None."""
+    from joblens.tracker.store import owner_from_request as _tracker_owner
+
+    t = _tracker_owner(request)
+    if t is None:
+        return None
+    return Owner(session_id=t.session_id, user_id=t.user_id)
