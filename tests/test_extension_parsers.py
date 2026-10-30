@@ -22,8 +22,11 @@ def test_extension_node_tests():
         pytest.skip("node is not installed; run `make ext-test` where Node 20+ is available")
     if not (EXT / "node_modules" / "linkedom").is_dir():
         pytest.skip("extension/node_modules missing; run `npm ci --prefix extension` (or `make ext-test`)")
+    # Explicit files: Node 26 resolves a bare directory argument as a module instead of a test folder.
+    files = sorted(str(f.relative_to(ROOT)) for f in (EXT / "test").glob("*.test.js"))
+    assert files, "no extension/test/*.test.js files"
     proc = subprocess.run(
-        [node, "--test", "extension/test/"],
+        [node, "--test", *files],
         cwd=ROOT,
         capture_output=True,
         text=True,

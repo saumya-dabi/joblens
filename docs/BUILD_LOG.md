@@ -287,3 +287,26 @@ present. Claims held. The open P5 item (parent walkthrough) was done below.
 
 **Blockers**
 - None. NEEDS_USER (non-blocking, features behind flags): Google / GitHub / LinkedIn OAuth apps; Adzuna, Jooble keys.
+
+### Run 5 (continued) — P8 Launch (closed)
+**Done**
+- README.md (problem, features, ranking, per-user sync, trade-offs table, evals with run-5 numbers, architecture, local
+  run, privacy, credits) with 5 screenshots of the live public app (docs/screenshots/, fictional resume, real deep
+  check: 7 of 10 LLM, 3 fallbacks); docs/README.md index; docs/LAUNCH_REPORT.md.
+- proxy-sync now also syncs managed keys from the operator's secrets file into `.env` and restarts the API when they
+  change (`joblens/ops/envsync.py`; values never logged), so OAuth/Adzuna/Jooble keys switch on within 2 minutes.
+- Portfolio: JobLens demo card + case study `/work/joblens` (portfolio commit 457ba14, deployed via the
+  portfolio-site-deploy skill). Vault: project note committed (vault commit e1f36de), `vault.py all` clean for it.
+- DR-014 added to the DECISIONS status table.
+
+**Evidence (parent)**
+- `make check` -> 612 passed; extension node tests 24/24 (Node 26 needs explicit `*.test.js` paths; fixed).
+- P8 criterion "every link is live": subagent link check 75 relative links in README.md + docs/*.md, 0 broken; external
+  https://getjoblens.vercel.app and https://github.com/saumya-dabi/joblens 200. Parent: portfolio live page contains
+  "JobLens: every job board in one ranked feed" and href="https://getjoblens.vercel.app"; /work/joblens 200; public
+  /healthz ok; README screenshot raw URLs checked after push (below).
+- P8 criterion "final report sent": this run's Telegram message.
+- Live proxy-sync no-op after the env change: `{"event":"noop",...,"env":"in_sync"}`.
+
+**Status:** all phase acceptance criteria pass (P0-P8). Status DONE per RUNBOOK. NEEDS_USER items stay open and are
+non-blocking: OAuth apps (Google, GitHub, LinkedIn) and Adzuna/Jooble keys.

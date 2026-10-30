@@ -10,7 +10,8 @@ same feed on any device, and Gmail job-alert sync.
 
 Every absolute URL comes from `PUBLIC_BASE_URL` (DR-003), production `https://getjoblens.vercel.app`. Put each value in the
 server environment (the operator's secrets file, copied into the project `.env` by `scripts/sync_env.py`; never paste
-keys in chat). A provider switches on once both its id and secret
+keys in chat). On the deployed VM the proxy-sync timer notices a new or changed key within ~2 minutes, copies it
+into `.env` and restarts the API ([deploy.md](deploy.md)). A provider switches on once both its id and secret
 are set and the API is restarted; until then it shows "coming soon" (`GET /auth/login/{provider}` returns 404).
 
 | Env name | What it is |

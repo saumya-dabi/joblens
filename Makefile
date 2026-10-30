@@ -32,4 +32,4 @@ run:
 # needs the network; `make test` still runs them through tests/test_extension_parsers.py once node_modules exists.
 ext-test:
 	@test -d extension/node_modules/linkedom || npm ci --prefix extension --no-audit --no-fund
-	node --test extension/test/
+	node --test extension/test/*.test.js

@@ -23,6 +23,7 @@ the spike evidence, or its margin is more than 10 points.
 | DR-011 | Resume parsing design | FROZEN (run 3) | S3 |
 | DR-012 | P2 freshness metric is measured on the served (45-day) index | FROZEN (run 4) | `joblens stats` |
 | DR-013 | Keep extracted resume text with the profile for the Stage 3 rerank | FROZEN (run 4) | jdfit port |
+| DR-014 | Ownership of user-brought jobs (guest sentinel + session, links to public jobs) | FROZEN (run 5) | live privacy check |
 
 > Audit note (run 3): run 2 marked every DR FROZEN without spike evidence and deleted the option analyses. They
 > were restored from commit 83773fe and re-scored below with the S1 to S5 evidence.

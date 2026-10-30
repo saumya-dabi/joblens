@@ -9,7 +9,7 @@ Start with the [project README](../README.md). Paths below are relative to this 
 | [BRIEF.md](BRIEF.md) | The owner's original ask, up-front decisions, must-haves and non-goals for v1 |
 | [PRD.md](PRD.md) | Problem, users, jobs to be done, core flows F1-F6, v1 scope, success metrics and risks |
 | [PLAN.md](PLAN.md) | Phases P0-P8 with run budgets and acceptance criteria, plus scope changes after P0 |
-| [DECISIONS.md](DECISIONS.md) | Decision records DR-001 to DR-013 with weighted option scores and spike evidence |
+| [DECISIONS.md](DECISIONS.md) | Decision records DR-001 to DR-014 with weighted option scores and spike evidence |
 | [BUILD_LOG.md](BUILD_LOG.md) | What each build run did, with the commands and numbers that back each claim |
 | [INBOX.md](INBOX.md) | Steering notes from the owner to the build runs, marked when handled |
 
@@ -23,6 +23,8 @@ Start with the [project README](../README.md). Paths below are relative to this 
 | [accounts.md](accounts.md) | OAuth sign-in (Google, GitHub, LinkedIn), guest upgrade, Gmail alert sync, token encryption, account deletion |
 | [user-sync.md](user-sync.md) | Job-alert email parsers and their accuracy, alert import API, paste-a-link flow and SSRF rules |
 | [extension.md](extension.md) | The JobLens Sync Chrome extension: install, pairing, sync, privacy, permissions, per-platform parsers, API |
+| [deploy.md](deploy.md) | How the public URL works: systemd units, Cloudflare quick tunnel, Vercel rewrite, proxy-sync (tunnel URL and env keys), uptime check, failure modes |
+| [LAUNCH_REPORT.md](LAUNCH_REPORT.md) | v1 launch report: what shipped, acceptance metrics, known gaps, v2 backlog |
 | [../AGENTS.md](../AGENTS.md) | Conventions for anyone (human or agent) working in the repo |
 | [../deploy/systemd/README.md](../deploy/systemd/README.md) | Installing the ingestion and embedding systemd units |
 | [../extension/README.md](../extension/README.md) | Short install and pairing guide for the extension |

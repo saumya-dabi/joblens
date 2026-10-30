@@ -10,6 +10,11 @@ Run every 2 minutes by joblens-proxy-sync.timer:
    older than 10 minutes.
 5. Afterwards, poll the public /healthz until it answers (<= 90 s) and log how long the switch took.
 
+Before that, every run also checks the env (`sync_env_check`): when a managed key (OAuth client ids/secrets,
+Adzuna/Jooble/LLM keys, VERCEL_TOKEN) in ~/.hermes/.env differs from the project .env (sha256 of the values,
+which are never logged), it rewrites .env like scripts/sync_env.py and restarts joblens-api, logging
+{"event": "env_synced", "keys": [names]}. A failed restart is retried on the next runs (at most 5 attempts).
+
 Usage: python -m joblens.ops.proxy_sync [--force] [--dry-run]
 Exit codes: 0 ok / nothing to do, 1 the tunnel is unhealthy or the deploy failed.
 """
@@ -31,6 +36,60 @@ REGISTERED = "Registered tunnel connection"
 TAIL_BYTES = 4 * 1024 * 1024
 DRIFT_REDEPLOY_AFTER_S = 600
 LOG = "proxy-sync"
+ENV_STATE = "env-sync"
+API_UNIT = "joblens-api.service"
+MAX_RESTART_ATTEMPTS = 5
+
+
+def sync_env_check(dry_run: bool = False, env: Path | None = None, secrets_file: Path | None = None) -> str:
+    """Pick up keys added or rotated in the secrets file: rewrite .env and restart the API when they drift.
+
+    Returns "in_sync", "would_sync", "synced", "restart_failed" or "error". Logs key names only.
+    """
+    from joblens.ops import envsync
+    from joblens.ops.envexec import parse_env
+    from joblens.ops.uptime import restart
+
+    env = env or envsync.ENV_PATH
+    secrets_file = secrets_file or envsync.SECRETS_PATH
+    state = load_state(ENV_STATE)
+    attempts = int(state.get("restart_attempts", 0))
+    pending = bool(state.get("restart_pending")) and attempts < MAX_RESTART_ATTEMPTS
+    try:
+        keys = envsync.managed_drift(env, secrets_file)
+    except OSError as exc:
+        emit(LOG, "env_sync_failed", error=type(exc).__name__)
+        return "error"
+    if not keys and not pending:
+        return "in_sync"
+    if dry_run:
+        emit(LOG, "would_sync_env", keys=keys, restart_pending=pending)
+        return "would_sync"
+    if keys:
+        try:
+            envsync.sync(env, secrets_file)
+        except OSError as exc:
+            emit(LOG, "env_sync_failed", keys=keys, error=type(exc).__name__)
+            return "error"
+        new = parse_env(env)
+        for key in keys:  # this process (e.g. a rotated VERCEL_TOKEN for a deploy in the same run)
+            os.environ[key] = new.get(key, "")
+        attempts = 0
+    result = restart(API_UNIT)
+    attempts = 0 if result["ok"] else attempts + 1
+    save_state(
+        ENV_STATE,
+        {
+            "synced_at": now_iso(),
+            "keys": keys or state.get("keys", []),
+            "restart_pending": not result["ok"],
+            "restart_attempts": attempts,
+        },
+    )
+    emit(
+        LOG, "env_synced" if keys else "env_restart_retry", keys=keys or state.get("keys", []), restart=result
+    )
+    return "synced" if result["ok"] else "restart_failed"
 
 
 def _tail(path: Path) -> str:
@@ -63,6 +122,11 @@ def run(force: bool = False, dry_run: bool = False) -> int:
     rotated = rotate_logs()
     if rotated:
         emit(LOG, "rotated", logs=rotated)
+    try:
+        env_status = sync_env_check(dry_run=dry_run)
+    except Exception as exc:  # noqa: BLE001 - the env check must never block the tunnel sync
+        env_status = "error"
+        emit(LOG, "env_sync_failed", error=f"{type(exc).__name__}"[:100])
     url, registered = newest_tunnel()
     state = load_state(LOG)
     if not url:
@@ -88,7 +152,7 @@ def run(force: bool = False, dry_run: bool = False) -> int:
         if not public["ok"] and since > DRIFT_REDEPLOY_AFTER_S:
             reason = "public_unhealthy"
     if reason is None:
-        emit(LOG, "noop", tunnel=url, public=public)
+        emit(LOG, "noop", tunnel=url, public=public, env=env_status)
         return 0
     if dry_run:
         emit(LOG, "would_deploy", tunnel=url, reason=reason, previous=state.get("deployed_url"))

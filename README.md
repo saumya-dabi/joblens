@@ -3,7 +3,8 @@
 **Every job board, one lens.** Upload a resume once. JobLens pulls jobs from public job boards, company career pages
 and your own job alerts, then ranks them by fit, with the resume line behind every point of the score.
 
-- Live: https://getjoblens.vercel.app
+- Live: https://getjoblens.vercel.app (one Oracle free-tier VM behind a Cloudflare quick tunnel and a Vercel rewrite,
+  [docs/deploy.md](docs/deploy.md))
 - Code: https://github.com/saumya-dabi/joblens (MIT)
 - Docs index: [docs/README.md](docs/README.md)
 
@@ -23,11 +24,33 @@ JobLens is built on three ideas ([docs/BRIEF.md](docs/BRIEF.md)):
 
 ## Screenshots
 
-<!-- TODO(P8): landing page (desktop) -->
-<!-- TODO(P8): ranked feed with filters and deep-check chips -->
-<!-- TODO(P8): job detail evidence map (must-haves, cited resume lines, cap explained) -->
-<!-- TODO(P8): connect page (paste a link, alert import, extension pairing) -->
-<!-- TODO(P8): mobile 375 px feed -->
+Taken from the public URL on 30 Oct 2026 with a fictional resume (`evals/profile/resumes/r02_product_manager.docx`),
+the AI step on and a real deep check (7 of the top 10 read by the free LLM; the other 3 fell back to the match score
+because the free AI quota was exhausted or the provider was down, and their cards say so). The guest data was
+deleted afterwards.
+
+**Landing page** (1440 px)
+
+![JobLens landing page: "Every job board. One lens." with an example evidence card for a fictional job and live index counts](docs/screenshots/landing.png)
+
+**Ranked feed** with filters, the "Your jobs" strip (a pasted Greenhouse link), the deep-check summary and the
+deep-check chip on each card
+
+![Ranked feed for a fictional product manager: filters on the left, a pasted job in the Your jobs strip, deep check summary with 4 high, 2 medium and 4 low, and job cards with match scores and deep-check chips](docs/screenshots/feed.png)
+
+**Job detail: evidence map.** Must-haves rated strong, partial or gap, each with the cited resume line, and the cap
+explained
+
+![Job detail for a Senior Product Manager role: evidence map scored 69, capped because one must-have has no support in the resume, with strong, partial and gap rows citing resume lines next to the job posting](docs/screenshots/job-evidence.png)
+
+**Connect page**: paste a link (a fetched and scored result shown), then alert import; extension pairing and sign-in
+follow further down the page
+
+![Connect page: paste-a-job-link form with a fetched and scored Product Manager job, followed by the alert-email import](docs/screenshots/connect.png)
+
+**Mobile feed** (375 x 812)
+
+![Mobile feed at 375 px: Your jobs strip, deep check summary and the first ranked job card](docs/screenshots/feed-mobile.png)
 
 ## What it does
 
@@ -135,30 +158,34 @@ totals out of 100.
 ## Evals
 
 Every number below is copied from the linked report. The resumes in every eval are synthetic and labelled fictional.
+Recall@10, MRR, violations, leaks, feed latency and resume locations are the run 5 re-measure of 30 Oct 2026
+(section "Run 5 re-measure" in [evals/REPORT.md](evals/REPORT.md), "Location follow-up" in
+[evals/profile/REPORT.md](evals/profile/REPORT.md)); the BM25 baseline is from run 4 (same report, section 1).
 
 | What | Result | Target | Source |
 |---|---|---|---|
 | Known-item Recall@10, 70 pairs (synthetic resume written for a real indexed job), 16 industries, 13 countries | **0.8714** (61/70) | >= 0.85 | [evals/REPORT.md](evals/REPORT.md) |
 | Known-item Recall@10, held-out half only (35 pairs, not used for tuning) | **0.8857** (31/35) | | [evals/REPORT.md](evals/REPORT.md) |
-| MRR, all pairs | **0.6661** (held-out 0.7066) | >= 0.6 | [evals/REPORT.md](evals/REPORT.md) |
+| MRR, all pairs | **0.6658** (held-out 0.7062) | >= 0.6 | [evals/REPORT.md](evals/REPORT.md) |
 | BM25 + filters baseline, Recall@10 | 0.6714 | | [evals/REPORT.md](evals/REPORT.md) |
 | Hard-constraint violations in the top 20 | **0** (70 queries x 20) | 0 | [evals/REPORT.md](evals/REPORT.md) |
 | Hard-negative leaks into the top 20 | **0** of 85 | 0 | [evals/REPORT.md](evals/REPORT.md) |
-| Feed latency, stages 1+2, full index | **p95 1,084 ms**, p50 864 ms | p95 < 2 s | [evals/match/LATENCY.md](evals/match/LATENCY.md) |
+| Feed latency, stages 1+2, full index, body vectors on 88.7% of jobs | **p95 719 ms**, p50 507 ms | p95 < 2 s | [evals/match/LATENCY.md](evals/match/LATENCY.md) |
 | JD Fit band accuracy, 10 labelled JDs | **10/10** (strict primary label 9/10) | >= 9/10 | [evals/jdfit/REPORT.md](evals/jdfit/REPORT.md) |
 | JD Fit credit without evidence | **0** | 0 | [evals/jdfit/REPORT.md](evals/jdfit/REPORT.md) |
 | JD Fit must-have gap detection on the 4 non-fit JDs | 4/4 | | [evals/jdfit/REPORT.md](evals/jdfit/REPORT.md) |
 | Dedupe precision, 100 labelled pairs (`is_duplicate`) | **P 1.000**, R 0.941; hold-out 40 pairs P 1.000, R 0.917 | P >= 0.95 | [evals/dedupe/RESULTS.md](evals/dedupe/RESULTS.md) |
 | Dedupe, production spot check of 50 merged jobs | 6/50 false merges before the merge vetoes and re-split, **0/50** after | | [evals/dedupe/PROD_CHECK.md](evals/dedupe/PROD_CHECK.md) |
-| Resume parsing, LLM off, golden 10 | title F1 **0.96**, years within 1 y **1.00**, skills F1 **0.95** | >= 0.8 each | [evals/profile/REPORT.md](evals/profile/REPORT.md) |
+| Resume parsing, LLM off, golden 10 | title F1 **0.96**, years within 1 y **1.00**, skills F1 **0.95**, locations F1 **0.94** (0.91 before the run 5 fix) | >= 0.8 each | [evals/profile/REPORT.md](evals/profile/REPORT.md) |
 | Resume parsing, 2 hold-outs, rules, first run | title F1 0.60, years 0.50, skills F1 0.55 (0.92 / 1.00 / 0.84 after fixes, no longer clean hold-outs) | | [evals/profile/REPORT.md](evals/profile/REPORT.md) |
 | Upload to first feed, 5 resumes | **max 4.24 s** (cold start); warm about 1.1-1.2 s | < 60 s | [evals/web/FIRST_FEED.md](evals/web/FIRST_FEED.md) |
 | Alert parsers, 3 hold-out fixtures, first try | 15/24 field values (62.5%) | | [docs/user-sync.md](docs/user-sync.md) |
 
 Read the caveats in each report before trusting these. The main ones:
 - 35 held-out pairs is a small sample: one pair is 2.9 points of Recall@10 (evals/REPORT.md).
-- Latency and recall were measured on a live index while body vectors covered 17.7% of visible jobs (titles 100%)
-  and the backfill shared the CPU (evals/REPORT.md).
+- Latency and recall were measured on the live index with body vectors on 136,890 of 154,338 indexed jobs (88.7%;
+  titles 100%). Latency was taken on a quiet box; an earlier run while the embed backfill and the test suite shared
+  the CPU gave p95 2,219 ms, so latency on this VM depends on concurrent load (evals/REPORT.md).
 - JD Fit is one fictional resume against 10 JDs on free-tier models. It shows the engine separates clear fits from
   clear non-fits and applies the cap; it doesn't show calibration across industries (evals/jdfit/REPORT.md).
 - The labelled-pair dedupe precision didn't carry over to production at first. The production spot check is the
@@ -293,13 +320,13 @@ From DR-008, DR-013, [docs/accounts.md](docs/accounts.md) and the in-app `/priva
 
 - **Small eval sets.** The 35 held-out known-item pairs give a 95% Wilson interval of roughly 0.74-0.96 on Recall@10.
   JD Fit is 10 JDs against one resume.
-- **Partial body vectors at eval time.** 17.7% of visible jobs had a body vector when latency and recall were
-  measured. Jobs without one match on their title vector only, and some title-family gaps were missed
-  (evals/REPORT.md).
+- **Body vectors still filling in.** 88.7% of indexed jobs had a body vector at the run 5 re-measure. Jobs without
+  one match on their title vector only, and the same 9 of 70 known-item pairs are still missed (evals/REPORT.md).
 - **Freshness.** 37.6% of all open jobs were posted in the last 30 days; the product serves the 45-day index, where
   the figure is 78.6%.
-- **Location parsing.** The rules parser turns "New York City" into "York City". Location tiers know only US,
-  Canadian and Australian state codes, so "Bengaluru" doesn't match a job listed only as "Karnataka".
+- **Location parsing and tiers.** The rules parser misses places named after a company without a country or state
+  ("Example Distribution LLC, Jebel Ali") (evals/profile/REPORT.md). Location tiers know only US, Canadian and
+  Australian state codes, so "Bengaluru" doesn't match a job listed only as "Karnataka" (docs/matching.md).
 - **No competition data.** No source exposes applicant counts yet, so that component is neutral for every job.
 - **User-side parsers are tuned on synthetic fixtures.** Alert and extension parsers were written against synthetic
   layouts modelled on each sender's public structure; the alert hold-out first try was 62.5% of fields. Real
@@ -314,8 +341,9 @@ From DR-008, DR-013, [docs/accounts.md](docs/accounts.md) and the in-app `/priva
   mostly one remote role posted under many city names (evals/dedupe/PROD_CHECK.md).
 - **Free LLM quotas.** When the chain is exhausted, the deep check falls back to the match score for the affected
   cards.
-- **One VM behind a quick tunnel.** Requests are capped at 120 s by the proxy, and a tunnel restart needs a Vercel
-  redeploy before the URL works again.
+- **One VM behind a quick tunnel.** Requests are capped at 120 s by the proxy. A tunnel restart changes the origin
+  URL, and the public URL fails until proxy-sync redeploys the Vercel rewrite (measured 31-125 s, worst case about
+  2.5 min; docs/deploy.md).
 - A profile follows the latest sign-in, so a second device signed in at the same time loses it until it signs in
   again.
 
@@ -335,3 +363,5 @@ Remotive is excluded because of its terms.
 ## License
 
 MIT. See [LICENSE](LICENSE).
+
+Launch report with metrics, known gaps and the v2 backlog: [docs/LAUNCH_REPORT.md](docs/LAUNCH_REPORT.md).
