@@ -42,7 +42,7 @@
       <li>{{ icon("bookmark") }} <span>Saved and tracked jobs ({{ counts.saved }}), with your notes</span></li>
       <li>{{ icon("link") }} <span>Jobs you brought in ({{ counts.user_jobs or 0 }}) from job alerts, the extension and pasted links, including {{ counts.private_jobs or 0 }} private job{{ "s" if (counts.private_jobs or 0) != 1 else "" }} only you can see</span></li>
       <li>{{ icon("puzzle") }} <span>Paired browsers ({{ counts.paired_browsers or 0 }}): the extension loses access</span></li>
-      <li>{{ icon("lens") }} <span>Cached AI reads and deep-check results made from your resume</span></li>
+      <li>{{ icon("lens") }} <span>Fit reports, with any job descriptions you pasted, and cached AI reads and deep-check results made from your resume</span></li>
       {% if counts.signed_in %}
       <li>{{ icon("key") }} <span>Your account, its sign-in links and any Gmail access (we revoke it with Google)</span></li>
       {% else %}

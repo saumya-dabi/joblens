@@ -52,3 +52,73 @@ Both viewports unless noted. Console errors were recorded the whole time (consol
 ## Console errors
 
 None from the app on any page, except the deliberate non-2xx document loads (404 page, 401 expired-session page) and, before the QA-04 fix, `GET /api/pairing 401` on /connect without a session. No CSP violations, no uncaught exceptions.
+
+---
+
+# Run 11 dogfood: first-time Product Hunt visitor (2026-10-30)
+
+- Date: 2026-10-30, 18:40 to 19:15 UTC. Git HEAD 45a84f9; fixes are in the working tree. Template, CSS and copy fixes
+  went live as soon as they were saved (the API renders from the working tree); the one Python change (QA-21,
+  `joblens/web/fit.py`) goes live when the parent restarts `joblens-api`.
+- Environment: https://getjoblens.vercel.app, headless Chromium 1243 over raw CDP (`scripts/scorecard_cdp.py` `Page`),
+  desktop 1440x900 (DPR 1) and mobile 375x812 (DPR 2, touch emulation), two separate profiles. Every screenshot was
+  looked at. Fixes verified with `tests/test_qa_run11.py`, `make check`, and in the browser on a scratch server
+  (`127.0.0.1:8781`: synthetic fictional index from `tests/test_match_retrieve.py`, LLM off, 3 deep checks recorded
+  for 127.0.0.1 to reproduce the limit state), desktop and mobile, 0 console errors.
+- AI paths: the VM's IP (and 127.0.0.1) had used today's 3 guest deep checks, so every AI path showed the
+  limit-reached state; that state is what was judged. No limit was bypassed.
+- Test data: the built-in fictional demo resume (Alex Rivera), a made-up pasted JD ("Fictional Freight Co"), and
+  `evals/match/resumes/021_marketing.txt` (fictional) uploaded with the AI step off. Both browser guest sessions were
+  deleted with Delete my data (itemised result shown, cookie gone, their fit report rows verified gone from the DB).
+  One more demo session was created by a cookie-less `curl https://getjoblens.vercel.app/demo` during the dead-link
+  sweep; it has no cookie to delete it with and holds only the fictional demo profile, so the 24-hour purge removes it.
+
+## Steps covered (both viewports)
+
+| Step | Result |
+|---|---|
+| Landing | Loads in 1.2 s; hero, both CTAs and the eye-chart card fit above the fold at 1440 and 375; live counts (707,096 open in 45 days, 198,746 in 7 days, 13 sources, 234 countries, "Synced just now"); no overflow, 0 console errors. |
+| "Try with a sample resume" -> feed | 2.2 s to a ranked feed of 610 jobs; demo banner, meter `0 of 3`, limit card with Google/GitHub sign-in. |
+| Filters | Remote only 171, + 80+ 63 (all scores >= 80), + Intern 0 with an empty state (QA-22). Clear filters back to 610. Mobile count "3 active". |
+| Load more | 20 -> 40 cards in 0.3 to 0.5 s, "Showing 40 of 610", focus on the first new card. |
+| Card "Deep check" -> job page | 0.5 s. Cached verdicts render the evidence map with wires (desktop) and inline lines (mobile); a job without one hit a loop back to the feed (QA-20). |
+| Full fit report (job) | Start page offered the demo resume twice (QA-18) and promised an AI check the visitor didn't have (QA-19); submit -> limit card + no-AI match score + "Lines to lead with" (server 0.19 s). Report called the demo resume "your resume" (QA-21). |
+| Check any JD | Empty submit -> clear error; pasted fictional JD -> report in 0.4 s; Greenhouse job URL -> indexed job, report in 2.3 s. Same issues as above. |
+| Save, saved, tracker | Save -> "Saved", focus kept; /saved lists it with stage + note; tracker Saved -> Applied moves the card and keeps focus on its select (desktop board, mobile stage tabs). |
+| Upload own resume (mobile, AI off) | Profile in 0.3 s (rules parser note shown), feed in 3.0 s, 461 jobs. |
+| Connect, privacy, terms, 404, /healthz | Render cleanly; extension docs and issue-tracker links 200; only console errors are the deliberate 404/401 document loads. |
+| Delete my data | Counts before, itemised result after, cookie cleared; fit reports were deleted but not named anywhere (QA-23). |
+| Fresh visitor (no cookie) | /saved, /tracker, /connect, /check, /jobs/{id}, /jobs/{id}/fit, a stale /fit/{id} (404 "Report not found"), a deleted /p/{id}/feed (401), /delete: all give a useful next step. |
+| Dead links | Every internal nav/footer link 200; /demo 303; og.png, favicon, robots, sitemap 200; /apple-touch-icon.png 404 (QA-31). |
+| 375 px layout | No horizontal overflow on any page (scrollWidth = clientWidth = 375) except the raw /healthz JSON. |
+
+## Findings
+
+| ID | Severity | Status | Finding | Evidence |
+|---|---|---|---|---|
+| QA-18 | Medium | Fixed | For a demo visitor, "Resume to check against" on /check and /jobs/{id}/fit listed the same fictional resume twice, the first lower-cased by Jinja's `capitalize` ("The fictional sample resume (alex rivera)" and "(Alex Rivera, a product manager)"). | `partials/fit_resume_choice.html`: a profile that is the demo shows one option (value `profile`, keeps its edited preferences) plus the upload hint; own-resume labels keep their case. Tests: `test_demo_visitor_is_offered_the_sample_resume_once`, `test_own_resume_and_the_sample_stay_two_choices`. Scratch browser: one option on both pages. |
+| QA-19 | Medium | Fixed | With 0 free checks left, the report forms still said "Make the report / Uses 1 free AI check (0 free AI checks left today)" and "Takes about a minute with the AI step"; the visitor only learned after submitting that there would be no AI. | New `partials/fit_trial_cost.html` and `fit_trial_signin.html`: the button reads "Make the report without AI" / "Check the fit without AI", the line says the report will show the match score and closest resume lines, the foot says nothing is sent to an AI provider, and Google/GitHub sign-in buttons sit under the form. Tests: `test_spent_free_checks_are_announced_before_the_report_is_made`, `test_free_checks_left_keep_the_normal_cost_line`. Live /check verified with curl. |
+| QA-20 | Medium | Fixed | Feed card "Deep check" -> job page "No deep check for this job yet" whose primary button was "Run the deep check from your feed", which led back to the feed (and, with the checks spent, to the limit card): a loop that never checked the job the visitor picked. | `job.html`: primary "Check this job" (-> `/jobs/{id}/fit`), secondary "Deep check your top 10"; when the free checks are spent it says what the visitor will get and when they reset. Test: `test_job_page_without_a_deep_check_offers_this_jobs_check_first`. Scratch browser desktop + mobile. |
+| QA-21 | Low | Fixed | A fit report made on the demo profile said "... against your resume" although the resume is the fictional Alex Rivera. | `fit.py` `_is_demo_profile` for `resume_label`. Tests: `test_report_on_the_demo_profile_is_not_called_your_resume`, `test_report_on_an_own_resume_still_says_your_resume`. Scratch: "against the fictional sample resume (Alex Rivera)". Live after restart. |
+| QA-22 | Low | Fixed | Empty filter state blamed the wrong filter: Remote + 80+ + Intern gave 0 and the page said "No job reaches a match of 80" (63 jobs did). | `partials/feed_results.html` names a cause only when one filter is on; otherwise "No job passes all N filters at once". Test: `test_empty_filter_state_blames_one_filter_only_when_it_is_the_only_one`. |
+| QA-23 | Low | Fixed | Privacy "What we store" and the Delete my data list didn't mention fit reports or the job descriptions visitors paste (they were deleted: the session's report rows were gone after Delete my data, `ON DELETE CASCADE`). | privacy.html (store list, retention, delete paragraph) and delete.html name fit reports and pasted job descriptions. Test: `test_privacy_and_delete_pages_name_fit_reports`. |
+| QA-24 | Low | Fixed | No-AI fit report: the "Lines to lead with" heading sat flush against the skill chips above it. | fit.css `.fit-rules .h3` margin; mobile scratch screenshot shows the gap. |
+| QA-25 | Low | Fixed | "Point at a requirement to trace the line" on phones, where there is no pointer and the line is already printed under each requirement. | The pointer sentence is wrapped in `.hover-only`, hidden by `@media (hover: none)` (app.css). Test: `test_pointer_only_hint_is_hidden_on_touch_screens`. |
+| QA-26 | Low | Accepted | The top bar's "Sign in" disappears for a guest on pages that don't carry the free-check meter (/saved, /tracker, /profile, /connect, /privacy). | Fixing it needs a signed-in flag in `router.render`, a file another agent is editing this run. Sign-in stays one click away (Connect in the nav, "Signing in keeps them" on /saved). Revisit after launch. |
+| QA-27 | Low | Accepted | Footer "Service status" opens raw /healthz JSON whose `open_jobs` (903,831: every open row) differs from the landing's 707,096 (open and posted in the last 45 days). | Both are live counts and the landing label states its window; /healthz is a machine endpoint for uptime checks. |
+| QA-28 | Low | Accepted | The limit copy "You've used today's 3 free AI checks" also shows to a visitor who shares an IP (office, campus NAT) with someone who used them. | Per-IP counting is the DR-016 anti-abuse rule and the wording is the owner's (INBOX 2026-10-30, pinned by `test_ai_trial`/`test_jdfit_report`). |
+| QA-29 | Low | Accepted | The fit report's limit card says "come back tomorrow" and then "reset at midnight UTC". | Same owner-specified sentence (`TRIAL_NOTE`, pinned by tests); the second sentence makes it exact. |
+| QA-30 | Low | Accepted | Mobile: with the filter panel open, results update below a long panel; there is no "show results" jump. | The collapsed panel shows "N active" and the count updates; the filter panel collapses on the next visit. |
+| QA-31 | Info | Accepted | `/apple-touch-icon.png` and `/manifest.webmanifest` return 404. | Only used for iOS home-screen icons; the SVG favicon, og.png and twitter card are in place. |
+| QA-32 | Info | Accepted | A pasted JD without a title is reported as "Pasted job description". | The title field is optional and labelled so; the report still names the company when given. |
+| QA-33 | Info | Accepted | An AI verdict note can overstate ("8+ years of product management" for a resume line saying 8 years including engineering). | Model wording; the cited line is printed right beside it, which is the product's point (evidence before number). |
+
+## Console errors
+
+None from the app on any page in either viewport; the only entries are the deliberate non-2xx document loads (404
+page, "Report not found" 404, 401 expired-session page). No CSP violations, no uncaught exceptions.
+
+## PH gallery 2
+
+Not regenerated: the meter counts `max(session, IP)` and both the VM IP and 127.0.0.1 had used today's 3 checks, so a
+fresh guest session still shows `0 of 3`. `deploy/brand/README.md` now says to regenerate after 00:00Z.

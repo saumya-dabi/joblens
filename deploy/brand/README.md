@@ -44,4 +44,10 @@ shot shows `0 of 3 free deep checks left today` and the "You've used today's 3 f
 first-time visitor instead sees `3 of 3` and a "Deep check top 10" button. For a cleaner launch image, re-run the
 capture after 00:00 UTC (before any deep check from that IP) or from another network.
 
+**Regenerate after 00:00Z.** QA run 11 (30 Oct 2026, 19:10 UTC) tried to recapture gallery 2 from the local API and
+left it unchanged: the meter is `max(session, IP)` uses (`joblens/trial.py`), and both the VM's public IP and
+`127.0.0.1` (the IP the local API sees for direct requests) had already used today's 3 deep checks, so a fresh guest
+session still shows `0 of 3`. Re-run `.venv/bin/python deploy/brand/capture_gallery.py deploy/brand` after 00:00 UTC,
+before anything on the VM runs a deep check or a fit report (the capture itself spends none).
+
 Only the fictional demo persona appears; no real user data is visible in any image.

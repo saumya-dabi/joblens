@@ -142,6 +142,15 @@ def _choose_resume(request: Request, sid: str | None, choice: str) -> ResumeChoi
     return _from_row(row) if row is not None else None
 
 
+def _is_demo_profile(conn: sqlite3.Connection, profile_id: int | None) -> bool:
+    """True when the profile is the /demo one (the fictional sample resume), so a report never calls it 'your
+    resume' (QA-21, run 11)."""
+    if not profile_id:
+        return False
+    row = conn.execute("SELECT resume_sha256 FROM profiles WHERE id = ?", (profile_id,)).fetchone()
+    return bool(row) and row[0] == web_demo.demo_sha256()
+
+
 def _resume_text_for(conn: sqlite3.Connection, rep: dict[str, Any]) -> str | None:
     if rep.get("resume_source") == "sample" or not rep.get("profile_id"):
         return _sample().text
@@ -357,7 +366,7 @@ def _report_ctx(request: Request, rep: dict[str, Any]) -> dict[str, Any]:
         "fallback_note": NOTES.get(note, "") if st == "fallback" else "",
         "resume_label": (
             f"the fictional sample resume ({web_demo.SAMPLE_NAME})"
-            if rep["resume_source"] == "sample"
+            if rep["resume_source"] == "sample" or _is_demo_profile(conn, rep.get("profile_id"))
             else "your resume"
         ),
         "next_url": f"/fit/{rep['id']}",

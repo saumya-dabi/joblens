@@ -13,7 +13,9 @@
   {% elif filter_query %}
   <div class="state">
     <h3 class="h2">No jobs pass these filters</h3>
-    <p>{% if filters.age %}Nothing was posted inside that window{% elif filters.min_fit != '0' %}No job reaches a match of {{ filters.min_fit }}{% else %}The filters you picked leave nothing{% endif %}. Try a longer posting window, a lower minimum match, or fewer levels.</p>
+    {#- QA-22 (run 11): name one filter as the cause only when it is the only one on. -#}
+    {%- set n_on = (1 if filters.age else 0) + (1 if filters.min_fit != '0' else 0) + (1 if filters.remote else 0) + (1 if filters.seniority else 0) + (1 if filters.source else 0) %}
+    <p>{% if n_on == 1 and filters.age %}Nothing was posted inside that window{% elif n_on == 1 and filters.min_fit != '0' %}No job reaches a match of {{ filters.min_fit }}{% elif n_on > 1 %}No job passes all {{ n_on }} filters at once{% else %}The filter you picked leaves nothing{% endif %}. Try a longer posting window, a lower minimum match, or fewer levels.</p>
     <div class="state-actions">
       {% if filters.age and filters.age|int < 3 %}<a class="btn btn-secondary" href="/p/{{ profile_id }}/feed?age=3">Show the last 3 days</a>{% endif %}
       <a class="btn btn-primary" href="/p/{{ profile_id }}/feed">Clear filters</a>

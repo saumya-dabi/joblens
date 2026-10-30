@@ -86,7 +86,7 @@
         <div class="panel-head">
           <div>
             <h2 class="h2" id="ev-h">Evidence map</h2>
-            <p>Point at a requirement to trace the line behind it. Credit without a cited line is removed automatically.</p>
+            <p>Each verdict cites the resume line behind it<span class="hover-only">; point at a requirement to trace its line</span>. Credit without a cited line is removed automatically.</p>
           </div>
           <div class="mapfilters" role="group" aria-label="Show requirements" hidden>
             <button type="button" aria-pressed="true" data-f="all">All</button>
@@ -139,10 +139,13 @@
         {% if fit %}
           <p>The deep check gave this job a <strong>{{ fit.band }}</strong> band ({{ fit.score }}) from the first-pass score. There are no resume citations because {{ "you turned the AI step off for this upload" if not use_llm else "the AI step was unavailable for this job" }}.</p>
         {% elif profile_id %}
-          <p>No deep check for this job yet. The deep check reads your top 10 jobs requirement by requirement and quotes the resume line behind each verdict.</p>
+          {#- QA-20 (run 11): the card's "Deep check" lands here, so the main action checks THIS job (its full fit
+              report); the feed's top-10 deep check is the secondary path. Says so when the free checks are spent. -#}
+          {%- set spent = trial is defined and trial and trial.is_guest and trial.remaining is not none and trial.remaining <= 0 %}
+          <p>No deep check for this job yet. Check it now: each requirement gets a verdict and the resume line behind it.{% if spent %} You've used today's {{ GUEST_DAILY_LIMIT|default(3) }} free AI checks, so it will show the match score and your closest resume lines until you sign in (free) or the checks reset at midnight UTC.{% endif %}</p>
           <div class="state-actions">
-            <a class="btn btn-primary" href="/p/{{ profile_id }}/feed#deep-check">{{ icon("lens") }} Run the deep check from your feed</a>
-            <a class="btn btn-quiet" href="/jobs/{{ job.id }}/fit">Full fit report for this job</a>
+            <a class="btn btn-primary" href="/jobs/{{ job.id }}/fit">{{ icon("lens") }} Check this job</a>
+            <a class="btn btn-quiet" href="/p/{{ profile_id }}/feed#deep-check">Deep check your top 10</a>
           </div>
         {% else %}
           <p>Upload a resume to see how you fit this job, point by point. Each requirement gets a verdict and the resume line behind it.</p>

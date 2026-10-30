@@ -35,12 +35,16 @@
     </div>
     {% include "partials/fit_resume_choice.html" %}
     <div class="check-actions">
-      <button class="btn btn-primary btn-lg" type="submit">{{ icon("lens") }} Check the fit</button>
-      {% if trial.is_guest and trial.remaining is not none %}
-        <span class="trial-remaining">Uses 1 free AI check <span class="cost-left">({{ trial.remaining }} free AI check{{ 's' if trial.remaining != 1 else '' }} left today)</span></span>
-      {% endif %}
+      {%- set spent = trial.is_guest and trial.remaining is not none and trial.remaining <= 0 %}
+      <button class="btn btn-primary btn-lg" type="submit">{{ icon("lens") }} {{ "Check the fit without AI" if spent else "Check the fit" }}</button>
+      {% include "partials/fit_trial_cost.html" %}
     </div>
+    {% include "partials/fit_trial_signin.html" %}
+    {% if spent %}
+    <p class="hint check-foot">Takes a few seconds. Nothing is sent to an AI provider. Guest data is deleted after 24 hours.</p>
+    {% else %}
     <p class="hint check-foot">Takes about a minute with the AI step. Your resume text and the job text go to a free AI provider. Guest data is deleted after 24 hours.</p>
+    {% endif %}
   </form>
 </div>
 {% endblock %}

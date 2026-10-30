@@ -307,3 +307,9 @@
   .talk article { padding: var(--s4); }
   .side { grid-template-columns: minmax(0, 1fr); }
 }
+/* QA-24 (run 11): the no-AI "Lines to lead with" heading sat flush against the skill chips. */
+.fit-rules .h3 { margin: var(--s5) 0 var(--s1); }
+/* QA-19 (run 11): sign-in offer under the report forms once the free checks are spent. */
+.fit-spent { margin-top: var(--s3); }
+.fit-spent .hint { margin: 0; }
+.fit-spent .trial-auth-buttons { display: flex; flex-wrap: wrap; gap: var(--s2); margin-top: var(--s2); }

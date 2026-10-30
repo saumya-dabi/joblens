@@ -889,3 +889,5 @@ progress::-moz-progress-bar { background: var(--ink); border-radius: 999px; }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
 }
+/* QA-25 (run 11): pointer-only hints ("point at a requirement") are hidden on touch screens. */
+@media (hover: none) { .hover-only { display: none; } }
