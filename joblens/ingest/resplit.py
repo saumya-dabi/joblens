@@ -16,7 +16,7 @@ Badge views, best first:
 The badge's requisition id always comes from its own connector extras.
 
 A badge only leaves its job on positive evidence: a veto (different region, different non-Latin title words, same
-board with non-identical text or different requisition ids) or an `is_duplicate` "no" that does not depend on missing
+board with non-identical text, different requisition ids on any board) or an `is_duplicate` "no" that does not depend on missing
 text. When text is missing on either side, a "no" that text could have turned into a "yes" keeps the badge where it is.
 Running it again with the same inputs splits nothing (idempotent); badges whose views improve later (fresh snapshots)
 are re-judged.
@@ -46,7 +46,15 @@ from joblens.config import PROJECT_ROOT
 from joblens.ingest.dedupe import description_similarity, is_duplicate, normalize_title
 from joblens.ingest.geo import parse_location
 from joblens.ingest.normalize import fingerprint, normalize
-from joblens.ingest.store import _STRONG, _req_id, now_iso, sane_posted_at, veto_reason
+from joblens.ingest.store import (
+    _STRONG,
+    _req_id,
+    identical_listing,
+    now_iso,
+    req_conflict,
+    sane_posted_at,
+    veto_reason,
+)
 
 log = logging.getLogger("joblens.resplit")
 
@@ -179,12 +187,21 @@ def badge_view(badge: sqlite3.Row | dict, row: sqlite3.Row | dict, cache_dir: Pa
 # --- the pairwise decision ------------------------------------------------------------------------------------
 
 
-def merge_decision(b: dict, anchor: dict, same_board: dict | None) -> tuple[str, str]:
+def merge_decision(
+    b: dict, anchor: dict, same_board: dict | None, group: Iterable[dict] | None = None
+) -> tuple[str, str]:
     """('merge' | 'split' | 'unknown', reason) for badge `b` joining a group led by `anchor`; `same_board` is the
-    group's first badge from b's source (the store's same-board check), or None."""
+    group's first badge from b's source (the store's same-board check), or None; `group` is every badge already in
+    the group (default: the anchor). A requisition id that differs from all of the group's is a hard blocker unless
+    b is the identical listing (same board, title, location string and text) of a group member."""
     dup, why = is_duplicate(b, anchor)
     if dup and why in _STRONG:
         return "merge", why
+    members = list(group) if group is not None else [anchor]
+    if req_conflict(_req_id(b.get("raw")), (_req_id(m.get("raw")) for m in members)) and not any(
+        m["source_id"] == b["source_id"] and identical_listing(b, m) for m in members
+    ):
+        return "split", "different requisition id"
     if not dup:
         text_missing = description_similarity(b, anchor) is None
         if text_missing and why.startswith(_TEXT_DEPENDENT_NO):
@@ -210,7 +227,7 @@ def plan_groups(views: list[dict]) -> list[list[tuple[dict, str]]]:
         for g in groups:
             anchor = g[0][0]
             same = next((m for m, _ in g if m["source_id"] == v["source_id"]), None)
-            verdict, why = merge_decision(v, anchor, same)
+            verdict, why = merge_decision(v, anchor, same, [m for m, _ in g])
             if verdict != "split":
                 g.append((v, f"{verdict}: {why}"))
                 placed = True

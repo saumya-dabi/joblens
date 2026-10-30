@@ -249,3 +249,74 @@ def test_badge_set_changed_between_plan_and_write(db, monkeypatch):
     monkeypatch.setattr(rs, "_badges", racing)
     out = rs.resplit(db, cache_dir=None)
     assert out["skipped_changed"] == 1 and out["jobs_split"] == 0 and _count(db) == 1
+
+
+def _force_merge(conn, monkeypatch, *raws):
+    """Upsert as if every same-title candidate matched (how the S4 false merges got in)."""
+    with monkeypatch.context() as m:
+        m.setattr(store, "merge_veto", lambda *a, **k: None)
+        m.setattr(store, "is_duplicate", lambda *a, **k: (True, "forced"))
+        for r in raws:
+            upsert_jobs(conn, [normalize(r)])
+
+
+def test_requisition_conflict_splits_even_with_identical_text(db, monkeypatch):
+    def gh(ext, req, loc="New York, New York"):
+        return _raw(ext, "Fictional Wholesale Director", loc, BOILER + TEAM_A, extra={"requisition_id": req})
+
+    _force_merge(db, monkeypatch, gh("fict:1", "1499"), gh("fict:2", "1500", "Remote"), gh("fict:3", "1499"))
+    assert _count(db) == 1
+    out = rs.resplit(db, cache_dir=None)
+    assert out["jobs_split"] == 1 and out["badges_moved"] == 1
+    assert "different requisition id" in out["reasons"]
+    assert _job_of(db, "fict:1") == _job_of(db, "fict:3") != _job_of(db, "fict:2")
+    assert rs.resplit(db, cache_dir=None, dry_run=True)["jobs_split"] == 0
+
+
+def test_cross_source_requisition_conflict_splits(db, monkeypatch):
+    _force_merge(
+        db,
+        monkeypatch,
+        _raw("fict:1", "Fictional Therapist", "Remote, Missouri", BOILER, extra={"requisition_id": "569"}),
+        _raw(
+            "Fict:2",
+            "Fictional Therapist",
+            "Remote, Missouri",
+            BOILER,
+            "smartrecruiters",
+            extra={"ref_number": "21"},
+        ),
+    )
+    out = rs.resplit(db, cache_dir=None)
+    assert out["jobs_split"] == 1 and _job_of(db, "fict:1") != _job_of(db, "Fict:2")
+
+
+def test_country_conflict_splits(db, monkeypatch):
+    ensure_source(db, "arbeitnow", "aggregator")
+    ensure_source(db, "ashby", "ats")
+    _force_merge(
+        db,
+        monkeypatch,
+        _raw("fict-1", "Fictional Deployment Strategist", "London, UK", BOILER, "arbeitnow"),
+        _raw("fict:2", "Fictional Deployment Strategist", "NYC, US or London, UK", BOILER, "ashby"),
+    )
+    assert _count(db) == 1
+    out = rs.resplit(db, cache_dir=None)
+    assert out["jobs_split"] == 1 and out["reasons"] == {"different location": 1}
+    assert rs.resplit(db, cache_dir=None, dry_run=True)["jobs_split"] == 0
+
+
+def test_same_or_missing_requisition_ids_stay_merged(db, monkeypatch):
+    def gh(ext, extra):
+        return _raw(ext, "Fictional Wholesale Director", "Chicago, IL", BOILER + TEAM_A, extra=extra)
+
+    _merge_like_before_vetoes(
+        db,
+        monkeypatch,
+        gh("fict:1", {"requisition_id": "R-7"}),
+        gh("fict:2", {"requisition_id": "R-7"}),
+        gh("fict:3", {}),
+        gh("fict:4", {"requisition_id": "R-8"}),  # identical listing, own requisition (labelling rule 5)
+    )
+    assert _count(db) == 1
+    assert rs.resplit(db, cache_dir=None)["jobs_split"] == 0

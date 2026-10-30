@@ -55,7 +55,7 @@ A pair is a duplicate when a job seeker would be looking at the same opening twi
 
 In order: same source id; same canonical URL; same numeric ATS job id on two boards of one source; then company
 (normalized) must match, seniority markers must match, the location relation must not be `different` (country,
-city, multi-country lists, same-board site qualifier), locations named in both titles must agree; then same title
+city, multi-country lists only for remote listings, same-board site qualifier), locations named in both titles must agree; then same title
 (token set) with text Jaccard >= 0.5 or containment >= 0.8 when the place is the same, Jaccard >= 0.9 when it is only
 compatible; or title similarity >= 0.8 with text Jaccard >= 0.9.
 

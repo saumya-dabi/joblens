@@ -398,3 +398,69 @@ def test_board_with_two_company_names_keeps_one_company(conn):
     rows = conn.execute("SELECT name FROM companies").fetchall()
     assert [r[0] for r in rows] == ["Fict Co Holdings"]  # not renamed: the old name was not just the slug
     assert conn.execute("SELECT COUNT(DISTINCT company_id) FROM jobs").fetchone()[0] == 1
+
+
+# --- S4: requisition-id and country conflicts are hard blockers ------------------------------------------------
+
+
+def _req_job(ext, req, loc="Chicago, IL", desc=BOILER + TEAM_A, source_id="greenhouse"):
+    return _gh(ext, "Fictional Wholesale Director", loc, desc, source_id=source_id, extra=req)
+
+
+PAY_NOTE = " fictionalpay band three applies here"  # near-identical text: J >= DESC_NEAR_DUP, not equal
+
+
+def test_different_requisition_ids_never_merge_even_with_near_identical_text(conn):
+    ensure_source(conn, "greenhouse", "ats")
+    upsert_jobs(conn, [normalize(_req_job("c:1", {"requisition_id": "1499"}))])
+    upsert_jobs(
+        conn, [normalize(_req_job("c:2", {"requisition_id": "1500"}, desc=BOILER + TEAM_A + PAY_NOTE))]
+    )
+    assert _jobs(conn) == 2
+    # Another place on the board with the same text and its own requisition: apart too.
+    upsert_jobs(conn, [normalize(_req_job("c:3", {"requisition_id": "1501"}, loc="Remote"))])
+    assert _jobs(conn) == 3
+
+
+def test_identical_listing_with_other_requisition_id_is_one_job(conn):
+    """Labelling rule 5 (evals/dedupe/README.md): the identical posting (title, location string and text) listed
+    twice on one board is one job even when each copy carries its own requisition (headcount, not openings)."""
+    ensure_source(conn, "greenhouse", "ats")
+    upsert_jobs(conn, [normalize(_req_job("c:1", {"requisition_id": "1499"}))])
+    upsert_jobs(conn, [normalize(_req_job("c:2", {"requisition_id": "1500"}))])
+    assert _jobs(conn) == 1
+
+
+def test_different_requisition_ids_across_sources_never_merge(conn):
+    ensure_source(conn, "greenhouse", "ats")
+    ensure_source(conn, "smartrecruiters", "ats")
+    upsert_jobs(conn, [normalize(_req_job("c:1", {"requisition_id": "569"}))])
+    upsert_jobs(conn, [normalize(_req_job("S:2", {"ref_number": "21"}, source_id="smartrecruiters"))])
+    assert _jobs(conn) == 2
+
+
+def test_same_requisition_id_still_merges(conn):
+    ensure_source(conn, "greenhouse", "ats")
+    upsert_jobs(conn, [normalize(_req_job("c:1", {"requisition_id": "R-7"}))])
+    upsert_jobs(conn, [normalize(_req_job("c:2", {"requisition_id": "R-7"}))])
+    assert _jobs(conn) == 1
+
+
+def test_missing_requisition_id_on_one_side_keeps_old_behaviour(conn):
+    ensure_source(conn, "greenhouse", "ats")
+    upsert_jobs(conn, [normalize(_req_job("c:1", {"requisition_id": "R-7"}))])
+    upsert_jobs(conn, [normalize(_req_job("c:2", {}))])  # identical listing, no req id: merges as before
+    assert _jobs(conn) == 1
+    upsert_jobs(
+        conn, [normalize(_req_job("c:3", {}, desc=BOILER + TEAM_B))]
+    )  # other team text: apart as before
+    assert _jobs(conn) == 2
+
+
+def test_country_conflict_blocks_merge(conn):
+    ensure_source(conn, "arbeitnow", "aggregator")
+    ensure_source(conn, "ashby", "ats")
+    upsert_jobs(conn, [normalize(_req_job("fict-1", {}, loc="London, UK", source_id="arbeitnow"))])
+    upsert_jobs(conn, [normalize(_req_job("fict:2", {}, loc="NYC, US or London, UK", source_id="ashby"))])
+    rows = conn.execute("SELECT country_code FROM jobs ORDER BY id").fetchall()
+    assert [r[0] for r in rows] == ["GB", "US"]

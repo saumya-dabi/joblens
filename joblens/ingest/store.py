@@ -9,6 +9,7 @@ import sqlite3
 import threading
 import time
 import unicodedata
+from collections.abc import Iterable
 from dataclasses import dataclass
 from datetime import UTC, datetime
 
@@ -200,14 +201,65 @@ def merge_veto(conn: sqlite3.Connection, job: Job, cand: sqlite3.Row | dict) -> 
     - titles that differ only in non-Latin words (store names such as '梅田|...' vs '心斎橋|...');
     - two postings on one board: a shared company boilerplate inflates text similarity, so they merge only as
       identical listings (text Jaccard >= DESC_NEAR_DUP) or with the same requisition id; without text, postings
-      with different requisition ids stay apart."""
+      with different requisition ids stay apart;
+    - different requisition ids on any of the candidate's badges (any source): a hard blocker, even with
+      near-identical text (scorecard S4 found same-board copies of one template, for another place or with their
+      own reqs, folded together). Only the identical listing on one board (labelling rule 5) still merges."""
     same_board, cand_req = _badge_req_id(conn, cand["id"], job.source_id)
-    return veto_reason(job, cand, same_board, cand_req)
+    return veto_reason(job, cand, same_board, cand_req, _job_req_ids(conn, cand["id"]))
 
 
-def veto_reason(job, cand, same_board: bool, cand_req: str | None) -> str | None:
+def _job_req_ids(conn: sqlite3.Connection, job_id: int) -> set[str]:
+    """Requisition ids of every badge of a job."""
+    out = set()
+    for row in conn.execute("SELECT raw_json FROM job_sources WHERE job_id = ?", (job_id,)):
+        try:
+            req = _req_id(json.loads(row["raw_json"])) if row["raw_json"] else None
+        except (ValueError, AttributeError):
+            req = None
+        if req:
+            out.add(req)
+    return out
+
+
+def _ws(s: str | None) -> str:
+    return re.sub(r"\s+", " ", s or "").strip().casefold()
+
+
+def _field(r, key: str):
+    if isinstance(r, dict | sqlite3.Row):
+        names = r.keys()  # sqlite3.Row: `in` tests values, not column names
+        return r[key] if key in names else None
+    return getattr(r, key, None)
+
+
+def identical_listing(a, b) -> bool:
+    """Same title, location string and full text (whitespace/case aside): labelling rule 5's identical posting,
+    which stays one job even when each copy carries its own requisition id (headcount, not openings)."""
+    ta, tb = _field(a, "description_text"), _field(b, "description_text")
+    return (
+        bool(ta and tb)
+        and _ws(ta) == _ws(tb)
+        and _ws(_field(a, "title")) == _ws(_field(b, "title"))
+        and _ws(_field(a, "location_raw")) == _ws(_field(b, "location_raw"))
+    )
+
+
+def req_conflict(req: str | None, others: Iterable[str | None]) -> bool:
+    """True when `req` and the other side's requisition ids are both known and `req` is not among them."""
+    known = {r for r in others if r}
+    return bool(req and known and req not in known)
+
+
+def veto_reason(
+    job, cand, same_board: bool, cand_req: str | None, cand_reqs: Iterable[str] = ()
+) -> str | None:
     """Pure part of merge_veto (also used by evals/dedupe/prod_check.py). `job` is a Job (or has its fields),
-    `cand` a mapping with title, region, country_code and description_text."""
+    `cand` a mapping with title, region, country_code and description_text; `cand_req` is the requisition id of the
+    candidate's badge from job's source, `cand_reqs` those of all its badges."""
+    req = _req_id(getattr(job, "raw", None))
+    if req_conflict(req, (cand_req, *cand_reqs)) and not (same_board and identical_listing(job, cand)):
+        return "different requisition id"
     cc, rg = cand["country_code"], cand["region"]
     if job.country_code and job.country_code == cc and job.region and rg and job.region.lower() != rg.lower():
         return "different region"
@@ -215,14 +267,11 @@ def veto_reason(job, cand, same_board: bool, cand_req: str | None) -> str | None
     if (ta or tb) and ta != tb:
         return "different non-Latin title words"
     if same_board:
-        req = _req_id(job.raw)
         if req and req == cand_req:
             return None
         sim = description_similarity(job, dict(cand))
         if sim is not None:
             return f"same board, text not identical (J={sim[0]:.2f})" if sim[0] < DESC_NEAR_DUP else None
-        if req and cand_req:
-            return "different requisition id on one board"
     return None
 
 

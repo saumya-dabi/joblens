@@ -126,3 +126,39 @@ Why the 8,002 new jobs split off:
 
 Labelled pairs, unchanged (`.venv/bin/python evals/dedupe/eval.py` measures `is_duplicate` without the store vetoes):
 pairs P=1.000 R=0.941, holdout P=1.000 R=0.917, combined P=1.000 R=0.931 (F1 0.964).
+
+## Hard blockers for requisition ids and countries (scorecard S4, 2026-10-30)
+
+`make scorecard ROWS=S4` (seed 20261030) found 3 false merges in a fresh 50-job sample (target <= 1):
+job 15944 (Arbeitnow 'London, UK' folded into an on-site Ashby 'NYC, US or London, UK' listing: GB vs US),
+job 266326 (two Greenhouse Squishable postings, New York vs Remote, near-identical text, requisitions 1499 vs 1500)
+and job 98632 (two Charlie Health therapist postings, Missouri vs Illinois, requisitions 569 vs 21). The old
+store vetoes only compared requisition ids on one board when there was no text, and `location_relation` treated
+any multi-country list that named the other side's country as compatible.
+
+New rules (store merge at ingest and `joblens resplit`):
+- Different requisition ids (connector extras `requisition_id` / `req_id` / `ref_number`, any source, against every
+  badge of the candidate job) block a merge, even with near-identical text. The one exception is labelling rule 5:
+  the identical listing (same board, title, location string and full text) under another requisition stays one job.
+  A badge without a requisition id behaves as before.
+- Different countries block a merge unless one side is remote and the other side's multi-country list names its
+  country (Jobicy/Himalayas "Germany, Ireland, Spain, Sweden, UK" vs "Sweden (Remote)"). An on-site multi-office
+  listing is no longer compatible with a copy for one of its offices: the merged row would show one office only.
+
+| Step | Command | Result |
+|---|---|---|
+| dry run | `joblens resplit --dry-run` | 24,588 multi-badge jobs checked; 1,634 would split, 2,550 badges into 2,203 new jobs (different requisition id 1,524, different region 332, different location 315, non-Latin words 30, other 2) |
+| real run (18:02 UTC, no ingest unit active) | `joblens resplit --audit logs/resplit-s4-run.jsonl` | the same 1,634 jobs split, 2,550 badges moved, 2,203 new jobs, 0 skipped, 59 s |
+| re-run | `joblens resplit --dry-run` | 23,253 checked, 0 splits |
+
+Views came from the existing `.cache/resplit/` board cache (13,949 re-fetched), `_badge` snapshots (41,034) and
+inherited rows (377); no new refetch was needed because requisition ids come from the connector extras and countries
+from the snapshots. A hard requisition blocker without the rule-5 exception would have split 2,293 jobs (2,892
+requisition splits instead of 1,524); 1,284 of the conflicting badge pairs it found were identical listings (same
+title, location string and text) posted under several requisitions.
+
+After: frozen 50-job sample (`prod_check.py --offline`) has 0 store vetoes and 0 positive "no" verdicts (5 "vague
+location, no text" answers, offline only, unchanged); labelled pairs unchanged (combined P=1.000 R=0.931);
+`make scorecard ROWS=S4` 1 false merge in 50 (PASS). The remaining one (job 55781) is a remote Himalayas listing
+for twelve APAC countries and the Recruitee posting it syndicates (same title and text, 'Remote job' geocoded to
+China): a duplicate under labelling rule 3, which the snapshot rule counts because the primary country differs.

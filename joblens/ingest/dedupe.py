@@ -299,9 +299,12 @@ def location_relation(a: Any, b: Any) -> str:
     ra = _get(a, "workplace") == "remote"
     rb = _get(b, "workplace") == "remote"
     if cca and ccb and cca != ccb:
-        # "Sweden (Remote)" vs "Germany, Ireland, Spain, Sweden, UK": one listing names the other's country.
-        if ccb in countries_mentioned(_get(a, "location_raw")) or cca in countries_mentioned(
-            _get(b, "location_raw")
+        # "Sweden (Remote)" vs "Germany, Ireland, Spain, Sweden, UK": a remote listing open in several countries
+        # names the other's country. An on-site multi-office listing ("NYC, US or London, UK") does not make a
+        # London copy the same row: the merged job would show one office only (scorecard S4), so it stays apart.
+        if (ra or rb) and (
+            ccb in countries_mentioned(_get(a, "location_raw"))
+            or cca in countries_mentioned(_get(b, "location_raw"))
         ):
             return "compatible"
         return "different"

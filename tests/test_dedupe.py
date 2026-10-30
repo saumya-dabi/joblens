@@ -154,3 +154,17 @@ def test_fingerprint_baseline():
     b = job(external_id="2", location_raw="Remote - UK", workplace="remote")
     assert fingerprint_rule(a, b)[0]  # the store merges remote jobs across countries today
     assert not is_duplicate(a, b)[0]
+
+
+def test_onsite_multi_office_listing_is_a_country_conflict():
+    """S4: an on-site 'NYC, US or London, UK' listing and a 'London, UK' copy are different countries (the merged
+    row would show only one office); a remote list of countries still includes the other's (test above)."""
+    a = job(source_id="arbeitnow", external_id="fict-1", location_raw="London, UK")
+    b = job(source_id="ashby", external_id="fict:2", location_raw="NYC, US or London, UK", country_code="US")
+    assert a["country_code"] == "GB" and "GB" in countries_mentioned(b["location_raw"])
+    assert is_duplicate(a, b) == (False, "different location")
+    # Same city name, different countries: never one opening.
+    c = job(external_id="fict:3", location_raw="Cambridge, UK")
+    d = job(external_id="fict:4", location_raw="Cambridge, MA, United States")
+    assert c["country_code"] != d["country_code"]
+    assert not is_duplicate(c, d)[0]
