@@ -12,21 +12,37 @@
     <div><dt>Saved and tracked jobs</dt><dd>{{ deleted.get("saved_jobs", 0) }}</dd></div>
     <div><dt>Cached AI reads of your resume</dt><dd>{{ deleted.get("llm_cache", 0) }}</dd></div>
     <div><dt>Cached deep-check results</dt><dd>{{ deleted.get("rerank_cache", 0) }}</dd></div>
+    <div><dt>Jobs you brought in (alerts, extension, pasted links)</dt><dd>{{ deleted.get("user_jobs", 0) }}</dd></div>
+    <div><dt>Private job copies only you could see</dt><dd>{{ deleted.get("private_jobs", 0) }}</dd></div>
+    <div><dt>Paired browsers (extension access)</dt><dd>{{ deleted.get("paired_browsers", 0) }}</dd></div>
+    {% if "users" in deleted %}
+    <div><dt>Sign-in sessions</dt><dd>{{ deleted.get("sessions", 0) }}</dd></div>
+    <div><dt>Linked sign-in accounts</dt><dd>{{ deleted.get("identities", 0) }}</dd></div>
+    <div><dt>Gmail access grants</dt><dd>{{ deleted.get("oauth_grants", 0) }}</dd></div>
+    <div><dt>Your JobLens account</dt><dd>{{ deleted.get("users", 0) }}</dd></div>
+    {% else %}
     <div><dt>Guest sessions</dt><dd>{{ deleted.get("sessions", 0) }}</dd></div>
+    {% endif %}
   </dl>
-  <p>Your session cookie was cleared too. Nothing from this session remains on JobLens.</p>
+  <p>Your session cookie was cleared too. Nothing from this {{ "account" if "users" in deleted else "session" }} remains on JobLens.</p>
   <a class="btn btn-secondary" href="/">Back to the start</a>
   {% else %}
   <h1 class="h1">Delete my data</h1>
   {% if has_session %}
-  <p class="lead">This permanently deletes everything tied to this browser's guest session:</p>
+  <p class="lead">This permanently deletes everything tied to {{ "your JobLens account" if counts.signed_in else "this browser's guest session" }}:</p>
   <ul class="delete-what">
     <li>{{ icon("file") }} <span>Your profile{{ "s" if counts.profiles != 1 else "" }} ({{ counts.profiles }}), including the resume text and preferences</span></li>
     <li>{{ icon("bookmark") }} <span>Saved and tracked jobs ({{ counts.saved }}), with your notes</span></li>
+    <li>{{ icon("link") }} <span>Jobs you brought in ({{ counts.user_jobs or 0 }}) from job alerts, the extension and pasted links, including {{ counts.private_jobs or 0 }} private job{{ "s" if (counts.private_jobs or 0) != 1 else "" }} only you can see</span></li>
+    <li>{{ icon("puzzle") }} <span>Paired browsers ({{ counts.paired_browsers or 0 }}): the extension loses access</span></li>
     <li>{{ icon("lens") }} <span>Cached AI reads and deep-check results made from your resume</span></li>
+    {% if counts.signed_in %}
+    <li>{{ icon("key") }} <span>Your account, its sign-in links and any Gmail access (we revoke it with Google)</span></li>
+    {% else %}
     <li>{{ icon("key") }} <span>The guest session itself</span></li>
+    {% endif %}
   </ul>
-  <p>There is no undo. The jobs themselves stay in the index; only your copy of them goes.</p>
+  <p>There is no undo. Public jobs stay in the index; only your copy of them goes.</p>
   <form method="post" action="/delete">
     <button class="btn btn-danger btn-lg" type="submit">{{ icon("trash") }} Delete my data</button>
     <a class="btn btn-quiet btn-lg" href="/">Keep it</a>

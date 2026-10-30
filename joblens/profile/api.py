@@ -293,11 +293,7 @@ async def delete_me(request: Request) -> JSONResponse:
     if sid is None:  # also covers expired sessions: their rows go with the purge
         token = request.cookies.get(COOKIE)
         sid = store.token_hash(token) if token and len(token) <= 200 else None
-    deleted = (
-        store.delete_session_data(conn, sid)
-        if sid
-        else {"profiles": 0, "saved_jobs": 0, "sessions": 0, "llm_cache": 0, "rerank_cache": 0}
-    )
+    deleted = store.delete_session_data(conn, sid) if sid else dict(store.EMPTY_DELETE)
     response = JSONResponse({"deleted": deleted})
     response.delete_cookie(COOKIE, path="/", secure=True, httponly=True, samesite="lax")
     return response

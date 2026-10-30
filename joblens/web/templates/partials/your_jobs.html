@@ -1,0 +1,23 @@
+{# "Your jobs" strip above the ranked feed (P6): every job this user brought in, newest first, up to 10. Not
+   filtered by the on-screen filters (it sits outside #results). The ranked list below stays in honest score order. #}
+{% if your_jobs %}
+<section class="your-strip" aria-labelledby="your-strip-h">
+  <div class="your-strip-head">
+    <h2 class="h3" id="your-strip-h">Your jobs</h2>
+    <p class="hint">Scored like every other job. The ranked list below keeps match order, so these can sit further down.</p>
+  </div>
+  <ul class="your-strip-list">
+    {% for j in your_jobs %}
+    <li class="your-item">
+      <span class="your-score" aria-hidden="true"><span class="your-score-num">{{ j.score|round|int }}</span> match</span>
+      <div class="your-main">
+        <a class="your-title" href="/jobs/{{ j.job_id }}?p={{ profile_id }}">{{ j.title }}<span class="visually-hidden">, match score {{ j.score|round|int }} out of 100</span></a>
+        <p class="your-co"><span class="co">{{ j.company_name }}</span>{% if j.location %} <span aria-hidden="true">·</span> {{ j.location }}{% endif %}</p>
+        <span class="badge badge-yours">{{ yours_label(j.yours) }}</span>
+      </div>
+    </li>
+    {% endfor %}
+  </ul>
+  <p class="your-strip-more"><a href="/connect#your-jobs">{% if your_jobs_total > your_jobs|length %}See all {{ your_jobs_total }} on Connect{% else %}See all on Connect{% endif %}</a></p>
+</section>
+{% endif %}

@@ -4,6 +4,44 @@ Date: 2026-10-29. Machine: aarch64 VM, 4 cores shared with the ingest timers and
 (`joblens-embed.service` was running during every run below; load average 5-6.5). Live DB `data/joblens.db`
 opened read-only, LLM disabled for the known-item eval (rules parser only).
 
+## Run 5 re-measure (30 Oct 2026, 01:00-01:20 UTC)
+
+Run 5 changed the feed's candidate pooling (on-screen filters now apply to one cached pool per profile) and the
+resume parser's locations (P3 follow-up, `evals/profile/REPORT.md`), so the P4 numbers were measured again on the
+same live index, read-only, LLM off, with `nice -n 10`:
+
+```
+unset JOBLENS_DB_PATH
+nice -n 10 .venv/bin/python evals/match/latency.py                                  # -> evals/match/LATENCY.md
+nice -n 10 .venv/bin/python evals/match/eval.py --ranker feed --out evals/match/results.json
+# "before the parser fix" = the committed run 5 feed code (HEAD 3a87686), same index, 01:01 UTC:
+nice -n 10 .venv/bin/python evals/match/eval.py --ranker feed --no-readme --out .cache/results_before.json
+```
+
+| run | split | Recall@10 | Recall@20 | MRR | viol@20 | neg leaks | eval p50 / p95 ms |
+|---|---|---:|---:|---:|---:|---:|---|
+| run 4 (29 Oct, section 1) | total | 0.8714 | 0.9000 | 0.6661 | 0 | 0 | 886 / 1,435 |
+| run 5 HEAD feed, old parser | total | 0.8714 | 0.9000 | 0.6634 | 0 | 0 | 1,445 / 2,465 (load, see below) |
+| **run 5 final** | DEV | 0.8571 | 0.8857 | 0.6253 | 0 | 0 | |
+| **run 5 final** | HELD-OUT | 0.8857 | 0.9143 | 0.7062 | 0 | 0 | |
+| **run 5 final** | **total** | **0.8714** | **0.9000** | **0.6658** | **0** | **0** | 609 / 1,088 |
+
+No regression from the pooling change: the same 61 of 70 hits and the same 9 misses as run 4 (p016, p027, p037,
+p043, p045, p052, p056, p060, p068), MRR within 0.001 (one hit moving a place is 0.002-0.005), 0 violations and 0
+hard-negative leaks, so `diagnose.py` wasn't needed. The parser fix changed the parsed locations of 11 of the 70
+resumes (three "York City" -> "New York City", Montréal / Manila / Bogota found, two job titles no longer read as
+places); none changed hit/miss, and p059 (Montréal now parsed) moved from rank 3 to 2. The only other rank change
+between the two run 5 evals is p052 (miss) 26 -> 27.
+
+**Latency** (`evals/match/LATENCY.md`, 10 personas x 5 runs, 01:16 UTC, quiet box: no embed or ingest unit
+running): **p50 507 ms, p95 719 ms** (max 747; first run per persona 553 / 744; cold first call 3.0 s). Per stage
+p95: embed 49, filter 25, BM25 267, dense 60, fetch 82, score 367 ms. Peak RSS 575 MB. PASS (< 2 s).
+**Body-vector coverage**: 136,890 of 154,338 indexed jobs (88.7%) have a body vector (run 4: 26,323 of 148,453,
+17.7%); 101,710 unique titles. A first run at 01:00 UTC, while the embed backfill was finishing and the test suite
+ran alongside, measured p50 1,289 / p95 2,219 ms (dense p95 1,463 ms, cold page cache for the new body
+segments); a re-run five minutes later on the idle box gave p50 523 / p95 771 ms. Latency on this VM is dominated
+by concurrent load, so compare runs taken under the same conditions.
+
 ## Acceptance (PLAN P4)
 
 | criterion | target | result | status |
@@ -146,8 +184,8 @@ so later runs will see more body vectors and can differ.
 - **Unfixed misses** (all 9, both halves): p016 (14), p027 (21), p037 (14), p052 (25), p060 (23), and four not
   in the top 50: p043, p045 (held-out; not inspected, by design), p056, p068 (title-family gaps: the target title
   shares nothing with the parsed resume titles and has no body vector yet).
-- **Parser follow-ups (P3, not changed here).** `joblens/profile/rules.py` turns "New York City" into "York City"
-  and sometimes puts a job title into locations ("Nurse Practitioner, MA, USA"). Retrieval compensates only
+- **Parser follow-ups (P3; fixed in run 5, see `evals/profile/REPORT.md`).** `joblens/profile/rules.py` turned "New
+  York City" into "York City" and sometimes put a job title into locations ("Nurse Practitioner, MA, USA"). Retrieval compensates only
   generically (city aliases; the correct first location still matches). Location strings without a state code
   ("Bengaluru, India") can't match a job that only carries a state ("Karnataka").
 - **Index drift.** Results are on a live index that ingests every 2 h and a body backfill in progress; the same

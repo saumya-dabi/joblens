@@ -1,0 +1,27 @@
+[Unit]
+Description=JobLens API (uvicorn, 127.0.0.1:8710; public via joblens-tunnel + Vercel rewrite)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=opc
+WorkingDirectory=/home/opc/projects/joblens
+Environment=PYTHONUNBUFFERED=1
+Environment=MALLOC_ARENA_MAX=2
+# SELinux: code under /home must be exec'd through bash, and PID 1 may not read ~/.env files (no EnvironmentFile=):
+# joblens.ops.envexec loads .env (PUBLIC_BASE_URL, JOBLENS_SECRET_KEY, OAuth + LLM keys; scripts/sync_env.py) and execs.
+# One worker: the app keeps the vector index and the background rerank queue in process.
+# Proxy headers are trusted only from 127.0.0.1 (cloudflared); the app takes
+# the client IP from X-Vercel-Forwarded-For and builds URLs from PUBLIC_BASE_URL, never from Host (DR-002/003).
+ExecStart=/bin/bash -c 'exec /home/opc/projects/joblens/.venv/bin/python -m joblens.ops.envexec /home/opc/projects/joblens/.env -- /home/opc/projects/joblens/.venv/bin/python -m uvicorn joblens.main:create_app --factory --host 127.0.0.1 --port 8710 --workers 1 --proxy-headers --forwarded-allow-ips 127.0.0.1 --no-server-header --timeout-graceful-shutdown 10'
+Restart=always
+RestartSec=3
+Nice=0
+MemoryHigh=1300M
+MemoryMax=1536M
+MemorySwapMax=256M
+TimeoutStopSec=20
+
+[Install]
+WantedBy=multi-user.target

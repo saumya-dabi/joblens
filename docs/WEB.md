@@ -2,8 +2,8 @@
 
 Server-rendered Jinja + HTMX (DR-007). Code: `joblens/web/` (`router.py` pages, `view.py` labels and score parts,
 `stats.py` cached index stats, `templates/`, `static/`). Mounted in `joblens/main.py` by `mount_web(app)`, which adds
-the router, `/static` and the HTML error pages (API paths keep JSON errors). Tests: `tests/test_web_pages.py`, `tests/test_feed_userjobs.py` (P6 merge), `tests/test_match_api.py` (filter
-monotonicity regression).
+the router, `/static` and the HTML error pages (API paths keep JSON errors). Tests: `tests/test_web_pages.py`, `tests/test_feed_userjobs.py` (P6 merge, "Your jobs" strip),
+`tests/test_delete_p6.py` (delete-my-data for P6 data), `tests/test_match_api.py` (filter monotonicity regression).
 
 ## Page map
 
@@ -13,7 +13,7 @@ monotonicity regression).
 | `GET /start`, `POST /start` | Upload: drag and drop or file input, PDF/DOCX/TXT, 5 MB, AI-step toggle (DR-008), progress, then `/p/{id}` | JS posts to `POST /api/profile` with upload progress; without JS the form posts to `/start`, which calls the same handler and redirects (303) |
 | `GET/POST /p/{id}` | Profile (titles, years, level, skills as chips) and preferences (titles, places, remote, countries, levels, salary floor + currency, job types, industries, dealbreakers, work authorization) | `profile.store.validate_profile_edit` / `update_profile_fields` (also `PUT /api/profile/{id}/profile`; locked with 409 while the AI merge runs) and `update_preferences`; both drop the profile's cached feeds (`match.api.invalidate_profile`) |
 | `GET /p/{id}/status` | Polled banner while the LLM merge runs (every 2 s, stops when done/failed) | `profiles.llm_status` |
-| `GET /p/{id}/feed` | Ranked feed: cards (title, company, place, workplace tag, age, salary, source badges, match score + component bar, matched skills, "also in N locations", save, apply); jobs the user brought in carry a badge ("From your LinkedIn alert", "Synced by extension", "Pasted link") and an orange edge; filters (posting age, minimum match, remote only, levels, source) | `match.api.get_feed`: every card field comes on the feed item (workplace, salary, fresh_at, sources, yours); filters are applied to one cached candidate pool per profile, so a narrower filter is always a subset; HTMX partial when `HX-Target: results`; `fragment=more` appends 20 more |
+| `GET /p/{id}/feed` | Ranked feed: cards (title, company, place, workplace tag, age, salary, source badges, match score + component bar, matched skills, "also in N locations", save, apply); jobs the user brought in carry a badge ("From your LinkedIn alert", "Synced by extension", "Pasted link") and an orange edge, and a compact "Your jobs" strip above the ranked list (`partials/your_jobs.html`, outside the HTMX `#results` swap, so filters don't touch it) lists the 10 newest with badge, match score and a job link (a swipeable row on phones), then "See all N on Connect" (hidden when there are none; the ranked list stays in honest score order); filters (posting age, minimum match, remote only, levels, source) | `match.api.get_feed`: every card field comes on the feed item (workplace, salary, fresh_at, sources, yours); the body also has `your_jobs` (the strip, unfiltered) and `your_jobs_total`; filters are applied to one cached candidate pool per profile, so a narrower filter is always a subset; HTMX partial when `HX-Target: results`; `fragment=more` appends 20 more |
 | `POST/GET /p/{id}/deep-check` | Stage 3 "Deep check top 10" of the feed as filtered on screen (the filter query rides on the button, the poll and the no-JS redirect): starts the rerank, polls every 2 s (`hx-trigger="every 2s"` only while queued/running), writes band, score and capped flag into each card out-of-band; a card that fell back to the match score says why ("AI quota exhausted or the AI provider is down, showing match score") | `match.api.start_rerank` (same filter params as the feed) / `get_rerank`; reasons from `view.fallback_reason(fit.note)` |
 | `GET /jobs/{id}?p={profile}` | Job detail: header, "yours" badge and "Private: only you can see this job", source badges with links, apply link, save / tracker stage + note, evidence map (must-haves and nice-to-haves with strong/partial/gap and the cited resume line, cap explained), Stage 2 breakdown table, the posting text | `jobs.detail.job_detail` (profile used only when this session owns it; a private job someone else brought in is a 404 here and in `/api/jobs/{id}`, via `userjobs.store.can_view_job`) |
 | `POST /saved/{job}` | Save / unsave toggle (HTMX swaps the button; no-JS redirects to `next`) | `tracker.store.save_job` / `unsave` |
@@ -22,7 +22,7 @@ monotonicity regression).
 | `GET /connect` | Live P6 tools: paste a job link (result card with match score and a link to the job, or the error in words), import a job-alert email (file or pasted text; the added jobs), browser extension (one-time pairing code with expiry, paired browsers, "Unpair all", install instructions on GitHub), sign-in buttons from the provider list (enabled: link to `/auth/login/{id}`; else "coming soon"), "Sync Gmail alerts" for a Google+Gmail user (polls every 2 s), and "Your jobs" | server renders the page and "Your jobs" (`userjobs.api.my_jobs`); the tools call `POST /api/paste`, `POST /api/alerts/import`, `/api/pairing`, `GET /api/auth/providers`, `/api/gmail/sync` from `static/app.js` and show a calm "not available yet" on 404/405/501 |
 | `GET /api/my-jobs` | JSON: the jobs this session/user brought in, newest first `{jobs: [{job_id, title, company, location, via, platform, added_at, public, closed}]}`; 401 without a session | `userjobs/api.py`, mounted by `web.mount` |
 | `GET /privacy` | What is stored, how long, the AI step and its provider chain, what we never do, delete | static (DR-008, DR-013) |
-| `GET/POST /delete` | Confirm with counts, then the deleted counts; clears the cookie | `profile.api.delete_me` |
+| `GET/POST /delete` | Confirm with counts (profiles, saved jobs, jobs brought in incl. private copies, paired browsers; the account wording for a signed-in user), then the deleted counts; clears the cookie | `profile.store.session_data_counts`, `profile.api.delete_me` |
 | any other path | 404 page; 401 page when the guest session has ended; 500 page | `install_error_pages` |
 
 ## Design notes
@@ -76,9 +76,16 @@ feed visit after deleting the session).
 Desktop 1440x900 and mobile 375x812: a guest with three brought-in jobs (pasted, LinkedIn alert, extension-linked
 public job) sees all three badges in the feed and in "Your jobs"; "Remote only" through HTMX gives 5 results and the
 deep check reranks exactly those 5, each card saying "You turned the AI step off, showing match score"; on /connect
-the pairing code and the alert-import error render, paste (API not merged yet) shows "This isn't available yet", the
+the pairing code and the alert-import error render, paste (API not merged at the time) showed "This isn't available yet", the
 sign-in buttons show "coming soon". No JS exceptions; the only browser log errors are the deliberate API 404/422
 responses. No horizontal overflow at 375 px (a grid min-width bug that let the textarea overflow was fixed).
+
+Run 5 parent re-run (live index, port 8731, fictional r02 resume, AI step off): landing, upload, profile, feed (20
+cards, first feed 6.4 s desktop / 3.5 s mobile from upload), Remote-only filter (587 -> 212), job detail, save,
+saved, tracker (stage -> Applied), connect (paste of a public Lever URL linked to the indexed job, pairing code),
+privacy, delete: 0 console errors at 1440x900 and 375x812; one 6 px overflow at 375 px (a nowrap button label on the
+job page) fixed by letting `.btn` labels wrap under 480 px. Saving a guest's own private job now works
+(`tracker.store._check_job` uses `can_view_job`).
 
 ## Known gaps
 
@@ -89,6 +96,3 @@ responses. No horizontal overflow at 375 px (a grid min-width bug that let the t
   best candidates, not every such job in the index. That is what keeps totals consistent (live check, a fictional
   Data Analyst profile in GB: no filter 329, 14 days 154, 7 days 89, remote 131; before the fix 14 days returned 331).
   A level selection that widens the preference still retrieves its own pool.
-- Saving a guest's own private job to the tracker is refused by `tracker.store._check_job` (it compares
-  `owner_user_id` with the user id and doesn't know the guest sentinel 0); the tracker module needs a
-  `can_view_job` check.

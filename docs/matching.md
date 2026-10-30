@@ -46,7 +46,7 @@ full scored list is cached for 2 minutes per (profile, filters), so paging doesn
 - Commands: `joblens embed` (titles, then bodies), `--titles-only`, `--bodies`, `--limit N`, `--rebuild`,
   `--threads 3`, `--batch-size 16`. Template units: `deploy/systemd/joblens-embed.{service,timer}` (every 2 h at
   :50, 40 min after the feeds ingest; Nice=10, idle I/O, MemoryMax=2G, bash-wrapped ExecStart for SELinux). They
-  are not installed. To install them:
+  are installed and enabled (run 4). To reinstall them:
   `sudo cp deploy/systemd/joblens-embed.* /etc/systemd/system/ && sudo systemctl daemon-reload && sudo systemctl
   enable --now joblens-embed.timer`.
 - Measured on the live index: titles at about 121/s (96,542 unique titles in 795 s, 3 threads, nice 10). The body

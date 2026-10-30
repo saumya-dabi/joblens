@@ -1,0 +1,16 @@
+[Unit]
+Description=JobLens guest-data purge (DR-008: guest sessions, profiles, saved jobs and their caches live <= 24 h)
+After=network-online.target
+
+[Service]
+Type=oneshot
+User=opc
+WorkingDirectory=/home/opc/projects/joblens
+Environment=PYTHONUNBUFFERED=1
+Environment=JOBLENS_LOG_LEVEL=WARNING
+# SELinux: code under /home must be exec'd through bash. One short write transaction; WAL keeps readers going.
+ExecStart=/bin/bash -c 'exec /home/opc/projects/joblens/.venv/bin/joblens purge'
+Nice=10
+IOSchedulingClass=idle
+MemoryMax=300M
+TimeoutStartSec=15min

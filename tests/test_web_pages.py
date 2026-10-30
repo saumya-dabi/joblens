@@ -231,6 +231,9 @@ def test_deep_check_starts_and_polls(env):
     if 'hx-trigger="every 2s"' not in poll.text:  # finished (LLM disabled: Stage 2 fallback bands)
         assert "Checked" in poll.text and 'hx-swap-oob="true"' in poll.text
     assert client.post(f"/p/{pid}/deep-check", follow_redirects=False).status_code == 303  # no-JS
+    from joblens.match import rerank_jobs
+
+    assert rerank_jobs.wait_idle(30)  # the job this test started ends inside the test
 
 
 def test_job_detail_save_track_and_delete(env):

@@ -18,7 +18,10 @@
       "skills_r": 0.993,
       "skills_f1": 0.954,
       "seniority_acc": 0.9,
-      "ms_per_resume": 55.9
+      "locations_p": 1.0,
+      "locations_r": 0.889,
+      "locations_f1": 0.941,
+      "ms_per_resume": 157.9
     },
     "rules_txt[golden10]": {
       "n": 10,
@@ -30,7 +33,10 @@
       "skills_r": 0.993,
       "skills_f1": 0.954,
       "seniority_acc": 0.9,
-      "ms_per_resume": 19.3
+      "locations_p": 1.0,
+      "locations_r": 0.889,
+      "locations_f1": 0.941,
+      "ms_per_resume": 20.8
     },
     "llm[golden10]": {
       "n": 10,
@@ -42,6 +48,9 @@
       "skills_r": 0.919,
       "skills_f1": 0.947,
       "seniority_acc": 0.8,
+      "locations_p": 1.0,
+      "locations_r": 0.833,
+      "locations_f1": 0.909,
       "ms_per_resume": 3694.8
     },
     "hybrid[golden10]": {
@@ -54,7 +63,10 @@
       "skills_r": 0.993,
       "skills_f1": 0.944,
       "seniority_acc": 0.8,
-      "ms_per_resume": 3750.7
+      "locations_p": 1.0,
+      "locations_r": 0.833,
+      "locations_f1": 0.909,
+      "ms_per_resume": 3852.7
     },
     "rules[p3_holdout]": {
       "n": 2,
@@ -66,7 +78,10 @@
       "skills_r": 0.828,
       "skills_f1": 0.842,
       "seniority_acc": 1.0,
-      "ms_per_resume": 31.6
+      "locations_p": 1.0,
+      "locations_r": 0.75,
+      "locations_f1": 0.857,
+      "ms_per_resume": 33.9
     },
     "rules_txt[p3_holdout]": {
       "n": 2,
@@ -78,7 +93,10 @@
       "skills_r": 0.828,
       "skills_f1": 0.842,
       "seniority_acc": 1.0,
-      "ms_per_resume": 21.9
+      "locations_p": 1.0,
+      "locations_r": 0.75,
+      "locations_f1": 0.857,
+      "ms_per_resume": 23.7
     },
     "llm[p3_holdout]": {
       "n": 2,
@@ -90,6 +108,9 @@
       "skills_r": 0.793,
       "skills_f1": 0.885,
       "seniority_acc": 1.0,
+      "locations_p": 0.8,
+      "locations_r": 1.0,
+      "locations_f1": 0.889,
       "ms_per_resume": 2424.0
     },
     "hybrid[p3_holdout]": {
@@ -102,7 +123,10 @@
       "skills_r": 0.828,
       "skills_f1": 0.842,
       "seniority_acc": 1.0,
-      "ms_per_resume": 2455.6
+      "locations_p": 0.8,
+      "locations_r": 1.0,
+      "locations_f1": 0.889,
+      "ms_per_resume": 2457.9
     }
   },
   "llm_meta": {
@@ -213,7 +237,9 @@
       "r09_ux_designer_sg seniority: pred=mid gold=junior",
       "r09_ux_designer_sg skills: extra=['ux design'] missed=['workshop facilitation']",
       "r10_supply_chain_lead_uae skills: extra=['logistics', 'sap', 'supply chain management'] missed=[]",
+      "r10_supply_chain_lead_uae locations: extra=[] missed=['jebel ali', 'sharjah']",
       "r11_finance_teamlead_de skills: extra=['sap'] missed=['mahnwesen', 'zahlungsverkehr']",
+      "r11_finance_teamlead_de locations: extra=[] missed=['bremen']",
       "r12_construction_pm_timeline titles: pred=['Construction Project Manager', 'Site Engineer', 'Engineering Intern'] gold=['Construction Project Manager', 'Project Engineer', 'Site Engineer', 'Engineering Intern']",
       "r12_construction_pm_timeline skills: extra=['autocad', 'civil engineering', 'compliance'] missed=['change orders', 'submittals', 'swppp']"
     ],
@@ -222,12 +248,16 @@
       "r03_registered_nurse skills: extra=['clinical documentation', 'registered nurse state of illinois'] missed=[]",
       "r04_chartered_accountant_india skills: extra=['audit', 'compliance'] missed=[]",
       "r05_mechanical_engineer skills: extra=['3d modeling', 'mechanical design'] missed=[]",
+      "r05_mechanical_engineer locations: extra=[] missed=['troy']",
       "r06_digital_marketing_manager skills: extra=['digital marketing', 'google ads search certification', 'paid media', 'roadmapping'] missed=[]",
       "r08_high_school_teacher skills: extra=['massachusetts educator license mathematics'] missed=[]",
+      "r08_high_school_teacher locations: extra=[] missed=['quincy']",
       "r09_ux_designer_sg seniority: pred=mid gold=junior",
       "r09_ux_designer_sg skills: extra=['ux design'] missed=['workshop facilitation']",
       "r10_supply_chain_lead_uae skills: extra=['logistics', 'sap', 'supply chain management'] missed=[]",
+      "r10_supply_chain_lead_uae locations: extra=[] missed=['jebel ali']",
       "r11_finance_teamlead_de skills: extra=['sap'] missed=['mahnwesen', 'zahlungsverkehr']",
+      "r11_finance_teamlead_de locations: extra=['lubeck'] missed=[]",
       "r12_construction_pm_timeline skills: extra=['autocad', 'civil engineering', 'compliance'] missed=['change orders', 'submittals', 'swppp']"
     ],
     "llm": [
@@ -236,13 +266,17 @@
       "r03_registered_nurse skills: extra=['registered nurse state of illinois'] missed=[]",
       "r04_chartered_accountant_india skills: extra=[] missed=['month end close', 'tax audit']",
       "r05_mechanical_engineer skills: extra=[] missed=['tolerance stack up']",
+      "r05_mechanical_engineer locations: extra=[] missed=['troy']",
       "r06_digital_marketing_manager skills: extra=['google ads search certification'] missed=['programmatic advertising']",
       "r07_data_scientist_eu years: pred=5.4 gold=6.6",
       "r08_high_school_teacher skills: extra=['massachusetts educator license mathematics'] missed=['curriculum development', 'mentoring', 'student assessment']",
+      "r08_high_school_teacher locations: extra=[] missed=['quincy']",
       "r09_ux_designer_sg seniority: pred=mid gold=junior",
       "r09_ux_designer_sg skills: extra=[] missed=['workshop facilitation']",
       "r10_supply_chain_lead_uae skills: extra=[] missed=['negotiation']",
+      "r10_supply_chain_lead_uae locations: extra=[] missed=['jebel ali']",
       "r11_finance_teamlead_de skills: extra=[] missed=['mahnwesen', 'zahlungsverkehr']",
+      "r11_finance_teamlead_de locations: extra=['lubeck'] missed=[]",
       "r12_construction_pm_timeline skills: extra=[] missed=['change orders', 'quality control', 'submittals', 'swppp']"
     ]
   },
@@ -581,7 +615,6 @@
         ],
         "education": [],
         "locations": [
-          "Fictional Studio, Singapore",
           "Singapore"
         ],
         "links": [
@@ -656,7 +689,7 @@
         "industries": [],
         "education": [],
         "locations": [
-          "Hamburg"
+          "Hamburg, Germany"
         ],
         "links": [
           "xing.com/profile/Katrin_Beispiel_Example"
@@ -1038,7 +1071,6 @@
         ],
         "education": [],
         "locations": [
-          "Fictional Studio, Singapore",
           "Singapore"
         ],
         "links": [
@@ -1113,7 +1145,7 @@
         "industries": [],
         "education": [],
         "locations": [
-          "Hamburg"
+          "Hamburg, Germany"
         ],
         "links": [
           "xing.com/profile/Katrin_Beispiel_Example"

@@ -7,7 +7,10 @@ GET  /api/feed/{profile_id}          Stage 1+2 ranked items. Each item carries t
                                      user brought in through Gmail alerts, the extension or a pasted link, else
                                      null) and `fit`: the Stage 3 FitResult when the profile's latest rerank covered
                                      that job (else null). The body has `rerank` ({status, n_done, n_total, poll} or
-                                     {status: "none", start}).
+                                     {status: "none", start}), `your_jobs` (up to YOUR_JOBS_MAX of the jobs the user
+                                     brought in, newest first, NOT filtered: {job_id, title, company_name, location,
+                                     workplace, url, score, yours}) and `your_jobs_total`. Brought-in jobs also stay in
+                                     `items` at the place their score earns (the ranked list is never boosted).
 POST /api/feed/{profile_id}/rerank   202: queues the background JD Fit rerank of the top N (JOBLENS_RERANK_TOP_N,
                                      default 10) of the feed WITH THE SAME FILTER PARAMETERS as GET; returns at once.
                                      If one is already queued or running for the profile, 202 with its status and
@@ -59,6 +62,7 @@ from joblens.userjobs.store import Owner, list_user_jobs
 router = APIRouter(prefix="/api", tags=["feed"])
 
 CACHE_TTL_S = 120.0
+YOUR_JOBS_MAX = 10
 _cache: OrderedDict[tuple, tuple[float, list[RankedJob], dict[str, Any]]] = OrderedDict()
 _cache_lock = threading.Lock()
 _local = threading.local()
@@ -183,6 +187,38 @@ def _rerank_fn(profile_id: int, row: Any, sid: str, opts: FeedOptions, min_fit: 
     return rank_fn
 
 
+def your_jobs(
+    conn: sqlite3.Connection, items: list[RankedJob], *, session_id: str, user_id: int | None, limit: int
+) -> tuple[list[dict[str, Any]], int]:
+    """(the first `limit` brought-in jobs of the unfiltered pool in "Your jobs" order: newest link first, total).
+    The scores are the pool's (the same Stage 2 score the ranked list shows); closed jobs and jobs the owner can't
+    see are not in the pool, so they are not listed."""
+    mine = {r.job_id: r for r in items if r.yours}
+    if not mine:
+        return [], 0
+    order = [int(ln["job_id"]) for ln in list_user_jobs(conn, Owner(session_id=session_id, user_id=user_id))]
+    seen: set[int] = set()
+    ranked: list[RankedJob] = []
+    for jid in order + sorted(mine, reverse=True):  # links first; anything not found there (a race) last
+        if jid in mine and jid not in seen:
+            seen.add(jid)
+            ranked.append(mine[jid])
+    out = [
+        {
+            "job_id": r.job_id,
+            "title": r.title,
+            "company_name": r.company_name,
+            "location": r.location,
+            "workplace": r.workplace,
+            "url": r.url,
+            "score": r.score,
+            "yours": r.yours,
+        }
+        for r in ranked[: max(0, limit)]
+    ]
+    return out, len(ranked)
+
+
 def _resume_text(db: sqlite3.Connection, profile_id: int) -> str | None:
     r = db.execute("SELECT resume_text, use_llm FROM profiles WHERE id = ?", (profile_id,)).fetchone()
     return r[0] if r and r[1] else None
@@ -208,10 +244,12 @@ def get_feed(
     prefs = Preferences.model_validate(json.loads(row["preferences_json"] or "{}"))
     user_id = _session_user(db, sid)
     opts = FeedOptions(max_age_days=max_age_days, remote_only=remote, seniority=sen, source=source)
+    rconn = _read_conn(request)
     items, timing, cached = ranked_pool(
-        _read_conn(request), row, profile, prefs, session_id=sid, user_id=user_id, seniority=sen
+        rconn, row, profile, prefs, session_id=sid, user_id=user_id, seniority=sen
     )
     kept = filter_feed(items, prefs, opts, min_score=min_fit)
+    mine, mine_total = your_jobs(rconn, items, session_id=sid, user_id=user_id, limit=YOUR_JOBS_MAX)
     page = kept[offset : offset + limit]
     st, fits, _, _ = rerank_jobs.fits_for(
         db, profile_id, _resume_text(db, profile_id), llm_enabled=bool(request.app.state.settings.llm_enabled)
@@ -228,6 +266,8 @@ def get_feed(
         "limit": limit,
         "items": out_items,
         "rerank": _rerank_brief(profile_id, st),
+        "your_jobs": mine,
+        "your_jobs_total": mine_total,
         "cached": cached,
         "timing_ms": {**timing, "request_ms": round((time.perf_counter() - t0) * 1000, 1)},
     }

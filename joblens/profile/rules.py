@@ -411,15 +411,29 @@ US_STATES = [
     "OR", "PA", "RI", "SC", "SD", "TN", "TX", "UT", "VT", "VA", "WA", "WV", "WI", "WY", "DC",
 ]  # fmt: skip
 STATE_NAMES = {
-    "texas": "TX", "california": "CA", "new york": "NY", "washington": "WA", "illinois": "IL",
-    "massachusetts": "MA", "michigan": "MI", "florida": "FL", "colorado": "CO", "georgia": "GA",
+    "alabama": "AL", "alaska": "AK", "arizona": "AZ", "arkansas": "AR", "california": "CA", "colorado": "CO",
+    "connecticut": "CT", "delaware": "DE", "florida": "FL", "georgia": "GA", "hawaii": "HI", "idaho": "ID",
+    "illinois": "IL", "indiana": "IN", "iowa": "IA", "kansas": "KS", "kentucky": "KY", "louisiana": "LA",
+    "maine": "ME", "maryland": "MD", "massachusetts": "MA", "michigan": "MI", "minnesota": "MN",
+    "mississippi": "MS", "missouri": "MO", "montana": "MT", "nebraska": "NE", "nevada": "NV",
+    "new hampshire": "NH", "new jersey": "NJ", "new mexico": "NM", "new york": "NY", "north carolina": "NC",
+    "north dakota": "ND", "ohio": "OH", "oklahoma": "OK", "oregon": "OR", "pennsylvania": "PA",
+    "rhode island": "RI", "south carolina": "SC", "south dakota": "SD", "tennessee": "TN", "texas": "TX",
+    "utah": "UT", "vermont": "VT", "virginia": "VA", "washington": "WA", "west virginia": "WV",
+    "wisconsin": "WI", "wyoming": "WY",
 }  # fmt: skip
 COUNTRIES = [
     "USA", "United States", "India", "Germany", "Netherlands", "Canada", "United Kingdom", "UK", "France",
     "Spain", "Italy", "Ireland", "Singapore", "Australia", "Poland", "Sweden", "Switzerland", "Austria",
     "Belgium", "Portugal", "UAE", "Mexico", "Brazil", "Japan", "New Zealand",
 ]  # fmt: skip
-CA_PROV = ["ON", "BC", "QC", "AB"]
+# Province codes (none is a US state code; NL and PE are left out: in resumes they mean the Netherlands and Peru).
+CA_PROV = ["ON", "BC", "QC", "AB", "MB", "SK", "NS", "NB", "YT", "NT", "NU"]
+CA_PROV_NAMES = {
+    "ontario": "ON", "british columbia": "BC", "quebec": "QC", "québec": "QC", "alberta": "AB", "manitoba": "MB",
+    "saskatchewan": "SK", "nova scotia": "NS", "new brunswick": "NB", "newfoundland and labrador": "NL",
+    "prince edward island": "PE", "yukon": "YT",
+}  # fmt: skip
 IN_STATES = [
     "Maharashtra",
     "Karnataka",
@@ -429,39 +443,170 @@ IN_STATES = [
     "Gujarat",
     "Haryana",
     "West Bengal",
+    "Uttar Pradesh",
+    "Kerala",
 ]
-_CITY = r"([A-Z][a-zA-Z]+(?: [A-Z][a-zA-Z]+)?)"
+# A place name: up to four capitalised words in any Latin script ("New York City", "Montréal", "São Paulo",
+# "Zürich", "St. Louis", "Winston-Salem", "Coeur d'Alene"), optionally joined by a lower-case particle ("Rio de
+# Janeiro", "Frankfurt am Main", "Newcastle upon Tyne"). Words are separated by single spaces, never a line break.
+_UPPER = "A-Z" + "".join(c for c in map(chr, range(0xC0, 0x250)) if c.isupper())
+_WORD = rf"[{_UPPER}][^\W\d_]*(?:['’-][^\W\d_]+)*\.?"
+_PARTICLE = r"(?:de|da|do|dos|das|del|della|di|la|le|les|am|an|im|upon|on|sur|en|y|el)"
+_CITY = rf"({_WORD}(?: (?:{_PARTICLE} )?{_WORD}){{0,3}})"
+_DC = r"D\.\s?C\.?|DC"
 BIG_CITIES = (
-    "Mumbai", "Pune", "Bengaluru", "Bangalore", "Delhi", "Hyderabad", "Chennai", "Berlin", "London", "Amsterdam",
-    "Paris", "Munich", "Dublin", "Singapore", "Toronto", "Sydney", "Madrid", "Barcelona", "Hamburg", "Zurich",
+    "Mumbai", "Pune", "Bengaluru", "Bangalore", "Delhi", "Hyderabad", "Chennai", "Gurugram", "Gurgaon", "Noida",
+    "Kolkata", "Berlin", "London", "Amsterdam", "Paris", "Munich", "Dublin", "Singapore", "Toronto", "Montréal",
+    "Montreal", "Vancouver", "Sydney", "Melbourne", "Madrid", "Barcelona", "Hamburg", "Zürich", "Zurich",
+    "São Paulo", "Sao Paulo",
 )  # fmt: skip
 
 
-def extract_locations(text: str) -> list[str]:
-    locs: list[str] = []
+def _known_city(key: str, cc: str | None) -> bool:
+    """Is the folded name a GeoNames city (or a city alias) in country `cc` (any country when None)?"""
+    from joblens.ingest.geo_data import CITY_ALIASES, tables
 
-    def add(x: str) -> None:
-        if x not in locs:
-            locs.append(x)
+    if key in CITY_ALIASES:
+        return cc is None or CITY_ALIASES[key][0] == cc
+    t = tables()
+    ids = t.city_primary.get(key, []) + (t.city_alt.get(key, []) if cc else [])
+    return any(cc is None or t.cities[i].cc == cc for i in ids)
 
-    for m in re.finditer(rf"{_CITY},\s*({'|'.join(US_STATES)})\b(?!\w)", text):
-        add(f"{m.group(1)}, {m.group(2)}, USA")
-    for m in re.finditer(rf"{_CITY},\s*({'|'.join(STATE_NAMES)})\b", text, re.IGNORECASE):
-        if m.group(1)[0].isupper():
-            add(f"{m.group(1)}, {STATE_NAMES[m.group(2).lower()]}, USA")
-    for m in re.finditer(rf"{_CITY},\s*({'|'.join(CA_PROV)}),\s*Canada", text):
-        add(f"{m.group(1)}, {m.group(2)}, Canada")
-    for m in re.finditer(rf"{_CITY},\s*({'|'.join(IN_STATES)}),\s*India", text):
-        add(f"{m.group(1)}, {m.group(2)}, India")
-    for m in re.finditer(rf"{_CITY}(?:,\s*|\s+\()({'|'.join(COUNTRIES)})\)?(?![a-z])", text):
-        city = m.group(1)
-        if city.isupper() or city.split()[-1] in ("Address", "Location") or any(city in loc for loc in locs):
+
+_PARTICLE_WORDS = set(_PARTICLE.strip("(?:)").split("|"))
+_DEGREE_STATES = {"MA", "MS", "MD", "ME"}
+# Words that make a capitalised run a job title or an organisation, not a place ("Nurse Practitioner, MA" is a
+# title and a degree; "Example Corp, TX" a company).
+_NOT_PLACE_WORDS = {
+    "nurse", "practitioner", "engineer", "engineering", "manager", "management", "developer", "analyst",
+    "designer", "teacher", "intern", "internship", "specialist", "consultant", "director", "officer", "assistant",
+    "associate", "coordinator", "lead", "senior", "junior", "head", "scientist", "accountant", "architect",
+    "administrator", "representative", "technician", "therapist", "physician", "attorney", "paralegal",
+    "inc", "llc", "ltd", "corp", "corporation", "company", "co", "gmbh", "pte", "plc", "group", "university",
+    "college", "school", "institute", "hospital", "clinic", "center", "centre", "bank", "studio", "labs",
+    "systems", "solutions", "technologies", "services", "health", "address", "location", "phone", "email",
+}  # fmt: skip
+
+
+def _known_city(key: str, cc: str | None) -> bool:
+    """Is the folded name a GeoNames city (or a city alias) in country `cc` (any country when None)?"""
+    from joblens.ingest.geo_data import CITY_ALIASES, tables
+
+    if key in CITY_ALIASES:
+        return cc is None or CITY_ALIASES[key][0] == cc
+    t = tables()
+    ids = t.city_primary.get(key, []) + (t.city_alt.get(key, []) if cc else [])
+    return any(cc is None or t.cities[i].cc == cc for i in ids)
+
+
+def _city_key(name: str) -> str:
+    """Folded, alias-resolved city name: 'Bangalore' and 'Bengaluru' share a key, so do 'Zurich' and 'Zürich'."""
+    from joblens.ingest.geo_data import CITY_ALIASES, fold
+
+    key = fold(name)
+    return fold(CITY_ALIASES[key][1]) if key in CITY_ALIASES else key
+
+
+def _place(span: str, cc: str | None, *, strict: bool) -> str | None:
+    """The city in a captured run of capitalised words: the longest trailing run that is a known city in `cc`
+    ("New York City", not "York City"; "Austin" from "Jane Doe Austin"). A place missing from the gazetteer (a
+    small town) keeps the last one or two words unless they read as a job title or an organisation, or `strict`
+    is set (then None: "Fictional Studio, Singapore" names a company, not a place)."""
+    from joblens.ingest.geo_data import fold
+
+    words = span.split(" ")
+    for i in range(len(words)):
+        if words[i] in _PARTICLE_WORDS:
             continue
-        if not any(loc.startswith(city + ",") for loc in locs):
-            add(f"{city}, {m.group(2)}")
+        cand = " ".join(words[i:])
+        if _known_city(fold(cand), cc):
+            return cand
+    if strict:
+        return None
+    tail = words[-2:] if len(words) >= 2 and words[-2] not in _PARTICLE_WORDS else words[-1:]
+    city = " ".join(tail)
+    if any(fold(w) in _NOT_PLACE_WORDS for w in tail) or len(city) < 3 or _known_city(fold(city), None):
+        return None  # a title/organisation, or a known city of another country ("Amsterdam, NL" isn't Canada)
+    return city
+
+
+def _country(text: str) -> tuple[str, str] | None:
+    """(ISO2, label) for the words after a comma: the longest leading run that names a country (English or local
+    name, ISO3, "UK"). Two-letter codes don't count: they collide with US states (CA, DE, IN, ...). The label is
+    the text as written for the common names in COUNTRIES, else the English name ("Deutschland" -> "Germany")."""
+    from joblens.ingest.geo import country_code, country_name
+
+    words = text.split(" ")
+    for k in range(len(words), 0, -1):
+        cand = " ".join(words[:k]).rstrip(".")
+        if len(cand) < 3 and cand != "UK":
+            continue
+        cc = country_code(cand)
+        if cc:
+            return cc, cand if cand in COUNTRIES else (country_name(cc) or cand)
+    return None
+
+
+def extract_locations(text: str) -> list[str]:
+    """Places from the resume text, "City, ST, USA" / "City, Province, Country" / "City, Country" / a bare big
+    city, at most 10, deduplicated by city (aliases and accents folded). Cities are checked against the GeoNames
+    gazetteer the ingest geo parser uses (joblens.ingest.geo_data)."""
+    locs: list[str] = []
+    keys: list[str] = []
+
+    def add(city: str | None, rest: str) -> None:
+        if not city:
+            return
+        key = _city_key(city)
+        if not key or key in keys:
+            return
+        keys.append(key)
+        locs.append(f"{city}, {rest}" if rest else city)
+
+    states = "|".join(US_STATES)
+    for m in re.finditer(rf"{_CITY},\s*({states}|{_DC})(?!\w)", text):
+        state = "DC" if m.group(2).replace(".", "").replace(" ", "") == "DC" else m.group(2)
+        # MA / MS / MD / ME are degrees too ("Nurse Practitioner, MA"): only gazetteer towns count there
+        add(_place(m.group(1), "US", strict=state in _DEGREE_STATES), f"{state}, USA")
+    for _ in re.finditer(r"\bWashington,?\s+(?:D\.\s?C\.|DC\b)", text):
+        add("Washington", "DC, USA")
+    names = "|".join(sorted(STATE_NAMES, key=len, reverse=True))
+    for m in re.finditer(rf"{_CITY},\s*((?i:{names}))\b", text):
+        if m.group(2)[0].isupper():
+            add(_place(m.group(1), "US", strict=True), f"{STATE_NAMES[m.group(2).lower()]}, USA")
+    for m in re.finditer(rf"{_CITY},\s*({'|'.join(CA_PROV)})\b(?:,\s*Canada\b)?", text):
+        add(_place(m.group(1), "CA", strict=False), f"{m.group(2)}, Canada")
+    prov_names = "|".join(sorted(CA_PROV_NAMES, key=len, reverse=True))
+    for m in re.finditer(rf"{_CITY},\s*((?i:{prov_names}))\b", text):
+        if m.group(2)[0].isupper():
+            add(_place(m.group(1), "CA", strict=True), f"{CA_PROV_NAMES[m.group(2).lower()]}, Canada")
+    for m in re.finditer(rf"{_CITY},\s*({'|'.join(IN_STATES)}),\s*India", text):
+        add(_place(m.group(1), "IN", strict=False), f"{m.group(2)}, India")
+    # "City, Country" / "City (Country)": the country goes through the gazetteer (local names too: "Hamburg,
+    # Deutschland") and the city must be a known place in that country.
+    # The country is a lookahead, so a non-country after a comma ("..., Amsterdam (Netherlands)") isn't consumed.
+    for m in re.finditer(
+        rf"{_CITY}(?=(?:,\s*|\s+\()({_WORD}(?: {_WORD}){{0,2}}|UK|UAE|USA)\)?(?![^\W\d_]))", text
+    ):
+        if m.group(1).isupper():
+            continue
+        found = _country(m.group(2))
+        if found is None:
+            continue
+        span = m.group(1)
+        if any(span in loc for loc in locs):  # "Maharashtra, India" inside "Mumbai, Maharashtra, India"
+            continue
+        if found[0] == "US" and span.lower() in STATE_NAMES:  # "Massachusetts, USA": a state-level place
+            add(span, found[1])
+            continue
+        # a town missing from the gazetteer only counts when it stands alone ("..., Courchevel, France"); a
+        # longer run must end in a known city ("Fictional Studio, Singapore" is a company)
+        add(_place(span, found[0], strict=" " in span), found[1])
     for city in BIG_CITIES:
-        if re.search(rf"\b{city}\b", text) and not any(loc.startswith(city) for loc in locs):
-            add(city)
+        if re.search(rf"(?<![^\W\d_]){city}(?![^\W\d_])", text):
+            key = _city_key(city)
+            if not any(k == key or k.endswith(" " + key) for k in keys):
+                add(city, "")
     return locs[:10]
 
 

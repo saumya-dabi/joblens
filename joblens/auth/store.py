@@ -11,7 +11,8 @@ after its data has moved to the user:
                      (a duplicate of one of the user's own private jobs is merged into it);
   * user_jobs, sync_runs, pairing_tokens -> user_id = <user>, session_id NULL.
 Delete-my-data for a signed-in user deletes the profiles (with their caches), saved jobs and the users row, which
-cascades to identities, oauth_grants, sessions, user_jobs, private jobs, sync_runs and pairing tokens.
+cascades to identities, oauth_grants and sessions (user_jobs, private jobs, pairing tokens and sync_runs are deleted
+explicitly first, profile.store.delete_p6_data, so their counts are exact).
 """
 
 from __future__ import annotations
@@ -23,7 +24,14 @@ from typing import Any
 
 from joblens.auth.providers import EMAIL_LINKING, Identity
 from joblens.db import transaction
-from joblens.profile.store import _drop_profile_cache, now_utc, session_for_token, token_hash, ts
+from joblens.profile.store import (
+    _drop_profile_cache,
+    delete_p6_data,
+    now_utc,
+    session_for_token,
+    token_hash,
+    ts,
+)
 
 USER_TTL = timedelta(days=30)
 
@@ -209,8 +217,9 @@ def delete_user_data(conn: sqlite3.Connection, uid: int) -> dict[str, int]:
         marks = ",".join("?" * len(pids))
         profiles = conn.execute(f"DELETE FROM profiles WHERE id IN ({marks})", pids).rowcount if pids else 0
         saved = conn.execute("DELETE FROM saved_jobs WHERE user_id = ?", (uid,)).rowcount
-        private = conn.execute("DELETE FROM jobs WHERE owner_user_id = ?", (uid,)).rowcount
-        links = conn.execute("DELETE FROM user_jobs WHERE user_id = ?", (uid,)).rowcount
+        # brought-in job links (counted before the private rows cascade theirs away), private jobs, paired
+        # browsers and sync runs
+        p6 = delete_p6_data(conn, "", uid)
         grants = conn.execute("DELETE FROM oauth_grants WHERE user_id = ?", (uid,)).rowcount
         sessions = conn.execute("DELETE FROM sessions WHERE user_id = ?", (uid,)).rowcount
         identities = conn.execute("DELETE FROM identities WHERE user_id = ?", (uid,)).rowcount
@@ -221,8 +230,10 @@ def delete_user_data(conn: sqlite3.Connection, uid: int) -> dict[str, int]:
         "sessions": sessions,
         "llm_cache": cache,
         "rerank_cache": rerank,
-        "private_jobs": private,
-        "user_jobs": links,
+        "private_jobs": p6["private_jobs"],
+        "user_jobs": p6["user_jobs"],
+        "paired_browsers": p6["paired_browsers"],
+        "sync_runs": p6["sync_runs"],
         "oauth_grants": grants,
         "identities": identities,
         "users": users,

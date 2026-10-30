@@ -292,6 +292,10 @@ def test_delete_me_removes_everything(tmp_path):
             "sessions": 1,
             "llm_cache": 1,
             "rerank_cache": 0,
+            "user_jobs": 0,
+            "private_jobs": 0,
+            "paired_browsers": 0,
+            "sync_runs": 0,
         }
         assert "jl_sid=" in r.headers["set-cookie"]
         assert client.get(f"/api/profile/{pid}").status_code == 401

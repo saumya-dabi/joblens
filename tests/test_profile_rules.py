@@ -81,3 +81,51 @@ def test_month_formats():
     assert _years("Engineer, Example, 2020-10 – 2022-08") == pytest.approx(23 / 12, abs=0.05)
     assert _years("Engineer, Example, 09/2019 – 08/2020") == 1.0
     assert _years("Ingeniera, Ejemplo S.A., enero de 2020 – diciembre de 2020") == 1.0
+
+
+# --------------------------------------------------------------------------- locations (P3 follow-up)
+# Fictional lines; each names a real place. Multi-word, accented and abbreviated city names must survive whole.
+LOCATION_CASES = [
+    ("Jane Example | New York City, NY | jane@example.com", ["New York City, NY, USA"]),
+    ("Fictional Person · Montréal, QC, Canada", ["Montréal, QC, Canada"]),
+    ("Montréal, QC", ["Montréal, QC, Canada"]),
+    ("Montréal, Québec", ["Montréal, QC, Canada"]),
+    ("Analyst, Example Corp — Montréal, Canada", ["Montréal, Canada"]),
+    ("São Paulo, Brazil", ["São Paulo, Brazil"]),
+    ("Zürich, Switzerland", ["Zürich, Switzerland"]),
+    ("Bengaluru, Karnataka, India", ["Bengaluru, Karnataka, India"]),
+    ("Bangalore, India | worked in Bengaluru", ["Bangalore, India"]),  # one city, two spellings
+    ("Washington, D.C.", ["Washington, DC, USA"]),
+    ("Washington, DC 20001", ["Washington, DC, USA"]),
+    ("Policy Analyst in Washington DC", ["Washington, DC, USA"]),
+    ("Seattle, Washington", ["Seattle, WA, USA"]),
+    ("St. Louis, MO", ["St. Louis, MO, USA"]),
+    ("Winston-Salem, NC", ["Winston-Salem, NC, USA"]),
+    ("Rio de Janeiro, Brazil", ["Rio de Janeiro, Brazil"]),
+    ("Frankfurt am Main, Germany", ["Frankfurt am Main, Germany"]),
+    ("Hamburg, Deutschland · example@example.com", ["Hamburg, Germany"]),
+    ("Junior Data Scientist, Fictional Analytics B.V., Amsterdam (Netherlands)", ["Amsterdam, Netherlands"]),
+    ("Jane Example Austin, TX", ["Austin, TX, USA"]),  # the name before the city is not part of it
+    ("Springdale Fictionalville, TX", ["Springdale Fictionalville, TX, USA"]),  # unknown town: kept
+    ("Nurse Practitioner, MA, USA", []),  # a title and a degree, not a place
+    ("Example Corp, TX", []),
+    ("UX Design Intern | Fictional Studio, Singapore", ["Singapore"]),  # a company, then the city itself
+    ("Amsterdam, NL", ["Amsterdam"]),  # NL is not a Canadian province here
+]
+
+
+@pytest.mark.parametrize("line,expected", LOCATION_CASES)
+def test_locations(line, expected):
+    from joblens.profile.rules import extract_locations
+
+    assert extract_locations(line) == expected
+
+
+def test_locations_in_a_full_resume():
+    text = (
+        "FICTIONAL RESUME\nAlex Example\nNew York City, NY · alex@example.com\n\nEXPERIENCE\n"
+        "Senior Analyst, Example Bank, São Paulo, Brazil (2019 – 2022)\n"
+        "Analyst, Fictional Partners, Montréal, QC (2016 – 2019)\n"
+    )
+    locs = parse_text(text, as_of=(2026, 10)).locations
+    assert locs[:3] == ["New York City, NY, USA", "Montréal, QC, Canada", "São Paulo, Brazil"]

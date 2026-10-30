@@ -1,0 +1,11 @@
+[Unit]
+Description=JobLens uptime check timer (every 5 minutes)
+
+[Timer]
+OnBootSec=3min
+OnUnitActiveSec=5min
+AccuracySec=15s
+Unit=joblens-uptime.service
+
+[Install]
+WantedBy=timers.target

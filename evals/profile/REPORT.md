@@ -31,16 +31,20 @@ Reproduce offline (no network; LLM answers come from `cache/`):
 `llm` = the LLM answer alone. `hybrid` = rules + LLM merged by the DR-011 rules (`joblens/profile/merge.py`).
 Years "F1" for acceptance is the within-1-year rate (MAE in brackets). LLM ms is the original call latency.
 
-| parser | set | n | title F1 | top-1 title | years within 1y (MAE) | skills P / R / F1 | seniority | ms |
-|---|---|---|---|---|---|---|---|---|
-| **rules** | **golden10** | 10 | **0.96** | 1.00 | **1.00** (0.03) | 0.92 / 0.99 / **0.95** | 0.90 | 56 |
-| rules_txt | golden10 | 10 | 0.96 | 1.00 | 1.00 (0.03) | 0.92 / 0.99 / 0.95 | 0.90 | 20 |
-| llm | golden10 | 10 | 1.00 | 1.00 | 0.90 (0.20) | 0.98 / 0.92 / 0.95 | 0.80 | 3,695 |
-| hybrid | golden10 | 10 | 1.00 | 1.00 | 1.00 (0.03) | 0.90 / 0.99 / 0.94 | 0.80 | 3,751 |
-| rules | p3_holdout | 2 | 0.92 | 1.00 | 1.00 (0.00) | 0.86 / 0.83 / 0.84 | 1.00 | 33 |
-| rules_txt | p3_holdout | 2 | 0.92 | 1.00 | 1.00 (0.00) | 0.86 / 0.83 / 0.84 | 1.00 | 22 |
-| llm | p3_holdout | 2 | 1.00 | 1.00 | 1.00 (0.15) | 1.00 / 0.79 / 0.89 | 1.00 | 2,424 |
-| hybrid | p3_holdout | 2 | 1.00 | 1.00 | 1.00 (0.00) | 0.86 / 0.83 / 0.84 | 1.00 | 2,457 |
+| parser | set | n | title F1 | top-1 title | years within 1y (MAE) | skills P / R / F1 | seniority | locations P / R / F1 | ms |
+|---|---|---|---|---|---|---|---|---|---|
+| **rules** | **golden10** | 10 | **0.96** | 1.00 | **1.00** (0.03) | 0.92 / 0.99 / **0.95** | 0.90 | 1.00 / 0.89 / 0.94 | 158 |
+| rules_txt | golden10 | 10 | 0.96 | 1.00 | 1.00 (0.03) | 0.92 / 0.99 / 0.95 | 0.90 | 1.00 / 0.89 / 0.94 | 21 |
+| llm | golden10 | 10 | 1.00 | 1.00 | 0.90 (0.20) | 0.98 / 0.92 / 0.95 | 0.80 | 1.00 / 0.83 / 0.91 | 3,695 |
+| hybrid | golden10 | 10 | 1.00 | 1.00 | 1.00 (0.03) | 0.90 / 0.99 / 0.94 | 0.80 | 1.00 / 0.83 / 0.91 | 3,853 |
+| rules | p3_holdout | 2 | 0.92 | 1.00 | 1.00 (0.00) | 0.86 / 0.83 / 0.84 | 1.00 | 1.00 / 0.75 / 0.86 | 34 |
+| rules_txt | p3_holdout | 2 | 0.92 | 1.00 | 1.00 (0.00) | 0.86 / 0.83 / 0.84 | 1.00 | 1.00 / 0.75 / 0.86 | 24 |
+| llm | p3_holdout | 2 | 1.00 | 1.00 | 1.00 (0.15) | 1.00 / 0.79 / 0.89 | 1.00 | 0.80 / 1.00 / 0.89 | 2,424 |
+| hybrid | p3_holdout | 2 | 1.00 | 1.00 | 1.00 (0.00) | 0.86 / 0.83 / 0.84 | 1.00 | 0.80 / 1.00 / 0.89 | 2,458 |
+
+Locations (added in run 5) are compared by city: the first comma part, accent-folded and alias-resolved
+("Bangalore" = "Bengaluru"). The rules `ms` on golden10 includes the one-time GeoNames gazetteer load (about 0.9 s,
+once per process; see "Location follow-up" below); `rules_txt` runs after it.
 
 **Acceptance (P3): met.** With the LLM disabled, golden10 scores title F1 0.96, years 1.00 and skills F1 0.95, all
 at least 0.8.
@@ -107,3 +111,39 @@ Remaining rules failures (`eval.py -v`):
   needed.
 - **Cache files:** the files in `cache/` hold `{key = sha256(model + prompt), model, kind, latency_ms, response}`
   and no keys.
+
+## Location follow-up (run 5, 30 Oct 2026)
+
+The P4 known-item eval found two parser bugs: "New York City" came out as "York City" and "Montréal" was dropped.
+Root cause: the city pattern allowed only two ASCII words. `extract_locations` now
+- matches up to four capitalised words in any Latin script, joined by particles ("Rio de Janeiro", "Frankfurt am
+  Main"), with hyphens, apostrophes and abbreviations ("Winston-Salem", "St. Louis");
+- takes the **longest trailing run that the GeoNames gazetteer knows as a city in that country**
+  (`joblens.ingest.geo_data`, the table the ingest geo parser uses), so "New York City, NY" keeps all three words
+  and "Jane Example Austin, TX" gives Austin. A town the gazetteer lacks keeps its last one or two words unless they
+  read as a job title or an organisation ("Nurse Practitioner, MA" and "Example Corp, TX" are no longer places);
+  MA / MS / MD / ME, which are also degrees, only accept gazetteer towns;
+- reads "Washington, D.C." / "Washington DC", all 50 state names, Canadian province codes without ", Canada" and
+  province names ("Montréal, Québec"), and countries through the gazetteer, local names included ("Hamburg,
+  Deutschland" -> "Hamburg, Germany"); after "City, Country" the city must be a known place there, so "Fictional
+  Studio, Singapore" (a company) is gone;
+- deduplicates by folded, alias-resolved city, so "Bangalore" isn't added after "Bengaluru".
+
+Before/after (`JOBLENS_LLM_ENABLED=0 .venv/bin/python evals/profile/eval.py --markdown -v`; "before" is HEAD's
+rules.py run by the same eval script from a `git archive HEAD` copy):
+
+| rules | set | title F1 | years within 1y | skills F1 | locations P / R / F1 |
+|---|---|---|---|---|---|
+| before | golden10 | 0.96 | 1.00 | 0.95 | 0.94 / 0.89 / 0.91 |
+| **after** | golden10 | 0.96 | 1.00 | 0.95 | **1.00 / 0.89 / 0.94** |
+| before | p3_holdout | 0.92 | 1.00 | 0.84 | 1.00 / 0.75 / 0.86 |
+| after | p3_holdout | 0.92 | 1.00 | 0.84 | 1.00 / 0.75 / 0.86 |
+
+Titles, years and skills don't move (the change only touches locations). On the 70 known-item resumes
+(`evals/match/resumes/`) 11 location lists changed, all fixes: three "York City" -> "New York City", Montréal,
+Manila, Bogota and "Toronto, ON" now found, "Nurse Practitioner, MA, USA" and "Team Leadership, MS, USA" gone.
+Unit tests: `tests/test_profile_rules.py::test_locations` (25 cases, including São Paulo, Zürich,
+Bengaluru/Bangalore and Washington, D.C.).
+
+Still missed: places named without a country or state after a company ("Example Distribution LLC, Jebel Ali",
+"Musterhandel AG, Bremen"); the rules don't guess bare city names outside a short list of big cities.

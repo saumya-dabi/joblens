@@ -521,6 +521,8 @@ def feed_page(
         "filter_query": _filter_query(f),
         "deep": _deep_state(request, profile_id),
         "use_llm": _use_llm(request, profile_id),
+        "your_jobs": body.get("your_jobs") or [],
+        "your_jobs_total": body.get("your_jobs_total") or 0,
         "ids": ",".join(str(i) for i in ids),
         "sources": (stats or {}).get("sources", []),
         "timing": body.get("timing_ms", {}),
@@ -811,15 +813,9 @@ async def tracker_patch(job_id: int, request: Request):
 @router.get("/delete", response_class=HTMLResponse)
 def delete_page(request: Request):
     sid = _sid(request)
-    counts = {"profiles": 0, "saved": 0}
+    counts: dict[str, Any] = {"signed_in": False, "profiles": 0, "saved": 0}
     if sid:
-        conn = _db(request)
-        counts["profiles"] = conn.execute(
-            "SELECT COUNT(*) FROM profiles WHERE session_id = ?", (sid,)
-        ).fetchone()[0]
-        counts["saved"] = conn.execute(
-            "SELECT COUNT(*) FROM saved_jobs WHERE session_id = ?", (sid,)
-        ).fetchone()[0]
+        counts = profile_store.session_data_counts(_db(request), sid)
     return render(request, "delete.html", _sid=sid, page="delete", counts=counts, deleted=None)
 
 

@@ -1,0 +1,11 @@
+[Unit]
+Description=JobLens guest-data purge timer (hourly)
+
+[Timer]
+OnCalendar=hourly
+RandomizedDelaySec=120
+Persistent=true
+Unit=joblens-purge.service
+
+[Install]
+WantedBy=timers.target

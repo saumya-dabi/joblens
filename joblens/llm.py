@@ -13,7 +13,7 @@
   and are never logged, cached or put in error messages.
 - Each HTTP call has a 40 s timeout; a whole call stops trying new models after `deadline_s`.
 
-Inspired by the model rotation in the JD Fit Engine (~/ai-portfolio/jdfit/jdfit/llm.py, same author, MIT): daily
+Inspired by the model rotation in the JD Fit Engine (github.com/saumya-dabi, ai-portfolio/jdfit, same author, MIT): daily
 quota 429s skip a model for an hour, and a malformed JSON answer falls through to the next model.
 """
 

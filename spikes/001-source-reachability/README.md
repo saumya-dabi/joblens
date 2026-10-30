@@ -84,7 +84,7 @@ France, Canada, Brazil, Mexico, Japan, Singapore, Poland, Spain, Israel, Korea, 
   Workable 1,875, Workday 1,363, Recruitee 1,043, Personio 866, Rippling 864, Lever 163. It says "no attribution required". Combine it with
   the CC seeds, especially for Recruitee, Personio and Rippling, which this spike did not seed.
 - Open-source ATS aggregators on GitHub (e.g. `timmKal01/ats-jobs-aggregator`) use the same endpoint shapes.
-- `/home/opc/job_search/targets.json` has 55 hand-picked Indian-startup boards.
+- An operator-provided list has 55 hand-picked Indian-startup boards.
 
 ## Verdict: VALIDATED (with constraints)
 
@@ -116,7 +116,7 @@ France, Canada, Brazil, Mexico, Japan, Singapore, Poland, Spain, Israel, Korea, 
 - USAJobs: US federal jobs only.
 
 **On-demand / search-style only.** Use these for per-user queries at tiny volume, never bulk crawls. Treat them as "deep-link out" candidates, not indexed sources:
-- LinkedIn guest search: robots.txt disallows the path, ToS prohibits scraping, and the IP is shared. Keep it at the existing radar.py volume or drop it.
+- LinkedIn guest search: robots.txt disallows the path, ToS prohibits scraping, and the IP is shared. Keep its volume minimal (other LinkedIn guest traffic shares the IP) or drop it.
 - Wellfound: worked for 2 requests, but ToS prohibits scraping and full search needs login.
 - Instahyre: open internal JSON, India only, ToS restricts automated use.
 - Cutshort: HTML job links only.

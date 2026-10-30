@@ -1,0 +1,17 @@
+[Unit]
+Description=JobLens proxy-sync: redeploy the Vercel rewrite when the quick-tunnel URL changes
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+User=opc
+WorkingDirectory=/home/opc/projects/joblens
+Environment=PYTHONUNBUFFERED=1
+# SELinux: code under /home must be exec'd through bash, and PID 1 may not read ~/.env files (no EnvironmentFile=):
+# joblens.ops.envexec loads .env (PUBLIC_BASE_URL, JOBLENS_SECRET_KEY, OAuth + LLM keys; scripts/sync_env.py) and execs.
+# Vercel token: VERCEL_TOKEN in .env, else the CLI login
+# (~/.local/share/com.vercel.cli/auth.json, refreshed in place when expired).
+ExecStart=/bin/bash -c 'exec /home/opc/projects/joblens/.venv/bin/python -m joblens.ops.envexec /home/opc/projects/joblens/.env -- /home/opc/projects/joblens/.venv/bin/python -m joblens.ops.proxy_sync'
+MemoryMax=200M
+TimeoutStartSec=5min

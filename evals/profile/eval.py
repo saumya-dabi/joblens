@@ -81,6 +81,14 @@ def norm_skill(s: str) -> str:
     return re.sub(r"[^\w+#/&]+", " ", c.lower()).strip()
 
 
+def loc_key(loc: str) -> str:
+    """A location's city, folded and alias-resolved ("Bangalore, India" = "Bengaluru"; "Montréal" = "Montreal")."""
+    from joblens.ingest.geo_data import CITY_ALIASES, fold
+
+    key = fold(loc.split(",")[0])
+    return fold(CITY_ALIASES[key][1]) if key in CITY_ALIASES else key
+
+
 def prf(tp: int, np_: int, ng: int) -> tuple[float, float, float]:
     p = tp / np_ if np_ else 0.0
     r = tp / ng if ng else 0.0
@@ -88,7 +96,7 @@ def prf(tp: int, np_: int, ng: int) -> tuple[float, float, float]:
 
 
 def metrics(preds: dict[str, dict | None], golds: dict[str, dict], lat: dict[str, float]) -> dict:
-    tt = tp_ = tg = top = within = sk_tp = sk_p = sk_g = sen = n = 0
+    tt = tp_ = tg = top = within = sk_tp = sk_p = sk_g = sen = n = lc_tp = lc_p = lc_g = 0
     yerr: list[float] = []
     for rid, g in golds.items():
         p = preds.get(rid)
@@ -107,10 +115,14 @@ def metrics(preds: dict[str, dict | None], golds: dict[str, dict], lat: dict[str
         gs = {norm_skill(s) for s in g["skills"]}
         sk_tp, sk_p, sk_g = sk_tp + len(ps & gs), sk_p + len(ps), sk_g + len(gs)
         sen += p.get("seniority") == g["seniority"]
+        pl = {loc_key(x) for x in p.get("locations") or []} - {""}
+        gl = {loc_key(x) for x in g.get("locations") or []} - {""}
+        lc_tp, lc_p, lc_g = lc_tp + len(pl & gl), lc_p + len(pl), lc_g + len(gl)
     if n == 0:
         return {"n": 0}
     _, _, tf = prf(tt, tp_, tg)
     sp, sr, sf = prf(sk_tp, sk_p, sk_g)
+    lp, lr, lf = prf(lc_tp, lc_p, lc_g)
     ms = [lat[k] for k in golds if k in lat]
     return {
         "n": n,
@@ -122,6 +134,9 @@ def metrics(preds: dict[str, dict | None], golds: dict[str, dict], lat: dict[str
         "skills_r": round(sr, 3),
         "skills_f1": round(sf, 3),
         "seniority_acc": round(sen / n, 3),
+        "locations_p": round(lp, 3),
+        "locations_r": round(lr, 3),
+        "locations_f1": round(lf, 3),
         "ms_per_resume": round(statistics.mean(ms), 1) if ms else None,
     }
 
@@ -139,6 +154,10 @@ def differences(rid: str, p: dict, g: dict) -> list[str]:
     gs = {norm_skill(s) for s in g["skills"]}
     if ps != gs:
         out.append(f"{rid} skills: extra={sorted(ps - gs)} missed={sorted(gs - ps)}")
+    pl = {loc_key(x) for x in p.get("locations") or []}
+    gl = {loc_key(x) for x in g.get("locations") or []}
+    if pl != gl:
+        out.append(f"{rid} locations: extra={sorted(pl - gl)} missed={sorted(gl - pl)}")
     return out
 
 
@@ -281,7 +300,7 @@ def run(live: bool) -> dict:
 def print_table(out: dict) -> None:
     hdr = (
         f"{'parser[split]':<24} {'n':>2} {'titleF1':>8} {'top1':>5} {'yrs<=1y':>8} {'yrsMAE':>7} {'skillP':>7} "
-        f"{'skillR':>7} {'skillF1':>8} {'senAcc':>7} {'ms/res':>9}"
+        f"{'skillR':>7} {'skillF1':>8} {'senAcc':>7} {'locF1':>6} {'ms/res':>9}"
     )
     print(hdr)
     print("-" * len(hdr))
@@ -293,7 +312,7 @@ def print_table(out: dict) -> None:
         print(
             f"{name:<24} {r['n']:>2} {r['title_f1']:>8.2f} {r['top_title_acc']:>5.2f} {r['years_within_1y']:>8.2f} "
             f"{r['years_mae']:>7.2f} {r['skills_p']:>7.2f} {r['skills_r']:>7.2f} {r['skills_f1']:>8.2f} "
-            f"{r['seniority_acc']:>7.2f} {ms:>9}"
+            f"{r['seniority_acc']:>7.2f} {r.get('locations_f1', 0):>6.2f} {ms:>9}"
         )
     models = sorted({m["model"] for m in out["llm_meta"].values() if m.get("model")})
     print(f"\nLLM model(s): {', '.join(models) or 'none'}; scanned PDF: {out['scanned_pdf']}")
@@ -301,9 +320,10 @@ def print_table(out: dict) -> None:
 
 def print_markdown(out: dict) -> None:
     print(
-        "| parser | set | n | title F1 | top-1 title | years within 1y (MAE) | skills P / R / F1 | seniority | ms |"
+        "| parser | set | n | title F1 | top-1 title | years within 1y (MAE) | skills P / R / F1 | seniority |"
+        " locations P / R / F1 | ms |"
     )
-    print("|---|---|---|---|---|---|---|---|---|")
+    print("|---|---|---|---|---|---|---|---|---|---|")
     for name, r in out["results"].items():
         if not r.get("n"):
             continue
@@ -312,7 +332,8 @@ def print_markdown(out: dict) -> None:
         print(
             f"| {parser} | {split.rstrip(']')} | {r['n']} | {r['title_f1']:.2f} | {r['top_title_acc']:.2f} | "
             f"{r['years_within_1y']:.2f} ({r['years_mae']:.2f}) | {r['skills_p']:.2f} / {r['skills_r']:.2f} / "
-            f"{r['skills_f1']:.2f} | {r['seniority_acc']:.2f} | {ms} |"
+            f"{r['skills_f1']:.2f} | {r['seniority_acc']:.2f} | {r['locations_p']:.2f} / {r['locations_r']:.2f} / "
+            f"{r['locations_f1']:.2f} | {ms} |"
         )
 
 

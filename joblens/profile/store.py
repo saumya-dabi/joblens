@@ -322,14 +322,111 @@ def _drop_profile_cache(
     return n_llm, n_rerank
 
 
+PAIRING_CODE_LABEL = "code:pending"  # joblens.pairing.store.CODE_LABEL (pairing imports this module)
+
+
+def _p6_where(session_id: str, user_id: int | None) -> dict[str, tuple[str, tuple[Any, ...]]]:
+    """Owner predicates for the P6 tables (userjobs.store.Owner semantics: a signed-in user owns by user_id, a guest
+    by session_id with user_id NULL; guest-private jobs carry owner_user_id 0)."""
+    if user_id is not None:
+        return {
+            "user_jobs": ("user_id = ?", (user_id,)),
+            "private_jobs": ("owner_user_id = ?", (user_id,)),
+            "pairing": ("user_id = ?", (user_id,)),
+            "sync_runs": ("user_id = ?", (user_id,)),
+        }
+    return {
+        "user_jobs": ("session_id = ? AND user_id IS NULL", (session_id,)),
+        "private_jobs": ("owner_user_id = 0 AND owner_session_id = ?", (session_id,)),
+        "pairing": ("session_id = ? AND user_id IS NULL", (session_id,)),
+        "sync_runs": ("session_id = ? AND user_id IS NULL", (session_id,)),
+    }
+
+
+def p6_counts(conn: sqlite3.Connection, session_id: str, user_id: int | None = None) -> dict[str, int]:
+    """What delete-my-data removes from P6: brought-in job links (alerts, extension, pasted links), private job
+    rows, paired browsers (unrevoked extension tokens; pending pairing codes are not browsers) and sync runs."""
+    w = _p6_where(session_id, user_id)
+
+    def n(sql: str, key: str) -> int:
+        where, args = w[key]
+        return int(conn.execute(sql.format(where=where), args).fetchone()[0])
+
+    return {
+        "user_jobs": n("SELECT COUNT(*) FROM user_jobs WHERE {where}", "user_jobs"),
+        "private_jobs": n("SELECT COUNT(*) FROM jobs WHERE {where}", "private_jobs"),
+        "paired_browsers": int(
+            conn.execute(
+                f"SELECT COUNT(*) FROM pairing_tokens WHERE {w['pairing'][0]} AND label <> ? AND revoked_at IS NULL",
+                (*w["pairing"][1], PAIRING_CODE_LABEL),
+            ).fetchone()[0]
+        ),
+        "sync_runs": n("SELECT COUNT(*) FROM sync_runs WHERE {where}", "sync_runs"),
+    }
+
+
+def delete_p6_data(conn: sqlite3.Connection, session_id: str, user_id: int | None = None) -> dict[str, int]:
+    """Delete an owner's P6 rows explicitly (call inside a transaction). The session/user cascades would remove them
+    too; deleting here makes the counts exact and doesn't depend on the cascade. Links go first, so links to the
+    owner's private jobs are counted before the job rows cascade them away."""
+    counts = p6_counts(conn, session_id, user_id)
+    w = _p6_where(session_id, user_id)
+    conn.execute(f"DELETE FROM user_jobs WHERE {w['user_jobs'][0]}", w["user_jobs"][1])
+    conn.execute(f"DELETE FROM jobs WHERE {w['private_jobs'][0]}", w["private_jobs"][1])
+    conn.execute(f"DELETE FROM pairing_tokens WHERE {w['pairing'][0]}", w["pairing"][1])
+    conn.execute(f"DELETE FROM sync_runs WHERE {w['sync_runs'][0]}", w["sync_runs"][1])
+    return counts
+
+
+def session_data_counts(conn: sqlite3.Connection, session_id: str) -> dict[str, Any]:
+    """The delete-my-data confirm page's counts for this session (a signed-in session counts the user's data)."""
+    row = conn.execute("SELECT user_id FROM sessions WHERE id = ?", (session_id,)).fetchone()
+    uid = int(row[0]) if row and row[0] is not None else None
+    if uid is not None:
+        profiles = conn.execute(
+            "SELECT COUNT(*) FROM profiles WHERE user_id = ? OR session_id IN (SELECT id FROM sessions WHERE"
+            " user_id = ?)",
+            (uid, uid),
+        ).fetchone()[0]
+        saved = conn.execute("SELECT COUNT(*) FROM saved_jobs WHERE user_id = ?", (uid,)).fetchone()[0]
+    else:
+        profiles = conn.execute(
+            "SELECT COUNT(*) FROM profiles WHERE session_id = ?", (session_id,)
+        ).fetchone()[0]
+        saved = conn.execute(
+            "SELECT COUNT(*) FROM saved_jobs WHERE session_id = ?", (session_id,)
+        ).fetchone()[0]
+    return {
+        "signed_in": uid is not None,
+        "profiles": int(profiles),
+        "saved": int(saved),
+        **p6_counts(conn, session_id, uid),
+    }
+
+
+EMPTY_DELETE = {
+    "profiles": 0,
+    "saved_jobs": 0,
+    "sessions": 0,
+    "llm_cache": 0,
+    "rerank_cache": 0,
+    "user_jobs": 0,
+    "private_jobs": 0,
+    "paired_browsers": 0,
+    "sync_runs": 0,
+}
+
+
 def delete_session_data(conn: sqlite3.Connection, session_id: str) -> dict[str, int]:
-    """Delete-my-data: the session's profiles (with their resume text, cached LLM parses and reranks, rerank
-    status), saved jobs and the session."""
+    """Delete-my-data for a guest: the session's profiles (with their resume text, cached LLM parses and reranks,
+    rerank status), saved jobs, the jobs it brought in (user_jobs links and its private job rows), paired browsers
+    (extension tokens and pending codes), sync runs and the session."""
     with transaction(conn):
         pids = [r[0] for r in conn.execute("SELECT id FROM profiles WHERE session_id = ?", (session_id,))]
         cache, rerank = _drop_profile_cache(conn, pids)
         profiles = conn.execute("DELETE FROM profiles WHERE session_id = ?", (session_id,)).rowcount
         saved = conn.execute("DELETE FROM saved_jobs WHERE session_id = ?", (session_id,)).rowcount
+        p6 = delete_p6_data(conn, session_id)
         sessions = conn.execute(
             "DELETE FROM sessions WHERE id = ? AND user_id IS NULL", (session_id,)
         ).rowcount
@@ -339,4 +436,5 @@ def delete_session_data(conn: sqlite3.Connection, session_id: str) -> dict[str, 
         "sessions": sessions,
         "llm_cache": cache,
         "rerank_cache": rerank,
+        **p6,
     }

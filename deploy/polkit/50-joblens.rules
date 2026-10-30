@@ -1,0 +1,12 @@
+// Lets user opc (the joblens-uptime.service user) restart only the JobLens API and tunnel units, without sudo.
+// Install: sudo cp deploy/polkit/50-joblens.rules /etc/polkit-1/rules.d/
+polkit.addRule(function(action, subject) {
+    if (action.id == "org.freedesktop.systemd1.manage-units" && subject.user == "opc") {
+        var unit = action.lookup("unit");
+        var verb = action.lookup("verb");
+        if ((unit == "joblens-tunnel.service" || unit == "joblens-api.service") &&
+            (verb == "restart" || verb == "start")) {
+            return polkit.Result.YES;
+        }
+    }
+});

@@ -66,7 +66,7 @@ text are known.
 | adzuna | `api.adzuna.com/v1/api/jobs/<cc>/search/<page>` | app_id + app_key (not set yet) | feeds, 2 h; fan-out | 2.5 s; 250 req/day | expire (21 d) | `created` | Attribution "Jobs by Adzuna" and use `redirect_url` |
 | jooble | `jooble.org/api/<key>` (POST) | API key (not set yet) | feeds, 2 h; fan-out | 2 s; 100 req/day | expire (21 d) | `updated` (Jooble exposes no posting date) | Partner API; link to Jooble URLs |
 | usajobs | `data.usajobs.gov/api/search` | API key + email UA (not set yet) | feeds, 2 h | 2 s; 200 req/day | snapshot when all pages were read, else expire | `PublicationStartDate` | US federal open data |
-| linkedin_guest | `www.linkedin.com/jobs-guest/jobs/api/seeMoreJobPostings/search` | none (guest) | on demand only (`fanout`) | 4 s; 400 req/day shared with the owner's radar; 6 h pause on 429/999; kill switch `SOURCE_LINKEDIN_GUEST` | expire (21 d) | `<time datetime>` on the card (search limited to 30 days) | robots.txt disallows the path; the User Agreement prohibits scraping. Tiny per-user volume only |
+| linkedin_guest | `www.linkedin.com/jobs-guest/jobs/api/seeMoreJobPostings/search` | none (guest) | on demand only (`fanout`) | 4 s; 400 req/day budget shared with any other LinkedIn guest traffic from the host IP; 6 h pause on 429/999; kill switch `SOURCE_LINKEDIN_GUEST` | expire (21 d) | `<time datetime>` on the card (search limited to 30 days) | robots.txt disallows the path; the User Agreement prohibits scraping. Tiny per-user volume only |
 
 Seeds: `data/seeds/<ats>.txt` (spike S1 Common Crawl + the CC0 board directory, `scripts/seed_merge.py`). Company
 names for slug-only boards: `data/seeds/company_names.tsv`, built by `scripts/build_company_names.py` from the boards'

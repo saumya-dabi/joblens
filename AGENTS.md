@@ -21,4 +21,8 @@ job-alert feeds, and ranks them against an uploaded resume with explainable, evi
 - Checks: `make check` (ruff check, ruff format --check, pytest) must pass before every commit.
 - Secrets come from the environment. Never commit them.
 - Every absolute URL is built from PUBLIC_BASE_URL.
+- Deploy (P7, docs/deploy.md): systemd units in `deploy/systemd/` (installed in /etc/systemd/system). Units that
+  need secrets load the gitignored `.env` (`scripts/sync_env.py`) via `python -m joblens.ops.envexec .env -- cmd`,
+  never `EnvironmentFile=` (SELinux blocks PID 1 reading /home). Never deploy `deploy/vercel/` by hand: production
+  must contain only the rewrite `vercel.json`, which `joblens-proxy-sync.timer` keeps pointed at the tunnel.
 - Test data is synthetic and clearly labelled fictional. Never commit real people's resumes.

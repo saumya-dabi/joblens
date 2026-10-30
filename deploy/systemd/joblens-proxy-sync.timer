@@ -1,0 +1,11 @@
+[Unit]
+Description=JobLens proxy-sync timer (every 2 minutes)
+
+[Timer]
+OnBootSec=1min
+OnUnitActiveSec=2min
+AccuracySec=10s
+Unit=joblens-proxy-sync.service
+
+[Install]
+WantedBy=timers.target

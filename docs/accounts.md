@@ -6,10 +6,11 @@ Code: `joblens/auth/` (api, providers, store, tokens, crypto, gmail, http). Test
 Guest mode always works. Sign-in is optional and adds three things: data that outlives the 24 h guest window, the
 same feed on any device, and Gmail job-alert sync.
 
-## What Saumya has to set up
+## What the operator has to set up
 
-Every absolute URL comes from `PUBLIC_BASE_URL` (DR-003), production `https://getjoblens.vercel.app`. Save each value
-with `~/ai-portfolio/set-key.sh NAME` (never paste keys in chat). A provider switches on once both its id and secret
+Every absolute URL comes from `PUBLIC_BASE_URL` (DR-003), production `https://getjoblens.vercel.app`. Put each value in the
+server environment (the operator's secrets file, copied into the project `.env` by `scripts/sync_env.py`; never paste
+keys in chat). A provider switches on once both its id and secret
 are set and the API is restarted; until then it shows "coming soon" (`GET /auth/login/{provider}` returns 404).
 
 | Env name | What it is |
@@ -133,7 +134,11 @@ HKDF-SHA256 from `JOBLENS_SECRET_KEY`. Nothing secret is logged.
 
 `DELETE /api/me` with a signed-in session: revokes the Google grant at `oauth2.googleapis.com/revoke` (best effort,
 10 s), then deletes the user's profiles (with resume text and their LLM/rerank cache rows), saved jobs, private jobs,
-user_jobs, oauth_grants, sessions, identities and the `users` row (FK cascades cover sync_runs and pairing tokens).
+user_jobs, paired browsers (pairing tokens), sync_runs, oauth_grants, sessions, identities and the `users` row. The
+P6 rows are deleted explicitly by `profile.store.delete_p6_data` (links first, so the counts are exact) rather than
+left to the FK cascades. Guests get the same P6 deletion from `profile.store.delete_session_data`. The response
+counts `user_jobs` (jobs brought in), `private_jobs`, `paired_browsers` (unrevoked extension tokens; pending codes
+are deleted but not counted) and `sync_runs`; `/delete` shows these counts before and after.
 Public jobs are untouched. Another account used in the same browser is not affected.
 
 ## Dependency

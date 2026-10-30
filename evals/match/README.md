@@ -96,3 +96,4 @@ internship, 20 dealbreaker). Leakage: longest verbatim run shared with the targe
 | 2026-10-29 21:48 UTC | feed | 70 | 70 | 0 | 0.8714 | 0.9 | 0.6661 | 0 | 0 | 886.2 / 1434.6 | 0 | government_public_sector 0.67, customer_support 0.75, education 0.75 | `evals/match/results.json` |
 | 2026-10-29 21:53 UTC | stub | 70 | 70 | 0 | 0.6714 | 0.7286 | 0.5094 | 0 | 0 | 1525.6 / 2021.2 | 0 | design 0.25, healthcare_nursing 0.50, hospitality_retail 0.50 | `evals/match/results_stub.json` |
 | 2026-10-29 22:43 UTC | feed | 70 | 70 | 0 | 0.8714 | 0.9 | 0.6664 | 0 | 0 | 997.9 / 1318.3 | 0 | government_public_sector 0.67, customer_support 0.75, education 0.75 | `/home/opc/.hermes/cache/scratch/results_check.json` |
+| 2026-10-30 01:16 UTC | feed | 70 | 70 | 0 | 0.8714 | 0.9 | 0.6658 | 0 | 0 | 608.7 / 1088.0 | 0 | government_public_sector 0.67, customer_support 0.75, education 0.75 | `evals/match/results.json` |

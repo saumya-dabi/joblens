@@ -177,7 +177,7 @@ Code: `joblens/paste/{api,extract,fetch}.py`. It needs a `jl_sid` session; guest
    extension or import the alert email". This applies to Naukri, Indeed, Glassdoor, Wellfound, Instahyre, foundit,
    iimjobs, hirist and Cutshort; none of them is scraped. LinkedIn gets the same answer with a LinkedIn-specific
    hint: `joblens/ingest/sources/linkedin_guest.py` only has a search path, with no single-job path behind its
-   shared budget (1 request per 4 s, 400 a day, shared with the owner's radar), so none is attempted.
+   shared budget (1 request per 4 s, 400 a day, shared with any other LinkedIn guest traffic from the host IP), so none is attempted.
 4. **ATS public APIs**. Each vendor's JSON goes through the ingest connector's own `fetch()` via a canned client,
    so the field mapping is identical to ingest and the connectors stay unchanged:
 

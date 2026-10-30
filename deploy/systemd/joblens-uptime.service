@@ -1,0 +1,16 @@
+[Unit]
+Description=JobLens uptime check: public and local /healthz; restarts the tunnel after 3 public failures
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+User=opc
+WorkingDirectory=/home/opc/projects/joblens
+Environment=PYTHONUNBUFFERED=1
+# SELinux: code under /home must be exec'd through bash, and PID 1 may not read ~/.env files (no EnvironmentFile=):
+# joblens.ops.envexec loads .env (PUBLIC_BASE_URL, JOBLENS_SECRET_KEY, OAuth + LLM keys; scripts/sync_env.py) and execs.
+# Restarts are allowed by /etc/polkit-1/rules.d/50-joblens.rules.
+ExecStart=/bin/bash -c 'exec /home/opc/projects/joblens/.venv/bin/python -m joblens.ops.envexec /home/opc/projects/joblens/.env -- /home/opc/projects/joblens/.venv/bin/python -m joblens.ops.uptime'
+MemoryMax=200M
+TimeoutStartSec=4min

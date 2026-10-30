@@ -581,5 +581,27 @@ fieldset[disabled] { opacity: 0.7; }
 .status-live { border-style: solid; border-color: var(--strong); color: var(--strong); background: var(--strong-bg); }
 .connect-file input[type="file"] { min-height: 44px; }
 
+/* "Jobs you brought in" strip above the ranked feed: compact rows, the same orange edge as a brought-in card. */
+.feed-main { min-width: 0; }
+.your-strip { margin-bottom: 1.5rem; padding: 0.9rem 1rem 0.75rem; background: var(--card); border: 1px solid var(--rule); border-left: 4px solid var(--accent); border-radius: var(--radius); }
+.your-strip-head .h3 { margin: 0 0 0.2rem; }
+.your-strip-head .hint { margin: 0 0 0.6rem; font-size: 0.9375rem; }
+.your-strip-list { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 19rem), 1fr)); gap: 0.5rem 1rem; }
+.your-item { position: relative; display: grid; grid-template-columns: 3.25rem minmax(0, 1fr); gap: 0.6rem; align-items: start; padding: 0.55rem 0; border-top: 1px solid var(--rule); min-width: 0; }
+.your-score { display: grid; justify-items: center; font-size: 0.75rem; font-weight: 700; color: var(--ink-3); line-height: 1.1; }
+.your-score-num { font-family: var(--font-display); font-weight: 800; font-size: 1.35rem; color: var(--ink); font-variant-numeric: tabular-nums; }
+.your-main { min-width: 0; }
+.your-title { display: inline-block; font-weight: 700; overflow-wrap: anywhere; padding-block: 0.15rem; }
+.your-co { margin: 0.1rem 0 0.3rem; color: var(--ink-2); font-size: 0.9375rem; overflow-wrap: anywhere; }
+.your-co .co { color: var(--ink); }
+.your-strip-more { margin: 0.4rem 0 0; }
+.your-strip-more a { display: inline-flex; align-items: center; min-height: 44px; font-weight: 700; }
+/* Phones: one swipeable row instead of a 10-row column, so the ranked list stays near the top. */
+@media (max-width: 720px) {
+  .your-strip-list { position: relative; align-items: start; grid-template-columns: none; grid-auto-flow: column; grid-auto-columns: minmax(14rem, 80%); overflow-x: auto; overscroll-behavior-x: contain; scroll-snap-type: x mandatory; padding-bottom: 0.5rem; }
+  .your-title { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; line-clamp: 3; overflow: hidden; }
+  .your-item { scroll-snap-align: start; border-top: 0; border: 1px solid var(--rule); border-radius: var(--radius-sm); padding: 0.55rem 0.6rem; }
+}
+
 /* Narrow screens: long button labels wrap instead of overflowing the viewport (run 5 walkthrough). */
 @media (max-width: 480px) { .btn { white-space: normal; text-align: center; max-width: 100%; } }
