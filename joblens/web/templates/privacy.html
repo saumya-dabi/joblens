@@ -2,9 +2,16 @@
 {% block title %}Privacy · JobLens{% endblock %}
 {% block description %}What JobLens stores, for how long, what the optional AI step sends, and how to delete everything.{% endblock %}
 {% block main %}
+{% from "_macros.html" import icon %}
 <article class="wrap prose">
   <h1 class="h1">Privacy</h1>
-  <p class="lead">Short version: we keep the minimum needed to rank jobs for you, for 24 hours as a guest, and you can delete it all with one click.</p>
+  <p class="lede">Short version: we keep the minimum needed to rank jobs for you, for 24 hours as a guest, and you can delete it all with one click.</p>
+  <ul class="promises promises-read">
+    <li>{{ icon("shield") }}<p><strong>The file is never stored.</strong> <span>We keep the extracted text only, for the deep check.</span></p></li>
+    <li>{{ icon("clock") }}<p><strong>Guest data lasts 24 hours.</strong> <span>Profile, saved jobs and tracker are then deleted.</span></p></li>
+    <li>{{ icon("key") }}<p><strong>The AI step is optional.</strong> <span>It sends text to a free AI provider; switch it off when you upload.</span></p></li>
+    <li>{{ icon("trash") }}<p><strong>One click deletes everything.</strong> <span><a href="/delete">Delete my data</a> works any time.</span></p></li>
+  </ul>
 
   <h2>What we store</h2>
   <ul>

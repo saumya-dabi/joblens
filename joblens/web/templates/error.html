@@ -2,23 +2,30 @@
 {% block title %}{{ title }} · JobLens{% endblock %}
 {% block robots %}<meta name="robots" content="noindex">{% endblock %}
 {% block main %}
-<section class="wrap narrow error-page">
-  <p class="error-code" aria-hidden="true">{{ "404" if status_code == 404 else status_code }}</p>
-  <h1 class="h1">{{ title }}</h1>
-  <p class="lead">{{ message }}</p>
-  <div class="hero-actions">
-    {% if cta %}<a class="btn btn-primary" href="{{ cta[0] }}">{{ cta[1] }}</a>{% endif %}
-    {% if not cta or cta[0] != "/" %}<a class="btn btn-quiet" href="/">Home</a>{% endif %}
-  </div>
-  {% if status_code == 404 %}
-  <nav class="error-links" aria-label="Places to go instead">
-    <p>Or try one of these:</p>
-    <ul>
-      <li><a href="/start">Upload your resume</a> to get a ranked feed</li>
-      <li><a href="/demo" rel="nofollow">Try with a sample resume</a>, no upload needed</li>
-      <li><a href="/saved">Your saved jobs</a> and <a href="/tracker">tracker</a></li>
-    </ul>
-  </nav>
-  {% endif %}
-</section>
+<div class="wrap readcol">
+  <section class="panel error-page" aria-labelledby="error-h">
+    {% if status_code == 404 %}
+    <p class="chartmini" aria-hidden="true"><span class="a">404</span><span class="b">This page</span><span class="c">isn't on the chart</span></p>
+    {% else %}
+    <p class="chartmini" aria-hidden="true"><span class="a">{{ status_code }}</span></p>
+    {% endif %}
+    <h1 class="h2" id="error-h">{{ title }}</h1>
+    <p>{{ message }}</p>
+    <div class="state-actions">
+      {% if cta %}<a class="btn btn-primary" href="{{ cta[0] }}">{{ cta[1] }}</a>{% endif %}
+      {% if not cta or cta[0] != "/" %}<a class="btn btn-quiet" href="/">Home</a>{% endif %}
+      {% if nav_profile_id and status_code == 404 %}<a class="quiet-link" href="/p/{{ nav_profile_id }}/feed">My ranked jobs</a>{% endif %}
+    </div>
+    {% if status_code == 404 %}
+    <nav class="error-links" aria-label="Places to go instead">
+      <p>Or try one of these:</p>
+      <ul>
+        <li><a href="/start">Upload your resume</a> to get a ranked feed</li>
+        <li><a href="/demo" rel="nofollow">Try with a sample resume</a>, no upload needed</li>
+        <li><a href="/saved">Your saved jobs</a> and <a href="/tracker">tracker</a></li>
+      </ul>
+    </nav>
+    {% endif %}
+  </section>
+</div>
 {% endblock %}

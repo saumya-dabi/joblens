@@ -3,36 +3,49 @@
 {% block title %}Saved jobs · JobLens{% endblock %}
 {% block robots %}<meta name="robots" content="noindex">{% endblock %}
 {% block main %}
-<section class="wrap page-head page-head-row">
+<div class="wrap"><div class="pagehead">
   <div>
     <h1 class="h1">Saved jobs</h1>
-    <p class="lead">Everything you saved, newest activity first, with notes.</p>
+    <p class="lede">Everything you saved, newest activity first, with notes.</p>
   </div>
-  <a class="btn btn-quiet" href="/tracker">Board view</a>
-</section>
+  <div class="pagehead-side">
+    <a class="btn btn-quiet" href="/tracker">Board view</a>
+  </div>
+</div></div>
 <div class="wrap">
   {% if not has_owner %}
-  <div class="empty-state">
-    <h2 class="h3">Upload a resume to save jobs</h2>
+  <section class="state" aria-labelledby="saved-empty-h">
+    <h2 class="h2" id="saved-empty-h">Upload a resume to save jobs</h2>
     <p>Saved jobs belong to your guest session, which starts when you upload a resume. Guest data is kept for 24 hours.</p>
-    <a class="btn btn-primary" href="/start">{{ icon("upload") }} Upload a resume</a>
-    <a class="btn btn-secondary" href="/demo" rel="nofollow">Try with a sample resume</a>
-  </div>
+    <div class="state-actions">
+      <a class="btn btn-primary" href="/start">{{ icon("upload") }} Upload a resume</a>
+      <a class="btn btn-secondary" href="/demo" rel="nofollow">Try with a sample resume</a>
+    </div>
+  </section>
   {% else %}
   <nav class="tabs" aria-label="Filter by stage">
     <a href="/saved"{% if not status %} aria-current="page"{% endif %}>All</a>
     {% for s in statuses %}<a href="/saved?status={{ s }}"{% if status == s %} aria-current="page"{% endif %}>{{ STATUS_LABELS[s] }}</a>{% endfor %}
   </nav>
   {% if rows %}
+  <p class="results-head"><strong>{{ rows|length }}</strong> {{ "job" if rows|length == 1 else "jobs" }}{% if status %} at {{ STATUS_LABELS[status] }}{% endif %}, newest activity first</p>
   <ul class="saved-list">
     {% for r in rows %}{% include "partials/saved_row.html" %}{% endfor %}
   </ul>
+  <p class="hint saved-note">Guest saves last 24 hours. <a href="/connect#signin">Signing in</a> keeps them.</p>
   {% else %}
-  <div class="empty-state">
-    <h2 class="h3">{{ "Nothing saved yet" if not status else "No jobs at this stage" }}</h2>
-    <p>Press <strong>Save</strong> on a job in your feed or on its detail page.</p>
-    {% if nav_profile_id %}<a class="btn btn-primary" href="/p/{{ nav_profile_id }}/feed">Go to your ranked jobs</a>{% endif %}
-  </div>
+  <section class="state" aria-labelledby="saved-empty-h">
+    <h2 class="h2" id="saved-empty-h">{{ "Nothing saved yet" if not status else "No jobs at " ~ STATUS_LABELS[status] }}</h2>
+    {% if status %}
+    <p>Nothing you saved is at this stage. Change a job's stage on the <a href="/saved">full list</a> or the <a href="/tracker">board</a>.</p>
+    {% else %}
+    <p>Press <strong>Save</strong> on a job in your feed and it lands here and in your tracker as Saved.</p>
+    {% endif %}
+    <div class="state-actions">
+      {% if nav_profile_id %}<a class="btn btn-primary" href="/p/{{ nav_profile_id }}/feed">Open my ranked jobs</a>{% endif %}
+    </div>
+    <p class="hint">Guest saves last 24 hours. <a href="/connect#signin">Signing in</a> keeps them.</p>
+  </section>
   {% endif %}
   {% endif %}
 </div>

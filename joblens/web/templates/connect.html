@@ -4,12 +4,14 @@
 {% block description %}Bring your own job alerts, the jobs you browse and any job link into one ranked feed, without ever giving JobLens a platform password.{% endblock %}
 {% block main %}
 {%- set pq = "?p=" ~ connect_profile_id if connect_profile_id else "" -%}
-<section class="wrap page-head">
-  <h1 class="h1">Connect your platforms</h1>
-  <p class="lead">Some boards don't allow anyone to pull their jobs from a server. Their listings can still reach your feed from your side: a link you paste, the alerts they already email you, or the pages you already browse. Jobs you bring in are private to you, scored like every other job, and marked in your feed.</p>
+<section class="room connect-band" aria-labelledby="connect-h">
+  <div class="wrap">
+    <h1 class="h1" id="connect-h">Bring in your own jobs</h1>
+    <p class="lede">Some boards don't allow anyone to pull their jobs from a server. Their listings can still reach your feed from your side: a link you paste, the alerts they already email you, or the pages you already browse. Jobs you bring in are private to you, scored like every other job, and marked in your feed.</p>
+    <p class="connect-promise">{{ icon("shield") }} <span><strong>JobLens never asks for a platform password</strong>, not for LinkedIn, Naukri or Indeed. Every connection below uses a sign-in you already have, where it already lives.</span></p>
+  </div>
 </section>
 <div class="wrap" id="connect" data-profile-id="{{ connect_profile_id or '' }}" data-has-session="{{ '1' if has_session else '0' }}">
-  <p class="banner banner-info"><strong>JobLens will never ask for your LinkedIn, Naukri or Indeed password.</strong> Every connection below uses a sign-in you already have, where it already lives.</p>
   <noscript><p class="banner banner-warn">These tools run in your browser and need JavaScript. Everything else on JobLens works without it.</p></noscript>
   {% if not connect_profile_id %}<p class="hint">Tip: <a href="/start">upload your resume</a> first, so the jobs you bring in get a match score straight away.</p>{% endif %}
   <ul class="connect-list">

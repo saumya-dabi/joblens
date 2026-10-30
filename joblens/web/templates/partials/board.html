@@ -3,13 +3,14 @@
   {% for s in statuses %}
   {%- set items = columns.get(s, []) -%}
   <section class="col col-{{ s }}" aria-labelledby="col-{{ s }}">
-    <h2 class="col-h" id="col-{{ s }}">{{ STATUS_LABELS[s] }} <span class="count" aria-label="{{ items|length }} jobs">{{ items|length }}</span></h2>
+    <h2 class="col-h" id="col-{{ s }}"><span class="col-name">{{ STATUS_LABELS[s] }}</span> <span class="col-count" aria-label="{{ items|length }} jobs">{{ items|length }}</span></h2>
     <ul class="col-list">
       {% for r in items %}
-      <li class="tcard{% if r.closed %} is-closed{% endif %}">
+      <li class="tcard{% if r.closed %} is-closed{% endif %}{% if focus_job is defined and focus_job == r.job_id %} is-moved{% endif %}">
         <a class="tcard-title" href="/jobs/{{ r.job_id }}">{{ r.title }}</a>
         <p class="tcard-co">{{ r.company_name }}{% if r.location_raw %} · {{ r.location_raw }}{% endif %}</p>
         {% if r.closed %}<p class="tag tag-closed">Posting closed</p>{% endif %}
+        <p class="tcard-age">{{ icon("clock", cls="icon-xs") }} {{ STATUS_LABELS[s] }} {{ age_label(r.updated_at) }}</p>
         {% if r.note %}<p class="tcard-note">{{ r.note }}</p>{% endif %}
         <form class="tcard-move" method="post" action="/tracker/{{ r.job_id }}"
               hx-patch="/tracker/{{ r.job_id }}" hx-trigger="change" hx-target="#board" hx-swap="outerHTML">
@@ -19,13 +20,13 @@
           </select>
           <button class="btn btn-secondary btn-sm js-hide" type="submit">Move</button>
         </form>
-        <form method="post" action="/tracker/{{ r.job_id }}" hx-post="/tracker/{{ r.job_id }}" hx-target="#board" hx-swap="outerHTML">
+        <form class="tcard-remove" method="post" action="/tracker/{{ r.job_id }}" hx-post="/tracker/{{ r.job_id }}" hx-target="#board" hx-swap="outerHTML">
           <input type="hidden" name="action" value="remove">
           <button class="btn-link btn-link-danger" type="submit">{{ icon("trash", cls="icon-xs") }} Remove<span class="visually-hidden"> {{ r.title }}</span></button>
         </form>
       </li>
       {% else %}
-      <li class="col-empty">Nothing here yet.</li>
+      <li class="col-empty">Nothing in {{ STATUS_LABELS[s] }} yet.</li>
       {% endfor %}
     </ul>
   </section>

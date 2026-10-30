@@ -1,0 +1,129 @@
+"""Redesign wave 2b (DESIGN.md surfaces): upload, profile, saved, tracker, connect, privacy, terms, delete and the 404
+page keep their hooks and carry the new markup: room band on connect, Read-mode column on legal pages, stage tabs
+above one list on the tracker, the mini-chart 404 with one home button, the gap-coloured delete action. Fictional
+data only (the synthetic index from test_match_retrieve)."""
+
+from __future__ import annotations
+
+import re
+from pathlib import Path
+
+from tests.test_web_pages import HX, env, plain  # noqa: F401 - pytest fixtures
+
+CSS = Path(__file__).resolve().parents[1] / "joblens" / "web" / "static" / "app.css"
+STAGES = ("saved", "applied", "interview", "offer", "rejected")
+
+
+def _main(html: str) -> str:
+    return html.split('<main id="main"', 1)[1].split("</main>", 1)[0]
+
+
+def _first_job_id(client, pid: int) -> int:
+    feed = client.get(f"/p/{pid}/feed").text
+    return int(re.search(r'href="/jobs/(\d+)\?p=', feed).group(1))
+
+
+def test_start_is_one_panel_with_the_drop_target_and_the_sample_link(plain):  # noqa: F811
+    main = _main(plain.get("/start").text)
+    assert 'class="upload panel"' in main and 'id="upload-form"' in main
+    assert '<label class="dropzone" for="resume-file" id="dropzone">' in main
+    assert 'type="file" id="resume-file" name="file"' in main and 'id="use-llm"' in main
+    assert main.count("btn-primary") == 1  # one primary per view
+    assert re.search(r'class="upload-foot">.*?href="/demo"', main, re.S)
+
+
+def test_profile_page_keeps_the_form_and_uses_the_page_head(env):  # noqa: F811
+    client, pid = env
+    main = _main(client.get(f"/p/{pid}").text)
+    assert 'class="pagehead"' in main and 'id="profile-form"' in main
+    assert 'class="panel-title">From your resume' in main and 'class="savebar"' in main
+
+
+def test_saved_rows_and_empty_states(env, plain):  # noqa: F811
+    assert "Upload a resume to save jobs" in _main(plain.get("/saved").text)
+    client, pid = env
+    empty = _main(client.get("/saved").text)
+    assert "Nothing saved yet" in empty and f'href="/p/{pid}/feed">Open my ranked jobs' in empty
+    assert "Guest saves last 24 hours" in empty
+    job_id = _first_job_id(client, pid)
+    client.post(f"/saved/{job_id}", data={"next": "/saved"})
+    page = _main(client.get("/saved").text)
+    assert 'class="saved-list"' in page and f'id="saved-row-{job_id}"' in page
+    assert re.search(r'class="results-head"><strong>1</strong> job,', page)
+    assert (
+        f'<label for="ss-{job_id}">Stage</label>' in page and f'<label for="sn-{job_id}">Note</label>' in page
+    )
+    at_offer = _main(client.get("/saved", params={"status": "offer"}).text)
+    assert "No jobs at Offer" in at_offer and 'aria-current="page">Offer' in at_offer
+
+
+def test_tracker_has_stage_tabs_outside_the_board_and_announces_moves(env):  # noqa: F811
+    client, pid = env
+    empty = _main(client.get("/tracker").text)
+    assert "Nothing tracked yet" in empty and "Save a job from your feed to start tracking it." in empty
+    job_id = _first_job_id(client, pid)
+    client.post(f"/saved/{job_id}", data={"next": "/tracker"})
+    page = _main(client.get("/tracker").text)
+    tabs = page.split('<fieldset class="stagetabs">', 1)[1].split("</fieldset>", 1)[0]
+    assert "<legend" in tabs and tabs.count('type="radio" name="stage-tab"') == 6  # All + five stages
+    assert page.index('class="stagetabs"') < page.index('id="board"')  # a board swap keeps the chosen tab
+    for s in STAGES:
+        assert f'class="col col-{s}"' in page
+    assert "Nothing in Interview yet." in page
+    assert re.search(r'class="col-count" aria-label="1 jobs">1<', page)
+    moved = client.patch(
+        f"/tracker/{job_id}", data={"status": "interview"}, headers={**HX, "HX-Target": "board"}
+    )
+    assert moved.status_code == 200 and 'id="announcer"' in moved.text and "Moved to Interview." in moved.text
+    assert 'class="stagetabs"' not in moved.text and "data-autofocus" in moved.text
+    assert "Interview just now" in moved.text and "tcard is-moved" in moved.text  # stays visible under a tab
+
+
+def test_connect_opens_with_the_room_band(plain):  # noqa: F811
+    main = _main(plain.get("/connect").text)
+    band = main.split('<section class="room connect-band"', 1)[1].split("</section>", 1)[0]
+    assert "Bring in your own jobs" in band and "JobLens never asks for a platform password" in band
+    assert main.count("<h1") == 1 and 'id="connect"' in main and 'id="providers"' in main
+
+
+def test_legal_pages_are_read_mode(plain):  # noqa: F811
+    for path in ("/privacy", "/terms"):
+        main = _main(plain.get(path).text)
+        assert '<article class="wrap prose">' in main and 'class="lede"' in main, path
+    privacy = _main(plain.get("/privacy").text)
+    promises = privacy.split('<ul class="promises promises-read">', 1)[1].split("</ul>", 1)[0]
+    assert promises.count("<li>") == 4 and 'href="/delete"' in promises
+
+
+def test_delete_is_one_panel_with_a_gap_coloured_action(env, plain):  # noqa: F811
+    client, _pid = env
+    main = _main(client.get("/delete").text)
+    assert 'class="panel delete-panel"' in main and 'class="delete-what"' in main
+    assert re.search(
+        r'<button class="btn btn-danger btn-lg" type="submit">.*?Delete everything now</button>', main, re.S
+    )
+    assert main.count("btn-danger") == 1
+    nothing = _main(plain.get("/delete").text)
+    assert "nothing to delete" in nothing and "btn-danger" not in nothing
+
+
+def test_404_is_the_mini_chart_with_one_home_button(env, plain):  # noqa: F811
+    main = _main(plain.get("/no-such-page").text)
+    assert '<p class="chartmini" aria-hidden="true">' in main and "isn't on the chart" in main
+    assert len(re.findall(r'class="btn[^"]*" href="/"', main)) == 1 and "<h1" in main
+    assert "My ranked jobs" not in main  # no profile in this browser
+    client, pid = env
+    with_profile = _main(client.get("/no-such-page").text)
+    assert f'<a class="quiet-link" href="/p/{pid}/feed">My ranked jobs</a>' in with_profile
+    assert len(re.findall(r'class="btn[^"]*" href="/"', with_profile)) == 1
+
+
+def test_css_keeps_aliases_has_tab_rules_and_no_external_urls():
+    css = CSS.read_text()
+    assert not re.search(r"https?://", css)
+    for alias in ("--card:", "--paper-2:", "--rule-strong:", "--accent:", "--radius:", "--shadow:"):
+        assert alias in css, alias  # fit.css and the job/report pages still use the old names
+    for s in STAGES:
+        assert f'.tracker:has(input[value="{s}"]:checked) .col:not(.col-{s})' in css, s
+    for gone in (".empty-state", ".error-code", ".hero-actions", ".page-head-row", ".count-pill"):
+        assert gone not in css, gone

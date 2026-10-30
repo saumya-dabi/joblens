@@ -1,11 +1,11 @@
 {% from "_macros.html" import icon %}
 {% if r %}
-<li class="saved-row" id="saved-row-{{ r.job_id }}">
+<li class="saved-row{% if r.closed %} is-closed{% endif %}" id="saved-row-{{ r.job_id }}">
   <div class="saved-main">
     <a class="saved-title" href="/jobs/{{ r.job_id }}">{{ r.title }}</a>
     <p class="job-co"><span class="co">{{ r.company_name }}</span>{% if r.location_raw %} <span class="sep" aria-hidden="true">·</span> {{ r.location_raw }}{% endif %}
       {% if r.closed %}<span class="tag tag-closed">Posting closed</span>{% endif %}</p>
-    <p class="hint">Updated {{ age_label(r.updated_at) }}{% if r.posted_at %} · posted {{ age_label(r.posted_at) }}{% endif %}</p>
+    <p class="saved-meta">{{ icon("clock", cls="icon-xs") }} Updated {{ age_label(r.updated_at) }}{% if r.posted_at %} · posted {{ age_label(r.posted_at) }}{% endif %}</p>
   </div>
   <form class="saved-edit" method="post" action="/tracker/{{ r.job_id }}" hx-patch="/tracker/{{ r.job_id }}" hx-target="#saved-row-{{ r.job_id }}" hx-swap="outerHTML">
     <input type="hidden" name="next" value="/saved">
