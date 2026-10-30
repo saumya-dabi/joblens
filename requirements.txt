@@ -15,3 +15,5 @@ numpy>=2.0
 pytest>=8
 ruff>=0.6
 fpdf2>=2.7  # tests and evals generate PDFs
+pip-audit>=2.7  # P9 scorecard S8 (scripts/scorecard.py)
+bandit>=1.7  # P9 scorecard S8
