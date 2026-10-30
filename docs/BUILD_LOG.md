@@ -447,3 +447,80 @@ real false merges in the DB; requisition-id and country conflicts must block a m
 
 **Blockers**
 - None. NEEDS_USER U6 (non-blocking): S6 feed SEO scope decision.
+
+## Run 11 — 2026-10-30 — P9 (ITERATING) — overnight sprint, run 2 (Claude)
+**Audit of run 10 (Claude).** Claims hold: HEAD 9d86088 = origin/main, clean tree; public /, /healthz, /check, /start,
+/jobs/1 200; /demo (cookie jar) -> /p/31/feed with 20 job cards; landing has the `chart-row` hero; deploy/brand/ files
+and docs/screenshots/redesign/ exist. (A cookie-less `curl -L /demo` returns 401 by design: the feed needs the cookie.)
+
+**Done (each item committed, pushed, API restarted, live)**
+- S4 dedupe (8e446c6): different requisition ids (any source) and different countries (unless a remote listing names
+  the other side's country) block a merge at ingest and in `joblens resplit`; an identical listing (same board, title,
+  location, full text) stays one job (labelling rule 5). Live DB: resplit dry run 1,634 splits -> run (1,634 jobs,
+  2,550 badges -> 2,203 new jobs, 59 s) -> dry run 0. Pair eval unchanged (P 1.000, R 0.931). 11 new tests.
+- S2 retrieval (b312c0d): dense channels rank body-vector jobs on a centered body score (they used to sit below every
+  title-only job); relaxed BM25 fill when the strict NEAR query returns < 300 hits. Job detail now uses the feed's
+  role-title similarities (parity test: was 80.16 vs 72.73). **Caveat:** DEV end-to-end went DOWN (R@10 0.971 -> 0.943,
+  MRR 0.776 -> 0.762) while HELD went up (0.886 -> 0.914, one pair, p047). The agent justified it on DEV channel recall
+  (dense top-300 targets 25 -> 28, BM25 25 -> 29) and reports running HELD once after freezing; the judge flagged that
+  this pattern can't be told apart from held peeking, and S2 now passes by one pair. Treat S2 as fragile.
+- S5 (f7189e4): background startup warm-up (read-only connection, stops above 85% of MemoryHigh, off under pytest)
+  and parallel BM25/dense retrieval with a speculative relaxed fill; rankings identical (45/45 top-50 lists, DEV/HELD
+  unchanged). Cold first feed after a restart: 12.3-12.9 s (HEAD) -> 1.5 s once warm-up is done (~11 s after start).
+  Live journal: `warmup_ms 10627.6`.
+- INBOX B finish (45a84f9): keyboard / reduced-motion / 320 px reflow audit of 13 surfaces (fixes: top bar wrap at
+  320 px with the meter, clipped subnav focus halo); mobile subnav scroll cue; 11 alias tokens + 38 dead selectors
+  removed (app.css 69,246 -> 66,969 B; the < 40 KB plan goal is NOT met); free-check meter on job and report pages;
+  README screenshots; deploy/brand/ph-gallery-3-report.png (1270x760, real report on the fictional persona).
+- Public sample feed /jobs/sample (08c9b2f): cookie-free, cached (10 min TTL, one background refresh), indexable,
+  ItemList, in sitemap; proxy-sync redeployed Vercel headers on its own (x-robots-tag: all). Built for U6 option 2;
+  S6's measurement was NOT switched (owner decision).
+- Dogfood pass (44563af, QA-18..33 in evals/QA.md): fixed 3 Medium (demo resume listed twice on Check/fit pages; "uses 1 free
+  AI check" copy at 0 left; job page's main button looped to the feed instead of the fit report) and 5 Low; 4 Low +
+  3 Info accepted with reasons.
+- INBOX C (portfolio 389cee8, Vercel + Amplify): /work/joblens "Redesign" section with 4 real webp screenshots;
+  "Redesign in progress" gone.
+
+**Evidence (parent re-ran)**
+- `make check` -> 1035 passed after wave 1, 1079 passed after wave 2 (ruff clean).
+- Public after restarts: / 200, /healthz 200, /jobs/sample 200 (`x-robots-tag: all`, 20 job cards, in sitemap),
+  /check /start /sitemap.xml /robots.txt /jobs/259479 /privacy 200, /nope 404; /demo -> feed 20 cards, 1.86-1.93 s warm.
+- Portfolio (agent curl, live): /work/joblens 200 with `id="redesign"`, 'Redesign in progress' count 0; 4 webp 200
+  image/webp; /jdfit 307 -> https://getjoblens.vercel.app/check.
+- Judge (wrote no code): full `make scorecard` 19:58:57-20:04:55Z at HEAD 44563af -> **10/13**. Label/scorecard
+  files unchanged since 9d86088 (`git diff --stat` empty); one test renamed and inverted on purpose (alias tokens
+  removed), none skipped. Lighthouse mobile on live /jobs/sample: 100/100/100/100. `resplit --dry-run --limit 2000`
+  still finds 2 splits (3 region, 1 location reasons): a small residue beyond the S4 sample.
+
+**Scorecard before -> after (judge runs)**
+
+| Row | Before (run 10, 17:34Z) | After (run 11, 20:05Z) | |
+|---|---|---|---|
+| S1 | 1018 passed | 1079 passed | PASS |
+| S2 | R@10 0.886, MRR 0.762 | R@10 0.914 (32/35), MRR 0.763, 0 violations | **PASS (new, fragile)** |
+| S3 | band 10/10 | band 10/10, 0 w/o evidence, fallbacks 0 | PASS |
+| S4 | 3 false merges / 50 | 0 / 50 | **PASS (new)** |
+| S5 | p95 0.474 s, first 2.45 s | p95 0.422 s, first 2.05 s | PASS |
+| S6 | feed SEO 66 | landing P99 100 100 100; feed SEO 66 (noindex by design) | FAIL (U6) |
+| S7 | 0 console errors, 0 open of 17 | 0 console errors, 0 open high/medium of 33 | PASS |
+| S8 | 0 open of 72 | 0 open of 72 | PASS |
+| S9 | 97.97% | 98.23% (fails all before 17:05Z; 19 h of log) | FAIL (time) |
+| S10 | 1.55% | 1.55% | PASS |
+| S11 | 154/154 | 154/154 | PASS |
+| S12 | 10/10 | 10/10 | PASS |
+| S13 | 0 identities | 0 identities | FAIL (needs a human sign-in) |
+
+**Decisions**
+- Built /jobs/sample but left S6 measuring the private feed: changing what a row measures needs the owner (U6).
+- Accepted the S2 retrieval change with the DEV-down/HELD-up caveat recorded above rather than reverting a passing row;
+  run 12 should add DEV-only work that restores DEV R@10 so HELD isn't resting on one pair.
+
+**Next (run 12)**
+- S2 robustness on DEV only (recover p052/p036; p068 still not retrieved).
+- Dedupe residue: the 2/2000 region/location splits from the judge's dry run; run the resplit, then prod_check.
+- QA-26 (Sign in missing from the top bar on Saved/Tracker/Profile/Connect/Privacy), QA-31 (apple-touch-icon,
+  manifest); app.css size.
+- After 00:00Z: regenerate PH gallery 2 (the meter shows "0 of 3" because the VM IP spent today's checks).
+
+**Blockers**
+- None. NEEDS_USER U6 (non-blocking): reply "S6: measure /jobs/sample" or "S6: indexable pages only".
