@@ -25,7 +25,7 @@ it `[handled run N]`.
   builder verifies each one once its keys exist. Iteration is specified as PLAN.md P9. Product Hunt launch is the
   target; the operator handles Product Hunt itself.)
 
-- 2026-10-30T12:35Z: currently we are using it on free APIs of mine it seems so can we make it live normally with free trial attempts ... no limit on sign in just put a fall back on normal search if AI credits starve
+- 2026-10-30T12:35Z [handled run 7]: currently we are using it on free APIs of mine it seems so can we make it live normally with free trial attempts ... no limit on sign in just put a fall back on normal search if AI credits starve
   (Operator spec, agreed with Saumya. Do this before other P9 work.)
   1. Guests (no account): 3 AI deep checks and 3 AI resume reads per UTC day, counted per guest session AND per client IP
      (`main.client_ip`, so clearing cookies doesn't reset it). Signed-in users: no per-user limit.

@@ -41,8 +41,7 @@ DEFAULT_MODELS = (
     "gemini:gemini-3-flash-preview,"
     "gemini:gemini-flash-lite-latest,"
     "openrouter:google/gemma-4-31b-it:free,"
-    "openrouter:nvidia/nemotron-3-ultra-550b-a55b:free,"
-    "omniroute:auto/best-free"
+    "openrouter:nvidia/nemotron-3-ultra-550b-a55b:free"
 )
 GEMINI_BASE = "https://generativelanguage.googleapis.com/v1beta"
 OPENROUTER_BASE = "https://openrouter.ai/api/v1"
@@ -173,6 +172,7 @@ class LLMClient:
         offline: bool = False,
         clock: Callable[[], float] = time.monotonic,
         omniroute_base: str | None = None,
+        daily_calls_cap: int | None = None,
     ) -> None:
         self.models = parse_models(models)
         self.enabled = enabled
@@ -182,10 +182,25 @@ class LLMClient:
         self.offline = offline
         self.clock = clock
         self.omniroute_base = omniroute_base or os.environ.get("OMNIROUTE_BASE_URL", OMNIROUTE_BASE)
+        self.daily_calls_cap = daily_calls_cap
 
     @classmethod
     def from_settings(cls, settings: Any, **kw: Any) -> LLMClient:
-        return cls(os.environ.get("JOBLENS_LLM_MODELS"), enabled=bool(settings.llm_enabled), **kw)
+        cap = getattr(settings, "llm_daily_calls", 600)
+        return cls(
+            os.environ.get("JOBLENS_LLM_MODELS"),
+            enabled=bool(settings.llm_enabled),
+            daily_calls_cap=cap,
+            **kw,
+        )
+
+    def all_cooling(self) -> bool:
+        """True if every configured model in the chain is currently in cooldown."""
+        if not self.enabled or self.offline or not self.models:
+            return False
+        now = self.clock()
+        available = [m for m in self.models if m.provider in self.keys and not _cooling(m.name, now)]
+        return len(available) == 0
 
     @property
     def keys(self) -> dict[str, str]:
@@ -298,6 +313,15 @@ class LLMClient:
         when every model failed. `validate` rejects structurally wrong answers (rotates to the next model)."""
         if not self.enabled:
             return None
+        if conn is not None and self.daily_calls_cap is not None:
+            try:
+                from joblens.trial import check_global_budget
+
+                if not check_global_budget(conn, self.daily_calls_cap):
+                    log.warning("daily AI budget exhausted", extra={"cap": self.daily_calls_cap})
+                    return None
+            except Exception:
+                pass
         hit = self._cache_get(conn, prompt, validate)
         if hit is not None or self.offline:
             return hit
@@ -331,6 +355,13 @@ class LLMClient:
                     continue
                 key = cache_key(spec.name, prompt)
                 self._cache_put(conn, key, spec.name, text, kind)
+                if conn is not None:
+                    try:
+                        from joblens.trial import record_global_ai_call
+
+                        record_global_ai_call(conn)
+                    except Exception:
+                        pass
                 log.info("llm ok", extra={"model": spec.name, "ms": ms, "rotations": len(errors)})
                 return LLMResult(data, spec.name, False, ms, key, errors)
         log.warning("llm chain exhausted", extra={"errors": errors[-6:]})

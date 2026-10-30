@@ -579,6 +579,33 @@ def _filter_query(f: dict[str, Any]) -> str:
 def _deep_state(request: Request, profile_id: int) -> dict[str, Any]:
     body = match_api.get_rerank(profile_id, request)
     fits = [it["fit"] for it in body.get("items", []) if it.get("fit")]
+
+    from joblens.auth.store import session_for_token, session_user
+    from joblens.main import client_ip
+    from joblens.profile.api import COOKIE
+    from joblens.trial import check_guest_trial
+
+    conn = request.app.state.db
+    token = request.cookies.get(COOKIE)
+    sid = session_for_token(conn, token)
+    user_id = session_user(conn, token)
+    is_signed_in = user_id is not None
+    ip = client_ip(request)
+
+    if is_signed_in:
+        trial_info = {"is_guest": False, "allowed": True, "remaining": None}
+    else:
+        allowed, remaining = check_guest_trial(conn, "deep_check", sid, ip)
+        from joblens.auth.providers import PROVIDERS, credentials
+
+        settings = request.app.state.settings
+        signin = [
+            {"id": p.id, "name": p.name}
+            for p in PROVIDERS.values()
+            if credentials(settings, p.id) is not None
+        ]
+        trial_info = {"is_guest": True, "allowed": allowed, "remaining": remaining, "providers": signin}
+
     return {
         "status": body.get("status", "none"),
         "n_done": body.get("n_done") or 0,
@@ -592,6 +619,7 @@ def _deep_state(request: Request, profile_id: int) -> dict[str, Any]:
             "capped": sum(1 for f in fits if f.get("capped")),
             "fallback": sum(1 for f in fits if f.get("source") == "fallback"),
         },
+        "trial": trial_info,
     }
 
 

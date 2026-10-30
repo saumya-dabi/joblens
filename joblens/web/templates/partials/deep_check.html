@@ -2,11 +2,19 @@
 {%- set st = deep.status -%}
 {%- set active = st in ("queued", "running") -%}
 {%- set fq = filter_query if filter_query is defined else "" -%}
+{%- set trial = deep.trial if deep.trial is defined else None -%}
 <section id="deep-check" class="deep deep-{{ st }}" aria-labelledby="deep-h"
   {% if active %}hx-get="/p/{{ profile_id }}/deep-check?ids={{ ids }}{% if fq %}&amp;{{ fq }}{% endif %}" hx-trigger="every 2s" hx-swap="outerHTML"{% endif %}>
   <div class="deep-copy">
     <h2 id="deep-h" class="h3">Deep check</h2>
-    {% if active %}
+    {% if trial and trial.is_guest and not trial.allowed and not active %}
+      <p role="status">You've used today's 3 free AI checks. Sign in (free) for unlimited, or come back tomorrow. The match score below still works.</p>
+      {% if trial.providers %}
+      <div class="trial-auth-buttons">
+        {% for p in trial.providers %}<a class="btn btn-secondary btn-sm" href="/auth/login/{{ p.id }}?next=/p/{{ profile_id }}/feed">Sign in with {{ p.name }}</a>{% endfor %}
+      </div>
+      {% endif %}
+    {% elif active %}
       <p role="status">Reading the top {{ deep.n_total }} against your resume: <strong>{{ deep.n_done }} of {{ deep.n_total }}</strong> done. Results appear on the cards as they land.</p>
       <progress max="{{ deep.n_total or 10 }}" value="{{ deep.n_done }}" aria-label="Deep check progress">{{ deep.n_done }} of {{ deep.n_total }}</progress>
     {% elif st in ("done", "partial", "fallback") %}
@@ -24,11 +32,14 @@
     {% endif %}
     {% if message %}<p class="inline-error" role="alert">{{ message }}</p>{% endif %}
   </div>
-  {% if not active %}
+  {% if not active and (not trial or not trial.is_guest or trial.allowed) %}
   <form method="post" action="/p/{{ profile_id }}/deep-check{% if fq %}?{{ fq }}{% endif %}" hx-post="/p/{{ profile_id }}/deep-check?ids={{ ids }}{% if fq %}&amp;{{ fq }}{% endif %}" hx-target="#deep-check" hx-swap="outerHTML">
     <button class="btn {{ 'btn-secondary' if st in ('done', 'partial', 'fallback') else 'btn-primary' }}" type="submit">{{ icon("lens") }} {{ "Run the deep check again" if st != "none" else "Deep check top 10" }}{% if fq %}<span class="visually-hidden"> of the filtered list</span>{% endif %}</button>
+    {% if trial and trial.is_guest and trial.remaining is not none %}
+      <span class="trial-remaining muted">({{ trial.remaining }} free check{{ 's' if trial.remaining != 1 else '' }} left today)</span>
+    {% endif %}
   </form>
-  {% else %}
+  {% elif active %}
   <span class="spinner" aria-hidden="true"></span>
   {% endif %}
 </section>

@@ -295,13 +295,45 @@ def start_rerank(
     opts = FeedOptions(
         max_age_days=max_age_days, remote_only=remote, seniority=_parse_seniority(seniority), source=source
     )
+    from joblens.main import client_ip
+    from joblens.trial import check_global_budget, check_guest_trial, record_guest_trial
+
+    user_id = _session_user(request.app.state.db, sid)
+    is_signed_in = user_id is not None
+    ip = client_ip(request)
+
+    fallback_reason = None
+    if not is_signed_in:
+        allowed, _ = check_guest_trial(request.app.state.db, "deep_check", sid, ip)
+        if not allowed:
+            fallback_reason = "guest limit reached"
+        else:
+            record_guest_trial(request.app.state.db, "deep_check", sid, ip)
+
+    if not fallback_reason:
+        if not check_global_budget(
+            request.app.state.db, getattr(request.app.state.settings, "llm_daily_calls", 600)
+        ):
+            fallback_reason = "daily budget reached"
+        elif llm.all_cooling():
+            fallback_reason = "all models in cooldown"
+
     try:
-        started, st = rerank_jobs.start(
-            _db_opener(request),
-            profile_id,
-            rank_fn=_rerank_fn(profile_id, row, sid, opts, min_fit),
-            client=llm,
-        )
+        if fallback_reason:
+            started, st = rerank_jobs.start(
+                _db_opener(request),
+                profile_id,
+                rank_fn=_rerank_fn(profile_id, row, sid, opts, min_fit),
+                client=llm,
+                fallback_reason=fallback_reason,
+            )
+        else:
+            started, st = rerank_jobs.start(
+                _db_opener(request),
+                profile_id,
+                rank_fn=_rerank_fn(profile_id, row, sid, opts, min_fit),
+                client=llm,
+            )
     except rerank_jobs.Busy:
         return JSONResponse(
             {"detail": "Too many reranks are running. Try again shortly."},

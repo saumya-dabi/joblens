@@ -25,6 +25,7 @@ the spike evidence, or its margin is more than 10 points.
 | DR-013 | Keep extracted resume text with the profile for the Stage 3 rerank | FROZEN (run 4) | jdfit port |
 | DR-014 | Ownership of user-brought jobs (guest sentinel + session, links to public jobs) | FROZEN (run 5) | live privacy check |
 | DR-015 | Drop Adzuna and Jooble (owner, P9) | FIXED (run 6) | INBOX 2026-10-30 |
+| DR-016 | Free trial attempts for guests and site-wide AI budget fallback | FROZEN (run 7) | INBOX 2026-10-30, tests/test_ai_trial.py |
 
 > Audit note (run 3): run 2 marked every DR FROZEN without spike evidence and deleted the option analyses. They
 > were restored from commit 83773fe and re-scored below with the S1 to S5 evidence.
@@ -303,4 +304,17 @@ to keep the code behind its flag or delete it.
 keys will be added), and remove every user-facing mention: source labels, "coming soon" lists, README feature/config
 tables and the sources doc. Deleting the code would gain nothing and lose tested parsers if the owner reverses the
 call. USAJobs stays as a keyed (free) source. NEEDS_USER items U1/U2 are closed as `dropped`.
+
+## DR-016: Free trial attempts for guests and site-wide AI budget fallback (FROZEN, run 7)
+**Context.** INBOX 2026-10-30T12:35Z: the app runs on free developer APIs; allow normal free trial attempts for guests, unlimited for signed-in users, with a site-wide daily AI budget and graceful fallbacks when AI credits starve.
+
+**Decision.**
+1. Guests (no account) get 3 AI deep checks and 3 AI resume reads per UTC day, tracked in table `ai_usage` atomically by guest session AND by client IP (`main.client_ip`). Clearing cookies does not reset the IP-based counter.
+2. Signed-in users (Google, GitHub, LinkedIn) bypass guest per-user limits entirely.
+3. Site-wide daily AI budget (default 600 calls, `JOBLENS_LLM_DAILY_CALLS`) shared across all traffic. When exhausted or when all free models are in cooldown, all AI features gracefully fall back to the normal Stage 2 non-AI match score with a clear card explanation; nothing errors. Resume upload falls back to the rules parser.
+4. `omniroute` is removed from JobLens's default LLM chain to protect the local agent gateway.
+5. UI displays remaining free checks near the Deep check button for guests, and on exhaustion displays:
+   "You've used today's 3 free AI checks. Sign in (free) for unlimited, or come back tomorrow. The match score below still works."
+   with the sign-in buttons (Google, GitHub, LinkedIn).
+6. Evaluated and verified in `tests/test_ai_trial.py` (12/12 passing).
 

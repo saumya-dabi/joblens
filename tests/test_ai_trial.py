@@ -1,0 +1,305 @@
+"""Tests for guest trial attempts and site-wide daily AI budget (INBOX 2026-10-30).
+
+Specs:
+1. Guests (no account): 3 AI deep checks and 3 AI resume reads per UTC day,
+   counted per guest session AND per client IP (main.client_ip, so clearing cookies
+   doesn't reset it). Signed-in users: no per-user limit.
+2. Site-wide daily AI budget (config, e.g. JOBLENS_LLM_DAILY_CALLS, default 600 calls)
+   shared by everyone. When spent or every free model in cooldown, all AI features
+   fall back to normal non-AI match score with a clear note; nothing errors.
+   The resume falls back to the rules parser.
+3. Remove omniroute from JobLens's default LLM chain (Gemini + OpenRouter :free only).
+4. UI: when a guest hits the limit, show "You've used today's 3 free AI checks. Sign in (free) for unlimited, or come back tomorrow. The match score below still works." with the sign-in buttons. Show remaining tries near the Deep check button for guests.
+5. Tests for counters (guest session, IP, signed-in bypass, global cap, UTC reset).
+"""
+
+from __future__ import annotations
+
+import sqlite3
+import time
+from datetime import UTC, datetime, timedelta
+
+from joblens.auth import store as auth_store
+from joblens.db import connect, migrate
+from joblens.llm import LLMClient, _cool, reset_cooldowns
+from joblens.trial import (
+    check_global_budget,
+    check_guest_trial,
+    get_global_ai_calls,
+    get_guest_usage,
+    purge_old_usage,
+    record_global_ai_call,
+    record_guest_trial,
+)
+from tests.test_rerank_flow import RESUME, FakeGemini, poll_done
+
+pytest_plugins = ["tests.test_rerank_flow"]
+
+
+def _mem_db() -> sqlite3.Connection:
+    conn = connect(":memory:")
+    migrate(conn)
+    return conn
+
+
+def test_counters_guest_session():
+    conn = _mem_db()
+    sid = "sess_guest_1"
+    ip = "192.168.1.100"
+
+    # Initially 3 remaining
+    allowed, rem = check_guest_trial(conn, "deep_check", sid, ip)
+    assert allowed is True
+    assert rem == 3
+
+    # Use 1
+    record_guest_trial(conn, "deep_check", sid, ip)
+    allowed, rem = check_guest_trial(conn, "deep_check", sid, ip)
+    assert allowed is True
+    assert rem == 2
+
+    # Use 2 more
+    record_guest_trial(conn, "deep_check", sid, ip)
+    record_guest_trial(conn, "deep_check", sid, ip)
+    allowed, rem = check_guest_trial(conn, "deep_check", sid, ip)
+    assert allowed is False
+    assert rem == 0
+
+
+def test_counters_client_ip_persists_after_cookie_clearing():
+    conn = _mem_db()
+    ip = "203.0.113.42"
+
+    # Guest 1 on this IP uses all 3 attempts
+    record_guest_trial(conn, "resume_read", "session_A", ip)
+    record_guest_trial(conn, "resume_read", "session_A", ip)
+    record_guest_trial(conn, "resume_read", "session_A", ip)
+
+    # Guest clears cookies -> receives fresh session_B on the same IP
+    allowed, rem = check_guest_trial(conn, "resume_read", "session_B", ip)
+    assert allowed is False
+    assert rem == 0
+
+
+def test_counters_utc_reset():
+    conn = _mem_db()
+    sid = "sess_day1"
+    ip = "198.51.100.1"
+
+    day1 = datetime(2026, 10, 30, 22, 0, 0, tzinfo=UTC)
+    day2 = datetime(2026, 10, 31, 0, 1, 0, tzinfo=UTC)
+
+    # Exhaust limit on day 1
+    for _ in range(3):
+        record_guest_trial(conn, "deep_check", sid, ip, now=day1)
+
+    allowed, rem = check_guest_trial(conn, "deep_check", sid, ip, now=day1)
+    assert allowed is False
+    assert rem == 0
+
+    # Advance to day 2 (UTC day rollover)
+    allowed, rem = check_guest_trial(conn, "deep_check", sid, ip, now=day2)
+    assert allowed is True
+    assert rem == 3
+
+
+def test_global_ai_daily_budget():
+    conn = _mem_db()
+    cap = 5
+
+    assert check_global_budget(conn, daily_cap=cap) is True
+    assert get_global_ai_calls(conn) == 0
+
+    for _ in range(4):
+        record_global_ai_call(conn)
+    assert check_global_budget(conn, daily_cap=cap) is True
+    assert get_global_ai_calls(conn) == 4
+
+    record_global_ai_call(conn)
+    assert get_global_ai_calls(conn) == 5
+    assert check_global_budget(conn, daily_cap=cap) is False
+
+
+def test_purge_old_usage():
+    conn = _mem_db()
+    now = datetime(2026, 10, 30, 12, 0, 0, tzinfo=UTC)
+    old = now - timedelta(days=10)
+
+    record_guest_trial(conn, "deep_check", "s_old", "1.1.1.1", now=old)
+    record_guest_trial(conn, "deep_check", "s_now", "1.1.1.2", now=now)
+
+    purged = purge_old_usage(conn, keep_days=7, now=now)
+    assert purged >= 2  # old session and old ip rows deleted
+
+    # Current usage survives
+    used, rem = get_guest_usage(conn, "deep_check", "s_now", "1.1.1.2", now=now)
+    assert used == 1
+
+
+def test_default_models_has_no_omniroute():
+    from joblens.llm import DEFAULT_MODELS
+
+    assert "omniroute" not in DEFAULT_MODELS
+    assert "gemini" in DEFAULT_MODELS
+    assert "openrouter" in DEFAULT_MODELS
+
+
+def test_all_cooling_method():
+    reset_cooldowns()
+    client = LLMClient("gemini:model-a", keys={"gemini": "key123"})
+    assert client.all_cooling() is False
+
+    _cool("gemini:model-a", 3600.0, time.monotonic())
+    assert client.all_cooling() is True
+    reset_cooldowns()
+
+
+def test_guest_deep_check_limit_and_fallback(env):
+    make_client, db = env
+    # Google and GitHub configured, LinkedIn not: the limit message offers only working sign-in buttons.
+    client, token, pid = make_client(
+        FakeGemini(),
+        JOBLENS_GOOGLE_CLIENT_ID="gid",
+        JOBLENS_GOOGLE_CLIENT_SECRET="gsecret",
+        JOBLENS_GITHUB_CLIENT_ID="hid",
+        JOBLENS_GITHUB_CLIENT_SECRET="hsecret",
+    )
+
+    # Initial feed page shows 3 free checks left today
+    page = client.get(f"/p/{pid}/feed")
+    assert page.status_code == 200
+    assert "(3 free checks left today)" in page.text
+
+    # Run check 1
+    r = client.post(f"/api/feed/{pid}/rerank")
+    assert r.status_code == 202
+    res = poll_done(client, pid)
+    assert res["status"] == "done"
+
+    page = client.get(f"/p/{pid}/feed")
+    assert "(2 free checks left today)" in page.text
+
+    # Run check 2
+    r = client.post(f"/api/feed/{pid}/rerank")
+    assert r.status_code == 202
+    res = poll_done(client, pid)
+    assert res["status"] == "done"
+
+    page = client.get(f"/p/{pid}/feed")
+    assert "(1 free check left today)" in page.text
+
+    # Run check 3
+    r = client.post(f"/api/feed/{pid}/rerank")
+    assert r.status_code == 202
+    res = poll_done(client, pid)
+    assert res["status"] == "done"
+
+    # Guest exhausted: check 4
+    page = client.get(f"/p/{pid}/feed")
+    assert "You've used today's 3 free AI checks." in page.text
+    assert "/auth/login/google" in page.text
+    assert "/auth/login/github" in page.text
+    assert "/auth/login/linkedin" not in page.text  # disabled provider: no dead button
+
+    # Check 4 via API falls back gracefully without error
+    r = client.post(f"/api/feed/{pid}/rerank")
+    assert r.status_code == 202
+    res = poll_done(client, pid)
+    assert res["status"] == "fallback"
+    for it in res["items"]:
+        assert it["fit"]["source"] == "fallback"
+        assert it["fit"]["note"] == "guest limit reached"
+
+
+def test_signed_in_bypasses_guest_trial_limit(env):
+    make_client, db = env
+    client, token, pid = make_client(FakeGemini())
+
+    # Pre-record 3 guest uses
+    conn = client.app.state.db
+    record_guest_trial(conn, "deep_check", "sid_other", "testclient")
+    record_guest_trial(conn, "deep_check", "sid_other", "testclient")
+    record_guest_trial(conn, "deep_check", "sid_other", "testclient")
+
+    # Sign in user 42
+    cur_sid = auth_store.session_for_token(conn, token)
+    conn.execute("INSERT OR IGNORE INTO users(id, email) VALUES (42, 'test@example.com')")
+    conn.execute("UPDATE sessions SET user_id = 42 WHERE id = ?", (cur_sid,))
+
+    # Feed page should not show guest limit warning
+    page = client.get(f"/p/{pid}/feed")
+    assert "You've used today's 3 free AI checks." not in page.text
+    assert "free check" not in page.text
+
+    # POST rerank succeeds normally with LLM
+    r = client.post(f"/api/feed/{pid}/rerank")
+    assert r.status_code == 202
+    res = poll_done(client, pid)
+    assert res["status"] == "done"
+
+
+def test_site_budget_exhaustion_falls_back(env):
+    make_client, db = env
+    client, token, pid = make_client(FakeGemini(), JOBLENS_LLM_DAILY_CALLS=2)
+
+    conn = client.app.state.db
+    record_global_ai_call(conn, count=2)
+
+    r = client.post(f"/api/feed/{pid}/rerank")
+    assert r.status_code == 202
+    res = poll_done(client, pid)
+    assert res["status"] == "fallback"
+    for it in res["items"]:
+        assert it["fit"]["source"] == "fallback"
+        assert it["fit"]["note"] == "daily budget reached"
+
+
+def test_all_models_in_cooldown_falls_back(env):
+    reset_cooldowns()
+    make_client, db = env
+    client, token, pid = make_client(FakeGemini())
+
+    _cool("gemini:fake-model", 3600.0, time.monotonic())
+
+    r = client.post(f"/api/feed/{pid}/rerank")
+    assert r.status_code == 202
+    res = poll_done(client, pid)
+    assert res["status"] == "fallback"
+    for it in res["items"]:
+        assert it["fit"]["source"] == "fallback"
+        assert it["fit"]["note"] == "all models in cooldown"
+    reset_cooldowns()
+
+
+def test_resume_upload_guest_trial_limit_and_rules_fallback(env):
+    make_client, db = env
+    client, token, pid = make_client(FakeGemini())
+
+    files = {"file": ("resume.txt", RESUME.encode(), "text/plain")}
+
+    # Clear prior usage
+    conn = client.app.state.db
+    conn.execute("DELETE FROM ai_usage WHERE kind = 'resume_read'")
+
+    # Upload 1
+    r1 = client.post("/api/profile", files=files)
+    assert r1.status_code == 201
+    assert r1.json()["llm"] == "pending"
+
+    # Upload 2
+    r2 = client.post("/api/profile", files=files)
+    assert r2.status_code == 201
+    assert r2.json()["llm"] == "pending"
+
+    # Upload 3
+    r3 = client.post("/api/profile", files=files)
+    assert r3.status_code == 201
+    assert r3.json()["llm"] == "pending"
+
+    # Upload 4 -> guest limit reached!
+    r4 = client.post("/api/profile", files=files)
+    assert r4.status_code == 201
+    # LLM is disabled, rules profile created, nothing errors
+    assert r4.json()["llm"] == "disabled"
+    assert r4.json()["status"] == "rules"
+    assert "profile" in r4.json()

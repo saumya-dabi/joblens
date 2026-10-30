@@ -44,6 +44,12 @@ def purge_expired(conn: sqlite3.Connection, now: datetime | None = None) -> dict
             " (SELECT resume_text_sha256 FROM profiles WHERE resume_text_sha256 IS NOT NULL)",
             (cutoff,),
         ).rowcount
+        try:
+            from joblens.trial import purge_old_usage
+
+            purge_old_usage(conn, keep_days=7, now=now)
+        except Exception:
+            pass
     return {
         "sessions": sessions,
         "profiles": profiles,

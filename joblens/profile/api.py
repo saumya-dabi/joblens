@@ -187,15 +187,36 @@ async def upload_profile(
     rules_profile = await run_in_threadpool(parse_text, extracted.text, as_of)
     prefs = default_preferences(rules_profile)
 
-    use_llm = fields.get("use_llm", "1").strip().lower() not in ("0", "false", "no", "off")
-    llm_on = bool(settings.llm_enabled and llm.enabled and use_llm)
-
     purge_expired(conn)
     token = request.cookies.get(COOKIE)
     sid = store.session_for_token(conn, token)
     new_token = None
     if sid is None:
         new_token, sid = store.new_guest_session(conn)
+
+    use_llm = fields.get("use_llm", "1").strip().lower() not in ("0", "false", "no", "off")
+
+    from joblens.auth.store import session_user
+    from joblens.main import client_ip
+    from joblens.trial import check_global_budget, check_guest_trial, record_guest_trial
+
+    user_id = session_user(conn, token)
+    is_signed_in = user_id is not None
+    ip = client_ip(request)
+
+    trial_allowed = True
+    if not is_signed_in:
+        trial_allowed, _ = check_guest_trial(conn, "resume_read", sid, ip)
+
+    global_ok = check_global_budget(conn, settings.llm_daily_calls)
+    cooling = llm.all_cooling()
+
+    llm_on = bool(
+        settings.llm_enabled and llm.enabled and use_llm and trial_allowed and global_ok and not cooling
+    )
+    if llm_on and not is_signed_in:
+        record_guest_trial(conn, "resume_read", sid, ip)
+
     profile_id = store.insert_profile(
         conn,
         sid,

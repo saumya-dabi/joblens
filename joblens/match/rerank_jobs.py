@@ -128,6 +128,7 @@ def start(
     rank_fn: RankFn,
     client: LLMClient | Any,
     top_n: int | None = None,
+    fallback_reason: str | None = None,
 ) -> tuple[bool, dict[str, Any]]:
     """Queue a rerank for the profile unless one is already queued or running. Returns (started, status row).
     Raises Busy when MAX_ACTIVE jobs are pending in this process. The caller has done the owner check."""
@@ -175,7 +176,7 @@ def start(
         finally:
             if close:
                 conn.close()
-        fut = _executor.submit(_run, open_conn, profile_id, rank_fn, client, n)
+        fut = _executor.submit(_run, open_conn, profile_id, rank_fn, client, n, fallback_reason)
         with _lock:
             _active[profile_id] = fut
         fut.add_done_callback(lambda _f, pid=profile_id: _release(pid, _f))
@@ -199,7 +200,14 @@ def _summary(fr: FitResult) -> dict[str, Any]:
     return {"source": fr.source, "score": fr.score, "band": fr.band, "note": fr.note, "cached": fr.cached}
 
 
-def _run(open_conn: OpenConn, profile_id: int, rank_fn: RankFn, client: Any, top_n: int) -> None:
+def _run(
+    open_conn: OpenConn,
+    profile_id: int,
+    rank_fn: RankFn,
+    client: Any,
+    top_n: int,
+    fallback_reason: str | None = None,
+) -> None:
     work, close_work = open_conn()
     status_conn, close_status = open_conn()
     recorder = _KeyRecorder(work)
@@ -232,7 +240,10 @@ def _run(open_conn: OpenConn, profile_id: int, rank_fn: RankFn, client: Any, top
                 (json.dumps({str(k): v for k, v in results.items()}), len(results), profile_id),
             )
 
-        if text is None:
+        if fallback_reason:
+            for jid in ids:
+                on_result(jid, fallback(stage2[jid], fallback_reason))
+        elif text is None:
             note = "llm opted out" if not inp["use_llm"] else "no resume text"
             for jid in ids:
                 on_result(jid, fallback(stage2[jid], note))
