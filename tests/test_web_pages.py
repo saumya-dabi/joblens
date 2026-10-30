@@ -134,7 +134,8 @@ def test_static_files_are_served_and_cacheable(plain):
         assert ctype in r.headers["content-type"], name
         assert r.headers["cache-control"] == "public, max-age=86400"
     assert "htmx 2.0.4" in plain.get("/static/htmx.min.js").text[:200]
-    assert plain.get("/favicon.ico", follow_redirects=False).status_code == 301
+    fav = plain.get("/favicon.ico", follow_redirects=False)  # served directly since P9 S12 (was a 301)
+    assert fav.status_code == 200 and fav.headers["content-type"].startswith("image/")
 
 
 def test_profile_pages_need_the_owning_session(plain, env):

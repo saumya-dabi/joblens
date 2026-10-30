@@ -1,0 +1,34 @@
+FICTIONAL SAMPLE RESUME - Alex Rivera is not a real person. Used only for the JobLens demo.
+
+ALEX RIVERA (FICTIONAL SAMPLE)
+Senior Product Manager
+Austin, TX, USA | alex.rivera@example.com | Open to remote work
+
+SUMMARY
+Product manager with 8 years of experience, first as a software engineer and then leading B2B SaaS products.
+Ships data-informed roadmaps with engineering and design teams, from discovery to launch and growth.
+
+EXPERIENCE
+Senior Product Manager | Lumen Ledger (fictional) | Austin, TX
+Mar 2022 - Present
+- Owned the roadmap for a B2B analytics platform used by 1,200 companies; grew annual recurring revenue 35%.
+- Led discovery with customer interviews and A/B testing; launched self-serve onboarding that cut time to value by 40%.
+- Wrote product requirements and user stories for 3 agile teams of 18 engineers and 2 product designers.
+- Defined product metrics and dashboards in SQL and Amplitude; ran quarterly OKR planning with stakeholders.
+
+Product Manager | Brightpath Software (fictional) | Austin, TX
+Jun 2019 - Feb 2022
+- Managed the API platform and integrations product (REST APIs, webhooks, Stripe and Salesforce integrations).
+- Prioritized the backlog in Jira, ran sprint reviews and go-to-market launches with marketing and sales.
+- Introduced experimentation and product analytics; improved trial-to-paid conversion from 9% to 14%.
+
+Software Engineer | Brightpath Software (fictional) | Austin, TX
+Jul 2017 - May 2019
+- Built Python and JavaScript web application features on AWS; worked with PostgreSQL and Docker.
+
+SKILLS
+Product Management, Product Strategy, Roadmapping, Agile, Scrum, User Research, A/B Testing, SQL, Python,
+JavaScript, REST APIs, Amplitude, Jira, Figma, AWS, Data Analysis, Stakeholder Management, Go-to-Market
+
+EDUCATION
+B.S. in Computer Science, University of Texas at Austin, 2017

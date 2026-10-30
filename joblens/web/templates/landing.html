@@ -8,9 +8,9 @@
       <p class="lead">Upload your resume once. JobLens pulls open roles from company career pages and job boards, ranks them by a fit score you can check line by line, and puts the freshest first. Apply in the first two days, to roles you can win.</p>
       <div class="hero-actions">
         <a class="btn btn-primary btn-lg" href="/start">{{ icon("upload") }} Upload your resume</a>
-        <a class="btn btn-quiet btn-lg" href="#score">How the score works</a>
+        <a class="btn btn-secondary btn-lg" href="/demo" data-demo rel="nofollow">Try with a sample resume</a>
       </div>
-      <p class="fineprint">No account needed. PDF, DOCX or TXT up to 5 MB. Guest data is deleted after 24 hours.</p>
+      <p class="fineprint">No account needed. PDF, DOCX or TXT up to 5 MB, or try the demo: a fictional product manager's resume, ranked in seconds. Guest data is deleted after 24 hours. <a href="#score">How the score works</a>.</p>
     </div>
 
     <figure class="specimen" aria-labelledby="specimen-cap">
@@ -120,7 +120,10 @@
 <section class="section cta-band" aria-labelledby="cta-h">
   <div class="wrap cta-inner">
     <h2 id="cta-h" class="h2">See which roles you can actually win.</h2>
-    <a class="btn btn-primary btn-lg" href="/start">{{ icon("upload") }} Upload your resume</a>
+    <div class="hero-actions">
+      <a class="btn btn-primary btn-lg" href="/start">{{ icon("upload") }} Upload your resume</a>
+      <a class="btn btn-secondary btn-lg" href="/demo" rel="nofollow">Try with a sample resume</a>
+    </div>
   </div>
 </section>
 {% endblock %}

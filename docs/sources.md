@@ -63,8 +63,6 @@ text are known.
 | arbeitnow | `www.arbeitnow.com/api/job-board-api?page=N` | none | feeds, 2 h | 3 s (header: 50/min) | snapshot when the walk reached the last page, else expire | `created_at` | Free public API, "please link back" |
 | jobicy | `jobicy.com/api/v2/remote-jobs?count=100` | none | feeds, 2 h | 2 s; 48 req/day | expire (21 d) | `pubDate` | Credit + direct link; apply buttons must go to the Jobicy URL |
 | remoteok | `remoteok.com/api` | none | feeds, 2 h | 2 s; 48 req/day | expire (21 d) | `date` (else `epoch`) | Must link back (dofollow) and name Remote OK, else the API is suspended; no logo |
-| adzuna | `api.adzuna.com/v1/api/jobs/<cc>/search/<page>` | app_id + app_key (not set yet) | feeds, 2 h; fan-out | 2.5 s; 250 req/day | expire (21 d) | `created` | Attribution "Jobs by Adzuna" and use `redirect_url` |
-| jooble | `jooble.org/api/<key>` (POST) | API key (not set yet) | feeds, 2 h; fan-out | 2 s; 100 req/day | expire (21 d) | `updated` (Jooble exposes no posting date) | Partner API; link to Jooble URLs |
 | usajobs | `data.usajobs.gov/api/search` | API key + email UA (not set yet) | feeds, 2 h | 2 s; 200 req/day | snapshot when all pages were read, else expire | `PublicationStartDate` | US federal open data |
 | linkedin_guest | `www.linkedin.com/jobs-guest/jobs/api/seeMoreJobPostings/search` | none (guest) | on demand only (`fanout`) | 4 s; 400 req/day budget shared with any other LinkedIn guest traffic from the host IP; 6 h pause on 429/999; kill switch `SOURCE_LINKEDIN_GUEST` | expire (21 d) | `<time datetime>` on the card (search limited to 30 days) | robots.txt disallows the path; the User Agreement prohibits scraping. Tiny per-user volume only |
 

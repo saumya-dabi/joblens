@@ -11,13 +11,14 @@ from __future__ import annotations
 import contextlib
 import json
 import logging
+import os
 import re
 import sqlite3
 from pathlib import Path
 from typing import Any
 
 from fastapi import APIRouter, BackgroundTasks, HTTPException, Query, Request
-from fastapi.responses import HTMLResponse, RedirectResponse, Response
+from fastapi.responses import FileResponse, HTMLResponse, PlainTextResponse, RedirectResponse, Response
 from fastapi.templating import Jinja2Templates
 from pydantic import ValidationError
 
@@ -25,8 +26,10 @@ from joblens.match import api as match_api
 from joblens.profile import api as profile_api
 from joblens.profile import store as profile_store
 from joblens.profile.models import SENIORITIES, Preferences
+from joblens.profile.retention import purge_expired
 from joblens.userjobs import api as userjobs_api
 from joblens.userjobs import store as userjobs_store
+from joblens.web import demo as web_demo
 from joblens.web import stats as web_stats
 from joblens.web import view
 
@@ -119,17 +122,27 @@ def _owner(request: Request):
         return None
 
 
+def _is_demo_profile(request: Request, profile_id: int | None) -> bool:
+    """True when the profile was cloned from the fictional sample resume (joblens/web/demo.py)."""
+    if not profile_id:
+        return False
+    row = _db(request).execute("SELECT resume_sha256 FROM profiles WHERE id = ?", (profile_id,)).fetchone()
+    return bool(row) and row[0] == web_demo.demo_sha256()
+
+
 def render(request: Request, name: str, code: int = 200, **ctx: Any) -> HTMLResponse:
     settings = request.app.state.settings
     sid = ctx.pop("_sid", None) or _sid(request)
+    nav_profile_id = ctx.get("profile_id") or _latest_profile_id(request, sid)
     base = {
         "settings": settings,
         "canonical": settings.absolute_url(request.url.path),
         "og_image": settings.absolute_url("/static/og.png"),
-        "nav_profile_id": ctx.get("profile_id") or _latest_profile_id(request, sid),
+        "nav_profile_id": nav_profile_id,
         "has_session": bool(sid),
         "path": request.url.path,
         "htmx": is_htmx(request),
+        "demo_profile": bool(sid) and _is_demo_profile(request, nav_profile_id),
     }
     base.update(ctx)
     return templates.TemplateResponse(request, name, base, status_code=code)
@@ -211,6 +224,10 @@ def _saved_map(request: Request, job_ids: list[int]) -> dict[int, str]:
 def landing(request: Request):
     settings = request.app.state.settings
     stats = web_stats.index_stats(match_api._read_conn(request), key=str(settings.db_path))
+    # Parse the sample and warm the ranking caches in the background, so the first demo click (and the first
+    # upload) after a restart is fast. Not under pytest: a warm-up ranking would load the real embedder.
+    warm_db = None if os.environ.get("PYTEST_CURRENT_TEST") else str(settings.db_path)
+    web_demo.warm(profile_api._as_of(), warm_db)
     return render(request, "landing.html", stats=stats, page="home")
 
 
@@ -246,9 +263,113 @@ def privacy_page(request: Request):
     return render(request, "privacy.html", page="privacy")
 
 
-@router.get("/favicon.ico")
+@router.api_route("/terms", methods=["GET", "HEAD"], response_class=HTMLResponse)
+def terms_page(request: Request):
+    return render(request, "terms.html", page="terms")
+
+
+@router.api_route("/favicon.ico", methods=["GET", "HEAD"])
 def favicon():
-    return RedirectResponse("/static/favicon.svg", status_code=301)
+    """Served directly (no redirect): crawlers and link unfurlers ask for /favicon.ico before reading the HTML."""
+    return FileResponse(
+        STATIC_DIR / "favicon.svg",
+        media_type="image/svg+xml",
+        headers={"Cache-Control": "public, max-age=86400"},
+    )
+
+
+# Public, indexable pages, in sitemap order. Everything per-session (/p/, /saved, /tracker, /delete) is noindex.
+SITEMAP_PATHS = ("/", "/start", "/connect", "/privacy", "/terms")
+ROBOTS_DISALLOW = ("/demo", "/p/", "/api/")  # /demo creates a guest profile on GET: keep crawlers off it
+
+
+@router.api_route("/robots.txt", methods=["GET", "HEAD"], response_class=PlainTextResponse)
+def robots_txt(request: Request):
+    settings = request.app.state.settings
+    lines = ["User-agent: *", "Allow: /", *(f"Disallow: {p}" for p in ROBOTS_DISALLOW), ""]
+    lines.append(f"Sitemap: {settings.absolute_url('/sitemap.xml')}")
+    # no-store (the app default): an edge-cached copy came back gzip-encoded to clients that never asked for gzip
+    return PlainTextResponse("\n".join(lines) + "\n")
+
+
+@router.api_route("/sitemap.xml", methods=["GET", "HEAD"])
+def sitemap_xml(request: Request):
+    from xml.sax.saxutils import escape
+
+    settings = request.app.state.settings
+    urls = "".join(f"<url><loc>{escape(settings.absolute_url(p))}</loc></url>" for p in SITEMAP_PATHS)
+    body = (
+        '<?xml version="1.0" encoding="UTF-8"?>\n'
+        f'<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">{urls}</urlset>\n'
+    )
+    return Response(body, media_type="application/xml")
+
+
+# ------------------------------------------------------------------------------------------------ demo
+
+
+def _client_ip(request: Request) -> str | None:
+    """Same rule as joblens.main.client_ip (X-Vercel-Forwarded-For only, never the spoofable X-Forwarded-For);
+    not imported because importing joblens.main builds the app."""
+    value = request.headers.get("x-vercel-forwarded-for")
+    if value and value.split(",")[0].strip():
+        return value.split(",")[0].strip()[:64]
+    return request.client.host if request.client else None
+
+
+def _start_demo(request: Request, *, replace: bool) -> Response:
+    """Clone the cached fictional sample profile into the visitor's guest session and open its feed.
+
+    A session that already shows the demo reuses it. A session with its own profile is asked first (GET), because
+    a session holds one profile and the demo would replace it; the confirm form POSTs here with replace=True."""
+    conn = _db(request)
+    purge_expired(conn)
+    sid = _sid(request)
+    current = _latest_profile_id(request, sid)
+    if current is not None and _is_demo_profile(request, current):
+        return _redirect(f"/p/{current}/feed")
+    if current is not None and not replace:
+        return render(
+            request,
+            "demo_confirm.html",
+            _sid=sid,
+            page="demo",
+            profile_id=current,
+            demo_role=web_demo.SAMPLE_ROLE,
+        )
+    new_token = None
+    if sid is None:
+        if not web_demo.limiter.allow(_client_ip(request)):
+            return error_page(
+                request,
+                PageError(
+                    429,
+                    "Too many demo sessions",
+                    "This network started a lot of demo sessions in the last hour. Try again later, or upload your"
+                    " own resume.",
+                    ("/start", "Upload a resume"),
+                ),
+            )
+        new_token, sid = profile_store.new_guest_session(conn)
+    s = web_demo.sample(profile_api._as_of())
+    profile_id = profile_store.insert_profile(
+        conn, sid, s.sha256, s.profile, s.prefs, "disabled", resume_text=s.text, use_llm=True
+    )
+    out = _redirect(f"/p/{profile_id}/feed")
+    if new_token:
+        profile_api._set_cookie(out, new_token)
+    log.info("demo profile", extra={"profile_id": profile_id, "new_session": bool(new_token)})
+    return out
+
+
+@router.get("/demo")
+def demo_start(request: Request):
+    return _start_demo(request, replace=False)
+
+
+@router.post("/demo")
+def demo_replace(request: Request):
+    return _start_demo(request, replace=True)
 
 
 # ------------------------------------------------------------------------------------------------ upload

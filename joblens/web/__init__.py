@@ -7,15 +7,33 @@ from typing import Any
 
 from starlette.staticfiles import StaticFiles
 
+STATIC_DEFAULT = "public, max-age=86400"
+STATIC_IMMUTABLE = "public, max-age=31536000, immutable"
+
+
+def static_cache_control(path: str, query_string: bytes) -> str:
+    """Cache policy for a /static file (dynamic pages stay no-store via the app middleware).
+
+    - `?v=<mtime>` URLs come from the templates' `static()` helper and change whenever the file does: cache a year.
+    - fonts/ are content-stable: a font changes by getting a new file name (app.css and base.html's preloads
+      reference them unversioned so the preload and the @font-face URL match): cache a year.
+    - anything else (og.png, unversioned links from outside): one day.
+    """
+    if path.replace("\\", "/").startswith("fonts/") or any(
+        part.startswith(b"v=") for part in query_string.split(b"&")
+    ):
+        return STATIC_IMMUTABLE
+    return STATIC_DEFAULT
+
 
 class CachedStatic(StaticFiles):
-    """Static files are versioned (?v=mtime) in the templates, so they may be cached; the app's middleware only
-    adds no-store when Cache-Control is absent."""
+    """Static files may be cached (see `static_cache_control`); the app's middleware only adds no-store when
+    Cache-Control is absent."""
 
     async def get_response(self, path: str, scope: Any):  # type: ignore[override]
         response = await super().get_response(path, scope)
-        if response.status_code == 200:
-            response.headers["Cache-Control"] = "public, max-age=86400"
+        if response.status_code in (200, 304):
+            response.headers["Cache-Control"] = static_cache_control(path, scope.get("query_string", b""))
         return response
 
 

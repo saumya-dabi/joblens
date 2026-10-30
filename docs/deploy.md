@@ -42,7 +42,7 @@ under /home in `/bin/bash -c 'exec ...'` (SELinux enforcing), and have a MemoryM
 Supporting pieces:
 - **Env**: `.env` in the project root (0600, gitignored), written by `scripts/sync_env.py`: `PUBLIC_BASE_URL`, a
   generated `JOBLENS_SECRET_KEY` (created once, never rotated: rotating it makes stored Gmail grants unreadable),
-  and, when present in `~/.hermes/.env`, the OAuth client ids/secrets, Adzuna/Jooble keys, LLM keys and an optional
+  and, when present in `~/.hermes/.env`, the OAuth client ids/secrets, source API keys, LLM keys and an optional
   `VERCEL_TOKEN`. It prints key names only. The same sync (`joblens/ops/envsync.py`) runs in every proxy-sync
   pass in check mode: when a managed key in `~/.hermes/.env` is new or changed (compared by sha256, never logged),
   it rewrites `.env`, restarts `joblens-api` and logs `{"event":"env_synced","keys":[names],"restart":{...}}`.

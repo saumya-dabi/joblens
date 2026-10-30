@@ -1,0 +1,35 @@
+{% extends "base.html" %}
+{% block title %}Terms · JobLens{% endblock %}
+{% block description %}The plain-language terms for using JobLens: a free job-ranking tool, provided as is, with guest data deleted after 24 hours.{% endblock %}
+{% block main %}
+<article class="wrap prose">
+  <h1 class="h1">Terms of use</h1>
+  <p class="lead">Short version: JobLens is a free tool that ranks public job postings against a resume. Use it fairly, check every posting at its source, and don't upload anyone else's resume without their permission.</p>
+
+  <h2>The service</h2>
+  <p>JobLens collects open jobs from public company career pages and job-board APIs, ranks them against the resume you upload, and explains each score. It is free, has no paid tier and may change, pause or stop at any time.</p>
+
+  <h2>Job listings</h2>
+  <ul>
+    <li>Listings belong to the employers and boards that published them. Each job links to its original posting; apply there.</li>
+    <li>We copy titles, locations, dates and descriptions as published and can't promise they are accurate, current or still open. A posting can close before we notice.</li>
+    <li>Fit scores and deep checks are estimates from software and, when the AI step is on, from a free AI model. They can be wrong. They are not career, legal or immigration advice.</li>
+  </ul>
+
+  <h2>Your resume and data</h2>
+  <ul>
+    <li>Upload only your own resume, or one you have permission to use.</li>
+    <li>Guest data (profile, resume text, saved jobs, tracker) is deleted after 24 hours, and <a href="/delete">Delete my data</a> removes it at any time. The <a href="/privacy">privacy page</a> has the details, including what the optional AI step sends.</li>
+    <li>The sample-resume demo uses a fictional person. Nothing you didn't type or upload is stored about you.</li>
+  </ul>
+
+  <h2>Fair use</h2>
+  <p>Don't use JobLens to scrape it in bulk, overload it, get around its limits, probe it for vulnerabilities without telling us, or upload anything unlawful or harmful. We may block traffic that does.</p>
+
+  <h2>No warranty</h2>
+  <p>JobLens is provided as is, without warranties of any kind. To the extent the law allows, we are not liable for decisions made from its rankings, for missed or inaccurate postings, or for downtime.</p>
+
+  <h2>Contact and changes</h2>
+  <p>JobLens is open source. Questions, corrections and security reports go to the <a href="https://github.com/saumya-dabi/joblens/issues" rel="noopener">project's issue tracker</a>. If these terms change, this page changes with them.</p>
+</article>
+{% endblock %}

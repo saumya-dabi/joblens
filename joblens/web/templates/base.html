@@ -17,9 +17,18 @@
 <meta property="og:image:height" content="630">
 <meta property="og:image:alt" content="JobLens: every job board, one lens">
 <meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="{{ self.title() }}">
+<meta name="twitter:description" content="{{ self.description() }}">
+<meta name="twitter:image" content="{{ og_image }}">
+<meta name="twitter:image:alt" content="JobLens: every job board, one lens">
 <meta name="theme-color" content="#f6f3ea">
 <meta name="htmx-config" content='{"includeIndicatorStyles": false, "historyCacheSize": 0, "scrollIntoViewOnBoost": false}'>
 <link rel="icon" href="{{ static('favicon.svg') }}" type="image/svg+xml">
+{# Above-the-fold fonts start downloading with the HTML instead of after app.css parses (no late swap = no layout
+   shift). The URLs must match app.css's @font-face src exactly, or the font is fetched twice. #}
+<link rel="preload" href="/static/fonts/bricolage-var.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/static/fonts/atkinson-400.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/static/fonts/atkinson-700.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="{{ static('app.css') }}">
 <script src="{{ static('htmx.min.js') }}" defer></script>
 <script src="{{ static('app.js') }}" defer></script>
@@ -44,6 +53,7 @@
   </div>
 </header>
 <main id="main" tabindex="-1">
+{% if demo_profile and not htmx %}{% include "partials/demo_banner.html" %}{% endif %}
 {% block main %}{% endblock %}
 </main>
 <footer class="footer">
@@ -51,6 +61,7 @@
     <p class="footer-brand">{{ icon("lens") }} <strong>JobLens</strong> <span>Every job board, one lens.</span></p>
     <ul class="footer-links">
       <li><a href="/privacy">Privacy</a></li>
+      <li><a href="/terms">Terms</a></li>
       <li><a href="/delete">Delete my data</a></li>
       <li><a href="/connect">Connect platforms</a></li>
       <li><a href="/start">Upload a resume</a></li>

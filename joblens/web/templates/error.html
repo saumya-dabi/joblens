@@ -10,5 +10,15 @@
     {% if cta %}<a class="btn btn-primary" href="{{ cta[0] }}">{{ cta[1] }}</a>{% endif %}
     <a class="btn btn-quiet" href="/">Home</a>
   </div>
+  {% if status_code == 404 %}
+  <nav class="error-links" aria-label="Places to go instead">
+    <p>Or try one of these:</p>
+    <ul>
+      <li><a href="/start">Upload your resume</a> to get a ranked feed</li>
+      <li><a href="/demo" rel="nofollow">Try with a sample resume</a>, no upload needed</li>
+      <li><a href="/saved">Your saved jobs</a> and <a href="/tracker">tracker</a></li>
+    </ul>
+  </nav>
+  {% endif %}
 </section>
 {% endblock %}

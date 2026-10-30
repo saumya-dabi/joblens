@@ -15,8 +15,6 @@ SOURCE_LABELS = {
     "lever": "Lever",
     "smartrecruiters": "SmartRecruiters",
     "himalayas": "Himalayas",
-    "adzuna": "Adzuna",
-    "jooble": "Jooble",
     "jobicy": "Jobicy",
     "themuse": "The Muse",
     "usajobs": "USAJOBS",

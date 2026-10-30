@@ -56,7 +56,7 @@ follow further down the page
 
 | Area | What exists | Code |
 |---|---|---|
-| Index | 16 connectors: Greenhouse, Lever, Ashby, Workable, SmartRecruiters, Recruitee and Workday (public career-site APIs); Himalayas, The Muse, Arbeitnow, Jobicy and RemoteOK (keyless feeds); Adzuna, Jooble and USAJobs (switch on when their keys exist); LinkedIn guest search (on demand only, rate-capped) | `joblens/ingest/sources/` |
+| Index | 14 connectors: Greenhouse, Lever, Ashby, Workable, SmartRecruiters, Recruitee and Workday (public career-site APIs); Himalayas, The Muse, Arbeitnow, Jobicy and RemoteOK (keyless feeds); USAJobs (switches on when its key exists); LinkedIn guest search (on demand only, rate-capped) | `joblens/ingest/sources/` |
 | Ingestion | Polite HTTP client (per-host and per-domain spacing, 429 back-off, 120 s deadline), cross-source dedupe with store-level merge vetoes, closure detection, 45-day visibility, retention, dead-board list, systemd timers | `joblens/ingest/`, `deploy/systemd/` |
 | Resume to profile | PDF, DOCX or TXT up to 5 MB, parsed in memory. A rules parser answers at once; an optional free-LLM pass refines it in the background and is merged field by field. Scanned PDFs are rejected (no OCR) | `joblens/profile/` |
 | Preferences | Target titles, places, remote, countries, levels, salary floor and currency, job types, industries, dealbreakers, work authorization | `joblens/profile/`, `/p/{id}` |
@@ -67,6 +67,8 @@ follow further down the page
 | Sign-in | Google, GitHub and LinkedIn OAuth with PKCE; a guest session is upgraded in place. Each provider shows "coming soon" until its keys are configured | `joblens/auth/` |
 | Your own jobs | Gmail alert sync, alert-email import, a Chrome MV3 extension and paste-a-link (below). Jobs you bring in are private to you | `joblens/alerts/`, `joblens/pairing/`, `joblens/paste/`, `joblens/userjobs/`, `extension/` |
 | Delete my data | One click deletes the profile, resume text, saved jobs, tracker, private jobs, cached AI results, sessions and Gmail grant | `DELETE /api/me`, `/delete` |
+| Try without a resume | "Try with a sample resume" on the landing page opens a ranked feed for a fictional sample resume (Alex Rivera) in a normal 24 h guest session, with a banner linking to the upload. Parsed once per process, cloned per visitor; `/demo` is disallowed in robots.txt and capped per IP | `joblens/web/demo.py`, `/demo` |
+| Launch basics | `/terms`, `/privacy`, `/robots.txt` (with the sitemap line), `/sitemap.xml`, `/favicon.ico`, OpenGraph and Twitter card meta, a 404 page with links back | `joblens/web/router.py` |
 
 Web pages are server-rendered Jinja with HTMX 2.0.4 (vendored), one CSS file and self-hosted fonts, with no build
 step ([docs/WEB.md](docs/WEB.md)).
@@ -290,7 +292,7 @@ Settings (environment or `.env`):
 | `JOBLENS_LLM_MODELS`, `GEMINI_API_KEY`, `OPENROUTER_API_KEY`, `OMNIROUTE_API_KEY` | The free model chain (`provider:model`, comma-separated; OpenRouter entries must end in `:free`) and its keys |
 | `JOBLENS_SECRET_KEY` | 32+ characters; signs the OAuth state cookie and encrypts stored Google tokens (needed for Gmail sync) |
 | `JOBLENS_{GOOGLE,GITHUB,LINKEDIN}_CLIENT_{ID,SECRET}` | Enables each sign-in provider ([docs/accounts.md](docs/accounts.md)) |
-| `ADZUNA_APP_ID`, `ADZUNA_APP_KEY`, `JOOBLE_API_KEY`, `USAJOBS_API_KEY`, `USAJOBS_EMAIL` | Enables the keyed sources |
+| `USAJOBS_API_KEY`, `USAJOBS_EMAIL` | Enables the USAJobs source |
 | `SOURCE_LINKEDIN_GUEST=0` | Kill switch for the LinkedIn guest connector |
 
 The session cookie is `Secure`. Browsers accept it on `localhost`; with curl over plain HTTP, send it as a
@@ -336,7 +338,7 @@ From DR-008, DR-013, [docs/accounts.md](docs/accounts.md) and the in-app `/priva
 - **Sign-in and Gmail** need OAuth app credentials. Gmail runs in Google's testing mode (up to 100 test users;
   refresh tokens expire after 7 days).
 - **Extension** is loaded unpacked; there is no Chrome Web Store listing.
-- **Keyed sources** (Adzuna, Jooble, USAJobs) stay off until their keys exist.
+- **USAJobs** stays off until its key exists.
 - **Dedupe trade-off.** The merge vetoes that fixed the false merges also split 12 of 50 sampled true duplicates,
   mostly one remote role posted under many city names (evals/dedupe/PROD_CHECK.md).
 - **Free LLM quotas.** When the chain is exhausted, the deep check falls back to the match score for the affected
@@ -350,7 +352,7 @@ From DR-008, DR-013, [docs/accounts.md](docs/accounts.md) and the in-app `/priva
 ## Data sources and attribution
 
 Jobs link back to their original posting for applying. Source terms and attribution rules (for example RemoteOK's
-link-back requirement and "Jobs by Adzuna") are recorded per source in [docs/sources.md](docs/sources.md).
+link-back requirement) are recorded per source in [docs/sources.md](docs/sources.md).
 Remotive is excluded because of its terms.
 
 ## Credits

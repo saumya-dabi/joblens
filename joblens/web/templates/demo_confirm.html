@@ -1,0 +1,15 @@
+{% extends "base.html" %}
+{% block title %}Try the demo · JobLens{% endblock %}
+{% block robots %}<meta name="robots" content="noindex">{% endblock %}
+{% block main %}
+<section class="wrap narrow error-page">
+  <h1 class="h1">Swap your profile for the demo?</h1>
+  <p class="lead">The demo ranks jobs for a fictional sample resume (Alex Rivera, {{ demo_role }}). A guest session holds one profile, so the demo replaces the profile you uploaded. Your saved jobs and tracker stay.</p>
+  <div class="hero-actions">
+    <form method="post" action="/demo">
+      <button class="btn btn-primary" type="submit">Replace it with the demo</button>
+    </form>
+    <a class="btn btn-quiet" href="/p/{{ profile_id }}/feed">Keep my profile</a>
+  </div>
+</section>
+{% endblock %}
