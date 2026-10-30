@@ -26,7 +26,9 @@ from joblens.main import create_app
 from joblens.profile.store import new_guest_session
 
 FIX = Path(__file__).parent / "fixtures" / "alerts"
-EXPECTATIONS = sorted(FIX.glob("*.json"))
+# holdout_p9_* is the scorecard S11 hold-out: measured (tests/test_alerts_p9.py, scripts/scorecard.py), never
+# asserted field by field here, so it stays a measurement (evals/alerts/HOLDOUT_P9.md).
+EXPECTATIONS = sorted(p for p in FIX.glob("*.json") if not p.name.startswith("holdout_p9_"))
 FIELDS = ("title", "company", "location", "url")
 SENDERS = {
     "linkedin",
@@ -110,6 +112,8 @@ def test_parse_is_deterministic_and_accepts_str_and_bytes():
 def test_never_returns_navigation_links():
     bad = ("unsubscribe", "search", "settings", "alerts", "recommendedjobs", "help", "opportunities", "srp")
     for path in FIX.glob("*.eml"):
+        if path.name.startswith("holdout_p9_"):
+            continue  # checked per path segment in tests/test_alerts_p9.py (a hold-out job slug contains "search")
         for job in parse_alert_email(path.read_bytes()).jobs:
             assert not any(w in job.apply_url.lower() for w in bad), (path.name, job.apply_url)
             assert "utm_" not in job.apply_url and "trackingId" not in job.apply_url

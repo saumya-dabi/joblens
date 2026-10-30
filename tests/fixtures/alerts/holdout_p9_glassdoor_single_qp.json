@@ -1,0 +1,16 @@
+{
+ "_comment": "FICTIONAL hold-out fixture expectation (P9), written by hand from the email content before the parser ran on it; never edited after the first run (evals/alerts/HOLDOUT_P9.md)",
+ "platform": "glassdoor",
+ "jobs": [
+  {
+   "external_id": "glassdoor:1009601234567",
+   "title": "Data Scientist",
+   "company": "Pinecrest Fictive Labs",
+   "location": "Austin, TX",
+   "url": "https://www.glassdoor.com/job-listing/j?jl=1009601234567",
+   "salary": "$118K - $152K (Glassdoor est.)",
+   "posted_text": "2d",
+   "posted_at": "2026-10-27T14:00:00Z"
+  }
+ ]
+}

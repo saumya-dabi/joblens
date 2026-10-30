@@ -20,9 +20,11 @@ vectorised version used at query time; tests check they agree):
 - dealbreakers: case-insensitive substrings of the title or company name exclude the job (snapshot mask), and the
   row-wise re-check also excludes a whole-word hit in the description (what the eval's constraint check uses).
 
-Retrieval channels, fused with reciprocal rank fusion: BM25 (FTS5) top 300, dense top 300, and a local dense
+Retrieval channels, fused with reciprocal rank fusion: BM25 (FTS5) top 300, dense top 300, a local dense
 channel: the top 100 by dense similarity among the allowed jobs in the user's own cities (the snapshot keeps a
-normalized city per job), so a nearby job with a differently worded title is not crowded out by the whole country.
+normalized city per job), so a nearby job with a differently worded title is not crowded out by the whole country,
+and a local body channel: the top 50 local jobs by description similarity alone (jobs with a body vector), which
+finds a nearby job whose description fits the resume although its title shares no words with the resume's.
 
 The filterable columns of all visible jobs are kept in an in-process snapshot (JobMeta, ~0.8 s to load, refreshed
 in the background every few minutes) so filtering is a numpy mask instead of a scan of the jobs table, whose rows
@@ -61,6 +63,10 @@ RRF_K = 60
 BM25_K = 300
 DENSE_K = 300
 LOCAL_K = 100
+# Body (description-only) channels: global and in the user's own cities; 0 disables a channel. The global one is
+# off: on the DEV half of the known-item eval it added more look-alike competitors than targets.
+BODY_K = 0
+LOCAL_BODY_K = 50
 BM25_WEIGHTS = (8.0, 0.5, 0.0, 1.0)  # title, company_name, location_raw, description_text
 
 _EU = [
@@ -562,9 +568,13 @@ class DenseResult:
     body_sim: dict[int, float]
     dense: dict[int, float]
     local_ids: list[int] = field(default_factory=list)
+    body_ids: list[int] = field(default_factory=list)
+    local_body_ids: list[int] = field(default_factory=list)
 
 
 def _top(scores: np.ndarray, cand: np.ndarray, k: int) -> np.ndarray:
+    if k <= 0 or not cand.size:
+        return np.zeros(0, dtype=np.int64)
     part = cand[np.argpartition(-scores[cand], k - 1)[:k]] if cand.size > k else cand
     return part[np.argsort(-scores[part], kind="stable")]
 
@@ -579,20 +589,31 @@ def dense_search(
     extra_ids: Iterable[int] = (),
     local: np.ndarray | None = None,
     local_k: int = LOCAL_K,
+    body_k: int = BODY_K,
+    local_body_k: int = LOCAL_BODY_K,
 ) -> DenseResult:
     """Top-k allowed jobs by 0.7*title + 0.3*body similarity. The allowed mask is applied BEFORE the top-k, so
     restrictive filters never empty the result. With `local` (a mask of the user's cities) it also returns the
-    top `local_k` allowed local jobs. Also returns the similarities of `extra_ids` (BM25 candidates)."""
+    top `local_k` allowed local jobs. The body channels return the top `body_k` allowed jobs (and the top
+    `local_body_k` local ones) by description similarity alone, among the jobs that have a body vector: they
+    find a job whose description fits the resume although its title is worded differently ("Business Recruiter"
+    for a "Talent Acquisition Specialist"). Also returns the similarities of `extra_ids` (BM25 candidates)."""
     if not index.n_jobs:
         return DenseResult([], {}, {}, {})
     tsim, bsim, fused = index.dense(title_q, body_q)
     allowed = meta.contains(index.job_ids, mask)
     top = _top(fused, np.flatnonzero(allowed), k)
-    ltop = np.zeros(0, dtype=np.int64)
-    if local is not None:
-        ltop = _top(fused, np.flatnonzero(meta.contains(index.job_ids, mask & local)), local_k)
+    lallowed = meta.contains(index.job_ids, mask & local) if local is not None else None
+    ltop = _top(fused, np.flatnonzero(lallowed), local_k) if lallowed is not None else np.zeros(0, np.int64)
+    btop = lbtop = np.zeros(0, dtype=np.int64)
+    if body_q is not None and (body_k > 0 or local_body_k > 0):
+        has_body = ~np.isnan(bsim)
+        bscore = np.nan_to_num(bsim, nan=-1.0)
+        btop = _top(bscore, np.flatnonzero(allowed & has_body), body_k)
+        if lallowed is not None:
+            lbtop = _top(bscore, np.flatnonzero(lallowed & has_body), local_body_k)
     pos_extra = index.positions(np.fromiter(extra_ids, dtype=np.int64))
-    rows = np.unique(np.concatenate([top, ltop, pos_extra[pos_extra >= 0]]))
+    rows = np.unique(np.concatenate([top, ltop, btop, lbtop, pos_extra[pos_extra >= 0]]))
     jid = index.job_ids
     return DenseResult(
         ids=[int(jid[i]) for i in top],
@@ -600,6 +621,8 @@ def dense_search(
         body_sim={int(jid[i]): float(bsim[i]) for i in rows if not np.isnan(bsim[i])},
         dense={int(jid[i]): float(fused[i]) for i in rows},
         local_ids=[int(jid[i]) for i in ltop],
+        body_ids=[int(jid[i]) for i in btop],
+        local_body_ids=[int(jid[i]) for i in lbtop],
     )
 
 
@@ -618,21 +641,28 @@ class Candidate:
     body_sim: float | None = None
     dense: float | None = None
     local_rank: int | None = None
+    body_rank: int | None = None
 
     def retrieval(self) -> dict[str, Any]:
         return {
             "bm25_rank": self.bm25_rank,
             "dense_rank": self.dense_rank,
             "local_rank": self.local_rank,
+            "body_rank": self.body_rank,
             "rrf": round(self.rrf, 6),
             "dense": None if self.dense is None else round(self.dense, 4),
         }
 
 
 def rrf_fuse(
-    bm25_ids: list[int], dense_ids: list[int], k: int = RRF_K, local_ids: list[int] | None = None
+    bm25_ids: list[int],
+    dense_ids: list[int],
+    k: int = RRF_K,
+    local_ids: list[int] | None = None,
+    body_ids: list[int] | None = None,
 ) -> list[Candidate]:
-    """Reciprocal rank fusion: rrf = sum 1/(k + rank) over the lists a job appears in (ranks start at 1)."""
+    """Reciprocal rank fusion: rrf = sum 1/(k + rank) over the lists a job appears in (ranks start at 1).
+    `body_ids` is the body channel, best first (global and local body lists already merged)."""
     c: dict[int, Candidate] = {}
     for r, j in enumerate(bm25_ids, 1):
         c[j] = Candidate(j, r, None, 1.0 / (k + r))
@@ -647,7 +677,22 @@ def rrf_fuse(
             c[j] = Candidate(j, None, None, 0.0)
         c[j].local_rank = r
         c[j].rrf += 1.0 / (k + r)
+    for r, j in enumerate(body_ids or [], 1):
+        if j not in c:
+            c[j] = Candidate(j, None, None, 0.0)
+        c[j].body_rank = r
+        c[j].rrf += 1.0 / (k + r)
     return sorted(c.values(), key=lambda x: -x.rrf)
+
+
+def merge_ranked(*lists: list[int]) -> list[int]:
+    """Interleave ranked id lists (1st of each, then 2nd of each, ...) without duplicates."""
+    out: dict[int, None] = {}
+    for i in range(max((len(x) for x in lists), default=0)):
+        for x in lists:
+            if i < len(x):
+                out.setdefault(x[i], None)
+    return list(out)
 
 
 def retrieve(
@@ -671,17 +716,31 @@ def retrieve(
     timing["filter_ms"] = _ms(t)
     timing["allowed"] = int(mask.sum())
     t = time.perf_counter()
-    bm = bm25_search(conn, fts_query(profile, prefs), meta, mask)
+    bm = bm25_search(conn, fts_query(profile, prefs), meta, mask, k=BM25_K)
     timing["bm25_ms"] = _ms(t)
     t = time.perf_counter()
     local = meta.local_mask(user_places(profile, prefs)[0])
     dr = (
-        dense_search(index, title_q, body_q, meta, mask, extra_ids=bm, local=local)
+        dense_search(
+            index,
+            title_q,
+            body_q,
+            meta,
+            mask,
+            k=DENSE_K,
+            extra_ids=bm,
+            local=local,
+            local_k=LOCAL_K,
+            body_k=BODY_K,
+            local_body_k=LOCAL_BODY_K,
+        )  # fmt: skip
         if title_q is not None
         else DenseResult([], {}, {}, {})
     )
     timing["dense_ms"] = _ms(t)
-    cands = rrf_fuse(bm, dr.ids, local_ids=dr.local_ids)
+    cands = rrf_fuse(
+        bm, dr.ids, local_ids=dr.local_ids, body_ids=merge_ranked(dr.local_body_ids, dr.body_ids)
+    )
     for c in cands:
         c.title_sim = dr.title_sim.get(c.job_id)
         c.body_sim = dr.body_sim.get(c.job_id)

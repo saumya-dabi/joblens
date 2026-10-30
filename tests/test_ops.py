@@ -53,7 +53,8 @@ def test_rotate_copytruncate_keeps_inode(tmp_path):
 
 def test_vercel_json_rewrites_everything_to_the_tunnel():
     body = vercel_json("https://abc.trycloudflare.com/")
-    assert body == {"rewrites": [{"source": "/(.*)", "destination": "https://abc.trycloudflare.com/$1"}]}
+    assert body["rewrites"] == [{"source": "/(.*)", "destination": "https://abc.trycloudflare.com/$1"}]
+    assert set(body) == {"rewrites", "headers"}  # X-Robots-Tag rules: tests/test_proxy_sync_config.py
     json.dumps(body)
 
 

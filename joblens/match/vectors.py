@@ -397,6 +397,29 @@ class VectorIndex:
         out[ok] = vecs @ Q.T
         return out
 
+    def body_sims_for(self, ids: np.ndarray, q: np.ndarray) -> np.ndarray:
+        """Cosine of each job's body vector with the body query `q`: shape (len(ids),), NaN when the job has no
+        body vector (yet). The same values dense() returns for those jobs, without scanning every body."""
+        ids = np.asarray(ids, dtype=np.int64)
+        out = np.full(ids.size, np.nan, dtype=np.float32)
+        pos = self.positions(ids)
+        ok = np.flatnonzero(pos >= 0)
+        if not ok.size or not self.body_segs:
+            return out
+        rows = self.body_row[pos[ok]]
+        has = rows >= 0
+        ok, rows = ok[has], rows[has]
+        if not ok.size:
+            return out
+        offs = np.cumsum([0] + [s.shape[0] for s in self.body_segs])
+        seg = np.searchsorted(offs, rows, side="right") - 1
+        vecs = np.zeros((ok.size, DIM), dtype=np.float32)
+        for si in np.unique(seg):
+            sel = np.flatnonzero(seg == si)
+            vecs[sel] = np.asarray(self.body_segs[si][rows[sel] - offs[si]], dtype=np.float32)
+        out[ok] = vecs @ np.asarray(q, dtype=np.float32).reshape(DIM)
+        return out
+
     def positions(self, ids: np.ndarray) -> np.ndarray:
         """Index into job_ids for each id, or -1."""
         ids = np.asarray(ids, dtype=np.int64)

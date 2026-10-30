@@ -1,0 +1,26 @@
+{
+ "_comment": "FICTIONAL hold-out fixture expectation (P9), written by hand from the email content before the parser ran on it; never edited after the first run (evals/alerts/HOLDOUT_P9.md)",
+ "platform": "naukri",
+ "jobs": [
+  {
+   "external_id": "naukri:301026901234",
+   "title": "Senior Data Engineer",
+   "company": "Quorvane Analytics Pvt. Ltd.",
+   "location": "Bengaluru, Hyderabad",
+   "url": "https://www.naukri.com/job-listings-senior-data-engineer-quorvane-analytics-bengaluru-5-to-9-years-301026901234",
+   "salary": "20-32 Lacs P.A.",
+   "posted_text": "3 Days Ago",
+   "posted_at": "2026-10-27T02:30:00Z"
+  },
+  {
+   "external_id": "naukri:301026905678",
+   "title": "Data Engineer - Streaming",
+   "company": "Tessaract Mobility",
+   "location": "Pune(Hybrid)",
+   "url": "https://www.naukri.com/job-listings-data-engineer-streaming-tessaract-mobility-pune-3-to-6-years-301026905678",
+   "salary": null,
+   "posted_text": "Today",
+   "posted_at": "2026-10-30T02:30:00Z"
+  }
+ ]
+}

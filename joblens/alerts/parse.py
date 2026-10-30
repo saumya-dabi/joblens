@@ -8,12 +8,14 @@ headers. MIME multipart, quoted-printable, base64 and charsets are decoded by th
 How it works
 1. Platform: the From address domain, else the domain most job links point to (forwarded or pasted emails).
 2. Every link is unwrapped (tracking redirects that carry the target in a query parameter: url=, u=, q=, dest=,
-   ...; up to 4 levels) and matched against the platform's job-URL pattern. Only links that match a pattern with a
-   job id count as jobs, so unsubscribe / "see all jobs" / settings links can never become jobs.
+   ...; up to 4 levels; Proofpoint URL Defense v2/v3) and matched against the platform's job-URL pattern. Only
+   links that match a pattern with a job id count as jobs, so unsubscribe / "see all jobs" / settings links can
+   never become jobs.
 3. HTML: links are grouped by job id; each job's card is the largest element around its links that holds no other
    job's link. The card's text lines are classified (salary, posted, experience, noise such as "Easy Apply" or
    ratings) and the rest are assigned in the sender's field order (title, company, location).
-4. Text parts (used when there is no HTML or the HTML gave nothing): the lines before each job URL are the card.
+4. Text parts (used when there is no HTML or the HTML gave nothing): the lines before each job URL are the card;
+   `>` quote markers of replies/inline forwards are dropped.
 
 Each RawJob carries external_id "<platform>:<job id>", apply_url/source_url = the clean canonical job URL,
 salary_raw and extra["posted_text"] when shown, and posted_at when the posted text is relative ("3 days ago") and
@@ -212,10 +214,32 @@ _REDIRECT_PARAMS = (
 )
 
 
+_URLDEFENSE_V3 = re.compile(r"^https?://urldefense(?:\.proofpoint)?\.com/v3/__(?P<u>.+?)__;", re.I)
+_URLDEFENSE_V2 = re.compile(r"^https?://urldefense\.proofpoint\.com/v2/url\?", re.I)
+
+
+def _unwrap_urldefense(url: str) -> str | None:
+    """Proofpoint URL Defense rewrites links in corporate mail (no query-parameter target): v3 keeps the URL
+    between `__` markers; v2 carries it in `u=` with `-XX` hex escapes and `_` for `/`."""
+    m = _URLDEFENSE_V3.match(url)
+    if m:
+        return m.group("u")
+    if _URLDEFENSE_V2.match(url):
+        u = dict(parse_qsl(urlparse(url).query)).get("u")
+        if u:
+            u = u.replace("_", "/")
+            return re.sub(r"-([0-9A-F]{2})", lambda x: chr(int(x.group(1), 16)), u)
+    return None
+
+
 def unwrap_url(url: str, depth: int = 4) -> str:
     """Follow tracking redirects that carry the target URL in a query parameter (no network)."""
     url = html_mod.unescape((url or "").strip())
     for _ in range(depth):
+        pd = _unwrap_urldefense(url)
+        if pd and pd.lower().startswith(("http://", "https://")):
+            url = pd
+            continue
         try:
             q = parse_qsl(urlparse(url).query, keep_blank_values=True)
         except ValueError:
@@ -408,11 +432,15 @@ _NOISE = re.compile(
     r"\d+ (connections?|alumni|school alumni|company alumni)( work(s)? here)?|"
     r"\d+(\.\d)?\s*★?|★+|\d+(\.\d)?\s*★\s*(\|\s*)?[\d,]+\s*reviews?|[\d,]+\s*reviews?|\(\s*[\d,]+\s*reviews?\s*\)|"
     r"\d+ applicants?|over \d+ applicants|responds within .*|you('re| are) a top applicant.*|"
+    r"(employer |recruiter )?active (today|just now|\d+\+? (hours?|days?|weeks?) ago)|"
     r"in your network|\d+ benefits?|logo|company logo|not disclosed|not specified|confidential|salary not disclosed|"
     r"•|·|\||-)$",
     re.I,
 )
 _RATING_SUFFIX = re.compile(r"\s+\d(\.\d)?\s*★?\s*$")
+_RATED = re.compile(r"^(?P<name>.*?\S)\s+\d(\.\d)?\s*★\s*$")
+# senders whose cards put the company line above the title (used when no link text gives the title)
+_COMPANY_FIRST = frozenset({"glassdoor"})
 
 
 def _is_noise(line: str) -> bool:
@@ -572,14 +600,22 @@ def _build_job(platform: str, card: _Card, sent: datetime | None) -> RawJob | No
             )
         else:
             info.append(ln)
+    company = location = None
+    # A line that ends in a star rating ("Acme Corp 4.2 ★") is the company line, wherever it sits in the card.
+    for i, ln in enumerate(info[:4]):
+        if (m := _RATED.match(ln)) and not _is_salary(ln):
+            company = m.group("name")
+            info = info[:i] + info[i + 1 :]
+            break
     if not title:
         if not info:
             return None
+        if company is None and platform in _COMPANY_FIRST and len(info) >= 2:
+            company = info.pop(0)  # e.g. Glassdoor: the company sits above the title
         title = info.pop(0)
     if _BUTTON.match(title) or (_NAV.search(title) and len(title) < 60):
         return None
-    company = location = None
-    if platform in ("iimjobs", "hirist") and (m := _IIM_TITLE.match(title)):
+    if company is None and platform in ("iimjobs", "hirist") and (m := _IIM_TITLE.match(title)):
         # iimjobs/hirist titles carry the company and experience: "Company - Title (8-12 yrs)"
         company, title = m.group("company"), m.group("title")
         experience = experience or m.group("exp")
@@ -673,10 +709,21 @@ def _cards_from_html(doc: str, platform: str | None) -> tuple[str | None, list[_
 
 _URL_RX = re.compile(r"https?://[^\s<>\"')\]]+", re.I)
 _SEP = re.compile(r"^\s*([-=_*~]{3,}|\u2014{2,})\s*$")
+_QUOTE = re.compile(r"^(?:[ \t]*>)+[ \t]?")
 
 
 def _cards_from_text(text: str, platform: str | None) -> tuple[str | None, list[_Card]]:
-    lines = text.splitlines()
+    # quoted replies / inline forwards prefix every line with "> " (possibly nested): drop the markers; a change of
+    # quote depth ("On ... wrote:" above the quoted alert) is a paragraph break
+    lines: list[str] = []
+    depth = 0
+    for raw_ln in text.splitlines():
+        m = _QUOTE.match(raw_ln)
+        d = m.group(0).count(">") if m else 0
+        if d != depth and lines and lines[-1].strip():
+            lines.append("")
+        depth = d
+        lines.append(raw_ln[m.end() :] if m else raw_ln)
     found: list[tuple[int, str, tuple[str, str, str], str]] = []  # (line no, label, ref, url)
     for i, ln in enumerate(lines):
         for m in _URL_RX.finditer(ln):

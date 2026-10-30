@@ -1,0 +1,19 @@
+From: foundit <noreply@foundit.in>
+To: sam.example@example.com
+Subject: Sam, complete your profile
+Date: Sun, 25 Oct 2026 07:00:00 +0530
+Message-ID: <dev_p9_foundit_nonalert_profile@fixtures.joblens.invalid>
+X-Fixture: fictional
+Content-Type: text/html; charset="utf-8"
+Content-Transfer-Encoding: quoted-printable
+MIME-Version: 1.0
+
+<!DOCTYPE html><html lang=3D'en'><head><meta charset=3D'utf-8'><meta name=3D'=
+viewport' content=3D'width=3Ddevice-width'><style>td{font-family:Helvetica,Ar=
+ial}</style><title>Job alert</title></head><body><!-- FICTIONAL fixture --><d=
+iv><p>Hi Sam,</p><p>Your profile is 60% complete. Profiles with a resume get =
+3x more recruiter views.</p><p><a href=3D'https://www.foundit.in/seeker/profi=
+le?src=3Dmailer'>Complete your profile</a></p><p>Top searches: <a href=3D'htt=
+ps://www.foundit.in/srp/results?query=3Ddata+analyst'>Data Analyst</a> =C2=B7=
+ <a href=3D'https://www.foundit.in/search/python-jobs'>Python jobs</a></p><p =
+style=3D'font-size:11px'>FICTIONAL fixture.</p></div></body></html>

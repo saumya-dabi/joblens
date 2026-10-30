@@ -443,3 +443,65 @@ def test_profile_query_text():
     assert t.startswith("Backend Engineer.")
     assert "Senior Backend Engineer" in t and "Python" in t and "Fintech" in t
     assert F.title_query_texts(BACKEND, Preferences()) == ["senior backend engineer"]
+
+
+# --- run 6 (S2): body (description-only) channels and body similarities in Stage 2 ---------------------------
+
+
+def test_body_sims_for_matches_dense(env):
+    conn, fake, index, _ = env
+    q = fake.embed(["python postgresql kafka services"])[0]
+    _, bsim, _ = index.dense(fake.embed(["backend engineer"]), q)
+    ids = np.concatenate([index.job_ids, np.array([999999])])
+    got = index.body_sims_for(ids, q)
+    assert np.allclose(got[:-1], bsim, atol=1e-3, equal_nan=True)
+    assert np.isnan(got[-1])  # unknown job
+    nodesc = next(iter(ids_of(conn, {"Fictional NoDesc"})))
+    assert np.isnan(index.body_sims_for(np.array([nodesc]), q)[0])  # no body vector
+    assert F.body_sims(index, [nodesc, 999999], q) == {} and F.body_sims(index, [1], None) == {}
+
+
+def test_body_channels_rank_by_description_alone(env):
+    conn, fake, index, _ = env
+    meta = R.get_meta(conn)
+    mask = meta.mask(Preferences())
+    title_q = fake.embed(["registered nurse"])
+    body_q = fake.embed(["python services on postgresql and kafka"])[0]
+    local = meta.local_mask({"austin", "berlin", "auckland"})
+    off = R.dense_search(index, title_q, body_q, meta, mask, k=3, local=local, body_k=0, local_body_k=0)
+    assert off.body_ids == [] and off.local_body_ids == []
+    res = R.dense_search(index, title_q, body_q, meta, mask, k=3, local=local, body_k=5, local_body_k=2)
+    assert len(res.body_ids) == 5 and len(res.local_body_ids) == 2
+    nodesc = next(iter(ids_of(conn, {"Fictional NoDesc"})))
+    assert nodesc not in res.body_ids  # only jobs with a body vector
+    sims = [res.body_sim[j] for j in res.body_ids]
+    assert sims == sorted(sims, reverse=True)
+    assert set(res.local_body_ids) <= set(meta.ids[local].tolist())
+    _, bsim, _ = index.dense(title_q, body_q)
+    allowed = meta.contains(index.job_ids, mask) & ~np.isnan(bsim)
+    assert res.body_sim[res.body_ids[0]] == pytest.approx(float(np.nanmax(np.where(allowed, bsim, np.nan))))
+
+
+def test_rrf_fuse_body_channel_and_merge_ranked():
+    assert R.merge_ranked([1, 2, 3], [4, 1, 5]) == [1, 4, 2, 3, 5]
+    assert R.merge_ranked() == [] and R.merge_ranked([], [7]) == [7]
+    c = {x.job_id: x for x in R.rrf_fuse([1, 2], [2, 3], body_ids=[9, 2])}
+    assert c[9].body_rank == 1 and c[9].bm25_rank is None and c[9].rrf == pytest.approx(1 / 61)
+    assert c[2].body_rank == 2 and c[2].rrf == pytest.approx(1 / 62 + 1 / 61 + 1 / 62)
+    assert c[9].retrieval()["body_rank"] == 1
+
+
+def test_feed_scores_with_body_similarity_everywhere_alike(env):
+    conn, fake, index, _ = env
+    prefs = Preferences(countries=["US"], remote_ok=True)
+    out = F.rank_all(conn, BACKEND, prefs, embedder=fake, index=index, now=NOW, diversity=False)
+    with_body = [r for r in out if r.evidence["body_sim"] is not None]
+    assert with_body and all("body_rank" in r.retrieval for r in out)
+    # a brought-in job is scored with the same body similarity as the feed scores it with
+    r0 = with_body[0]
+    mine = F.rank_user_jobs(
+        conn, BACKEND, prefs, [{"job_id": r0.job_id, "via": "paste"}], session_id="s", user_id=None,
+        now=NOW, embedder=fake, index=index,
+    )  # fmt: skip
+    assert mine[0].score == pytest.approx(r0.score)
+    assert mine[0].evidence["body_sim"] == pytest.approx(r0.evidence["body_sim"], abs=1e-3)

@@ -1,0 +1,233 @@
+{
+ "set": "dev_p9_",
+ "files": [
+  {
+   "file": "dev_p9_foundit_nonalert_profile.eml",
+   "correct": 1,
+   "fields": 1,
+   "wrong": []
+  },
+  {
+   "file": "dev_p9_glassdoor_text_only.eml",
+   "correct": 13,
+   "fields": 17,
+   "wrong": [
+    {
+     "job": "glassdoor:1009700000101",
+     "field": "title",
+     "expected": "Business Analyst",
+     "got": "Northbeam Fictive Consulting 3.8 ★"
+    },
+    {
+     "job": "glassdoor:1009700000101",
+     "field": "company",
+     "expected": "Northbeam Fictive Consulting",
+     "got": "Business Analyst"
+    },
+    {
+     "job": "glassdoor:1009700000222",
+     "field": "title",
+     "expected": "Senior Business Analyst",
+     "got": "Quayside Data Services"
+    },
+    {
+     "job": "glassdoor:1009700000222",
+     "field": "company",
+     "expected": "Quayside Data Services",
+     "got": "Senior Business Analyst"
+    }
+   ]
+  },
+  {
+   "file": "dev_p9_iimjobs_text_b64.eml",
+   "correct": 17,
+   "fields": 17,
+   "wrong": []
+  },
+  {
+   "file": "dev_p9_indeed_newtemplate_qp.eml",
+   "correct": 15,
+   "fields": 17,
+   "wrong": [
+    {
+     "job": "indeed:1a2b3c4d5e6f7081",
+     "field": "posted_text",
+     "expected": null,
+     "got": "Active 2 days ago"
+    },
+    {
+     "job": "indeed:1a2b3c4d5e6f7081",
+     "field": "posted_at",
+     "expected": null,
+     "got": "2026-10-25T03:00:00Z"
+    }
+   ]
+  },
+  {
+   "file": "dev_p9_instahyre_fwd_attachment.eml",
+   "correct": 17,
+   "fields": 17,
+   "wrong": []
+  },
+  {
+   "file": "dev_p9_linkedin_reply_quoted_text.eml",
+   "correct": 11,
+   "fields": 17,
+   "wrong": [
+    {
+     "job": "linkedin:4061112223",
+     "field": "title",
+     "expected": "Data Analyst II",
+     "got": ">"
+    },
+    {
+     "job": "linkedin:4061112223",
+     "field": "company",
+     "expected": "Pinewick Insights",
+     "got": "> Data Analyst II"
+    },
+    {
+     "job": "linkedin:4061112223",
+     "field": "location",
+     "expected": "Pune, Maharashtra, India",
+     "got": "> Pune, Maharashtra, India"
+    },
+    {
+     "job": "linkedin:4061112290",
+     "field": "title",
+     "expected": "Analytics Engineer",
+     "got": ">"
+    },
+    {
+     "job": "linkedin:4061112290",
+     "field": "company",
+     "expected": "Larchmont Metrics",
+     "got": ">"
+    },
+    {
+     "job": "linkedin:4061112290",
+     "field": "location",
+     "expected": "Pune, Maharashtra, India (Hybrid)",
+     "got": "> Pune, Maharashtra, India (Hybrid)"
+    }
+   ]
+  },
+  {
+   "file": "dev_p9_naukri_html_hybrid_b64.eml",
+   "correct": 17,
+   "fields": 17,
+   "wrong": []
+  },
+  {
+   "file": "dev_p9_wellfound_applemail_urldefense.eml",
+   "correct": 0,
+   "fields": 17,
+   "wrong": [
+    {
+     "field": "platform",
+     "expected": "wellfound",
+     "got": null
+    },
+    {
+     "job": "wellfound:3020001",
+     "field": "external_id",
+     "expected": "wellfound:3020001",
+     "got": "<missing>"
+    },
+    {
+     "job": "wellfound:3020001",
+     "field": "title",
+     "expected": "Data Engineer",
+     "got": "<missing>"
+    },
+    {
+     "job": "wellfound:3020001",
+     "field": "company",
+     "expected": "Brackenridge Analytics",
+     "got": "<missing>"
+    },
+    {
+     "job": "wellfound:3020001",
+     "field": "location",
+     "expected": "Remote (US)",
+     "got": "<missing>"
+    },
+    {
+     "job": "wellfound:3020001",
+     "field": "url",
+     "expected": "https://wellfound.com/jobs/3020001-data-engineer",
+     "got": "<missing>"
+    },
+    {
+     "job": "wellfound:3020001",
+     "field": "salary",
+     "expected": "$120k – $150k",
+     "got": "<missing>"
+    },
+    {
+     "job": "wellfound:3020001",
+     "field": "posted_text",
+     "expected": null,
+     "got": "<missing>"
+    },
+    {
+     "job": "wellfound:3020001",
+     "field": "posted_at",
+     "expected": null,
+     "got": "<missing>"
+    },
+    {
+     "job": "wellfound:3020044",
+     "field": "external_id",
+     "expected": "wellfound:3020044",
+     "got": "<missing>"
+    },
+    {
+     "job": "wellfound:3020044",
+     "field": "title",
+     "expected": "ML Engineer",
+     "got": "<missing>"
+    },
+    {
+     "job": "wellfound:3020044",
+     "field": "company",
+     "expected": "Quillfeather AI",
+     "got": "<missing>"
+    },
+    {
+     "job": "wellfound:3020044",
+     "field": "location",
+     "expected": "San Francisco, CA",
+     "got": "<missing>"
+    },
+    {
+     "job": "wellfound:3020044",
+     "field": "url",
+     "expected": "https://wellfound.com/jobs/3020044-ml-engineer",
+     "got": "<missing>"
+    },
+    {
+     "job": "wellfound:3020044",
+     "field": "salary",
+     "expected": "$160k – $200k • 0.1% – 0.25%",
+     "got": "<missing>"
+    },
+    {
+     "job": "wellfound:3020044",
+     "field": "posted_text",
+     "expected": null,
+     "got": "<missing>"
+    },
+    {
+     "job": "wellfound:3020044",
+     "field": "posted_at",
+     "expected": null,
+     "got": "<missing>"
+    }
+   ]
+  }
+ ],
+ "correct": 91,
+ "fields": 120,
+ "accuracy": 0.7583
+}

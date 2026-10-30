@@ -1,0 +1,22 @@
+From: Naukri <info@naukri.com>
+To: sam.example@example.com
+Subject: Sam, 3 recruiters viewed your profile
+Date: Fri, 30 Oct 2026 09:30:00 +0530
+Message-ID: <holdout_p9_naukri_nonalert_profileviews@fixtures.joblens.invalid>
+X-Fixture: fictional
+Content-Type: text/html; charset="utf-8"
+Content-Transfer-Encoding: quoted-printable
+MIME-Version: 1.0
+
+<!DOCTYPE html><html lang=3D'en'><head><meta charset=3D'utf-8'><meta name=3D'=
+viewport' content=3D'width=3Ddevice-width'><style>td{font-family:Helvetica,Ar=
+ial}</style><title>Job alert</title></head><body><!-- FICTIONAL fixture --><d=
+iv style=3D'max-width:600px'><p>Hi Sam,</p><p><b>3 recruiters viewed your pro=
+file</b> in the last 7 days.</p><p>Recruiters from IT Services companies are =
+looking at profiles like yours.</p><p><a href=3D'https://www.naukri.com/mnjus=
+er/profile?id=3Dfict&src=3Dpvmailer'>Update your profile</a></p><p>Explore: <=
+a href=3D'https://www.naukri.com/data-engineer-jobs?src=3Dpvmailer'>Data Engi=
+neer jobs</a> =C2=B7 <a href=3D'https://www.naukri.com/mnjuser/recommendedjob=
+s?src=3Dpvmailer'>Recommended jobs</a></p><p style=3D'font-size:11px'>FICTION=
+AL fixture. <a href=3D'https://www.naukri.com/mnjuser/settings?unsub=3D1'>Uns=
+ubscribe</a></p></div></body></html>

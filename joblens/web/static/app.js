@@ -188,12 +188,67 @@
   }
 
   var lastSaveForm = null;
+  /* ---------- busy state: a slow HTMX action (e.g. "Save and see my jobs" re-ranks for seconds) shows a spinner on
+     the button that started it, and stays busy while the browser follows an HX-Redirect. ---------- */
+  var lastSubmitter = null;
+  document.addEventListener("click", function (e) {
+    var b = e.target && e.target.closest ? e.target.closest("button, input[type=submit]") : null;
+    lastSubmitter = b && b.form ? b : null;
+  }, true);
+  function busyTarget(elt) {
+    if (!elt || elt.hasAttribute("hx-indicator") || elt.hasAttribute("hx-trigger") && /every/.test(elt.getAttribute("hx-trigger"))) return null;
+    if (elt.tagName === "FORM") {
+      if (lastSubmitter && lastSubmitter.form === elt) return lastSubmitter;
+      return elt.querySelector("button[type=submit], button:not([type])");
+    }
+    if (elt.tagName === "A" || elt.tagName === "BUTTON") return elt;
+    return null;
+  }
+  document.addEventListener("htmx:beforeRequest", function (e) {
+    var elt = e.detail && e.detail.elt;
+    var b = busyTarget(elt);
+    if (!b) return;
+    b.classList.add("is-busy");
+    b.setAttribute("aria-busy", "true");
+    elt.__busy = b;
+  });
+  document.addEventListener("htmx:afterRequest", function (e) {
+    var elt = e.detail && e.detail.elt;
+    var b = elt && elt.__busy;
+    if (!b) return;
+    var xhr = e.detail.xhr;
+    if (e.detail.successful && xhr && xhr.getResponseHeader && xhr.getResponseHeader("HX-Redirect")) return;
+    elt.__busy = null;
+    b.classList.remove("is-busy");
+    b.removeAttribute("aria-busy");
+  });
+
+  /* the deep-check panel swaps itself (start, then every poll): keep keyboard focus inside it instead of on <body> */
+  var deepHadFocus = false;
+  document.addEventListener("htmx:beforeSwap", function (e) {
+    var t = e.detail && e.detail.target;
+    if (t && t.id === "deep-check") deepHadFocus = t.contains(document.activeElement);
+  });
+  function restoreDeepFocus() {
+    if (!deepHadFocus) return;
+    deepHadFocus = false;
+    var a = document.activeElement;
+    if (a && a !== document.body) return;
+    var panel = document.getElementById("deep-check");
+    if (!panel) return;
+    var btn = panel.querySelector("button");
+    if (btn) { btn.focus(); return; }
+    panel.setAttribute("tabindex", "-1");
+    panel.focus();
+  }
+
   document.addEventListener("htmx:beforeRequest", function (e) {
     var f = e.detail && e.detail.elt && e.detail.elt.closest ? e.detail.elt.closest(".save-form") : null;
     lastSaveForm = f ? f.getAttribute("action") : lastSaveForm;
   });
   document.addEventListener("htmx:afterSettle", function () {
     if (focusRequested()) return;
+    restoreDeepFocus();
     if (lastSaveForm) {
       var b = document.querySelector('.save-form[action="' + lastSaveForm + '"] [data-autofocus-target], .save-form[action="' + lastSaveForm + '"] .btn');
       lastSaveForm = null;
@@ -208,6 +263,7 @@
     if (!root || root.getAttribute("data-enhanced")) return;
     root.setAttribute("data-enhanced", "1");
     var profileId = root.getAttribute("data-profile-id") || "";
+    var hasSession = root.getAttribute("data-has-session") !== "0";
     var pq = profileId ? "?p=" + encodeURIComponent(profileId) : "";
     var NOT_YET = "This isn't available yet. It's being built; check back soon.";
     var PLATFORMS = { linkedin: "LinkedIn", naukri: "Naukri", indeed: "Indeed", glassdoor: "Glassdoor", wellfound: "Wellfound", instahyre: "Instahyre", foundit: "foundit" };
@@ -244,6 +300,11 @@
       box.className = "connect-result" + (kind === "error" ? " is-error" : kind === "calm" ? " is-calm" : "");
       box.innerHTML = "";
       (Array.isArray(nodes) ? nodes : [nodes]).forEach(function (n) { if (n) box.appendChild(typeof n === "string" ? el("p", { text: n }) : n); });
+    }
+    /* No guest session yet (no cookie): these tools all answer 401, so say so without a failing request. */
+    function NO_SESSION() {
+      return el("p", {}, ["Start a guest session first: ", el("a", { href: "/start", text: "upload your resume" }), " or ",
+        el("a", { href: "/demo", rel: "nofollow", text: "try the sample resume" }), ", then come back here."]);
     }
     function pill(name, text, live) {
       var p = document.querySelector('[data-pill="' + name + '"]');
@@ -308,6 +369,7 @@
         return;
       }
       input.removeAttribute("aria-invalid");
+      if (!hasSession) { show(box, "calm", NO_SESSION()); return; }
       btn.disabled = true;
       show(box, "", el("p", {}, [el("span", { cls: "spinner", "aria-hidden": "true" }), " Fetching and reading the posting…"]));
       var body = { url: url };
@@ -345,6 +407,7 @@
       var file = $("alert-file").files[0], raw = ($("alert-raw").value || "").trim(), box = $("alert-result"), btn = $("alert-submit");
       if (!file && !raw) { show(box, "error", "Choose an alert email file or paste its text first."); $("alert-file").focus(); return; }
       if (file && file.size > 2 * 1048576) { show(box, "error", "That file is larger than 2 MB."); return; }
+      if (!hasSession) { show(box, "calm", NO_SESSION()); return; }
       var req;
       if (file) { var fd = new FormData(); fd.append("file", file); req = api("POST", "/api/alerts/import", fd, true); }
       else req = api("POST", "/api/alerts/import", { raw: raw });
@@ -380,6 +443,7 @@
       return isNaN(d.getTime()) ? iso : d.toLocaleString([], { dateStyle: "medium", timeStyle: "short" });
     }
     function refreshDevices() {
+      if (!hasSession) { $("devices").hidden = true; return Promise.resolve(); }
       return api("GET", "/api/pairing").then(function (res) {
         var wrap = $("devices"), list = $("device-list"), status = $("device-status");
         if (unavailable(res.status)) { wrap.hidden = true; pill("pairing", "Coming soon"); return; }
@@ -400,6 +464,7 @@
     var pairBtn = $("pair-btn");
     if (pairBtn) pairBtn.addEventListener("click", function () {
       var box = $("pair-result");
+      if (!hasSession) { show(box, "calm", NO_SESSION()); return; }
       pairBtn.disabled = true;
       api("POST", "/api/pairing").then(function (res) {
         pairBtn.disabled = false;

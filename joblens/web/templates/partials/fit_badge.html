@@ -6,7 +6,9 @@
   <span class="fit-kind">Deep check</span>
   <span class="fit-band">{{ fit.band }} fit</span>
   <span class="fit-score">{{ fit.score }}</span>
-  {%- if fit.capped %}<span class="fit-cap">Capped: {{ (fit.must_gaps or [])|length or "a" }} must-have{{ "s" if (fit.must_gaps or [])|length > 1 else "" }} missing</span>{% endif -%}
+  {%- set ngaps = (fit.must_gaps or [])|length %}
+  {%- if fit.capped %}<span class="fit-cap">Capped: {{ ngaps or "a" }} must-have{{ "s" if ngaps > 1 else "" }} missing</span>
+  {%- elif ngaps %}<span class="fit-cap">{{ ngaps }} must-have{{ "s" if ngaps > 1 else "" }} missing</span>{% endif -%}
   {%- if fit.source == "fallback" %}<span class="fit-note">{{ fallback_reason(fit.note) }}</span>{% endif -%}
   <span class="fit-more">Evidence {{ icon("arrow", cls="icon-xs") }}</span>
 </a>

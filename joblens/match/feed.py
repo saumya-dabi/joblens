@@ -4,8 +4,8 @@
     profile_query_text(profile, prefs) -> str                                           (the query embedding text)
 
 Pipeline: query vectors (cached per text sha) -> Stage 1 retrieve (hard filters, BM25 top 300, dense top 300,
-local dense top 100, RRF) -> fetch the candidates' current rows, re-check the hard filters row by row -> Stage 2
-score -> sort -> diversify:
+local dense top 100, local body top 50, RRF) -> fetch the candidates' current rows, re-check the hard filters row
+by row -> Stage 2 score (with each candidate's resume-to-description cosine) -> sort -> diversify:
 
 - collapse: postings of the same company with the same normalized title (the same job advertised in several
   cities) become ONE entry, the best-scoring one; the others are listed in `evidence["also_ids"]` and
@@ -24,8 +24,9 @@ job that retrieval found anyway (a public job) just gets `yours`. Private rows a
 owner (owner_user_id = the user, or the guest sentinel 0 with owner_session_id = the session).
 
 On-screen filters, filter_feed(): posting age, remote only, a level selection and source are applied to the scored
-list, not to retrieval. Retrieval returns the union of capped channels (BM25 300, dense 300, local 100), whose size
-depends on how much the channels overlap, so filtering inside retrieval made a narrower filter return MORE jobs
+list, not to retrieval. Retrieval returns the union of capped channels (BM25 300, dense 300, local 100, local
+body 50), whose size depends on how much the channels overlap, so filtering inside retrieval made a narrower filter
+return MORE jobs
 (e.g. 14 days: 331 vs no filter: 329 on the live index). Filtering one shared candidate pool makes every narrower
 filter a subset. A level selection that widens the preference (see pool_seniority) retrieves its own pool.
 """
@@ -265,6 +266,14 @@ def _title_sims(
     return out
 
 
+def body_sims(index: VectorIndex, ids: list[int], body_q: np.ndarray | None) -> dict[int, float]:
+    """job id -> resume-to-description cosine for the jobs among `ids` that have a body vector."""
+    if body_q is None or not ids:
+        return {}
+    b = index.body_sims_for(np.asarray(ids, dtype=np.int64), body_q)
+    return {jid: float(v) for jid, v in zip(ids, b, strict=True) if not np.isnan(v)}
+
+
 def rank_all(
     conn: sqlite3.Connection,
     profile: Profile,
@@ -313,7 +322,9 @@ def rank_all(
         if job is None or violations(job, prefs, user_id=user_id, now=now, options=options):
             dropped += 1
             continue
-        score, comps, ev = score_job(job, ctx, title_sim=c.title_sim, target_sims=per_target.get(c.job_id))
+        score, comps, ev = score_job(
+            job, ctx, title_sim=c.title_sim, target_sims=per_target.get(c.job_id), body_sim=c.body_sim
+        )
         out.append(_ranked(job, score, comps, ev, c.retrieval()))
     out.sort(key=lambda r: (-r.score, -(r.retrieval.get("rrf") or 0.0), r.job_id))
     n_scored = len(out)
@@ -429,14 +440,18 @@ def rank_user_jobs(
     if not rows:
         return []
     index = index if index is not None else get_index()
-    tq, title_q, _ = _query_vectors(profile, prefs, index, embedder)
-    sims = _title_sims(index, [int(r["id"]) for r in rows], title_q, tq, profile, prefs)
+    tq, title_q, body_q = _query_vectors(profile, prefs, index, embedder)
+    ids = [int(r["id"]) for r in rows]
+    sims = _title_sims(index, ids, title_q, tq, profile, prefs)
+    bodies = body_sims(index, ids, body_q)
     ctx = build_context(profile, prefs, now)
     out: list[RankedJob] = []
     for job in rows:
         jid = int(job["id"])
         best, per_target = sims.get(jid, (None, None))
-        score, comps, ev = score_job(job, ctx, title_sim=best, target_sims=per_target)
+        score, comps, ev = score_job(
+            job, ctx, title_sim=best, target_sims=per_target, body_sim=bodies.get(jid)
+        )
         r = _ranked(job, score, comps, ev, {})
         link = link_by_id[jid]
         r.yours = {"via": link.get("via"), "platform": link.get("platform"), "added_at": link.get("added_at")}

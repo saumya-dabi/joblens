@@ -1,0 +1,26 @@
+{
+ "_comment": "FICTIONAL hold-out fixture expectation (P9), written by hand from the email content before the parser ran on it; never edited after the first run (evals/alerts/HOLDOUT_P9.md)",
+ "platform": "hirist",
+ "jobs": [
+  {
+   "external_id": "hirist:1456789",
+   "title": "Senior Frontend Engineer - React",
+   "company": "Lumenfold Technologies",
+   "location": "Bangalore",
+   "url": "https://www.hirist.tech/j/lumenfold-technologies-senior-frontend-engineer-react-5-9-yrs-1456789.html",
+   "salary": null,
+   "posted_text": "1 day ago",
+   "posted_at": "2026-10-27T10:00:00Z"
+  },
+  {
+   "external_id": "hirist:1456802",
+   "title": "Platform Engineer",
+   "company": "Brindle Health",
+   "location": "Noida/Gurgaon",
+   "url": "https://www.hirist.tech/j/brindle-health-platform-engineer-3-6-yrs-1456802.html",
+   "salary": null,
+   "posted_text": "4 days ago",
+   "posted_at": "2026-10-24T10:00:00Z"
+  }
+ ]
+}

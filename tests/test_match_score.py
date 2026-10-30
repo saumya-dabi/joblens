@@ -185,3 +185,89 @@ def test_context_infers_seniority_from_years():
     assert ctx.seniority_targets == ["mid"]
     ctx = S.build_context(Profile(titles=["Analyst"]), Preferences(seniority=["lead"]), NOW)
     assert ctx.seniority_targets == ["lead"]
+
+
+# --- run 6 (S2): description similarity, title floor from skills, country-only postings -----------------------
+
+
+def test_semantic_fit_and_skills_component():
+    assert S.semantic_fit(None) is None and S.semantic_fit(float("nan")) is None
+    assert S.semantic_fit(S.BODY_LO - 0.1) == 0.0 and S.semantic_fit(S.BODY_HI + 0.1) == 1.0
+    mid = (S.BODY_LO + S.BODY_HI) / 2
+    assert S.semantic_fit(mid) == pytest.approx(0.5)
+    assert S.skills_component(0.5, None) == 0.5  # no body vector yet: literal skills only
+    assert S.skills_component(0.5, 0.5) == pytest.approx(0.5)  # a typical description changes nothing
+    assert S.skills_component(0.5, 1.0) == pytest.approx(0.5 + S.SEMANTIC_SHARE * 0.5)
+    assert S.skills_component(0.5, 0.0) == pytest.approx(0.5 - S.SEMANTIC_SHARE * 0.5)
+    assert S.skills_component(1.0, 1.0) == 1.0 and S.skills_component(0.0, 0.0) == 0.0  # clipped
+
+
+def test_body_similarity_moves_the_score_around_a_typical_description():
+    ctx = _ctx()
+    job = {
+        "title": "Backend Engineer",
+        "description_text": "FICTIONAL. Python and Kafka.",
+        "posted_at": iso(2),
+    }
+    mid = (S.BODY_LO + S.BODY_HI) / 2
+    hi, c_hi, e_hi = S.score_job(job, ctx, title_sim=0.9, body_sim=S.BODY_HI)
+    none, c_none, e_none = S.score_job(job, ctx, title_sim=0.9)
+    typical, _, _ = S.score_job(job, ctx, title_sim=0.9, body_sim=mid)
+    lo, _, _ = S.score_job(job, ctx, title_sim=0.9, body_sim=S.BODY_LO)
+    assert hi > none > lo and none == pytest.approx(typical)
+    assert e_hi["body_sim"] == pytest.approx(S.BODY_HI) and e_none["body_sim"] is None
+    assert c_hi["skills"] > c_none["skills"]
+
+
+def test_title_floor_from_skills_for_a_differently_worded_title():
+    profile = Profile(
+        titles=["Talent Acquisition Specialist"],
+        total_years=6,
+        seniority="senior",
+        skills=[
+            "Full-cycle recruiting",
+            "Sourcing",
+            "Greenhouse",
+            "Pipeline management",
+            "Interviewing",
+            "Offer negotiation",
+            "Employer branding",
+            "Recruiting metrics",
+        ],
+    )  # fmt: skip  (fictional)
+    ctx = S.build_context(profile, Preferences(countries=["US"]), NOW)
+    desc = (
+        "FICTIONAL. Own full-cycle recruiting for GTM roles: sourcing, interviewing and offer negotiation in "
+        "Greenhouse; report recruiting metrics, keep pipeline management tight, support employer branding."
+    )
+    other_words = {"title": "Business Recruiter", "description_text": desc, "posted_at": iso(2)}
+    _, c, e = S.score_job(other_words, ctx, title_sim=0.60)  # the title embedding sees little in common
+    assert e["title_via_skills"] is True and c["skills"] == 1.0
+    assert c["title"] == pytest.approx(S.TITLE_FROM_SKILLS * c["skills"], abs=1e-3)
+    same_words = {"title": "Talent Acquisition Specialist", "description_text": desc, "posted_at": iso(2)}
+    _, c2, e2 = S.score_job(same_words, ctx, title_sim=0.99)
+    assert e2["title_via_skills"] is False and c2["title"] > c["title"]
+    off_family = {
+        "title": "Registered Nurse",
+        "description_text": "FICTIONAL ward nursing.",
+        "posted_at": iso(2),
+    }
+    _, c3, e3 = S.score_job(off_family, ctx, title_sim=0.55)
+    assert e3["title_via_skills"] is False and c3["title"] == 0.0  # no skills found: no floor
+    no_skills = S.build_context(Profile(titles=["Talent Acquisition Specialist"]), Preferences(), NOW)
+    assert S.score_job(off_family, no_skills, title_sim=0.55)[2]["title_via_skills"] is False
+
+
+def test_location_of_a_country_only_posting():
+    cities, regions = S.place_prefs(["Bengaluru, India"])
+    countries = {"IN"}
+
+    def fit(job, c=cities):
+        return S.location_fit({"workplace": "onsite", "country_code": "IN", **job}, c, countries, False)[0]
+
+    assert fit({"city": "Bengaluru"}) == 1.0
+    assert fit({"location_raw": "India"}) == S.COUNTRY_ONLY  # city not stated: may be the user's city
+    assert fit({"city": "Mumbai", "location_raw": "Mumbai, India"}) == 0.5  # a known other city
+    assert fit({"region": "Maharashtra", "location_raw": "Maharashtra, India"}) == 0.5
+    assert fit({"location_raw": "India"}, c=set()) == 0.8  # the user named only countries
+    assert 0.5 < S.COUNTRY_ONLY < 0.75  # below the same-state tier

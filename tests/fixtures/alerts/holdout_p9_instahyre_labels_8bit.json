@@ -1,0 +1,26 @@
+{
+ "_comment": "FICTIONAL hold-out fixture expectation (P9), written by hand from the email content before the parser ran on it; never edited after the first run (evals/alerts/HOLDOUT_P9.md)",
+ "platform": "instahyre",
+ "jobs": [
+  {
+   "external_id": "instahyre:298765",
+   "title": "Data Platform Engineer",
+   "company": "Velvetine Systems",
+   "location": "Pune, Mumbai",
+   "url": "https://www.instahyre.com/job-298765-data-platform-engineer-at-velvetine-systems-pune/",
+   "salary": null,
+   "posted_text": null,
+   "posted_at": null
+  },
+  {
+   "external_id": "instahyre:298802",
+   "title": "ML Engineer – Search",
+   "company": "Kalpavriksha AI",
+   "location": "Bangalore",
+   "url": "https://www.instahyre.com/job-298802-ml-engineer-search-at-kalpavriksha-ai-bangalore/",
+   "salary": null,
+   "posted_text": null,
+   "posted_at": null
+  }
+ ]
+}

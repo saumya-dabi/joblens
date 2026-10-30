@@ -8,7 +8,7 @@
   <p class="lead">{{ message }}</p>
   <div class="hero-actions">
     {% if cta %}<a class="btn btn-primary" href="{{ cta[0] }}">{{ cta[1] }}</a>{% endif %}
-    <a class="btn btn-quiet" href="/">Home</a>
+    {% if not cta or cta[0] != "/" %}<a class="btn btn-quiet" href="/">Home</a>{% endif %}
   </div>
   {% if status_code == 404 %}
   <nav class="error-links" aria-label="Places to go instead">

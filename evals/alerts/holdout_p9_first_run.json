@@ -1,0 +1,215 @@
+{
+ "set": "holdout_p9_",
+ "files": [
+  {
+   "file": "holdout_p9_cutshort_at_company_b64.eml",
+   "correct": 15,
+   "fields": 17,
+   "wrong": [
+    {
+     "job": "cutshort:Qw8Er5Ty",
+     "field": "company",
+     "expected": "Tulsi Ledger",
+     "got": "at Tulsi Ledger"
+    },
+    {
+     "job": "cutshort:Mn4Bv7Cx",
+     "field": "company",
+     "expected": "Pallas Earth",
+     "got": "at Pallas Earth"
+    }
+   ]
+  },
+  {
+   "file": "holdout_p9_foundit_tracked_qp.eml",
+   "correct": 0,
+   "fields": 17,
+   "wrong": [
+    {
+     "field": "platform",
+     "expected": "foundit",
+     "got": null
+    },
+    {
+     "job": "foundit:41234567",
+     "field": "external_id",
+     "expected": "foundit:41234567",
+     "got": "<missing>"
+    },
+    {
+     "job": "foundit:41234567",
+     "field": "title",
+     "expected": "Supply Chain Planner",
+     "got": "<missing>"
+    },
+    {
+     "job": "foundit:41234567",
+     "field": "company",
+     "expected": "Orchard Lane Retail Pvt Ltd",
+     "got": "<missing>"
+    },
+    {
+     "job": "foundit:41234567",
+     "field": "location",
+     "expected": "Pune, Maharashtra",
+     "got": "<missing>"
+    },
+    {
+     "job": "foundit:41234567",
+     "field": "url",
+     "expected": "https://www.foundit.in/job/supply-chain-planner-orchard-lane-retail-pune-41234567",
+     "got": "<missing>"
+    },
+    {
+     "job": "foundit:41234567",
+     "field": "salary",
+     "expected": "8-12 Lacs",
+     "got": "<missing>"
+    },
+    {
+     "job": "foundit:41234567",
+     "field": "posted_text",
+     "expected": "5 days ago",
+     "got": "<missing>"
+    },
+    {
+     "job": "foundit:41234567",
+     "field": "posted_at",
+     "expected": "2026-10-24T02:15:00Z",
+     "got": "<missing>"
+    },
+    {
+     "job": "foundit:41234599",
+     "field": "external_id",
+     "expected": "foundit:41234599",
+     "got": "<missing>"
+    },
+    {
+     "job": "foundit:41234599",
+     "field": "title",
+     "expected": "Demand Planning Manager",
+     "got": "<missing>"
+    },
+    {
+     "job": "foundit:41234599",
+     "field": "company",
+     "expected": "Kestrelwood FMCG",
+     "got": "<missing>"
+    },
+    {
+     "job": "foundit:41234599",
+     "field": "location",
+     "expected": "Mumbai, Thane",
+     "got": "<missing>"
+    },
+    {
+     "job": "foundit:41234599",
+     "field": "url",
+     "expected": "https://www.foundit.in/job/demand-planning-manager-kestrelwood-fmcg-mumbai-41234599",
+     "got": "<missing>"
+    },
+    {
+     "job": "foundit:41234599",
+     "field": "salary",
+     "expected": null,
+     "got": "<missing>"
+    },
+    {
+     "job": "foundit:41234599",
+     "field": "posted_text",
+     "expected": "1 day ago",
+     "got": "<missing>"
+    },
+    {
+     "job": "foundit:41234599",
+     "field": "posted_at",
+     "expected": "2026-10-28T02:15:00Z",
+     "got": "<missing>"
+    }
+   ]
+  },
+  {
+   "file": "holdout_p9_glassdoor_single_qp.eml",
+   "correct": 8,
+   "fields": 9,
+   "wrong": [
+    {
+     "job": "glassdoor:1009601234567",
+     "field": "company",
+     "expected": "Pinecrest Fictive Labs",
+     "got": "A new Data Scientist job for you"
+    }
+   ]
+  },
+  {
+   "file": "holdout_p9_hirist_multipart_qp.eml",
+   "correct": 17,
+   "fields": 17,
+   "wrong": []
+  },
+  {
+   "file": "holdout_p9_indeed_outlook_fwd.eml",
+   "correct": 17,
+   "fields": 17,
+   "wrong": []
+  },
+  {
+   "file": "holdout_p9_instahyre_labels_8bit.eml",
+   "correct": 17,
+   "fields": 17,
+   "wrong": []
+  },
+  {
+   "file": "holdout_p9_linkedin_newtemplate_b64.eml",
+   "correct": 25,
+   "fields": 25,
+   "wrong": []
+  },
+  {
+   "file": "holdout_p9_naukri_nonalert_profileviews.eml",
+   "correct": 1,
+   "fields": 1,
+   "wrong": []
+  },
+  {
+   "file": "holdout_p9_naukri_plaintext_qp.eml",
+   "correct": 13,
+   "fields": 17,
+   "wrong": [
+    {
+     "job": "naukri:301026901234",
+     "field": "title",
+     "expected": "Senior Data Engineer",
+     "got": "1. Senior Data Engineer"
+    },
+    {
+     "job": "naukri:301026901234",
+     "field": "location",
+     "expected": "Bengaluru, Hyderabad",
+     "got": null
+    },
+    {
+     "job": "naukri:301026901234",
+     "field": "salary",
+     "expected": "20-32 Lacs P.A.",
+     "got": "5-9 Yrs | 20-32 Lacs P.A. | Bengaluru, Hyderabad"
+    },
+    {
+     "job": "naukri:301026905678",
+     "field": "title",
+     "expected": "Data Engineer - Streaming",
+     "got": "2. Data Engineer - Streaming"
+    }
+   ]
+  },
+  {
+   "file": "holdout_p9_wellfound_tagline_qp.eml",
+   "correct": 17,
+   "fields": 17,
+   "wrong": []
+  }
+ ],
+ "correct": 130,
+ "fields": 154,
+ "accuracy": 0.8442
+}

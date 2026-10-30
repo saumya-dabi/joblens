@@ -1,0 +1,26 @@
+{
+ "_comment": "FICTIONAL DEV fixture expectation (P9 tuning set), written by hand from the email content (evals/alerts/HOLDOUT_P9.md)",
+ "platform": "glassdoor",
+ "jobs": [
+  {
+   "external_id": "glassdoor:1009700000101",
+   "title": "Business Analyst",
+   "company": "Northbeam Fictive Consulting",
+   "location": "Gurgaon",
+   "url": "https://www.glassdoor.co.in/job-listing/j?jl=1009700000101",
+   "salary": "₹7L - ₹11L (Glassdoor est.)",
+   "posted_text": "1d",
+   "posted_at": "2026-10-25T05:00:00Z"
+  },
+  {
+   "external_id": "glassdoor:1009700000222",
+   "title": "Senior Business Analyst",
+   "company": "Quayside Data Services",
+   "location": "Gurugram, Haryana",
+   "url": "https://www.glassdoor.co.in/job-listing/j?jl=1009700000222",
+   "salary": null,
+   "posted_text": "24h",
+   "posted_at": "2026-10-25T05:00:00Z"
+  }
+ ]
+}

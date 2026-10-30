@@ -1,0 +1,26 @@
+{
+ "_comment": "FICTIONAL hold-out fixture expectation (P9), written by hand from the email content before the parser ran on it; never edited after the first run (evals/alerts/HOLDOUT_P9.md)",
+ "platform": "indeed",
+ "jobs": [
+  {
+   "external_id": "indeed:5d4c3b2a1f0e9d8c",
+   "title": "Accounts Executive",
+   "company": "Marigold Fintrade LLP",
+   "location": "Andheri East, Mumbai, Maharashtra",
+   "url": "https://in.indeed.com/viewjob?jk=5d4c3b2a1f0e9d8c",
+   "salary": "₹25,000 - ₹35,000 a month",
+   "posted_text": null,
+   "posted_at": null
+  },
+  {
+   "external_id": "indeed:7e6f5a4b3c2d1e0f",
+   "title": "Senior Accountant (GST & TDS)",
+   "company": "Saffron Ledger Advisors",
+   "location": "Mumbai, Maharashtra",
+   "url": "https://in.indeed.com/viewjob?jk=7e6f5a4b3c2d1e0f",
+   "salary": null,
+   "posted_text": null,
+   "posted_at": null
+  }
+ ]
+}

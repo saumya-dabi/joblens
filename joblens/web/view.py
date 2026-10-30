@@ -214,6 +214,29 @@ def fallback_reason(note: str | None) -> str:
     return f"{why[:1].upper()}{why[1:]}, showing match score"
 
 
+_REVOKED_RX = re.compile(r"^credit revoked \((no overlap|no valid id)\):\s*", re.I)
+_REVOKED_WHY = {
+    "no overlap": "No credit: the resume line the AI cited doesn't mention this requirement.",
+    "no valid id": "No credit: the AI didn't cite a real line of your resume.",
+}
+
+
+def fit_reason(reason: str | None) -> str:
+    """A deep-check requirement's reason in plain words. jdfit's validator prefixes revoked credit with
+    `credit revoked (<why>): ` and marks requirements the model skipped `not assessed`; visitors saw that jargon."""
+    text = (reason or "").strip()
+    if not text:
+        return ""
+    if text.lower() == "not assessed":
+        return "The AI didn't assess this requirement, so it counts as a gap."
+    m = _REVOKED_RX.match(text)
+    if m:
+        why = _REVOKED_WHY[m.group(1).lower()]
+        rest = text[m.end() :].strip()
+        return f"{why} The AI's note: {rest}" if rest else why
+    return text
+
+
 def platform_label(platform: str | None) -> str:
     if not platform:
         return ""

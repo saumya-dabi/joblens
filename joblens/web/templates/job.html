@@ -13,7 +13,8 @@
     <div class="job-head-main">
       <h1 class="h1 job-h1">{{ job.title }}</h1>
       <p class="job-co job-co-lg"><span class="co">{{ job.company_name }}</span>
-        {% if job.location_raw %}<span class="sep" aria-hidden="true">·</span> <span>{{ icon("pin", cls="icon-xs") }} {{ job.location_raw }}</span>{% endif %}
+        {%- set loc_is_tag = wp and (job.location_raw or "")|trim|lower == wp|lower %}
+        {% if job.location_raw and not loc_is_tag %}<span class="sep" aria-hidden="true">·</span> <span>{{ icon("pin", cls="icon-xs") }} {{ job.location_raw }}</span>{% endif %}
         {% if wp %}<span class="tag tag-{{ job.workplace }}">{{ wp }}</span>{% endif %}
       </p>
       <div class="job-meta">
@@ -67,8 +68,9 @@
             <span class="score-num">{{ fit.score }}</span>
             <div>
               <p class="fit-summary-band">{{ fit.band }} fit after the deep check</p>
-              {% if fit.capped %}
-              <p>The score is <strong>capped</strong> because {{ "these must-haves have" if (fit.must_gaps or [])|length > 1 else "this must-have has" }} no support in your resume: {% for g in (fit.must_gaps or []) %}<q class="gap-q">{{ g|trim|trim(".") }}</q>{% if not loop.last %}; {% endif %}{% endfor %}. Without the cap it would be higher, but a missing must-have usually ends an application early.</p>
+              {%- set gaps = fit.must_gaps or [] %}
+              {% if gaps %}
+              <p>{% if fit.capped %}The score is <strong>capped</strong> because {% endif %}{{ gaps|length }} must-have{{ "s have" if gaps|length > 1 else " has" }} no support in your resume: {% for g in gaps %}<q class="gap-q">{{ g|trim|trim(".") }}</q>{% if not loop.last %}; {% endif %}{% endfor %}.{% if fit.capped %} Without the cap it would be higher, but a missing must-have usually ends an application early.{% else %} A missing must-have usually ends an application early.{% endif %}</p>
               {% else %}
               <p>No must-have is missing. Each line below shows the resume text the verdict rests on.</p>
               {% endif %}
@@ -87,7 +89,7 @@
               {% elif r.verdict == "gap" %}
               <p class="req-none">No line in your resume supports this.</p>
               {% endif %}
-              {% if r.reason %}<p class="req-reason">{{ r.reason }}</p>{% endif %}
+              {% if r.reason %}<p class="req-reason">{{ fit_reason(r.reason) }}</p>{% endif %}
             </li>
             {% endfor %}
           </ol>

@@ -1,0 +1,26 @@
+{
+ "_comment": "FICTIONAL DEV fixture expectation (P9 tuning set), written by hand from the email content (evals/alerts/HOLDOUT_P9.md)",
+ "platform": "linkedin",
+ "jobs": [
+  {
+   "external_id": "linkedin:4061112223",
+   "title": "Data Analyst II",
+   "company": "Pinewick Insights",
+   "location": "Pune, Maharashtra, India",
+   "url": "https://www.linkedin.com/jobs/view/4061112223/",
+   "salary": null,
+   "posted_text": null,
+   "posted_at": null
+  },
+  {
+   "external_id": "linkedin:4061112290",
+   "title": "Analytics Engineer",
+   "company": "Larchmont Metrics",
+   "location": "Pune, Maharashtra, India (Hybrid)",
+   "url": "https://www.linkedin.com/jobs/view/4061112290/",
+   "salary": null,
+   "posted_text": null,
+   "posted_at": null
+  }
+ ]
+}

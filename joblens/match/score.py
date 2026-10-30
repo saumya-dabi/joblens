@@ -5,15 +5,23 @@ count neither helps nor sinks a job. The score is 100 x the weighted sum:
 
 | component   | weight | what it measures                                                                    |
 |-------------|-------:|-------------------------------------------------------------------------------------|
-| title       |   0.30 | per target title: 0.65 x dense title similarity (bge cosine rescaled) + 0.35 x token   |
-|             |        | overlap, times a recency weight (resume titles: 1.0, 0.9, 0.85, ...); max over targets |
-| skills      |   0.25 | profile skills found in the job title/description (word-boundary match), saturating at 8 |
-| seniority   |   0.15 | 0.6 x seniority band distance + 0.4 x required years ("5+ years") vs the profile's years |
-| location    |   0.15 | preferred city 1.0 > remote allowed 0.9 > same state/region 0.75 > same country 0.5   |
-|             |        | (0.8 when only countries are known) > elsewhere 0.2; remote with remote_ok=false 0.5  |
+| title       |   0.22 | per target title: 0.65 x dense title similarity (bge cosine rescaled) + 0.35 x token   |
+|             |        | overlap, times a recency weight (resume titles: 1.0, 0.9, 0.85, ...); max over targets; |
+|             |        | at least TITLE_FROM_SKILLS x the skills component (a differently worded title of a job  |
+|             |        | whose text fits the resume: "Business Recruiter" for a "Talent Acquisition Specialist") |
+| skills      |   0.27 | profile skills found in the job title/description (word-boundary match), saturating at 8, |
+|             |        | plus/minus SEMANTIC_SHARE x (resume-to-description cosine vs a typical candidate's)      |
+| seniority   |   0.17 | 0.6 x seniority band distance + 0.4 x required years ("5+ years") vs the profile's years |
+| location    |   0.19 | preferred city 1.0 > remote allowed 0.9 > same state/region 0.75 > same country, city   |
+|             |        | not stated 0.6 > same country 0.5 (0.8 when only countries are known) > elsewhere 0.2; |
+|             |        | remote with remote_ok=false 0.5                                                      |
 | freshness   |   0.07 | exponential decay of the posting age, half-life 21 days                             |
 | salary      |   0.04 | annualised top of range vs the floor (same currency only); neutral when unknown      |
 | competition |   0.04 | 1 / (1 + applicants / 50) when the applicant count is known; neutral otherwise       |
+
+Weights were recalibrated on the DEV half of the known-item eval (evals/match/DIAGNOSIS.md, run 6): at 0.30 the
+title, which saturates for every same-family posting, decided most ties and buried the posting that fits the
+resume on skills, description and place.
 """
 
 from __future__ import annotations
@@ -28,10 +36,10 @@ from typing import Any
 from joblens.profile.models import SENIORITIES, Preferences, Profile
 
 WEIGHTS: dict[str, float] = {
-    "title": 0.30,
-    "skills": 0.25,
-    "seniority": 0.15,
-    "location": 0.15,
+    "title": 0.22,
+    "skills": 0.27,
+    "seniority": 0.17,
+    "location": 0.19,
     "freshness": 0.07,
     "salary": 0.04,
     "competition": 0.04,
@@ -44,6 +52,17 @@ TITLE_RECENCY = (1.0, 0.9, 0.85, 0.8, 0.8)
 SKILL_SATURATION = 8
 # bge-small cosine between titles: unrelated ~0.55-0.65, same role reworded ~0.85+, identical 1.0.
 SIM_LO, SIM_HI = 0.62, 0.92
+# Skills component = literal skills found + SEMANTIC_SHARE x (semantic - 0.5), where semantic is the
+# resume-to-description cosine (bge body vectors) rescaled from BODY_LO..BODY_HI to 0..1. The midpoint 0.70 is the
+# typical (median) cosine of a candidate pool, so a job without a body vector yet (no adjustment) is treated like
+# a typical candidate: body vectors are a partial backfill and must not decide by their mere presence.
+SEMANTIC_SHARE = 0.4
+BODY_LO, BODY_HI = 0.60, 0.80
+# The title component is at least this share of the skills component.
+TITLE_FROM_SKILLS = 0.5
+# Location of an onsite/hybrid posting that names only the user's country (city unknown), when the user named
+# cities or regions: between a known other city (0.5) and the same state (0.75).
+COUNTRY_ONLY = 0.6
 PERIOD_TO_YEAR = {"year": 1.0, "month": 12.0, "week": 52.0, "day": 260.0, "hour": 2080.0}
 
 TITLE_STOP = {
@@ -198,6 +217,21 @@ def skills_fit(matched: list[str], n_skills: int) -> float:
     return min(1.0, len(matched) / min(SKILL_SATURATION, n_skills))
 
 
+def semantic_fit(body_sim: float | None) -> float | None:
+    """Rescaled resume-to-description cosine (0..1), None when the job has no body vector."""
+    if body_sim is None or math.isnan(float(body_sim)):
+        return None
+    return min(1.0, max(0.0, (float(body_sim) - BODY_LO) / (BODY_HI - BODY_LO)))
+
+
+def skills_component(literal: float, semantic: float | None) -> float:
+    """Literal skills fit moved up or down by how the description's similarity to the resume compares with a
+    typical candidate's (semantic 0.5); unchanged when the job has no body vector."""
+    if semantic is None:
+        return literal
+    return min(1.0, max(0.0, literal + SEMANTIC_SHARE * (semantic - NEUTRAL)))
+
+
 def required_years(text: str) -> int | None:
     """Smallest plausible 'N+ years ... experience' requirement in the text (1..20), or None."""
     vals = [int(m.group(1)) for m in _YEARS.finditer(text[:8000])]
@@ -331,7 +365,9 @@ def location_fit(
     city_rx: re.Pattern | None = None,
 ) -> tuple[float, str]:
     """Preferred city 1.0; remote and allowed 0.9 (0.5 when remote_ok is false); same state/region 0.75; same
-    country 0.5 when the user named cities or regions (0.8 when only countries are known); elsewhere 0.2."""
+    country 0.5 when the user named cities or regions (0.8 when only countries are known), or COUNTRY_ONLY (0.6)
+    when the posting names only the country (no city or region: it may well be in the user's city);
+    elsewhere 0.2."""
     if not cities and not countries and not regions:
         return NEUTRAL, "no location preference"
     city = norm_city(job.get("city"))
@@ -348,7 +384,11 @@ def location_fit(
     if regions and country_ok and norm_region(job.get("region"), cc) in regions:
         return 0.75, f"in {job.get('region')}"
     if cc and cc in countries:
-        return (0.5 if (cities or regions) else 0.8), f"in {cc}"
+        if not (cities or regions):
+            return 0.8, f"in {cc}"
+        if not city and not job.get("region"):
+            return COUNTRY_ONLY, f"in {cc} (city not stated)"
+        return 0.5, f"in {cc}"
     if not countries and not cc:
         return NEUTRAL, "location unknown"
     return 0.2, "outside preferred locations"
@@ -471,16 +511,21 @@ def score_job(
     *,
     title_sim: float | None = None,
     target_sims: list[float] | None = None,
+    body_sim: float | None = None,
 ) -> tuple[float, dict[str, float], dict[str, Any]]:
     """(score 0-100, components 0..1, evidence) for one job row (dict with the jobs-table columns).
-    `title_sim` is the max title cosine over the target titles; `target_sims` (optional) the per-target ones."""
+    `title_sim` is the max title cosine over the target titles; `target_sims` (optional) the per-target ones;
+    `body_sim` the resume-to-description cosine (None when the job has no body vector)."""
     title = job.get("title") or ""
     desc = job.get("description_text") or ""
     t_score, t_tokens = title_fit(
         title_sim, title, ctx.target_tokens, target_sims=target_sims, weights=ctx.title_weights
     )
     matched = ctx.matcher.find(title + "\n" + desc)
-    s_score = skills_fit(matched, len(ctx.matcher.skills))
+    s_score = skills_component(skills_fit(matched, len(ctx.matcher.skills)), semantic_fit(body_sim))
+    title_via_skills = bool(ctx.matcher.skills) and TITLE_FROM_SKILLS * s_score > t_score
+    if title_via_skills:
+        t_score = TITLE_FROM_SKILLS * s_score
     sen_score, sen_ev = seniority_fit(
         job.get("seniority"), ctx.seniority_targets, required_years(desc), ctx.total_years
     )
@@ -504,7 +549,9 @@ def score_job(
     evidence = {
         "matched_skills": matched,
         "matched_title_tokens": t_tokens,
+        "title_via_skills": title_via_skills,
         "title_sim": None if title_sim is None or math.isnan(title_sim) else round(float(title_sim), 4),
+        "body_sim": None if body_sim is None or math.isnan(body_sim) else round(float(body_sim), 4),
         "seniority": sen_ev,
         "location": loc_ev,
         "age_days": age,

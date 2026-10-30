@@ -24,3 +24,51 @@ it `[handled run N]`.
   (Operator note: "sign in option" = Google/GitHub/LinkedIn OAuth. The operator is creating those apps now; the
   builder verifies each one once its keys exist. Iteration is specified as PLAN.md P9. Product Hunt launch is the
   target; the operator handles Product Hunt itself.)
+
+- 2026-10-30T12:35Z: currently we are using it on free APIs of mine it seems so can we make it live normally with free trial attempts ... no limit on sign in just put a fall back on normal search if AI credits starve
+  (Operator spec, agreed with Saumya. Do this before other P9 work.)
+  1. Guests (no account): 3 AI deep checks and 3 AI resume reads per UTC day, counted per guest session AND per client IP
+     (`main.client_ip`, so clearing cookies doesn't reset it). Signed-in users: no per-user limit.
+  2. Site-wide daily AI budget (config, e.g. JOBLENS_LLM_DAILY_CALLS, default 600 calls) shared by everyone. When it
+     is spent, or when every free model is in cooldown, all AI features fall back to the normal non-AI match score
+     with a clear note; nothing errors. The resume falls back to the rules parser.
+  3. Remove `omniroute` from JobLens's default LLM chain (Hermes itself runs on that gateway; public traffic must
+     never starve it). Gemini + OpenRouter :free only.
+  4. UI: when a guest hits the limit, show "You've used today's 3 free AI checks. Sign in (free) for unlimited, or
+     come back tomorrow. The match score below still works." with the sign-in buttons. Show remaining tries near the
+     Deep check button for guests.
+  5. Tests for counters (guest session, IP, signed-in bypass, global cap, UTC reset) + live check on the deployed URL.
+     Note it in docs/DECISIONS.md as a DR and in BUILD_LOG.
+
+- 2026-10-30T12:50Z: and lastly I want you to make my jd fit project with this only and once the idea is finalised use impecceable to design the best UI possible for us ... first one [merge JD Fit into JobLens, retire the standalone site] and also update the portfolio and place job lens there JD fit can be updated ... Whole JobLens: landing, upload, feed, job detail and the new JD Fit report, as one consistent product ... no restrictions over this design the best as per the use case after the research ... try to complete it by the product launch if not completed then push the launch
+  (Operator spec, agreed with Saumya. Order: the free-trial item above FIRST, then A, B, C. Deadline: everything
+  live and verified by 2026-10-31T05:00Z; an operator launch gate at 05:15Z keeps or pushes the Product Hunt launch
+  (00:01 PDT = 07:01Z) based on what is live. Plan runs so each one ships a working, deployed slice; never leave
+  the live site half-migrated at the end of a run.)
+  A. JD Fit merged into JobLens. Source: ~/ai-portfolio/jdfit (engine, evals, web/ wire-map UI); JobLens already has
+     the scoring engine in joblens/match/jdfit. Add its missing stages: tailored top-5 bullets in the JD's vocabulary
+     with the rule-based fabrication guard (no number not in the source line), and honest gap talking points. One
+     JD Fit report page reachable from (1) every job in JobLens ("Full fit report") and (2) a "Check any JD" entry
+     where a user pastes JD text or a job URL. Keep the signature requirement-to-resume-evidence map, the must-have
+     cap, and "no credit without a cited line". Each report counts as one AI deep check for guests and obeys the
+     site-wide AI budget fallback. Port the jdfit evals into evals/jdfit (band accuracy, credit-without-evidence 0,
+     fabricated numbers 0/20); no regression vs the standalone numbers. Then retire the standalone: point
+     jdfit-engine.vercel.app (and the portfolio's /jdfit redirect) at the JobLens JD Fit page, verify, then stop the
+     jdfit service/tunnel on the VM. In github.com/saumya-dabi/jd-fit-engine add a README banner "JD Fit now lives
+     inside JobLens" with the link; do not archive or delete the repo.
+  B. Redesign the whole product with the `impeccable` skill (load it; run its setup/context step, init -> PRODUCT.md,
+     new-work -> DESIGN.md). Research first: how Teal, Jobright, Simplify, Huntr, Jobscan, Welcome to the Jungle
+     (Otta), Wellfound and LinkedIn Jobs present feeds, fit and resume matching; write findings to
+     docs/design/RESEARCH.md. No brand restrictions: logo, palette and type may all change if research supports it.
+     Surfaces: landing (Persuade mode), and in Operate mode upload/start, feed, job detail, JD Fit report, saved,
+     tracker, connect/sign-in, privacy/terms, errors, empty and limit-reached states, mobile. Verify with rendered
+     screenshots at desktop and mobile sizes, Lighthouse, the full test suite and `make scorecard`; nothing that was
+     green may go red. If the logo changes, export to deploy/brand/: logo-400.png, linkedin-banner-1128x191.png,
+     ph-thumb-240.png, 3 Product Hunt gallery images 1270x760 (real screens), og.png. The operator updates
+     LinkedIn and Product Hunt from those files; do not log in anywhere.
+  C. Portfolio (~/portfolio, load the `portfolio-site-deploy` skill): make JobLens the headline project in the
+     demos/lab section and the command palette; the JD Fit card becomes "JD Fit, now inside JobLens" linking to the
+     JobLens JD Fit page; /jdfit redirect -> that page; refresh /work/joblens with the merge + redesign. Never edit
+     the portfolio between 01:45Z and 02:45Z on Tue/Sat (blog cron). Verify the live URLs return 200 and show the
+     change.
+  Telegram: one update when each of free-trial, A, B, C is live, plus any blocker.

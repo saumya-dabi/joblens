@@ -4,7 +4,8 @@ The app runs on this VM (Oracle free tier, arm64) and is public at **https://get
 
 ```
 browser ──HTTPS──> Vercel edge (project `joblens`, prod domains getjoblens.vercel.app, joblens-azure.vercel.app)
-                    │  vercel.json: {"rewrites":[{"source":"/(.*)","destination":"https://<tunnel>/$1"}]}
+                    │  vercel.json: {"rewrites":[{"source":"/(.*)","destination":"https://<tunnel>/$1"}],
+                    │                "headers":[X-Robots-Tag rules, see below]}   (joblens.ops.vercel.vercel_json)
                     ▼
                Cloudflare quick tunnel  https://<random>.trycloudflare.com   (joblens-tunnel.service)
                     │
@@ -23,7 +24,19 @@ browser ──HTTPS──> Vercel edge (project `joblens`, prod domains getjoble
   `X-Vercel-Forwarded-For` (DR-002/DR-003, spike S4).
 - A quick tunnel gets a new random URL on every cloudflared start. `joblens-proxy-sync.timer` notices the new URL in
   `logs/tunnel.log` and redeploys the Vercel project through the REST API (`POST /v13/deployments`, inline
-  `vercel.json`, `target: production`). Only a changed URL (or a broken public URL, see below) triggers a deploy.
+  `vercel.json`, `target: production`). Only a changed URL, a changed generated `vercel.json` (sha256 compared
+  with `config_sha` in the state file) or a broken public URL (see below) triggers a deploy. So a change to
+  `joblens/ops/vercel.py:vercel_json()` goes live through the timer (or `sudo systemctl start
+  joblens-proxy-sync`) without a manual deploy.
+- **X-Robots-Tag**: the quick tunnel adds `x-robots-tag: none` (twice) to every response, and Vercel's external
+  rewrite passes it through, so nothing was indexable (Lighthouse `is-crawlable`, SEO 66). The generated
+  `vercel.json` has `headers` rules, which *replace* the upstream header (measured 30 Oct 2026 on a throwaway
+  Vercel project, then live): `X-Robots-Tag: all` on the public pages (`PUBLIC_PATHS` in `joblens/ops/vercel.py`:
+  `/`, `/start`, `/connect`, `/privacy`, `/terms`, `/robots.txt`, `/sitemap.xml`; a test keeps it a superset of
+  the sitemap) and `noindex` on every other path (feeds, `/p/`, `/saved`, `/tracker`, `/api/`, `/demo`, ...). The
+  private pages also keep their `<meta name="robots" content="noindex">` and the robots.txt disallows. Check:
+  `curl -s -D - -o /dev/null https://getjoblens.vercel.app/ | grep -i robots` -> one `x-robots-tag: all`. The raw
+  `*.trycloudflare.com` URL still sends `none`, which is what we want for the bypass host.
 
 ## Units and timers
 
@@ -34,7 +47,7 @@ under /home in `/bin/bash -c 'exec ...'` (SELinux enforcing), and have a MemoryM
 |---|---|---|---|
 | `joblens-api.service` | simple, enabled | uvicorn factory on 127.0.0.1:8710, `--workers 1`, proxy headers trusted only from 127.0.0.1 | `Restart=always`, `RestartSec=3`, `MemoryHigh=1300M`, `MemoryMax=1.5G`, `MemorySwapMax=256M`, Nice 0 |
 | `joblens-tunnel.service` | simple, enabled | `cloudflared tunnel --no-autoupdate --url http://127.0.0.1:8710`, output appended to `logs/tunnel.log` | `Restart=always`, `RestartSec=5`, `MemoryMax=300M` |
-| `joblens-proxy-sync.service` / `.timer` | oneshot, every 2 min (`OnUnitActiveSec=2min`) | `python -m joblens.ops.proxy_sync`: env key check (above) -> newest tunnel URL -> wait for `Registered tunnel connection` -> direct `/healthz` -> redeploy Vercel if the URL changed -> poll public `/healthz`; also rotates the logs below | `MemoryMax=200M` |
+| `joblens-proxy-sync.service` / `.timer` | oneshot, every 2 min (`OnUnitActiveSec=2min`) | `python -m joblens.ops.proxy_sync`: env key check (above) -> newest tunnel URL -> wait for `Registered tunnel connection` -> direct `/healthz` -> redeploy Vercel if the URL or the generated `vercel.json` changed -> poll public `/healthz`; also rotates the logs below | `MemoryMax=200M` |
 | `joblens-uptime.service` / `.timer` | oneshot, every 5 min | `python -m joblens.ops.uptime`: public + local `/healthz`; 3 public failures in a row while local is ok -> restart `joblens-tunnel`; 3 local failures in a row -> restart `joblens-api` (15 min cooldown per unit) | `MemoryMax=200M` |
 | `joblens-purge.service` / `.timer` | oneshot, hourly | `joblens purge`: guest sessions, profiles, saved jobs and their LLM/rerank caches older than 24 h (DR-008). The API also purges opportunistically on upload. | `MemoryMax=300M`, Nice 10, idle I/O |
 | `joblens-ingest@{feeds,ats,workday}`, `joblens-embed` | P2/P3 timers | ingestion and embeddings (`deploy/systemd/README.md`) | `MemoryMax=2G` |
@@ -62,7 +75,8 @@ Supporting pieces:
   The CLI access token lives 8 h; `joblens.ops.vercel` refreshes it with the stored refresh token (Vercel's OAuth
   token endpoint, the CLI's public client id) and writes the rotated tokens back atomically (0600), so the CLI keeps
   working too.
-- **State**: `.cache/ops/proxy-sync.json` (deployed URL, deployment id, time), `.cache/ops/env-sync.json` (last
+- **State**: `.cache/ops/proxy-sync.json` (deployed URL, deployment id, time, `config_sha` of the deployed
+  `vercel.json`), `.cache/ops/env-sync.json` (last
   synced key names, pending restart) and `.cache/ops/uptime.json` (failure streaks, last restarts). All gitignored
   and tiny; none holds a key value.
 
@@ -102,9 +116,12 @@ sudo systemctl start joblens-proxy-sync                # sync now instead of wai
 .venv/bin/python -m joblens.ops.proxy_sync --force     # redeploy the rewrite by hand (same tunnel)
 ```
 
-Redeploy without the helper (equivalent): `spikes/004-vercel-proxy/redeploy_api.py https://<tunnel> --prod`, or put
-the `vercel.json` above in an empty directory with a copy of `deploy/vercel/.vercel/` and run
+Redeploy without the helper (last resort; prefer `--force` above): put the output of
+`.venv/bin/python -c 'import json; from joblens.ops.vercel import vercel_json; print(json.dumps(vercel_json("https://<tunnel>")))'`
+as `vercel.json` in an empty directory with a copy of `deploy/vercel/.vercel/` and run
 `VERCEL_CLI_USE_NATIVE_BINARY=0 npx -y vercel@latest deploy --yes --prod --scope saumyadabi-projects`.
+`spikes/004-vercel-proxy/redeploy_api.py` deploys the bare rewrite without the X-Robots-Tag rules (site
+non-indexable again, and proxy-sync will not notice because its `config_sha` is unchanged; follow it with `--force`).
 **Do not deploy `deploy/vercel/` itself**: it still holds the pre-launch placeholder `index.html`, which would take
 the site offline (proxy-sync repairs that drift within ~10 minutes, see below).
 
@@ -117,6 +134,7 @@ the site offline (proxy-sync repairs that drift within ~10 minutes, see below).
 | Tunnel up but dropped by Cloudflare's edge | public fails, local ok | uptime check restarts the tunnel after 3 consecutive failures (10-15 min), then the row above |
 | Production deployment drifted (manual deploy, placeholder) | public fails while the tunnel answers | proxy-sync redeploys when the public check fails and the last deploy is > 10 min old |
 | Vercel API or token failure | `deploy_failed` JSON line, unit fails | retried every 2 min; if the CLI refresh token is revoked, run `npx vercel login` once or set `VERCEL_TOKEN` in `~/.hermes/.env` (the next proxy-sync run copies it into `.env`) |
+| cloudflared logs a request error (`ERR ... dest=https://<tunnel>/path`) | before 30 Oct 2026 the URL reader took that line as the newest start and waited for a registration that never came (`waiting_registration` forever, no drift repair) | the reader only matches the start banner `\|  https://<host>.trycloudflare.com  \|` |
 | Fresh tunnel host not resolvable yet (S4 #25) | direct check would fail | proxy-sync waits for `Registered tunnel connection`, then falls back to DNS-over-HTTPS (curl `--doh-url` 1.1.1.1) |
 | VM reboot | all down until boot | units are enabled; the tunnel comes up with a new URL and proxy-sync (`OnBootSec=1min`) repoints Vercel |
 

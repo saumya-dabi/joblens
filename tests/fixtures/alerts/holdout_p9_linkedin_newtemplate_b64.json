@@ -1,0 +1,36 @@
+{
+ "_comment": "FICTIONAL hold-out fixture expectation (P9), written by hand from the email content before the parser ran on it; never edited after the first run (evals/alerts/HOLDOUT_P9.md)",
+ "platform": "linkedin",
+ "jobs": [
+  {
+   "external_id": "linkedin:4051234567",
+   "title": "Backend Engineer (Kotlin)",
+   "company": "Kühn & Söhne Software",
+   "location": "München, Bayern, Deutschland (Hybrid)",
+   "url": "https://www.linkedin.com/jobs/view/4051234567/",
+   "salary": "€65K/yr - €80K/yr",
+   "posted_text": null,
+   "posted_at": null
+  },
+  {
+   "external_id": "linkedin:4051234590",
+   "title": "Senior Site Reliability Engineer",
+   "company": "Æblegård Systems ApS",
+   "location": "Berlin, Germany (Remote)",
+   "url": "https://www.linkedin.com/jobs/view/4051234590/",
+   "salary": null,
+   "posted_text": null,
+   "posted_at": null
+  },
+  {
+   "external_id": "linkedin:4051234612",
+   "title": "Staff Software Engineer, Payments",
+   "company": "Nordlys Betalinger",
+   "location": "Hamburg, Deutschland",
+   "url": "https://www.linkedin.com/jobs/view/4051234612/",
+   "salary": null,
+   "posted_text": null,
+   "posted_at": null
+  }
+ ]
+}

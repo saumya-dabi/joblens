@@ -49,6 +49,7 @@ templates.env.globals.update(
     item_salary_label=view.item_salary_label,
     yours_label=view.yours_label,
     fallback_reason=view.fallback_reason,
+    fit_reason=view.fit_reason,
     BAND_CLASS=view.BAND_CLASS,
     STATUS_LABELS=view.STATUS_LABELS,
 )

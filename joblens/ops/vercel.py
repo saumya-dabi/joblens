@@ -1,7 +1,8 @@
 """Point the Vercel project `joblens` at a tunnel origin through the REST API (DR-002, spike S4 #24).
 
 The production deployment contains exactly one file, vercel.json with an external rewrite of every path to the
-tunnel. No index.html or any other static file: a static file at a path would shadow the rewrite.
+tunnel plus `headers` rules that set X-Robots-Tag (the quick tunnel injects `x-robots-tag: none` on every response;
+see vercel_json). No index.html or any other static file: a static file at a path would shadow the rewrite.
 
 Token: VERCEL_TOKEN from the environment, else the Vercel CLI login (~/.local/share/com.vercel.cli/auth.json).
 The CLI access token lives 8 h; when it is expired (or about to be) it is refreshed with the stored refresh token
@@ -11,6 +12,7 @@ same file (0600, atomic) so the CLI keeps working. Token values are never logged
 
 from __future__ import annotations
 
+import hashlib
 import json
 import os
 import tempfile
@@ -96,8 +98,41 @@ def token(client: httpx.Client, min_valid_s: int = 300) -> tuple[str, str]:
     return auth["token"], "cli-refreshed"
 
 
+# Indexable pages (keep in step with joblens.web.router.SITEMAP_PATHS; a test checks it) plus the crawler files.
+PUBLIC_PATHS = ("/", "/start", "/connect", "/privacy", "/terms", "/robots.txt", "/sitemap.xml")
+
+
+def _robots_headers() -> list[dict]:
+    """X-Robots-Tag per path: `all` on PUBLIC_PATHS, `noindex` everywhere else.
+
+    The Cloudflare quick tunnel adds `x-robots-tag: none` (twice) to every response and Vercel passes it through the
+    external rewrite, which made the whole site non-indexable (Lighthouse is-crawlable, scorecard S6). A vercel.json
+    `headers` rule replaces the upstream header rather than appending to it (measured 30 Oct 2026 on a throwaway
+    project: one `x-robots-tag` value per response). The rules do not overlap, so each path gets exactly one value.
+    Private pages also carry <meta name=robots content=noindex> and robots.txt disallows /p/, /api/ and /demo.
+    """
+    names = [p.lstrip("/").replace(".", "\\.") for p in PUBLIC_PATHS if p != "/"]
+    alt = "|".join(names)
+    allow, deny = [{"key": "X-Robots-Tag", "value": "all"}], [{"key": "X-Robots-Tag", "value": "noindex"}]
+    rules = [{"source": "/", "headers": allow if "/" in PUBLIC_PATHS else deny}]
+    if alt:
+        rules.append({"source": f"/({alt})", "headers": allow})
+    rules.append({"source": f"/((?!(?:{alt})$).+)" if alt else "/(.+)", "headers": deny})
+    return rules
+
+
 def vercel_json(origin: str) -> dict:
-    return {"rewrites": [{"source": "/(.*)", "destination": f"{origin.rstrip('/')}/$1"}]}
+    """The whole production deployment: one catch-all external rewrite to the tunnel plus the robots header rules."""
+    return {
+        "rewrites": [{"source": "/(.*)", "destination": f"{origin.rstrip('/')}/$1"}],
+        "headers": _robots_headers(),
+    }
+
+
+def config_sha(origin: str) -> str:
+    """sha256 of the generated vercel.json; proxy-sync redeploys when it differs from the deployed one."""
+    canon = json.dumps(vercel_json(origin), sort_keys=True, separators=(",", ":"))
+    return hashlib.sha256(canon.encode()).hexdigest()
 
 
 def deploy_rewrite(origin: str, *, timeout_s: float = 120) -> dict:

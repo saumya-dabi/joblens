@@ -344,6 +344,10 @@ fieldset[disabled] { opacity: 0.7; }
 .spinner { width: 1.25rem; height: 1.25rem; border-radius: 50%; border: 2.5px solid var(--rule); border-top-color: var(--ink); flex: none; }
 @media (prefers-reduced-motion: no-preference) { .spinner { animation: spin 900ms linear infinite; } }
 @keyframes spin { to { transform: rotate(360deg); } }
+/* an HTMX action in flight (app.js): spinner on the button that started it */
+.btn.is-busy { cursor: progress; pointer-events: none; }
+.btn.is-busy::after { content: ""; display: inline-block; flex: none; width: 0.95em; height: 0.95em; margin-left: 0.15rem; border-radius: 50%; border: 2px solid currentColor; border-right-color: transparent; vertical-align: -0.15em; }
+@media (prefers-reduced-motion: no-preference) { .btn.is-busy::after { animation: spin 800ms linear infinite; } }
 
 /* ---------- feed ---------- */
 .feed-grid { display: grid; grid-template-columns: 17rem minmax(0, 1fr); gap: 2rem; align-items: start; }
@@ -403,6 +407,8 @@ fieldset[disabled] { opacity: 0.7; }
 .more .hint { margin: 0; }
 .empty-state { background: var(--card); border: 1px dashed var(--rule-strong); border-radius: var(--radius); padding: clamp(1.25rem, 3vw, 2rem); }
 .empty-state p { color: var(--ink-2); max-width: 60ch; }
+.empty-state .btn + .btn { margin-left: 0.5rem; }
+@media (max-width: 30rem) { .empty-state .btn + .btn { margin-left: 0; margin-top: 0.6rem; } }
 
 /* ---------- job detail ---------- */
 .job-head { display: grid; grid-template-columns: minmax(0, 1fr) 20rem; gap: 1.5rem 2.5rem; padding-block: 1rem 2rem; border-bottom: 1px solid var(--rule); margin-bottom: 2rem; }

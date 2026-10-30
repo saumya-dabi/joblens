@@ -82,6 +82,21 @@ def _title_sims(job_id: int, profile: Profile, prefs: Preferences) -> tuple[floa
     return best, per_target
 
 
+def _body_sim(job_id: int, profile: Profile, prefs: Preferences) -> float | None:
+    """The resume-to-description cosine feed.rank_all scores with; None without a body vector or index."""
+    try:
+        index = feed_mod.get_index()
+        if not index.n_jobs:
+            return None
+        q = feed_mod.VEC_CACHE.get_many(
+            [feed_mod.profile_query_text(profile, prefs)], embed_mod.get_query_embedder()
+        )[0]
+        return feed_mod.body_sims(index, [job_id], q).get(job_id)
+    except Exception:  # like a job without a body vector
+        log.exception("job detail body similarity failed", extra={"job_id": job_id})
+        return None
+
+
 def score_for_profile(
     job: dict[str, Any],
     profile: Profile,
@@ -94,7 +109,8 @@ def score_for_profile(
     now = now or datetime.now(UTC)
     title_sim, per_target = _title_sims(int(job["id"]), profile, prefs)
     ctx = build_context(profile, prefs, now)
-    score, comps, ev = score_job(job, ctx, title_sim=title_sim, target_sims=per_target)
+    body_sim = _body_sim(int(job["id"]), profile, prefs)
+    score, comps, ev = score_job(job, ctx, title_sim=title_sim, target_sims=per_target, body_sim=body_sim)
     return {
         "score": score,
         "components": comps,

@@ -1,0 +1,26 @@
+{
+ "_comment": "FICTIONAL hold-out fixture expectation (P9), written by hand from the email content before the parser ran on it; never edited after the first run (evals/alerts/HOLDOUT_P9.md)",
+ "platform": "wellfound",
+ "jobs": [
+  {
+   "external_id": "wellfound:3012345",
+   "title": "Robotics Software Engineer",
+   "company": "Ñandú Robotics",
+   "location": "Bengaluru",
+   "url": "https://wellfound.com/jobs/3012345-robotics-software-engineer",
+   "salary": "₹28L – ₹42L • 0.05% – 0.2%",
+   "posted_text": null,
+   "posted_at": null
+  },
+  {
+   "external_id": "wellfound:3012388",
+   "title": "Senior Product Designer",
+   "company": "Coöperatief Fietslab",
+   "location": "Remote (Europe)",
+   "url": "https://wellfound.com/jobs/3012388-senior-product-designer",
+   "salary": "€70k – €90k",
+   "posted_text": null,
+   "posted_at": null
+  }
+ ]
+}

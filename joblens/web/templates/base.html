@@ -53,7 +53,7 @@
   </div>
 </header>
 <main id="main" tabindex="-1">
-{% if demo_profile and not htmx %}{% include "partials/demo_banner.html" %}{% endif %}
+{% if demo_profile and not htmx and page not in ("home", "start") %}{% include "partials/demo_banner.html" %}{% endif %}
 {% block main %}{% endblock %}
 </main>
 <footer class="footer">

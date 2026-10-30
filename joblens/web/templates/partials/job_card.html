@@ -15,7 +15,8 @@
     <div class="job-main">
       <h3 class="job-title" id="jt-{{ it.job_id }}"><a href="/jobs/{{ it.job_id }}?p={{ profile_id }}"{% if first_new is defined and first_new %} data-autofocus{% endif %}>{{ it.title }}</a></h3>
       <p class="job-co"><span class="co">{{ it.company_name }}</span>
-        {% if it.location %}<span class="sep" aria-hidden="true">·</span> <span>{{ it.location }}</span>{% endif %}
+        {%- set loc_is_tag = wp and (it.location or "")|trim|lower == wp|lower %}
+        {% if it.location and not loc_is_tag %}<span class="sep" aria-hidden="true">·</span> <span>{{ it.location }}</span>{% endif %}
         {% if wp %}<span class="tag tag-{{ it.workplace }}">{{ wp }}</span>{% endif %}
       </p>
       <div class="job-meta">

@@ -1,0 +1,26 @@
+{
+ "_comment": "FICTIONAL hold-out fixture expectation (P9), written by hand from the email content before the parser ran on it; never edited after the first run (evals/alerts/HOLDOUT_P9.md)",
+ "platform": "cutshort",
+ "jobs": [
+  {
+   "external_id": "cutshort:Qw8Er5Ty",
+   "title": "Founding Engineer (Full-stack)",
+   "company": "Tulsi Ledger",
+   "location": "Bengaluru (Bangalore)",
+   "url": "https://cutshort.io/job/Founding-Engineer-Full-stack-Bengaluru-Bangalore-Tulsi-Ledger-Qw8Er5Ty",
+   "salary": "₹30L - ₹45L / yr",
+   "posted_text": null,
+   "posted_at": null
+  },
+  {
+   "external_id": "cutshort:Mn4Bv7Cx",
+   "title": "Data Scientist",
+   "company": "Pallas Earth",
+   "location": "Remote only",
+   "url": "https://cutshort.io/job/Data-Scientist-Remote-Pallas-Earth-Mn4Bv7Cx",
+   "salary": "₹18L - ₹26L / yr",
+   "posted_text": null,
+   "posted_at": null
+  }
+ ]
+}

@@ -1,0 +1,26 @@
+{
+ "_comment": "FICTIONAL DEV fixture expectation (P9 tuning set), written by hand from the email content (evals/alerts/HOLDOUT_P9.md)",
+ "platform": "indeed",
+ "jobs": [
+  {
+   "external_id": "indeed:0f1e2d3c4b5a6978",
+   "title": "Customer Success Associate",
+   "company": "Brightwater Fictive SaaS",
+   "location": "Remote in Bengaluru, Karnataka",
+   "url": "https://in.indeed.com/viewjob?jk=0f1e2d3c4b5a6978",
+   "salary": "From ₹30,000 a month",
+   "posted_text": "30+ days ago",
+   "posted_at": "2026-09-27T03:00:00Z"
+  },
+  {
+   "external_id": "indeed:1a2b3c4d5e6f7081",
+   "title": "Inside Sales Executive",
+   "company": "Kettleby Fictive Learning",
+   "location": "Hybrid work in Pune, Maharashtra",
+   "url": "https://in.indeed.com/viewjob?jk=1a2b3c4d5e6f7081",
+   "salary": "₹4,00,000 - ₹6,00,000 a year",
+   "posted_text": null,
+   "posted_at": null
+  }
+ ]
+}

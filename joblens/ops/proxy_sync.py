@@ -5,9 +5,10 @@ Run every 2 minutes by joblens-proxy-sync.timer:
 2. Wait until cloudflared logged "Registered tunnel connection" after that URL (probing earlier can make the VM's
    resolver cache NXDOMAIN for the new host, spike S4 #25).
 3. The tunnel must answer /healthz directly.
-4. Redeploy the Vercel project (REST API, only vercel.json) when the URL differs from the last deployed one, or
-   when it is the same but the public /healthz fails (drift, e.g. someone deployed by hand) and the last deploy is
-   older than 10 minutes.
+4. Redeploy the Vercel project (REST API, only vercel.json) when the URL differs from the last deployed one, when
+   the generated vercel.json changed (its sha256 differs from `config_sha` in the state file, e.g. new header
+   rules), or when it is the same but the public /healthz fails (drift, e.g. someone deployed by hand) and the last
+   deploy is older than 10 minutes.
 5. Afterwards, poll the public /healthz until it answers (<= 90 s) and log how long the switch took.
 
 Before that, every run also checks the env (`sync_env_check`): when a managed key (OAuth client ids/secrets,
@@ -31,7 +32,9 @@ from joblens.ops import PROJECT_ROOT, PUBLIC_URL, emit, load_state, now_iso, rot
 from joblens.ops.health import check
 
 TUNNEL_LOG = Path(os.environ.get("JOBLENS_TUNNEL_LOG", PROJECT_ROOT / "logs" / "tunnel.log"))
-URL_RE = re.compile(r"https://[a-z0-9-]+\.trycloudflare\.com")
+# Only cloudflared's start banner "|  https://<host>.trycloudflare.com   |"; request-error lines also contain the URL
+# (`dest=https://<host>/path`) and must not count as a new start (they hid the registration line).
+URL_RE = re.compile(r"\|\s+(https://[a-z0-9-]+\.trycloudflare\.com)\s+\|")
 REGISTERED = "Registered tunnel connection"
 TAIL_BYTES = 4 * 1024 * 1024
 DRIFT_REDEPLOY_AFTER_S = 600
@@ -112,12 +115,13 @@ def newest_tunnel(log: Path = TUNNEL_LOG) -> tuple[str | None, bool]:
             last = matches[-1]
             # In the rotated file the start lines may be all that is left; the live log then has only
             # connection events, so treat a URL found there as registered.
-            return last.group(0), (REGISTERED in text[last.end() :]) or i == 1
+            return last.group(1), (REGISTERED in text[last.end() :]) or i == 1
     return None, False
 
 
 def run(force: bool = False, dry_run: bool = False) -> int:
-    from joblens.ops.vercel import deploy_rewrite
+    from joblens.ops import vercel
+    from joblens.ops.vercel import config_sha
 
     rotated = rotate_logs()
     if rotated:
@@ -142,10 +146,15 @@ def run(force: bool = False, dry_run: bool = False) -> int:
 
     reason = None
     public = None
+    cfg_sha = config_sha(url)
     if force:
         reason = "forced"
     elif url != state.get("deployed_url"):
         reason = "tunnel_changed"
+    elif cfg_sha != state.get("config_sha"):
+        reason = (
+            "config_changed"  # same tunnel, but the generated vercel.json changed (e.g. new header rules)
+        )
     else:
         public = check(PUBLIC_URL, timeout=20)
         since = time.time() - float(state.get("deployed_at_epoch", 0))
@@ -160,7 +169,7 @@ def run(force: bool = False, dry_run: bool = False) -> int:
 
     t0 = time.monotonic()
     try:
-        dep = deploy_rewrite(url)
+        dep = vercel.deploy_rewrite(url)
     except Exception as exc:  # noqa: BLE001 - VercelError, httpx and file errors alike: log one readable line
         emit(LOG, "deploy_failed", tunnel=url, reason=reason, error=f"{type(exc).__name__}: {exc}"[:300])
         return 1
@@ -170,9 +179,18 @@ def run(force: bool = False, dry_run: bool = False) -> int:
         deployed_at=now_iso(),
         deployed_at_epoch=time.time(),
         deployment_id=dep["id"],
+        config_sha=cfg_sha,
     )
     save_state(LOG, state)
-    emit(LOG, "deployed", tunnel=url, reason=reason, previous=state.get("previous_url"), **dep)
+    emit(
+        LOG,
+        "deployed",
+        tunnel=url,
+        reason=reason,
+        previous=state.get("previous_url"),
+        config_sha=cfg_sha,
+        **dep,
+    )
 
     public = {"ok": False}
     while time.monotonic() - t0 < 90:

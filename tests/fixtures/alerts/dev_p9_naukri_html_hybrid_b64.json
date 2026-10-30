@@ -1,0 +1,26 @@
+{
+ "_comment": "FICTIONAL DEV fixture expectation (P9 tuning set), written by hand from the email content (evals/alerts/HOLDOUT_P9.md)",
+ "platform": "naukri",
+ "jobs": [
+  {
+   "external_id": "naukri:261026700111",
+   "title": "Product Analyst",
+   "company": "Cobaltine Commerce",
+   "location": "Hybrid - Bengaluru",
+   "url": "https://www.naukri.com/job-listings-product-analyst-cobaltine-commerce-bengaluru-4-to-8-years-261026700111",
+   "salary": "₹ 15-25 Lacs P.A.",
+   "posted_text": "1 Day Ago",
+   "posted_at": "2026-10-25T13:00:00Z"
+  },
+  {
+   "external_id": "naukri:261026700222",
+   "title": "Growth Analyst",
+   "company": "Wintergreen Edtech",
+   "location": "Remote",
+   "url": "https://www.naukri.com/job-listings-growth-analyst-wintergreen-edtech-remote-2-to-4-years-261026700222",
+   "salary": null,
+   "posted_text": "Just Now",
+   "posted_at": "2026-10-26T13:00:00Z"
+  }
+ ]
+}

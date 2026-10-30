@@ -1,0 +1,26 @@
+{
+ "_comment": "FICTIONAL hold-out fixture expectation (P9), written by hand from the email content before the parser ran on it; never edited after the first run (evals/alerts/HOLDOUT_P9.md)",
+ "platform": "foundit",
+ "jobs": [
+  {
+   "external_id": "foundit:41234567",
+   "title": "Supply Chain Planner",
+   "company": "Orchard Lane Retail Pvt Ltd",
+   "location": "Pune, Maharashtra",
+   "url": "https://www.foundit.in/job/supply-chain-planner-orchard-lane-retail-pune-41234567",
+   "salary": "8-12 Lacs",
+   "posted_text": "5 days ago",
+   "posted_at": "2026-10-24T02:15:00Z"
+  },
+  {
+   "external_id": "foundit:41234599",
+   "title": "Demand Planning Manager",
+   "company": "Kestrelwood FMCG",
+   "location": "Mumbai, Thane",
+   "url": "https://www.foundit.in/job/demand-planning-manager-kestrelwood-fmcg-mumbai-41234599",
+   "salary": null,
+   "posted_text": "1 day ago",
+   "posted_at": "2026-10-28T02:15:00Z"
+  }
+ ]
+}
