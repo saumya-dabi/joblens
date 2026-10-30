@@ -505,3 +505,46 @@ def test_feed_scores_with_body_similarity_everywhere_alike(env):
     )  # fmt: skip
     assert mine[0].score == pytest.approx(r0.score)
     assert mine[0].evidence["body_sim"] == pytest.approx(r0.evidence["body_sim"], abs=1e-3)
+
+
+# --- S2 second pass: Stage 2 title cosines without seniority words -------------------------------------------
+
+
+def test_role_title_drops_only_seniority_words():
+    assert F.role_title("Senior Application Support Engineer") == "application support engineer"
+    assert F.role_title("Sr. Accountant") == "accountant"
+    assert F.role_title("Junior QA Specialist") == "qa specialist"
+    assert F.role_title("Quality Engineer II") == "quality engineer"
+    assert F.role_title("Software Engineer 3") == "software engineer"
+    assert F.role_title("Senior Staff Software Engineer") == "staff software engineer"
+    # role nouns and levels that are part of the role stay; a bare level word is kept rather than emptied
+    assert F.role_title("Lead Teacher") == "lead teacher"
+    assert F.role_title("Principal Data Scientist") == "principal data scientist"
+    assert F.role_title("Senior") == "senior"
+    assert F.role_query_texts(BACKEND, Preferences()) == ["backend engineer"]
+    assert F.title_query_texts(BACKEND, Preferences()) == ["senior backend engineer"]  # retrieval unchanged
+
+
+def test_stage2_title_sims_compare_roles_not_levels(env):
+    conn, fake, index, _ = env
+    rows = {r[1]: r[0] for r in conn.execute("SELECT id, company_name FROM jobs")}
+    alpha, beta, books = rows["Fictional Alpha"], rows["Fictional Beta"], rows["Fictional Books"]
+    ids = [alpha, beta, books]  # Senior Backend Engineer, Backend Engineer, Senior Accountant
+    tq = F.title_query_texts(BACKEND, Preferences())
+    title_q = fake.embed(tq)
+    sims = F._title_sims(index, ids, title_q, tq, BACKEND, Preferences(), fake)
+    full = index.title_sims_for(np.asarray(ids), title_q)[:, 0]
+    role = index.title_sims_for(np.asarray(ids), fake.embed(["backend engineer"]))[:, 0]
+    for j, jid in enumerate(ids):
+        best, per = sims[jid]
+        assert best == pytest.approx(float(full[j]), abs=1e-4)  # the max (evidence) still uses the full title
+        assert per == [pytest.approx(float(role[j]), abs=1e-4)]
+    # a shared "senior" no longer lifts an unrelated role, and the same role without the level is not penalised
+    assert sims[books][1][0] < full[2] and sims[books][1][0] < 0.2
+    assert sims[beta][1][0] == pytest.approx(1.0, abs=1e-3) and full[1] < 0.95
+    # no seniority words: the title queries are reused, no extra embedding
+    calls = fake.calls
+    p = Profile(titles=["Backend Engineer"], skills=["Python"])
+    tq2 = F.title_query_texts(p, Preferences())
+    out = F._title_sims(index, ids, fake.embed(tq2), tq2, p, Preferences(), fake)
+    assert fake.calls == calls + 1 and out[beta][1][0] == pytest.approx(1.0, abs=1e-3)

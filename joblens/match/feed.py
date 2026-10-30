@@ -123,6 +123,30 @@ def title_query_texts(profile: Profile, prefs: Preferences) -> list[str]:
     return out or ([profile_query_text(profile, prefs)] if profile.skills or profile.summary else [])
 
 
+# Seniority words at the start of a title ("senior", "sr.", "junior", "jr") and a level number at its end ("ii",
+# "3"). They say nothing about the role, and the seniority component already scores the level.
+_LEVEL_HEAD = re.compile(r"^(?:(?:senior|sr|junior|jr)\.?\s+)+")
+_LEVEL_TAIL = re.compile(r"\s+(?:i{1,3}|iv|[1-3])$")
+
+
+def role_title(title: str | None) -> str:
+    """norm_title without the seniority words (see _LEVEL_HEAD/_LEVEL_TAIL): "Senior Application Support Engineer"
+    -> "application support engineer". The title unchanged when nothing else would be left."""
+    t = norm_title(title)
+    role = _LEVEL_TAIL.sub("", _LEVEL_HEAD.sub("", t)).strip()
+    return role or t
+
+
+def role_query_texts(profile: Profile, prefs: Preferences) -> list[str]:
+    """role_title of each target title, aligned with target_titles() (empty strings dropped by the caller).
+
+    Stage 2 compares job titles with these, not with the full titles: with bge-small a shared "senior" lifts the
+    cosine of an unrelated role ("senior full stack engineer" vs "senior application support engineer" 0.84, vs
+    "application support engineer" 0.71) above a differently worded same role ("technical support engineer" 0.80
+    vs 0.86), so the level was counted twice (title and seniority components)."""
+    return [role_title(t) for t in target_titles(profile, prefs)]
+
+
 class _VecCache:
     """LRU of query vectors keyed by sha256 of the text (resume text sha -> vector)."""
 
@@ -247,21 +271,34 @@ def _title_sims(
     tq: list[str],
     profile: Profile,
     prefs: Preferences,
+    embedder: Embedder | None = None,
 ) -> dict[int, tuple[float, list[float] | None]]:
     """job id -> (max title cosine over the title queries, per-target cosines aligned with target_titles() or
-    None) for the embedded jobs among `ids`."""
+    None) for the embedded jobs among `ids`. The per-target cosines compare the job title with the target's
+    role_title (seniority words removed, see role_query_texts)."""
     out: dict[int, tuple[float, list[float] | None]] = {}
     if title_q is None or not ids:
         return out
-    col = {t: i for i, t in enumerate(tq)}
-    cols = [col.get(norm_title(t), -1) for t in target_titles(profile, prefs)]
-    m = index.title_sims_for(np.asarray(ids, dtype=np.int64), title_q)
+    arr = np.asarray(ids, dtype=np.int64)
+    m = index.title_sims_for(arr, title_q)
+    roles = role_query_texts(profile, prefs)
+    rq = [r for r in dict.fromkeys(roles) if r]
+    per_m = None
+    if rq and set(rq) <= {norm_title(t) for t in target_titles(profile, prefs)}:
+        col = {t: i for i, t in enumerate(tq)}  # no seniority words to remove: reuse the title queries
+        cols = [col.get(r, -1) for r in roles]
+        per_m = m
+    elif rq:
+        emb = embedder or embed_mod.get_query_embedder()
+        col = {t: i for i, t in enumerate(rq)}
+        cols = [col.get(r, -1) for r in roles]
+        per_m = index.title_sims_for(arr, VEC_CACHE.get_many(rq, emb))
     for j, jid in enumerate(ids):
         if np.isnan(m[j, 0]):
             continue
-        per = (
-            [float(m[j, i]) if i >= 0 else float("nan") for i in cols] if any(i >= 0 for i in cols) else None
-        )
+        per = None
+        if per_m is not None and any(i >= 0 for i in cols):
+            per = [float(per_m[j, i]) if i >= 0 else float("nan") for i in cols]
         out[jid] = (float(np.nanmax(m[j])), per)
     return out
 
@@ -313,7 +350,7 @@ def rank_all(
     t = time.perf_counter()
     ctx = build_context(profile, prefs, now)
     # per-target title cosines for the candidates, so each target title can carry its own (recency) weight
-    sims = _title_sims(index, [c.job_id for c in cands], title_q, tq, profile, prefs)
+    sims = _title_sims(index, [c.job_id for c in cands], title_q, tq, profile, prefs, embedder)
     per_target = {jid: pt for jid, (_, pt) in sims.items() if pt is not None}
     out: list[RankedJob] = []
     dropped = 0
@@ -442,7 +479,7 @@ def rank_user_jobs(
     index = index if index is not None else get_index()
     tq, title_q, body_q = _query_vectors(profile, prefs, index, embedder)
     ids = [int(r["id"]) for r in rows]
-    sims = _title_sims(index, ids, title_q, tq, profile, prefs)
+    sims = _title_sims(index, ids, title_q, tq, profile, prefs, embedder)
     bodies = body_sims(index, ids, body_q)
     ctx = build_context(profile, prefs, now)
     out: list[RankedJob] = []

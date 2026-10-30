@@ -86,3 +86,32 @@ that was a hit before became a miss. Five hits moved down one to three places (p
 p061 by one).
 
 No labels were changed.
+
+## S2 second pass (2026-10-30, DEV only; after bf051a9)
+
+Start (DEV, live index, `eval.py --split dev`): R@10 0.9429, MRR 0.7750, 0 violations. Misses: p052 (rank 20),
+p068 (not retrieved). `diagnose.py --split dev --results .cache/s2b/dev_base.json`.
+
+| pid | where lost | class | finding |
+|---|---|---|---|
+| p052 | Stage 2: 64.12 vs rank-10 67.74 (with body sim) | G, near-equivalent titles | Persona "Senior Application Support Engineer". The title query keeps "senior", and with bge-small the shared level word dominates short-title cosines: "Senior Full Stack Engineer" 0.836, "Senior IT Systems Engineer" 0.856, "Senior QA Engineer" 0.817, "Senior DevOps Engineer" 0.830, but the target "Technical Support Engineer" only 0.799. Without the level ("application support engineer") these are 0.707 / 0.718 / 0.696 / 0.710 and the target 0.856. The level was counted twice: in the title cosine and in the seniority component. |
+| p068 | not retrieved (BM25 2834, dense 39955); Stage-2 score if retrieved 75.1 vs rank-10 80.4 | F, title-family gap | Resume titles "Senior Software Engineer"/"Software Engineer", target "Member of Technical Staff (AI Policy ...)", title component 0.43 vs 1.0 for ten literal Senior/Staff Software Engineer jobs that also match 6-8 skills. Retrieval alone cannot fix it: even when retrieved it needs +5.3 points, i.e. the title component would have to trust skills over the literal title, which buries the exact-title hits of every other persona. Left unfixed. |
+
+Change (generic, `feed._title_sims` / `feed.role_title`): Stage 2's per-target title cosines compare the job title
+with the target title WITHOUT seniority words (leading senior/sr/junior/jr, trailing level I-IV/1-3; "Lead",
+"Principal", "Staff", "Associate" are kept because they can name the role). The same principle the BM25 query
+already follows (score.title_words). Retrieval is unchanged (title_query_texts still embeds the full titles), the max
+cosine shown as evidence is unchanged, exact titles still get 1.0 via the main-title rule.
+
+Rejected: scoring remote jobs below 0.5 when "Remote jobs are fine" is unchecked (5 of p052's top 10 were remote):
+it would contradict the existing location_fit unit test (0.5), and by the component arithmetic (not run) it would
+move p052 only to about rank 18.
+
+| | DEV R@10 | DEV MRR | HELD R@10 | HELD MRR | violations |
+|---|---:|---:|---:|---:|---:|
+| HEAD (bf051a9) | 0.9429 | 0.7750 | 0.8857 | 0.7619 | 0 |
+| role-only title cosines | 0.9714 | 0.7764 | 0.8857 | 0.7619 | 0 |
+
+DEV per-pair: p052 20 -> 10; every other DEV pair has the same rank (0 regressions). HELD-OUT was run once after
+freezing: 31/35 as before (misses p037 rank 12; p043, p045, p047 not retrieved; not inspected). Scoring-stage latency
+(latency.py, 50 runs, HEAD archive vs working tree, same hour): score p50 167 -> 166 ms, p95 296 -> 294 ms.
