@@ -20,7 +20,10 @@ vectorised version used at query time; tests check they agree):
 - dealbreakers: case-insensitive substrings of the title or company name exclude the job (snapshot mask), and the
   row-wise re-check also excludes a whole-word hit in the description (what the eval's constraint check uses).
 
-Retrieval channels, fused with reciprocal rank fusion: BM25 (FTS5) top 300, dense top 300, a local dense
+Retrieval channels, fused with reciprocal rank fusion: BM25 (FTS5) top 300 (when the strict query finds fewer, a
+relaxed query, any two of the target titles' words in the job title, fills the list after the strict hits; see
+fts_relaxed_query), dense top 300 (ranked by dense_rank_scores: title cosine plus the description's
+cosine relative to the typical close-title job, so jobs with and without a body vector compare fairly), a local dense
 channel: the top 100 by dense similarity among the allowed jobs in the user's own cities (the snapshot keeps a
 normalized city per job), so a nearby job with a differently worded title is not crowded out by the whole country,
 and a local body channel: the top 50 local jobs by description similarity alone (jobs with a body vector), which
@@ -559,6 +562,34 @@ def fts_query(
     return " OR ".join(title_clauses) + f" OR (({' OR '.join(any_clauses)}) AND ({' OR '.join(skills)}))"
 
 
+# Relaxed BM25 fill: when the strict query (fts_query) finds fewer than k allowed jobs, a second query asks for
+# any two of the target titles' words in a job title, and its hits fill the BM25 list after the strict
+# ones. The strict NEAR groups need every word of one title, so a reworded title ("Mathematics Teacher" for
+# "Secondary Mathematics Teacher", "Client Account Manager" for "Account Director" + "Client Partner") is missed.
+BM25_RELAX = True
+RELAX_MAX_WORDS = 8
+
+
+def fts_relaxed_query(profile: Profile, prefs: Preferences, *, max_titles: int = 5) -> str | None:
+    """`title : ("a" AND "b") OR ...` over every pair of the target titles' words (title_words, seniority words
+    dropped; at most RELAX_MAX_WORDS distinct words, first titles first). None with fewer than two words."""
+    titles = list(prefs.target_titles) or list(profile.titles[:3])
+    words: list[str] = []
+    for t in titles[:max_titles]:
+        for w in title_words(t):
+            for x in _FTS_TOKEN.findall(w):
+                if len(x) > 1 and x not in words:
+                    words.append(x)
+    words = words[:RELAX_MAX_WORDS]
+    if len(words) < 2:
+        return None
+    return " OR ".join(
+        f"title : ({_fts_phrase([a])} AND {_fts_phrase([b])})"
+        for i, a in enumerate(words)
+        for b in words[i + 1 :]
+    )
+
+
 def bm25_search(
     conn: sqlite3.Connection, query: str | None, meta: JobMeta, mask: np.ndarray, k: int = BM25_K
 ) -> list[int]:
@@ -606,6 +637,35 @@ def _top(scores: np.ndarray, cand: np.ndarray, k: int) -> np.ndarray:
     return part[np.argsort(-scores[part], kind="stable")]
 
 
+# Dense ranking score: "title" (title cosine alone), "fused" (VectorIndex.dense: 0.7*title + 0.3*body, title alone
+# without a body vector) or "centered" (title + BODY_TILT * (body - the mean body cosine of the top `k` allowed jobs
+# by title that have a body vector), title alone without one).
+DENSE_MODE = "centered"
+BODY_TILT = 0.3 / 0.7  # the body's share of 0.7*title + 0.3*body, relative to the title
+
+
+def dense_rank_scores(
+    tsim: np.ndarray, bsim: np.ndarray, fused: np.ndarray, allowed: np.ndarray, k: int = DENSE_K
+) -> np.ndarray:
+    """The score the dense channels rank by. The body cosine of a resume against a description runs lower than
+    a title cosine (about 0.70-0.80 vs 0.85-1.0 for close titles with bge-small), so the fused score pushes every
+    job WITH a body vector below the title-only jobs: with many exact-title jobs that have no body vector yet,
+    the top `k` held no job with a description vector at all. "centered" keeps the order among jobs with a body
+    vector (title + body/0.7*0.3 is the same order as the fused score) and among jobs without one, but compares
+    the two groups fairly: a description that fits better than the typical close-title job's lifts the job, a
+    worse one lowers it, a missing one is neutral."""
+    if DENSE_MODE == "fused":
+        return fused
+    if DENSE_MODE == "title":
+        return tsim
+    has = ~np.isnan(bsim)
+    ref_rows = _top(tsim, np.flatnonzero(allowed & has), k)
+    if not ref_rows.size:
+        return tsim
+    ref = float(bsim[ref_rows].mean())
+    return np.where(has, tsim + BODY_TILT * (np.nan_to_num(bsim, nan=ref) - ref), tsim).astype(np.float32)
+
+
 def dense_search(
     index: VectorIndex,
     title_q: np.ndarray,
@@ -619,7 +679,8 @@ def dense_search(
     body_k: int = BODY_K,
     local_body_k: int = LOCAL_BODY_K,
 ) -> DenseResult:
-    """Top-k allowed jobs by 0.7*title + 0.3*body similarity. The allowed mask is applied BEFORE the top-k, so
+    """Top-k allowed jobs by dense_rank_scores (title similarity, with the description similarity as a centered
+    tilt). The allowed mask is applied BEFORE the top-k, so
     restrictive filters never empty the result. With `local` (a mask of the user's cities) it also returns the
     top `local_k` allowed local jobs. The body channels return the top `body_k` allowed jobs (and the top
     `local_body_k` local ones) by description similarity alone, among the jobs that have a body vector: they
@@ -629,6 +690,7 @@ def dense_search(
         return DenseResult([], {}, {}, {})
     tsim, bsim, fused = index.dense(title_q, body_q)
     allowed = meta.contains(index.job_ids, mask)
+    fused = dense_rank_scores(tsim, bsim, fused, allowed, k)
     top = _top(fused, np.flatnonzero(allowed), k)
     lallowed = meta.contains(index.job_ids, mask & local) if local is not None else None
     ltop = _top(fused, np.flatnonzero(lallowed), local_k) if lallowed is not None else np.zeros(0, np.int64)
@@ -744,6 +806,10 @@ def retrieve(
     timing["allowed"] = int(mask.sum())
     t = time.perf_counter()
     bm = bm25_search(conn, fts_query(profile, prefs), meta, mask, k=BM25_K)
+    if BM25_RELAX and len(bm) < BM25_K:
+        seen = set(bm)
+        extra = bm25_search(conn, fts_relaxed_query(profile, prefs), meta, mask, k=BM25_K)
+        bm += [j for j in extra if j not in seen][: BM25_K - len(bm)]
     timing["bm25_ms"] = _ms(t)
     t = time.perf_counter()
     local = meta.local_mask(user_places(profile, prefs)[0])

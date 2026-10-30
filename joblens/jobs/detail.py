@@ -38,11 +38,10 @@ from joblens.ingest.freshness import VISIBLE_DAYS
 from joblens.match import embed as embed_mod
 from joblens.match import feed as feed_mod
 from joblens.match import rerank_jobs
-from joblens.match.embed import norm_title
 from joblens.match.jdfit.lines import resume_lines, resume_sha256
 from joblens.match.jdfit.rerank import load_cached
 from joblens.match.retrieve import violations
-from joblens.match.score import WEIGHTS, build_context, parse_ts, score_job, target_titles
+from joblens.match.score import WEIGHTS, build_context, parse_ts, score_job
 from joblens.profile.models import Preferences, Profile
 from joblens.tracker.store import Owner, saved_status_map
 from joblens.userjobs.store import can_view_job
@@ -57,8 +56,9 @@ JOB_COLS = (
 
 
 def _title_sims(job_id: int, profile: Profile, prefs: Preferences) -> tuple[float | None, list[float] | None]:
-    """(max title cosine over the target titles, per-target cosines aligned with target_titles()) as in
-    feed.rank_all; (None, None) when the job has no title vector or the index/embedder is unavailable."""
+    """(max title cosine over the title queries, per-target role-title cosines aligned with target_titles()):
+    the same feed._title_sims call feed.rank_all and rank_user_jobs make, so the detail score equals the feed
+    card's; (None, None) when the job has no title vector or the index/embedder is unavailable."""
     try:
         index = feed_mod.get_index()
         if not index.n_jobs or index.positions(np.asarray([job_id], dtype=np.int64))[0] < 0:
@@ -66,20 +66,13 @@ def _title_sims(job_id: int, profile: Profile, prefs: Preferences) -> tuple[floa
         tq = feed_mod.title_query_texts(profile, prefs)
         if not tq:
             return None, None
-        title_q = feed_mod.VEC_CACHE.get_many(tq, embed_mod.get_query_embedder())
-        m = index.title_sims_for(np.asarray([job_id], dtype=np.int64), title_q)[0]
+        emb = embed_mod.get_query_embedder()
+        title_q = feed_mod.VEC_CACHE.get_many(tq, emb)
+        sims = feed_mod._title_sims(index, [job_id], title_q, tq, profile, prefs, emb)
     except Exception:  # a missing model or index degrades to token overlap, like an un-embedded job
         log.exception("job detail title similarity failed", extra={"job_id": job_id})
         return None, None
-    if np.isnan(m).all():
-        return None, None
-    best = float(np.nanmax(m))
-    col = {t: i for i, t in enumerate(tq)}
-    cols = [col.get(norm_title(t), -1) for t in target_titles(profile, prefs)]
-    per_target = None
-    if any(i >= 0 for i in cols):
-        per_target = [float(m[i]) if i >= 0 else float("nan") for i in cols]
-    return best, per_target
+    return sims.get(job_id, (None, None))
 
 
 def _body_sim(job_id: int, profile: Profile, prefs: Preferences) -> float | None:

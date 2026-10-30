@@ -87,6 +87,7 @@ def diagnose(conn, item: dict) -> dict:
     body_q = feed.VEC_CACHE.get_many([feed.profile_query_text(profile, prefs)], emb)[0]
     tsim, bsim, fused = index.dense(title_q, body_q)
     allowed = meta.contains(index.job_ids, mask)
+    fused = R.dense_rank_scores(tsim, bsim, fused, allowed, R.DENSE_K)  # what the dense channel ranks by
     pos = index.positions(np.array([tid], dtype=np.int64))[0]
     if pos >= 0:
         out["title_sim"] = round(float(tsim[pos]), 4)

@@ -210,6 +210,73 @@ def test_fts_query_is_escaped_and_runs(env):
     assert R.fts_query(Profile(), Preferences()) is None
 
 
+def test_fts_relaxed_query_pairs_title_words_and_runs(env):
+    conn, *_ = env
+    prof = Profile(titles=["Senior Mathematics Teacher", "Junior Maths Instructor"])  # fictional
+    q = R.fts_relaxed_query(prof, Preferences())
+    # seniority words dropped; every pair of the remaining words, across titles too
+    assert q.count(" AND ") == 6 and '"senior"' not in q and '"junior"' not in q
+    assert 'title : ("mathematics" AND "teacher")' in q and 'title : ("teacher" AND "instructor")' in q
+    conn.execute("SELECT rowid FROM jobs_fts WHERE jobs_fts MATCH ? LIMIT 1", (q,)).fetchall()
+    nasty = Profile(titles=['C++ "Engineer" AND NOT (x) NEAR/2 *'])
+    conn.execute(
+        "SELECT rowid FROM jobs_fts WHERE jobs_fts MATCH ? LIMIT 1",
+        (R.fts_relaxed_query(nasty, Preferences()),),
+    ).fetchall()
+    assert R.fts_relaxed_query(Profile(titles=["Senior Accountant"]), Preferences()) is None  # one word
+
+
+def test_relaxed_bm25_fills_a_starved_strict_query(env, monkeypatch):
+    """The strict query needs every word of one title ("platform backend engineer" matches no job title); the
+    relaxed fill finds jobs sharing two of the words, after the strict hits, and only when BM25 is short."""
+    conn, fake, index, _ = env
+    prof = Profile(titles=["Platform Backend Engineer"], skills=["Python"])  # fictional
+    prefs = Preferences(countries=["US"], remote_ok=True)
+    meta = R.get_meta(conn)
+    assert R.bm25_search(conn, R.fts_query(prof, prefs), meta, meta.mask(prefs)) == []
+    tq = fake.embed(["platform backend engineer"])
+    monkeypatch.setattr(R, "BM25_RELAX", False)
+    off = R.retrieve(conn, prof, prefs, index=index, title_q=tq, body_q=None, now=NOW)
+    assert all(c.bm25_rank is None for c in off)
+    monkeypatch.setattr(R, "BM25_RELAX", True)
+    on = R.retrieve(conn, prof, prefs, index=index, title_q=tq, body_q=None, now=NOW)
+    bm = {c.job_id for c in on if c.bm25_rank is not None}
+    titles = {r[0]: r[1] for r in conn.execute("SELECT id, title FROM jobs")}
+
+    def shared(t: str) -> int:
+        return len(
+            {
+                w
+                for w in re.findall(r"[a-z]+", t.lower())
+                for s in ("platform", "backend", "engineer")
+                if w.startswith(s)
+            }
+        )
+
+    assert bm and all(shared(titles[j]) >= 2 for j in bm)
+    assert (
+        ids_of(conn, {"Fictional Alpha", "Fictional Infra"}) <= bm
+    )  # Senior Backend Engineer, Platform Engineer
+
+
+def test_dense_rank_scores_compare_jobs_with_and_without_a_body_vector():
+    """Body cosines run lower than title cosines, so 0.7*title + 0.3*body ranks every job WITH a description
+    vector below a title-only job of the same title; "centered" makes the two groups comparable."""
+    tsim = np.array([1.0, 1.0, 0.98, 0.9, 0.5], dtype=np.float32)
+    bsim = np.array([np.nan, 0.80, 0.70, 0.60, 0.95], dtype=np.float32)
+    fused = np.where(np.isnan(bsim), tsim, 0.7 * tsim + 0.3 * np.nan_to_num(bsim))
+    allowed = np.ones(5, dtype=bool)
+    assert int(np.argmax(fused)) == 0 and fused[1] < fused[0]  # the bias: same title, has a body -> lower
+    s = R.dense_rank_scores(tsim, bsim, fused, allowed, k=3)
+    ref = (0.80 + 0.70 + 0.60) / 3  # mean body cosine of the top 3 by title among jobs with a body vector
+    assert s[0] == pytest.approx(1.0)  # no body vector: the title alone
+    assert s[1] == pytest.approx(1.0 + R.BODY_TILT * (0.80 - ref)) and s[1] > s[0]  # better body than typical
+    assert s[3] < tsim[3]  # a worse description than typical lowers the job
+    with_body = [1, 2, 3, 4]  # the order among jobs with a body vector is the fused order
+    assert list(np.argsort(-s[with_body])) == list(np.argsort(-fused[with_body]))
+    assert R.dense_rank_scores(tsim, np.full(5, np.nan, np.float32), tsim, allowed).tolist() == tsim.tolist()
+
+
 PREF_CASES = [
     Preferences(countries=["US"], remote_ok=True),
     Preferences(countries=["US"], remote_ok=False),

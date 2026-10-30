@@ -115,3 +115,53 @@ move p052 only to about rank 18.
 DEV per-pair: p052 20 -> 10; every other DEV pair has the same rank (0 regressions). HELD-OUT was run once after
 freezing: 31/35 as before (misses p037 rank 12; p043, p045, p047 not retrieved; not inspected). Scoring-stage latency
 (latency.py, 50 runs, HEAD archive vs working tree, same hour): score p50 167 -> 166 ms, p95 296 -> 294 ms.
+
+## S2 third pass: candidate recall (2026-10-30, DEV only; after 9d86088)
+
+Start (DEV, live index): R@10 0.9714 (34/35), MRR 0.7764, 0 violations. The only DEV miss, p068, is not retrieved
+(cause F above; even when retrieved it needs +5 points in Stage 2). DEV has no other "not retrieved" miss, so the
+retrieval work was measured per channel: for every DEV target, its rank in each uncapped channel and whether each
+capped channel (BM25 300, dense 300, local 100, local body 50) returns it (scratch probe over `retrieve()`).
+
+| finding (DEV) | evidence |
+|---|---|
+| **Dense ranking was biased against jobs WITH a description vector.** The channel ranked by 0.7*title + 0.3*body, title alone without a body vector. A resume-to-description cosine runs ~0.70-0.80 while close titles score 0.85-1.0, so a job with a body vector of the same title always ranked below one without. | share of jobs with a body vector: 22-36% of the allowed jobs, but 0% of the dense top 300 for p036, p060, p068 (hundreds of exact-title jobs without a body vector fill it) and 2% for p052 (37% when ranked by title alone). The known-item targets come from ATS boards, which mostly have body vectors. |
+| **BM25 was starved for reworded titles.** The strict query needs every word of one target title within a NEAR window; 20 of 35 DEV personas got fewer than 300 allowed BM25 hits (p042: 0, p034/p040: 20, p030: 56). | p030 "Lead Client Account Manager" vs resume "Lead Account Director"/"Senior Client Partner"; p034 "Associate, Financial Planning and Analysis (FP&A)" vs "Junior FP&A Analyst"/"Corporate Finance Associate"; p040 "ELA Associate Instructor" vs "Secondary ELA Instructor"; p042 "Mathematics Teacher" vs "Secondary Mathematics Teacher": none in BM25. |
+
+Changes (generic, `joblens/match/retrieve.py`):
+1. `dense_rank_scores` (DENSE_MODE "centered"): the dense and local dense channels rank by title cosine +
+   (0.3/0.7) x (body cosine - the mean body cosine of the top 300 allowed jobs by title that have a body vector);
+   no body vector = title alone. Same order as before within each group, but the groups now compare fairly.
+2. Relaxed BM25 fill (`fts_relaxed_query`, BM25_RELAX): when the strict query returns fewer than 300 allowed jobs,
+   `title : ("a" AND "b") OR ...` over every pair of the target titles' words (seniority words dropped, at most 8
+   words) fills the BM25 list after the strict hits.
+
+DEV target coverage per channel (35 targets): dense top 300 25 -> 28, BM25 top 300 25 -> 29, targets found by >= 2
+channels 28 -> 31, in the candidate pool 34 -> 34 (p068 still missing); mean pool 498 -> 522. Dense ranks of DEV
+targets moved e.g. p002 222 -> 104, p016 132 -> 55, p030 160 -> 65, p034 121 -> 44, p036 2595 -> 1254, p046 226
+-> 85, p048 407 -> 142; local ranks p052 79 -> 62, p060 116 -> 63.
+
+Tried and rejected on DEV:
+- global body channel (BODY_K 20/50/100): p052 10 -> 11/12, p060 2 -> 3 (description look-alikes; as before).
+- role-title queries (feed.role_title) added to dense retrieval: helped p012/p034/p052, but moved most other DEV
+  targets down (p046 dense 85 -> 540, p070 7 -> 35, p038 22 -> 81); net channel recall 28 -> 27.
+- larger pools alone (dense 500/1000, local 200/300, local body 100/150, BM25 600): no DEV rank change at 500/200,
+  p036 1 -> 2 and p052 10 -> 16 at 1000/300; only latency.
+- ranking the dense channel by title alone: lost p030 (it needs its description to be retrieved).
+
+End-to-end, every variant that adds candidates moved p052 down: it sits at rank 10 (66.81, rank 9 at 67.74) with
+skills 0.26, so any newly retrieved job scoring above it pushes it out, and those jobs are relevant (IT Support Specialist, IT Support Analyst -
+Application Operations). With the frozen change: p052 10 -> 12 and p036 1 -> 2 (a same-company "Nurse Practitioner"
+posting, now retrieved, scores 0.3 points above the target); no other DEV pair moved.
+
+| | DEV R@10 | DEV MRR | HELD R@10 | HELD MRR | violations (top 20) | neg leaks |
+|---|---:|---:|---:|---:|---:|---:|
+| HEAD 9d86088 (same hour) | 0.9714 (34/35) | 0.7764 | 0.8857 (31/35) | 0.7571 | 0 | 0 |
+| centered dense + relaxed BM25 | 0.9429 (33/35) | 0.7617 | 0.9143 (32/35) | 0.7629 | 0 | 0 |
+
+HELD-OUT was run once after freezing (HEAD from a `git archive` copy, same index, same hour); one held pair moved
+(a not-retrieved target now at rank 5) and none got worse. HELD misses were not inspected.
+
+The job page now scores with `feed._title_sims` (role-title cosines per target, as the feed has since run 10), so a
+job's detail score equals its feed card score; `tests/test_job_detail.py::
+test_score_matches_the_feed_with_seniority_words_in_target_titles` failed before (80.16 vs 72.73) and passes now.

@@ -140,6 +140,28 @@ def test_score_matches_the_feed(env):
     assert top["evidence"]["title_sim"] is not None
 
 
+def test_score_matches_the_feed_with_seniority_words_in_target_titles(env):
+    """Stage 2 compares job titles with the targets' role titles (seniority words removed, feed.role_title); the
+    detail page must use the same per-target cosines, or its score drifts from the feed card's."""
+    conn = env["conn"]
+    prefs = PREFS.model_copy(update={"target_titles": ["Senior Backend Engineer", "Sr. Data Engineer II"]})
+    profile = PROFILE.model_copy(update={"titles": ["Senior Backend Engineer", "Junior Platform Engineer"]})
+    sid = pstore.new_guest_session(conn)[1]
+    pid = pstore.insert_profile(conn, sid, "d" * 64, profile, prefs, "disabled", resume_text=RESUME)
+    me = Owner(session_id=sid, user_id=None)
+    assert F.role_query_texts(profile, prefs) != F.title_query_texts(profile, prefs)  # the case under test
+    ranked = F.rank_all(
+        conn, profile, prefs, now=NOW, options=FeedOptions(), embedder=env["fake"], index=env["index"],
+        diversity=False,
+    )  # fmt: skip
+    assert len(ranked) >= 5
+    for r in ranked:
+        sc = job_detail(conn, r.job_id, profile_id=pid, owner=me, now=NOW)["score"]
+        assert sc["score"] == pytest.approx(r.score), r.title
+        assert sc["components"] == r.components, r.title
+        assert sc["evidence"].get("title_sim") == r.evidence.get("title_sim"), r.title
+
+
 def test_score_reports_hard_filter_failures(env):
     conn, ids = env["conn"], env["ids"]
     d = job_detail(conn, ids["Fictional Gamma"], profile_id=env["pid"], owner=env["me"], now=NOW)  # DE job
