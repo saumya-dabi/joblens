@@ -68,7 +68,7 @@ def norm_key(s: str | None) -> str:
 def fingerprint(company: str, title: str, city: str | None, country: str | None, workplace: str) -> str:
     loc = "remote" if workplace == "remote" else f"{norm_key(city)}|{(country or '').lower()}"
     key = f"{norm_key(company)}|{norm_key(title)}|{loc}"
-    return hashlib.sha1(key.encode()).hexdigest()
+    return hashlib.sha1(key.encode(), usedforsecurity=False).hexdigest()  # a dedupe key, not a security hash
 
 
 _EMP = [

@@ -54,6 +54,12 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     for r in (auth_router, alerts_router, pairing_router, paste_router):
         app.include_router(r)
 
+    # Security headers, CSRF origin check, per-IP rate limits (evals/SECURITY.md). Added first so the logging
+    # middleware below wraps it and also logs its 403/429 answers.
+    from joblens.auth.security import install as install_security
+
+    install_security(app, client_ip)
+
     @app.middleware("http")
     async def request_context(request: Request, call_next):
         start = time.perf_counter()
@@ -95,11 +101,13 @@ def create_app(settings: Settings | None = None) -> FastAPI:
 
 
 def client_ip(request: Request) -> str | None:
-    """Real client IP behind Vercel and the tunnel (S4): X-Vercel-Forwarded-For first."""
-    for header in ("x-vercel-forwarded-for", "x-forwarded-for"):
-        value = request.headers.get(header)
-        if value:
-            return value.split(",")[0].strip()
+    """Real client IP behind Vercel and the tunnel (DR-002): X-Vercel-Forwarded-For only, else the socket peer.
+
+    X-Forwarded-For is NOT read: any client can send it, so trusting it would let one client pick a fresh IP per
+    request and walk around the per-IP limits (pairing-code throttle, joblens.auth.security rate limits)."""
+    value = request.headers.get("x-vercel-forwarded-for")
+    if value and value.split(",")[0].strip():
+        return value.split(",")[0].strip()[:64]
     return request.client.host if request.client else None
 
 

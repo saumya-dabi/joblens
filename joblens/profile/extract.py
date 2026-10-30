@@ -7,6 +7,7 @@ the file name or the client's Content-Type. An image-only PDF raises Unsupported
 
 from __future__ import annotations
 
+import contextlib
 import hashlib
 import io
 import re
@@ -17,6 +18,20 @@ from typing import Literal
 MAX_PDF_PAGES = 15
 MAX_TEXT_CHARS = 200_000
 MAX_DOCX_UNCOMPRESSED = 40 * 1024 * 1024  # zip-bomb guard
+# Parser-bomb guards (SECURITY.md S8-05/S8-06). A real resume's word/document.xml is 20-500 KB and has a few hundred
+# body blocks; a 130 KB DOCX with a 33 MB document.xml of empty paragraphs took 41 s and 700 MB to read.
+MAX_DOCX_XML = 4 * 1024 * 1024  # uncompressed word/document.xml (and each header part)
+MAX_DOCX_BLOCKS = 5000  # body paragraphs + tables read
+# pypdf limits, far below its 75 MB defaults: a resume page's content stream is a few hundred KB.
+PDF_LIMITS = {
+    "zlib_maximum_output_length": 8_000_000,
+    "maximum_declared_stream_length": 8_000_000,
+    "lzw_maximum_output_length": 8_000_000,
+    "run_length_maximum_output_length": 8_000_000,
+    "array_based_stream_maximum_output_length": 8_000_000,
+    "stream_decoding_work_maximum_length": 40_000_000,
+    "stream_parsing_work_maximum_count": 400_000,
+}
 MIN_TEXT_CHARS = 120  # fewer non-space characters than this is not a usable resume
 
 
@@ -105,17 +120,25 @@ def _decode_text(data: bytes) -> str | None:
 
 def _pdf_text(data: bytes) -> tuple[str, int]:
     from pypdf import PdfReader
-    from pypdf.errors import PdfReadError
+    from pypdf.errors import PyPdfError
 
     try:
-        reader = PdfReader(io.BytesIO(data))
-        if reader.is_encrypted and not reader.decrypt(""):
-            raise ExtractionError("This PDF is password-protected. Remove the password and upload again.")
-        pages = reader.pages[:MAX_PDF_PAGES]
-        texts = [(p.extract_text() or "") for p in pages]
+        from pypdf import apply_configuration
+
+        limits = apply_configuration(**PDF_LIMITS)
+    except ImportError:  # pragma: no cover - pypdf < 6.2 has only its built-in 75 MB limits
+        limits = contextlib.nullcontext()
+    try:
+        with limits:
+            reader = PdfReader(io.BytesIO(data))
+            if reader.is_encrypted and not reader.decrypt(""):
+                raise ExtractionError("This PDF is password-protected. Remove the password and upload again.")
+            pages = reader.pages[:MAX_PDF_PAGES]
+            texts = [(p.extract_text() or "") for p in pages]
     except ExtractionError:
         raise
-    except (PdfReadError, ValueError, KeyError, TypeError, AttributeError, RecursionError) as exc:
+    except (PyPdfError, ValueError, KeyError, TypeError, AttributeError, RecursionError, MemoryError) as exc:
+        # PyPdfError covers PdfReadError and LimitReachedError (a decompression bomb), which used to escape as a 500.
         raise ExtractionError(
             "We couldn't read this PDF. Try exporting it again, or upload DOCX or TXT."
         ) from exc
@@ -150,8 +173,11 @@ def _docx_text(data: bytes) -> str:
     from docx.text.paragraph import Paragraph
 
     with zipfile.ZipFile(io.BytesIO(data)) as z:
-        if sum(i.file_size for i in z.infolist()) > MAX_DOCX_UNCOMPRESSED:
+        infos = z.infolist()
+        if sum(i.file_size for i in infos) > MAX_DOCX_UNCOMPRESSED:
             raise ExtractionError("This DOCX is too large once unpacked.")
+        if any(i.file_size > MAX_DOCX_XML for i in infos if i.filename.lower().endswith(".xml")):
+            raise ExtractionError("This DOCX has more text than a resume can. Upload a PDF or TXT version.")
     try:
         d = docx.Document(io.BytesIO(data))
     except Exception as exc:  # python-docx raises a variety of errors on damaged files
@@ -177,13 +203,18 @@ def _docx_text(data: bytes) -> str:
             if cells:
                 parts.append(" | ".join(cells))
 
-    for el in d.element.body.iterchildren():  # document order: tables stay where they are
+    size = 0
+    for n, el in enumerate(d.element.body.iterchildren()):  # document order: tables stay where they are
+        if n >= MAX_DOCX_BLOCKS or size > MAX_TEXT_CHARS:  # the text is cut to MAX_TEXT_CHARS anyway
+            break
+        before = len(parts)
         tag = el.tag.rsplit("}", 1)[-1]
         if tag == "p":
             parts.append(Paragraph(el, d).text)
             parts.extend(_textbox_paragraphs(el))
         elif tag == "tbl":
             table_rows(Table(el, d))
+        size += sum(len(p) + 1 for p in parts[before:])
     return "\n".join(parts)
 
 
