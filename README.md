@@ -24,33 +24,29 @@ JobLens is built on three ideas ([docs/BRIEF.md](docs/BRIEF.md)):
 
 ## Screenshots
 
-Taken from the public URL on 30 Oct 2026 with a fictional resume (`evals/profile/resumes/r02_product_manager.docx`),
-the AI step on and a real deep check (7 of the top 10 read by the free LLM; the other 3 fell back to the match score
-because the free AI quota was exhausted or the provider was down, and their cards say so). The guest data was
-deleted afterwards.
+The current design ("the optician's chart", [DESIGN.md](DESIGN.md)), captured on 30 Oct 2026 at 1440 x 900 and
+375 x 812 with the `/demo` persona, Alex Rivera, a fictional product manager. No real person's data is shown. The deep
+check and fit report are real model output for that fictional resume against a live posting. By then the capture
+host's 3 free deep checks for the day were used up, so the top bar reads 0 of 3 and the feed shows the sign-in card.
+Every surface at both sizes is in [docs/screenshots/redesign/](docs/screenshots/redesign/).
 
-**Landing page** (1440 px)
+**Landing.** The eye chart: an example fit with its evidence lines (strong, partial, gap), upload, and live index counts.
 
-![JobLens landing page: "Every job board. One lens." with an example evidence card for a fictional job and live index counts](docs/screenshots/landing.png)
+<p><img src="docs/screenshots/redesign/landing-desktop.png" width="76%" alt="Landing page on desktop: a dark room with a lit eye chart reading Every job board. One lens. Ranked by lines you wrote, an example 81 high fit for a fictional Senior Data Analyst job with strong, partial and gap evidence rows, Upload your resume and Try with a sample resume buttons, and live index counts"> <img src="docs/screenshots/redesign/landing-mobile.png" width="22%" alt="Landing page on a phone: the same eye chart with the example fit and both buttons above the fold"></p>
 
-**Ranked feed** with filters, the "Your jobs" strip (a pasted Greenhouse link), the deep-check summary and the
-deep-check chip on each card
+**Ranked feed.** Filters, the deep-check bar, and job cards with a match gauge, the posting's skills and freshness.
 
-![Ranked feed for a fictional product manager: filters on the left, a pasted job in the Your jobs strip, deep check summary with 4 high, 2 medium and 4 low, and job cards with match scores and deep-check chips](docs/screenshots/feed.png)
+<p><img src="docs/screenshots/redesign/feed-desktop.png" width="76%" alt="Demo feed on desktop: Your ranked jobs, filters on the left, 618 jobs match, the deep-check bar explaining that today's free checks are used with Google and GitHub sign-in, and job cards scored 92 and 91 with Deep check, Save and Apply buttons"> <img src="docs/screenshots/redesign/feed-mobile.png" width="22%" alt="Demo feed on a phone: compact top bar with the free-check meter, a scrollable section menu with a chevron showing more links, the demo banner and the first job card"></p>
 
-**Job detail: evidence map.** Must-haves rated strong, partial or gap, each with the cited resume line, and the cap
-explained
+**Job detail.** The deep-check gauge capped at 49 because three must-haves have no line in the resume, the cap
+explained in words, the tracker, and the first-pass match score.
 
-![Job detail for a Senior Product Manager role: evidence map scored 69, capped because one must-have has no support in the resume, with strong, partial and gap rows citing resume lines next to the job posting](docs/screenshots/job-evidence.png)
+<p><img src="docs/screenshots/redesign/job-detail-desktop.png" width="76%" alt="Job detail on desktop for Senior Product Manager I at Smartsheet: apply, full fit report and saved buttons, a gauge reading 49, low fit, capped, with 7 strong, 1 partial and 3 gaps, a red note naming the three unsupported must-haves, and the Track this job panel"> <img src="docs/screenshots/redesign/job-detail-mobile.png" width="22%" alt="Job detail on a phone: title, company, apply and fit report buttons, then the capped gauge"></p>
 
-**Connect page**: paste a link (a fetched and scored result shown), then alert import; extension pairing and sign-in
-follow further down the page
+**JD Fit report.** Every requirement traced to the resume line it cites, or marked as a gap; then the tailored bullets
+and gap talking points further down.
 
-![Connect page: paste-a-job-link form with a fetched and scored Product Manager job, followed by the alert-email import](docs/screenshots/connect.png)
-
-**Mobile feed** (375 x 812)
-
-![Mobile feed at 375 px: Your jobs strip, deep check summary and the first ranked job card](docs/screenshots/feed-mobile.png)
+<p><img src="docs/screenshots/redesign/fit-report-desktop.png" width="76%" alt="Fit report on desktop: Low fit, capped at 49, with the cap explanation, the start of the requirement to evidence map, and the match score breakdown at the side"> <img src="docs/screenshots/redesign/fit-report-mobile.png" width="22%" alt="Fit report on a phone: the report title and the capped gauge"></p>
 
 ## What it does
 

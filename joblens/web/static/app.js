@@ -606,8 +606,32 @@
     refreshDevices();
   }
 
+  /* ---------- compact subnav (phones): show which ends have more links, keep the current page in view ---------- */
+  function enhanceSubnav() {
+    var nav = document.querySelector(".subnav");
+    var ul = nav && nav.querySelector("ul");
+    if (!ul) return;
+    function update() {
+      var max = ul.scrollWidth - ul.clientWidth;
+      var more = [];
+      if (max > 1 && ul.scrollLeft > 1) more.push("start");
+      if (max > 1 && ul.scrollLeft < max - 1) more.push("end");
+      if (more.join(" ") !== (nav.getAttribute("data-more") || "")) nav.setAttribute("data-more", more.join(" "));
+    }
+    var cur = ul.querySelector('[aria-current="page"]');
+    if (cur) {
+      var box = ul.getBoundingClientRect(), r = cur.getBoundingClientRect();
+      if (r.right > box.right - 72 || r.left < box.left) ul.scrollLeft += r.left - box.left - (box.width - r.width) / 2;
+    }
+    ul.addEventListener("scroll", update, { passive: true });
+    window.addEventListener("resize", update);
+    if (document.fonts) document.fonts.ready.then(update);
+    update();
+  }
+
   function init(root) { enhanceChips(root); openWideDetails(root); }
   document.addEventListener("DOMContentLoaded", function () {
+    enhanceSubnav();
     enhanceUpload();
     enhanceHeroUpload();
     enhanceConnect();

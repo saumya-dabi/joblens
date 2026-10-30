@@ -11,6 +11,7 @@ from pathlib import Path
 from tests.test_web_pages import HX, env, plain  # noqa: F401 - pytest fixtures
 
 CSS = Path(__file__).resolve().parents[1] / "joblens" / "web" / "static" / "app.css"
+FIT_CSS = CSS.with_name("fit.css")
 STAGES = ("saved", "applied", "interview", "offer", "rejected")
 
 
@@ -118,11 +119,46 @@ def test_404_is_the_mini_chart_with_one_home_button(env, plain):  # noqa: F811
     assert len(re.findall(r'class="btn[^"]*" href="/"', with_profile)) == 1
 
 
-def test_css_keeps_aliases_has_tab_rules_and_no_external_urls():
+def test_job_page_shows_the_free_check_meter(env):  # noqa: F811
+    from joblens.auth import store as auth_store
+    from joblens.trial import GUEST_DAILY_LIMIT, record_guest_trial
+
+    client, pid = env
+    job_id = _first_job_id(client, pid)
+    html = client.get(f"/jobs/{job_id}?p={pid}").text
+    bar = html.split('<header class="topbar room">', 1)[1].split("</header>", 1)[0]
+    assert '<p class="meter">' in bar and f"<b>{GUEST_DAILY_LIMIT} of {GUEST_DAILY_LIMIT}</b>" in bar
+    assert f"{GUEST_DAILY_LIMIT} of {GUEST_DAILY_LIMIT} left." in _main(html)  # the side panel counts too
+
+    conn = client.app.state.db
+    sid = auth_store.session_for_token(conn, client.cookies.get("jl_sid"))
+    record_guest_trial(conn, "deep_check", sid, "testclient")
+    assert f"<b>{GUEST_DAILY_LIMIT - 1} of {GUEST_DAILY_LIMIT}</b>" in client.get(f"/jobs/{job_id}").text
+
+    conn.execute("INSERT OR IGNORE INTO users(id, email) VALUES (42, 'fictional@example.com')")
+    conn.execute("UPDATE sessions SET user_id = 42 WHERE id = ?", (sid,))
+    signed_in = client.get(f"/jobs/{job_id}").text
+    assert "Unlimited deep checks" in signed_in and "free deep checks left today" not in signed_in
+
+
+def test_css_has_no_alias_tokens_has_tab_rules_and_no_external_urls():
     css = CSS.read_text()
     assert not re.search(r"https?://", css)
-    for alias in ("--card:", "--paper-2:", "--rule-strong:", "--accent:", "--radius:", "--shadow:"):
-        assert alias in css, alias  # fit.css and the job/report pages still use the old names
+    for alias in (
+        "--card:",
+        "--paper-2:",
+        "--rule-strong:",
+        "--accent",
+        "--mark",
+        "--font-body",
+        "--radius",
+        "--shadow:",
+    ):
+        assert alias not in css, alias  # the old palette's names are gone; DESIGN.md tokens only
+    assert not re.search(
+        r"var\(--(card|paper-2|rule-strong|accent|mark|font-body|radius|radius-sm|shadow)\)",
+        FIT_CSS.read_text(),
+    )
     for s in STAGES:
         assert f'.tracker:has(input[value="{s}"]:checked) .col:not(.col-{s})' in css, s
     for gone in (".empty-state", ".error-code", ".hero-actions", ".page-head-row", ".count-pill"):

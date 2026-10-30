@@ -554,7 +554,14 @@ def report_page(rid: str, request: Request):
                 ("/check", "Check a job description"),
             ),
         )
-    return render(request, "fit_report.html", page="fit", start=False, **_report_ctx(request, rep))
+    return render(
+        request,
+        "fit_report.html",
+        page="fit",
+        start=False,
+        trial=_trial_info(request, _sid(request)),  # the top bar's free-check meter
+        **_report_ctx(request, rep),
+    )
 
 
 @router.get("/fit/{rid}/status", response_class=HTMLResponse)

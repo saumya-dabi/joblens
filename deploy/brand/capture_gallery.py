@@ -1,4 +1,12 @@
-"""Capture PH gallery shots (1270x760) of the live landing and demo feed over raw CDP, fresh profile."""
+"""Capture PH gallery shots (1270x760) over raw CDP with a fresh Chromium profile.
+
+    capture_gallery.py OUTDIR                    gallery 1 (landing) and 2 (demo feed) from the live site
+    capture_gallery.py OUTDIR report BASE RID    gallery 3: the evidence map of an existing, completed report
+
+Fit reports belong to the session that made them, so report mode needs that session's cookie: export JL_SID with
+the jl_sid value (never pass it on the command line). BASE can be the local API (http://127.0.0.1:8710) when the
+public site's guest checks for this IP are spent.
+"""
 
 import base64
 import contextlib
@@ -19,6 +27,9 @@ from websockets.sync.client import connect
 CHROME = os.path.expanduser("~/.cache/ms-playwright/chromium-1243/chrome-linux-arm64/chrome")
 BASE = "https://getjoblens.vercel.app"
 OUT = sys.argv[1]
+REPORT = len(sys.argv) == 5 and sys.argv[2] == "report"
+if REPORT:
+    BASE, RID = sys.argv[3].rstrip("/"), sys.argv[4]
 W, H = 1270, 760
 
 s = socket.socket()
@@ -98,6 +109,28 @@ try:
     for m in ("Page.enable", "Runtime.enable", "Network.enable"):
         cmd(m)
     cmd("Emulation.setDeviceMetricsOverride", width=W, height=H, deviceScaleFactor=1, mobile=False)
+    if REPORT:
+        # the cookie is Secure, so over plain http it goes in as a header rather than through the cookie jar
+        cmd("Network.setExtraHTTPHeaders", headers={"Cookie": "jl_sid=" + os.environ["JL_SID"]})
+        nav(f"{BASE}/fit/{RID}")
+        print("report:", ev("document.title"), ev("document.querySelector('#fit-report').className"))
+        # the map panel at the top of the frame, wires drawn, the first strong requirement traced by the pointer
+        y = ev("document.getElementById('fm-h').closest('.panel').getBoundingClientRect().top + scrollY - 24")
+        ev(f"window.scrollTo(0, {y})")
+        time.sleep(1.2)
+        box = ev(
+            "(() => { const r = document.querySelector('.reqcard.v-strong').getBoundingClientRect();"
+            " return [r.left + r.width / 2, r.top + r.height / 2]; })()"
+        )
+        cmd("Input.dispatchMouseEvent", type="mouseMoved", x=box[0], y=box[1])
+        time.sleep(0.6)
+        print("traced:", ev("document.querySelectorAll('.wiremap .on').length"), "elements lit")
+        data = cmd("Page.captureScreenshot", format="png")["data"]
+        p = os.path.join(OUT, "ph-gallery-3-report.png")
+        with open(p, "wb") as fh:
+            fh.write(base64.b64decode(data))
+        print("wrote", p)
+        sys.exit(0)
     nav(BASE + "/")
     print("landing:", ev("location.href"), ev("document.title"))
     shot("ph-gallery-1-landing.png")

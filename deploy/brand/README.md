@@ -13,9 +13,7 @@ Optician Sans display + Atkinson Hyperlegible text.
 | `og.png` | 1200 x 630 | 56,443 | Open Graph / Twitter card; identical copy of `joblens/web/static/og.png` (served at `/static/og.png`) | `docs/design/prototype/brand/og-1200x630.html` |
 | `ph-gallery-1-landing.png` | 1270 x 760 | 138,080 | Product Hunt gallery 1: landing hero | live `https://getjoblens.vercel.app/` |
 | `ph-gallery-2-feed.png` | 1270 x 760 | 141,123 | Product Hunt gallery 2: ranked feed (fictional demo persona Alex Rivera) | live `https://getjoblens.vercel.app/demo` -> `/p/20/feed` |
-
-`ph-gallery-3-report.png` (deep-check report with the wire map) is not here yet; it is captured after the report
-restyle ships.
+| `ph-gallery-3-report.png` | 1270 x 760 | 191,816 | Product Hunt gallery 3: JD Fit report, requirement to evidence map with the first strong must-have traced to its resume line (fictional demo persona) | real report `/fit/{id}` rendered on the VM by a second instance of the API run from the working tree (`http://127.0.0.1:8731`; same DB, templates and CSS as the public site) |
 
 ## How they were made
 
@@ -29,6 +27,15 @@ restyle ships.
   cookie, redirect to the demo feed), waits for load + `document.fonts.ready` + 2.5 s for the landing focus
   animation, and calls `Page.captureScreenshot`. Re-run with
   `.venv/bin/python deploy/brand/capture_gallery.py <outdir>`.
+- **Gallery 3** (report mode of the same script): on 30 Oct 2026 a fresh `/demo` guest session on the VM's local API
+  ran one JD Fit report for the fictional Alex Rivera resume against a live posting (Senior Product Manager I at
+  Smartsheet; real model output: low fit, capped at 49, 7 strong, 1 partial, 3 gaps). The script opens that report
+  with the session cookie, scrolls the evidence map to the top of a 1270 x 760 frame, waits for the wires, and moves
+  the pointer over the first strong must-have so its wire and cited line (L3) light up. The public site was not used
+  because the VM IP's guest checks were spent for the day; the page is the same code, database and stylesheet.
+  Re-run with `JL_SID=<jl_sid of the session that made the report> .venv/bin/python deploy/brand/capture_gallery.py
+  deploy/brand report http://127.0.0.1:8710 <report id>` (the report and its guest session expire after 24 hours,
+  so make a new one first).
 
 ## Known caveat
 

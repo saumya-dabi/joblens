@@ -805,6 +805,8 @@ def job_page(job_id: int, request: Request, p: int | None = None):
         note = next(
             (r.get("note") for r in t.list_saved(_db(request), owner) if r.get("job_id") == job_id), None
         )
+    from joblens.web.fit import _trial_info  # lazy: fit.py imports this module
+
     return render(
         request,
         "job.html",
@@ -815,6 +817,7 @@ def job_page(job_id: int, request: Request, p: int | None = None):
         saved_status=job.get("saved"),
         saved_note=note,
         use_llm=_use_llm(request, profile_id) if profile_id else False,
+        trial=_trial_info(request, sid),  # the top bar's free-check meter and the side panel
     )
 
 
