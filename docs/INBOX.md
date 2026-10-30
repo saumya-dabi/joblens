@@ -19,3 +19,8 @@ it `[handled run N]`.
   5. P1 acceptance is not met: no project venv (it used the Hermes Python), no SQLite schema or migrations, no ruff,
      the health route is /health on port 8000 instead of /healthz on 8710, and the run-2 commit was never pushed.
   In your next Telegram update, tell Saumya that run 2's "P0 and P1 complete" was reverted after this audit.
+
+- 2026-10-30T10:32Z [handled run 6]: Adzuna and Jooble are paid so leave it but allow the sign in option for them and continue the iteration cycle for the product till it becomes best use whatever skills you need for that.
+  (Operator note: "sign in option" = Google/GitHub/LinkedIn OAuth. The operator is creating those apps now; the
+  builder verifies each one once its keys exist. Iteration is specified as PLAN.md P9. Product Hunt launch is the
+  target; the operator handles Product Hunt itself.)

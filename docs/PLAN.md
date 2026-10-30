@@ -141,3 +141,49 @@ The service survives `systemctl restart`, and the URL re-syncs within 10 minutes
 - docs/LAUNCH_REPORT.md covering what shipped, the metrics, known gaps and the v2 backlog.
 
 Acceptance: every link is live and the final report has been sent.
+
+## P9 Iterate to launch quality (added 2026-10-30, owner request)
+The v1 plan is done. P9 is an open-ended improvement loop that runs until the scorecard below is green for two
+consecutive runs. Then the builder sets status `AWAITING_SIGNOFF` and the owner decides whether it is done.
+
+### Scope changes
+- Adzuna and Jooble are dropped (owner decision: not free for this use). Remove their connectors from the
+  "coming soon" UI and docs; keep the code behind its flag or delete it, recording a DR.
+- Sign-in with Google, GitHub and LinkedIn stays in scope. The OAuth apps are created by the operator outside the
+  builder; keys appear in the environment and proxy-sync enables them. The builder verifies each provider end to end
+  as soon as its keys exist.
+- Target: a Product Hunt launch. A first-time visitor must get value in under a minute without signing in.
+
+### The judge: `scripts/scorecard.py`
+First P9 item. A deterministic script that measures every row below and writes `evals/SCORECARD.md` plus
+`evals/scorecard.json` (one row per metric: value, target, pass/fail, command). It is the only thing that decides
+whether a row passes. Each run ends with a fresh scorecard run by a subagent that did not write that run's code.
+
+| # | Metric | Target |
+|---|---|---|
+| S1 | `make check` | green; test count never below the previous run's |
+| S2 | Known-item match eval, HELD-OUT split | R@10 >= 0.90, MRR >= 0.70, 0 constraint violations |
+| S3 | JD Fit eval (`--fresh`) | >= 9/10 band accuracy, 0 credit without evidence, fallbacks 0 |
+| S4 | Dedupe production spot-check (fresh 50-job sample) | <= 1 false merge in 50 |
+| S5 | Feed latency via the public URL | p95 < 1.0 s; first feed after resume upload < 10 s |
+| S6 | Lighthouse on the public URL (mobile, landing and feed) | Perf >= 90, A11y >= 95, Best Practices >= 95, SEO >= 95 |
+| S7 | Browser QA (desktop + mobile, guest flow upload/feed/detail/save/track) | 0 console errors, 0 open high/medium findings in `evals/QA.md` |
+| S8 | Security review (OWASP checklist, `pip-audit`, `bandit -ll`, auth/cookie/SSRF tests) | 0 open high/medium findings in `evals/SECURITY.md` |
+| S9 | Uptime from `joblens-uptime` logs, trailing 24 h | >= 99.5% |
+| S10 | Ingest health | every live source fetched in its last scheduled run; failed targets < 5% |
+| S11 | Alert-parser hold-out accuracy (new hand-labelled holdouts) | >= 90% of fields |
+| S12 | Launch readiness | OG/Twitter meta + 1200x630 image, sample-resume demo with no upload, privacy and terms pages, favicon, 404 page, `robots.txt` and `sitemap.xml`; each checked by the script |
+| S13 | OAuth | every provider whose keys exist completes a real sign-in end to end (evidence in BUILD_LOG) |
+
+### Loop per run
+1. Run the scorecard (the measure).
+2. Pick the 2 or 3 failing rows that matter most to a first-time Product Hunt visitor, plus any INBOX notes.
+3. Fix them with tests, commit, and re-measure only those rows.
+4. A judge subagent re-runs the full scorecard; record before/after per row in BUILD_LOG.
+5. A row that fails 3 runs in a row with no progress becomes a NEEDS_USER item with the reason, and the loop moves on.
+
+### Boundaries (anti-gaming)
+- Never edit eval labels, golden sets, held-out splits, fixtures' expectations or scorecard targets to pass a row.
+- Never delete, skip or weaken a test. Never lower a target. Never hard-code results for eval inputs.
+- Tune on DEV splits only; report HELD-OUT separately.
+- No paid services, no social posting, no Product Hunt actions (the operator handles the launch).

@@ -24,6 +24,7 @@ the spike evidence, or its margin is more than 10 points.
 | DR-012 | P2 freshness metric is measured on the served (45-day) index | FROZEN (run 4) | `joblens stats` |
 | DR-013 | Keep extracted resume text with the profile for the Stage 3 rerank | FROZEN (run 4) | jdfit port |
 | DR-014 | Ownership of user-brought jobs (guest sentinel + session, links to public jobs) | FROZEN (run 5) | live privacy check |
+| DR-015 | Drop Adzuna and Jooble (owner, P9) | FIXED (run 6) | INBOX 2026-10-30 |
 
 > Audit note (run 3): run 2 marked every DR FROZEN without spike evidence and deleted the option analyses. They
 > were restored from commit 83773fe and re-scored below with the S1 to S5 evidence.
@@ -292,3 +293,14 @@ stats, dedupe, retention and retrieval with no further change; `DELETE FROM sess
 guest's, a private alert job returned 200 to its owner and 404 to the other guest. B would need its own tracker,
 detail and scoring paths. **Decision: A.** Margin 7.0; the top option didn't change after the evidence. Pairing codes
 for the extension are stored as sha256 rows in `pairing_tokens` with a `code:` label (docs/extension.md).
+
+## DR-015: Drop Adzuna and Jooble (FIXED, run 6)
+**Context.** INBOX 2026-10-30T10:32Z: the owner judged Adzuna and Jooble not free for this use and dropped them;
+sign-in with Google, GitHub and LinkedIn stays. PLAN.md P9 asks to remove them from the "coming soon" UI and docs and
+to keep the code behind its flag or delete it.
+
+**Decision.** Keep the two connectors in `joblens/ingest/` behind their existing key flag (they stay inert because no
+keys will be added), and remove every user-facing mention: source labels, "coming soon" lists, README feature/config
+tables and the sources doc. Deleting the code would gain nothing and lose tested parsers if the owner reverses the
+call. USAJobs stays as a keyed (free) source. NEEDS_USER items U1/U2 are closed as `dropped`.
+
