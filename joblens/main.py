@@ -45,6 +45,14 @@ def create_app(settings: Settings | None = None) -> FastAPI:
 
     app.include_router(jobs_router)
     app.include_router(tracker_router)
+    # P6 per-user sync: sign-in, Gmail alerts, extension pairing, pasted links.
+    from joblens.alerts.api import router as alerts_router
+    from joblens.auth.api import router as auth_router
+    from joblens.pairing.api import router as pairing_router
+    from joblens.paste.api import router as paste_router
+
+    for r in (auth_router, alerts_router, pairing_router, paste_router):
+        app.include_router(r)
 
     @app.middleware("http")
     async def request_context(request: Request, call_next):
