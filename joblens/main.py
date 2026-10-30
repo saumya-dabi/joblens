@@ -31,6 +31,21 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         app.state.db = conn
         app.state.health = HealthProbe(settings.db_path, conn)  # QA-05: own read connection + cached count
         log.info("startup", extra={"db": str(settings.db_path), "migrations_applied": applied})
+        # S5: load the ranking caches (job snapshot, vector index, query model) in a background thread, read-only,
+        # so the first feed after a restart is fast. Returns at once; off under pytest and with JOBLENS_WARMUP=0.
+        from joblens.match import warmup
+
+        def demo_sample():
+            from joblens.profile.api import _as_of
+            from joblens.web import demo as web_demo
+
+            as_of = _as_of()
+            s = web_demo.sample(as_of)  # parses once (~1 s) and caches it
+            # cache hit now; marks the month warmed so the landing page doesn't rank the sample again
+            web_demo.warm(as_of)
+            return s.profile, s.prefs
+
+        app.state.warmup = warmup.start_if_enabled(settings.db_path, demo_sample)
         yield
         app.state.health.close()
         conn.close()

@@ -29,10 +29,16 @@ normalized city per job), so a nearby job with a differently worded title is not
 and a local body channel: the top 50 local jobs by description similarity alone (jobs with a body vector), which
 finds a nearby job whose description fits the resume although its title shares no words with the resume's.
 
-The filterable columns of all visible jobs are kept in an in-process snapshot (JobMeta, ~0.8 s to load, refreshed
-in the background every few minutes) so filtering is a numpy mask instead of a scan of the jobs table, whose rows
+The filterable columns of all visible jobs are kept in an in-process snapshot (JobMeta, 8-10 s to load for ~700k
+visible jobs, so the API loads it at startup in the background (match.warmup); refreshed in the background every
+few minutes) so filtering is a numpy mask instead of a scan of the jobs table, whose rows
 overflow pages because of descriptions. Final candidates are re-read from SQL and re-checked with violations(), so
 a stale snapshot can never surface a closed or non-matching job.
+
+Latency (scorecard S5): the channels run concurrently without changing what they return. Dense retrieval runs in a
+worker thread while BM25 runs in the request thread (DENSE_PARALLEL), and the relaxed BM25 query runs on its own
+read-only connection alongside the strict one, interrupted when the strict query fills the list by itself
+(BM25_RELAX_PARALLEL). SQLite and numpy release the GIL for their heavy parts.
 """
 
 from __future__ import annotations
@@ -46,6 +52,7 @@ from collections.abc import Iterable, Mapping
 from dataclasses import dataclass, field
 from datetime import UTC, datetime, timedelta
 from typing import Any
+from urllib.parse import quote
 
 import numpy as np
 
@@ -332,6 +339,36 @@ class JobMeta:
         parts: dict[str, list[np.ndarray]] = {k: [] for k in _META_ARRAYS}
         text: list[str] = []
         region_idx: dict[int, set[str]] = {}
+        # norm_city / norm_region / remote_regions are pure and their inputs repeat a lot (~700k rows, a few tens of
+        # thousands of distinct places): memoized per load, which cuts the load by a few seconds (scorecard S5:
+        # the snapshot is the largest part of the first feed after a restart, and the 5-minute refresh holds the
+        # GIL while it runs).
+        city_memo: dict[str | None, str] = {}
+        region_memo: dict[tuple[str | None, str | None], str] = {}
+        remote_memo: dict[str | None, set[str] | None] = {}
+
+        def city_of(raw: str | None) -> str:
+            v = city_memo.get(raw)
+            if v is None:
+                v = city_memo[raw] = norm_city(raw)[:40]
+            return v
+
+        def region_of(raw: str | None, cc: str | None) -> str:
+            v = region_memo.get((raw, cc))
+            if v is None:
+                v = region_memo[(raw, cc)] = norm_region(raw, cc)[:40]
+            return v
+
+        def regions_of(loc: str | None) -> set[str] | None:
+            if loc not in remote_memo:
+                remote_memo[loc] = remote_regions(loc)
+            return remote_memo[loc]
+
+        def sal_top(r: tuple) -> float:
+            if r[7] is None and r[8] is None:
+                return np.nan
+            return annual_top({"salary_min": r[7], "salary_max": r[8], "salary_period": r[10]}) or np.nan
+
         base = 0
         while True:
             rows = cur.fetchmany(chunk)
@@ -345,24 +382,16 @@ class JobMeta:
             parts["seniority"].append(np.array([r[4] or "unknown" for r in rows], dtype="<U10"))
             parts["fresh"].append(np.array([_epoch(r[5]) for r in rows], dtype=np.float64))
             parts["owner"].append(np.array([-1 if r[6] is None else int(r[6]) for r in rows], dtype=np.int64))
-            parts["sal_top"].append(
-                np.array(
-                    [
-                        annual_top({"salary_min": r[7], "salary_max": r[8], "salary_period": r[10]}) or np.nan
-                        for r in rows
-                    ],
-                    dtype=np.float64,
-                )
-            )
+            parts["sal_top"].append(np.array([sal_top(r) for r in rows], dtype=np.float64))
             parts["sal_cur"].append(np.array([(r[9] or "").upper()[:3] for r in rows], dtype="<U3"))
             text.extend(f"{(r[11] or '').lower()}\x00{(r[12] or '').lower()}" for r in rows)
             for i, r in enumerate(rows):
                 if r[2] == "remote" and not r[1]:
-                    reg = remote_regions(r[13])
+                    reg = regions_of(r[13])
                     if reg is not None:
                         region_idx[base + i] = reg
-            parts["city"].append(np.array([norm_city(r[14])[:40] for r in rows], dtype="<U40"))
-            parts["region"].append(np.array([norm_region(r[15], r[1])[:40] for r in rows], dtype="<U40"))
+            parts["city"].append(np.array([city_of(r[14]) for r in rows], dtype="<U40"))
+            parts["region"].append(np.array([region_of(r[15], r[1]) for r in rows], dtype="<U40"))
             if not rows:
                 break
             base += n
@@ -591,9 +620,37 @@ def fts_relaxed_query(profile: Profile, prefs: Preferences, *, max_titles: int =
 
 
 def bm25_search(
-    conn: sqlite3.Connection, query: str | None, meta: JobMeta, mask: np.ndarray, k: int = BM25_K
+    conn: sqlite3.Connection,
+    query: str | None,
+    meta: JobMeta,
+    mask: np.ndarray,
+    k: int = BM25_K,
+    *,
+    exclude: set[int] | None = None,
+    need_new: int | None = None,
 ) -> list[int]:
-    """Top-k job ids by BM25 among jobs allowed by `mask` (over-fetch, filter, widen once if too few survive)."""
+    """Top-k job ids by BM25 among jobs allowed by `mask` (over-fetch, filter, widen once if too few survive).
+
+    With `exclude` and `need_new` (the relaxed fill) the widening pass is skipped once the first `k` allowed hits
+    already hold `need_new` ids outside `exclude`: the caller keeps only those, and the wider pass returns the same
+    prefix in the same order, so its answer would be the same."""
+    try:
+        return _bm25_search(conn, query, meta, mask, k, exclude=exclude, need_new=need_new)
+    except sqlite3.OperationalError:
+        return []
+
+
+def _bm25_search(
+    conn: sqlite3.Connection,
+    query: str | None,
+    meta: JobMeta,
+    mask: np.ndarray,
+    k: int,
+    *,
+    exclude: set[int] | None = None,
+    need_new: int | None = None,
+) -> list[int]:
+    """bm25_search without the error guard (sqlite3.OperationalError propagates, e.g. on interrupt())."""
     if not query:
         return []
     w = ", ".join(str(x) for x in BM25_WEIGHTS)
@@ -602,16 +659,105 @@ def bm25_search(
     first = int(min(100_000, max(3000, 2 * k / frac)))  # expect ~k allowed hits after filtering
     out: list[int] = []
     for limit in dict.fromkeys((first, 100_000)):
-        try:
-            rows = conn.execute(sql, (query, limit)).fetchall()
-        except sqlite3.OperationalError:
-            return []
+        rows = conn.execute(sql, (query, limit)).fetchall()
         ids = np.array([r[0] for r in rows], dtype=np.int64)
         ok = meta.contains(ids, mask)
         out = ids[ok][:k].tolist()
         if len(out) >= k or len(rows) < limit:
             break
+        if need_new is not None and sum(1 for j in out if j not in (exclude or ())) >= need_new:
+            break
     return out
+
+
+# The relaxed query runs speculatively, on its own read-only connection in a worker thread, at the same time as
+# the strict one (SQLite releases the GIL while it steps). When the strict query fills BM25_K by itself, the
+# relaxed one is interrupted; otherwise its hits are used exactly as if it had run after the strict query.
+BM25_RELAX_PARALLEL = True
+
+
+class _RelaxedSearch:
+    """The relaxed BM25 query running in a daemon thread on its own read-only connection to `path`."""
+
+    def __init__(self, path: str, query: str, meta: JobMeta, mask: np.ndarray, k: int):
+        self.result: list[int] | None = None  # None = failed or cancelled: the caller runs it itself
+        self._lock = threading.Lock()
+        self._conn: sqlite3.Connection | None = None
+        self._cancelled = False
+        self._done = threading.Event()
+        self._args = (path, query, meta, mask, k)
+        threading.Thread(target=self._run, name="joblens-bm25-relaxed", daemon=True).start()
+
+    def _run(self) -> None:
+        path, query, meta, mask, k = self._args
+        try:
+            uri = f"file:{quote(path)}?mode=ro"
+            conn = sqlite3.connect(uri, uri=True, timeout=30, check_same_thread=False)
+            with self._lock:
+                self._conn = conn
+                cancelled = self._cancelled
+            try:
+                if not cancelled:
+                    self.result = _bm25_search(conn, query, meta, mask, k)
+            finally:
+                with self._lock:
+                    self._conn = None
+                conn.close()
+        except Exception:  # interrupted, cancelled or failed: result stays None
+            self.result = None
+        finally:
+            self._done.set()
+
+    def cancel(self) -> None:
+        """Stop the query (sqlite3 interrupt); the thread exits on its own."""
+        with self._lock:
+            self._cancelled = True
+            if self._conn is not None:
+                self._conn.interrupt()
+
+    def wait(self, timeout: float | None = None) -> list[int] | None:
+        self._done.wait(timeout)
+        return self.result
+
+
+def bm25_ids(
+    conn: sqlite3.Connection,
+    profile: Profile,
+    prefs: Preferences,
+    meta: JobMeta,
+    mask: np.ndarray,
+    k: int = BM25_K,
+    timing: dict[str, float] | None = None,
+) -> list[int]:
+    """The BM25 channel: the strict query's top k, filled up to k by the relaxed query's hits when it is short
+    (BM25_RELAX). The relaxed query runs in parallel with the strict one when the database is a file
+    (BM25_RELAX_PARALLEL); either way the list is the same."""
+    timing = timing if timing is not None else {}
+    strict_q = fts_query(profile, prefs)
+    relaxed_q = fts_relaxed_query(profile, prefs) if BM25_RELAX else None
+    # own connection only for a file database outside a transaction (it must see what `conn` sees)
+    path = db_file(conn) if relaxed_q and BM25_RELAX_PARALLEL and not conn.in_transaction else ""
+    spec = _RelaxedSearch(path, relaxed_q, meta, mask, k) if path and relaxed_q else None
+    t = time.perf_counter()
+    try:
+        bm = bm25_search(conn, strict_q, meta, mask, k=k)
+    except BaseException:
+        if spec is not None:
+            spec.cancel()
+        raise
+    timing["bm25_strict_ms"] = _ms(t)
+    if len(bm) >= k or not relaxed_q:
+        if spec is not None:
+            spec.cancel()
+        return bm
+    t = time.perf_counter()
+    seen = set(bm)
+    need = k - len(bm)
+    extra = spec.wait() if spec is not None else None
+    if extra is None:  # sequential (in-memory database, flag off) or the speculative run failed
+        extra = bm25_search(conn, relaxed_q, meta, mask, k=k, exclude=seen, need_new=need)
+    timing["bm25_relaxed_wait_ms"] = _ms(t)
+    return bm + [j for j in extra if j not in seen][:need]
 
 
 # ---------------------------------------------------------------------------------------------------------------
@@ -685,7 +831,8 @@ def dense_search(
     top `local_k` allowed local jobs. The body channels return the top `body_k` allowed jobs (and the top
     `local_body_k` local ones) by description similarity alone, among the jobs that have a body vector: they
     find a job whose description fits the resume although its title is worded differently ("Business Recruiter"
-    for a "Talent Acquisition Specialist"). Also returns the similarities of `extra_ids` (BM25 candidates)."""
+    for a "Talent Acquisition Specialist"). Also returns the similarities of `extra_ids` (BM25 candidates);
+    `extra_ids` is consumed last, so retrieve() passes a lazy iterable that waits for the BM25 hits."""
     if not index.n_jobs:
         return DenseResult([], {}, {}, {})
     tsim, bsim, fused = index.dense(title_q, body_q)
@@ -784,6 +931,63 @@ def merge_ranked(*lists: list[int]) -> list[int]:
     return list(out)
 
 
+# Dense retrieval runs in a worker thread while BM25 runs in the request thread (numpy and SQLite both release the
+# GIL for their heavy parts); the stage costs max(BM25, dense) instead of the sum. Results are identical: the dense
+# thread gets the BM25 ids (whose similarities it reports) through a lazy iterable it consumes last.
+DENSE_PARALLEL = True
+
+
+class _DenseJob:
+    """dense_search(...) in a daemon thread; give_bm25() hands over the BM25 ids, result() joins."""
+
+    def __init__(self, index, title_q, body_q, meta: JobMeta, mask: np.ndarray, kw: dict[str, Any]):
+        self._bm: list[int] = []
+        self._ready = threading.Event()
+        self._done = threading.Event()
+        self._res: DenseResult | None = None
+        self._exc: BaseException | None = None
+        self._wait_s = 0.0
+        self.own_ms = 0.0
+        args = (index, title_q, body_q, meta, mask, kw)
+        threading.Thread(target=self._run, args=args, name="joblens-dense", daemon=True).start()
+
+    def _bm25_ids(self) -> Iterable[int]:
+        t = time.perf_counter()
+        self._ready.wait()
+        self._wait_s += time.perf_counter() - t
+        yield from self._bm
+
+    def _run(self, index, title_q, body_q, meta, mask, kw) -> None:
+        t = time.perf_counter()
+        try:
+            # module-level lookup, so tests can monkeypatch dense_search
+            self._res = dense_search(index, title_q, body_q, meta, mask, extra_ids=self._bm25_ids(), **kw)
+        except BaseException as exc:  # re-raised in the request thread by result()
+            self._exc = exc
+        finally:
+            self.own_ms = round((time.perf_counter() - t - self._wait_s) * 1000, 1)
+            self._done.set()
+
+    def give_bm25(self, ids: list[int]) -> None:
+        self._bm = list(ids)
+        self._ready.set()
+
+    def result(self) -> DenseResult:
+        self._done.wait()
+        if self._exc is not None:
+            raise self._exc
+        assert self._res is not None
+        return self._res
+
+
+_RETRIEVALS = [0]  # retrieve() calls in this process (approximate; match.warmup reads it)
+
+
+def retrieval_count() -> int:
+    """How many retrievals this process has started (match.warmup skips its own ranking once a real feed has)."""
+    return _RETRIEVALS[0]
+
+
 def retrieve(
     conn: sqlite3.Connection,
     profile: Profile,
@@ -799,38 +1003,40 @@ def retrieve(
 ) -> list[Candidate]:
     """Stage 1. Returns fused candidates (all hard filters applied via the snapshot)."""
     timing = timing if timing is not None else {}
+    _RETRIEVALS[0] += 1
     t = time.perf_counter()
     meta = get_meta(conn)
     mask = meta.mask(prefs, user_id=user_id, now=now, options=options, conn=conn)
     timing["filter_ms"] = _ms(t)
     timing["allowed"] = int(mask.sum())
     t = time.perf_counter()
-    bm = bm25_search(conn, fts_query(profile, prefs), meta, mask, k=BM25_K)
-    if BM25_RELAX and len(bm) < BM25_K:
-        seen = set(bm)
-        extra = bm25_search(conn, fts_relaxed_query(profile, prefs), meta, mask, k=BM25_K)
-        bm += [j for j in extra if j not in seen][: BM25_K - len(bm)]
+    local = meta.local_mask(user_places(profile, prefs)[0])
+    dense_kw: dict[str, Any] = dict(
+        k=DENSE_K, local=local, local_k=LOCAL_K, body_k=BODY_K, local_body_k=LOCAL_BODY_K
+    )
+    dense_job = (
+        _DenseJob(index, title_q, body_q, meta, mask, dense_kw)
+        if title_q is not None and DENSE_PARALLEL
+        else None
+    )
+    bm: list[int] = []
+    try:
+        bm = bm25_ids(conn, profile, prefs, meta, mask, k=BM25_K, timing=timing)
+    finally:
+        if dense_job is not None:
+            dense_job.give_bm25(bm)  # always release the dense thread (also when BM25 raised)
     timing["bm25_ms"] = _ms(t)
     t = time.perf_counter()
-    local = meta.local_mask(user_places(profile, prefs)[0])
-    dr = (
-        dense_search(
-            index,
-            title_q,
-            body_q,
-            meta,
-            mask,
-            k=DENSE_K,
-            extra_ids=bm,
-            local=local,
-            local_k=LOCAL_K,
-            body_k=BODY_K,
-            local_body_k=LOCAL_BODY_K,
-        )  # fmt: skip
-        if title_q is not None
-        else DenseResult([], {}, {}, {})
-    )
-    timing["dense_ms"] = _ms(t)
+    if dense_job is not None:
+        dr = dense_job.result()
+        timing["dense_ms"] = dense_job.own_ms  # its own work; it ran while BM25 did
+        timing["dense_wait_ms"] = _ms(t)
+    elif title_q is not None:
+        dr = dense_search(index, title_q, body_q, meta, mask, extra_ids=bm, **dense_kw)
+        timing["dense_ms"] = _ms(t)
+    else:
+        dr = DenseResult([], {}, {}, {})
+        timing["dense_ms"] = _ms(t)
     cands = rrf_fuse(
         bm, dr.ids, local_ids=dr.local_ids, body_ids=merge_ranked(dr.local_body_ids, dr.body_ids)
     )
