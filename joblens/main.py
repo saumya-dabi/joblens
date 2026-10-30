@@ -12,7 +12,8 @@ from fastapi.responses import JSONResponse
 
 from joblens import __version__
 from joblens.config import Settings, get_settings
-from joblens.db import connect, current_version, migrate
+from joblens.db import connect, migrate
+from joblens.health import HealthProbe
 from joblens.logging import setup_logging
 from joblens.profile.api import router as profile_router
 
@@ -28,8 +29,10 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         conn = connect(settings.db_path)
         applied = migrate(conn)
         app.state.db = conn
+        app.state.health = HealthProbe(settings.db_path, conn)  # QA-05: own read connection + cached count
         log.info("startup", extra={"db": str(settings.db_path), "migrations_applied": applied})
         yield
+        app.state.health.close()
         conn.close()
 
     # redirect_slashes=False: the slash redirect builds an absolute URL from Host and leaks the tunnel
@@ -83,15 +86,14 @@ def create_app(settings: Settings | None = None) -> FastAPI:
 
     @app.get("/healthz")
     def healthz(request: Request):
-        conn = request.app.state.db
+        # Not on the shared connection: it queued /healthz behind any request busy on it (QA-05). The probe runs
+        # one tiny query on its own read-only connection and caches the open-job count for 60 s.
         try:
-            conn.execute("SELECT 1").fetchone()
-            jobs = conn.execute("SELECT COUNT(*) FROM jobs WHERE closed_at IS NULL").fetchone()[0]
-            version = current_version(conn)
-        except Exception as exc:  # pragma: no cover - surfaced to the uptime check
+            snap = request.app.state.health.check()
+        except Exception as exc:  # surfaced to the uptime check
             log.exception("healthz failed")
             return JSONResponse({"status": "error", "error": type(exc).__name__}, status_code=503)
-        return {"status": "ok", "version": __version__, "schema": version, "open_jobs": jobs}
+        return {"status": "ok", "version": __version__, "schema": snap.schema, "open_jobs": snap.open_jobs}
 
     from joblens.web import mount as mount_web  # P5 web pages, /static and HTML error pages
 

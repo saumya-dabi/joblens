@@ -1,0 +1,187 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>JobLens: every job board, one lens</title>
+<meta name="description" content="Upload your resume once. JobLens ranks open jobs from many boards by fit you can check line by line, freshest first.">
+<meta name="theme-color" content="#101820">
+<link rel="icon" href="brand/favicon.svg" type="image/svg+xml">
+<link rel="preload" href="fonts/optician-sans.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="fonts/atkinson-400.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="joblens.css">
+<script src="proto.js" defer></script>
+</head>
+<body class="page-home">
+<a class="skip" href="#main">Skip to content</a>
+<svg width="0" height="0" class="vh" aria-hidden="true" focusable="false">
+<symbol id="i-check" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></symbol>
+<symbol id="i-x" viewBox="0 0 24 24"><path d="M7 7l10 10M17 7 7 17"/></symbol>
+<symbol id="i-upload" viewBox="0 0 24 24"><path d="M12 15V4M7.5 8.5 12 4l4.5 4.5M4.5 15v3.5a1.5 1.5 0 0 0 1.5 1.5h12a1.5 1.5 0 0 0 1.5-1.5V15"/></symbol>
+<symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></symbol>
+<symbol id="i-users" viewBox="0 0 24 24"><circle cx="9" cy="8.5" r="3.2"/><path d="M3.5 19c.9-3 3-4.6 5.5-4.6s4.6 1.6 5.5 4.6"/><path d="M15.5 5.6a3.2 3.2 0 0 1 0 5.8M17.5 14.7c1.5.6 2.5 2 3 4.3"/></symbol>
+<symbol id="i-bookmark" viewBox="0 0 24 24"><path d="M7 4.5h10v15l-5-3.6-5 3.6z"/></symbol>
+<symbol id="i-external" viewBox="0 0 24 24"><path d="M13.5 4.5h6v6M19.5 4.5l-8 8M17 14v4.5a1 1 0 0 1-1 1H5.5a1 1 0 0 1-1-1V8a1 1 0 0 1 1-1H10"/></symbol>
+<symbol id="i-back" viewBox="0 0 24 24"><path d="M19 12H5M11 6l-6 6 6 6"/></symbol>
+<symbol id="i-shield" viewBox="0 0 24 24"><path d="M12 3.5 5 6v5.5c0 4.2 2.9 7.6 7 9 4.1-1.4 7-4.8 7-9V6z"/></symbol>
+<symbol id="i-trash" viewBox="0 0 24 24"><path d="M4.5 7h15M9.5 7V4.5h5V7M6.5 7l1 12.5h9l1-12.5"/></symbol>
+<symbol id="i-key" viewBox="0 0 24 24"><circle cx="8" cy="12" r="3.5"/><path d="M11.5 12h9M17 12v3M20 12v2"/></symbol>
+<symbol id="i-filter" viewBox="0 0 24 24"><path d="M4 7h16M7 12h10M10 17h4"/></symbol>
+<symbol id="i-pen" viewBox="0 0 24 24"><path d="M4 20h4L19.5 8.5a2.1 2.1 0 0 0-4-4L4 16z"/></symbol>
+<symbol id="i-lens" viewBox="0 0 32 32"><path d="M14 3.5a10.5 10.5 0 0 0 0 21z" fill="#f05a4f" stroke="none"/><path d="M14 3.5a10.5 10.5 0 0 1 0 21z" fill="#46b873" stroke="none"/><circle cx="14" cy="14" r="10.5" fill="none" stroke="currentColor" stroke-width="2.6"/><path d="M22.5 22.5 28 28" stroke="currentColor" stroke-width="4" stroke-linecap="round"/></symbol>
+</svg>
+<header class="topbar room">
+  <div class="wrap topbar-inner">
+    <a class="brand" href="index.html" aria-label="JobLens home"><svg class="brand-mark" viewBox="0 0 32 32" aria-hidden="true"><use href="#i-lens"/></svg><span class="brand-word">JobLens</span></a>
+    <nav class="topnav" aria-label="Main"><a href="#how">How the score works</a><a href="check.html">Check a JD</a><a href="#privacy">Privacy</a></nav>
+    <div class="topbar-right"><a class="btn btn-quiet btn-sm" href="#">Sign in</a></div>
+  </div>
+</header>
+<main id="main">
+<section class="hero room" aria-labelledby="hero-h">
+  <div class="hero-stage">
+    <div class="chart">
+      <p class="chart-caption">Example result. Fictional resume, fictional job.</p>
+      <h1 id="hero-h" class="vh">Every job board, one lens. Jobs ranked by the lines you wrote.</h1>
+      <ol class="chart-rows" aria-hidden="false">
+        <li class="chart-row cr-1"><span class="acuity" aria-hidden="true">6/60</span><span class="display" aria-hidden="true">Every job</span></li>
+        <li class="chart-row cr-2"><span class="acuity" aria-hidden="true">6/36</span><span class="display" aria-hidden="true">board. One lens.</span></li>
+        <li class="chart-row cr-3"><span class="acuity" aria-hidden="true">6/24</span><span class="display" aria-hidden="true">Ranked by lines you wrote</span></li>
+        <li class="chart-row cr-4"><span class="acuity" aria-hidden="true">6/18</span>
+          <p class="chart-job"><strong>81, high fit</strong> for <strong>Senior Data Analyst</strong> at Northwind Freight, Pune, posted 19 h ago</p></li>
+        <li class="ev-row cr-5 v-strong"><span class="acuity" aria-hidden="true">6/12</span><p class="ev-line"><span class="vmark"><svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></span><span><span class="vword">Strong</span> <strong>Must: 5+ years of SQL analytics</strong> &larr; <q>Built the weekly SQL revenue model used by 4 regional teams.</q></span></p></li><li class="ev-row cr-6 v-partial"><span class="acuity" aria-hidden="true">6/9</span><p class="ev-line"><span class="vmark"></span><span><span class="vword">Partial</span> <strong>Must: dbt</strong> &larr; <q>Migrated reporting jobs to a dbt-style layered warehouse.</q></span></p></li><li class="ev-row cr-7 v-gap"><span class="acuity" aria-hidden="true">6/6</span><p class="ev-line"><span class="vmark"><svg viewBox="0 0 24 24"><path d="M7 7l10 10M17 7 7 17"/></svg></span><span><span class="vword">Gap</span> <strong>Nice: logistics domain</strong> &larr; <span class="none">No line in the resume supports this.</span></span></p></li>
+      </ol>
+      <form class="chart-foot" action="#" method="post" enctype="multipart/form-data">
+        <label class="upload"><span class="btn btn-primary btn-lg"><svg class="icon" aria-hidden="true"><use href="#i-upload"/></svg> Upload your resume</span>
+          <input type="file" name="resume" accept=".pdf,.docx,.txt" aria-label="Upload your resume (PDF, DOCX or TXT, up to 5 MB)"></label>
+        <a class="btn btn-secondary btn-lg" href="feed.html">Try with a sample resume</a>
+        <p class="fineprint">No account needed. PDF, DOCX or TXT up to 5 MB. Guest data is deleted after 24 hours.
+          3 free AI deep checks a day; <a href="#">sign in free</a> for unlimited.</p>
+      </form>
+    </div>
+    <div class="lens" aria-hidden="true">
+      <div>
+        <span class="lens-verdict"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-check"/></svg> Strong, must-have</span>
+        <p class="lens-quote">&ldquo;Built the weekly SQL revenue model used by 4 regional teams.&rdquo;</p>
+        <span class="lens-cite">Resume line 4, cited for &ldquo;5+ years of SQL analytics&rdquo;</span>
+      </div>
+    </div>
+  </div>
+</section>
+<section class="ledger room" aria-labelledby="ledger-h">
+  <div class="wrap">
+    <h2 id="ledger-h" class="vh">The index right now</h2>
+    <dl>
+      <div><dt>open jobs, last 45 days</dt><dd>705,524</dd></div>
+      <div><dt>posted this week</dt><dd>198,603</dd></div>
+      <div><dt>live sources</dt><dd>13</dd></div>
+      <div><dt>countries</dt><dd>234</dd></div>
+      <p class="synced">Live from the JobLens index. Synced 12 min ago.</p>
+    </dl>
+  </div>
+</section>
+<section class="section" id="how" aria-labelledby="ref-h">
+  <div class="wrap">
+    <div class="section-head">
+      <h2 id="ref-h" class="h2">Which is clearer, 1 or 2?</h2>
+      <p>A match score on its own is a guess you can't check. JobLens shows the resume line behind every point, and
+        caps the score when a must-have is missing.</p>
+    </div>
+    <div class="refract">
+      <figure>
+        <figcaption><span class="display">1</span><span>A number and a keyword list</span></figcaption>
+        <div class="blur-card" aria-describedby="one-desc">
+          <p id="one-desc" class="vh">A generic match card: 87 percent and four keyword chips, with no reasons.</p>
+          <div class="blurred" aria-hidden="true">
+            <span class="big">87%</span><p>match</p>
+            <div class="chips"><span class="chip">SQL</span><span class="chip">Python</span><span class="chip">Tableau</span><span class="chip">Stakeholders</span></div>
+          </div>
+          <p class="q">Which line earned the 87? Is anything required missing? You can't tell.</p>
+        </div>
+      </figure>
+      <figure>
+        <figcaption><span class="display">2</span><span>The JobLens fit, line by line</span></figcaption>
+        <div class="blur-card">
+          <div class="job fit-med" style="box-shadow:none;border:0;padding:0;grid-template-columns:92px 1fr">
+            <div class="score fit-med"><svg class="gauge" viewBox="0 -12 120 76" aria-hidden="true"><path class="track" d="M10,60 A50,50 0 0 1 110,60"/><path class="capzone" d="M10,60 A50,50 0 0 1 110,60" stroke-dasharray="0 108.38 48.69 999"/><line class="capline" x1="82.48" y1="26.92" x2="97.10" y2="5.41"/><path class="fill" d="M10,60 A50,50 0 0 1 110,60" stroke-dasharray="108.38 999"/><g class="ticks"><line x1="2.00" y1="60.00" x2="-3.00" y2="60.00"/><line x1="4.84" y1="42.08" x2="0.08" y2="40.53"/><line x1="13.08" y1="25.91" x2="9.03" y2="22.97"/><line x1="25.91" y1="13.08" x2="22.97" y2="9.03"/><line x1="42.08" y1="4.84" x2="40.53" y2="0.08"/><line x1="60.00" y1="2.00" x2="60.00" y2="-3.00"/><line x1="77.92" y1="4.84" x2="79.47" y2="0.08"/><line x1="94.09" y1="13.08" x2="97.03" y2="9.03"/><line x1="106.92" y1="25.91" x2="110.97" y2="22.97"/><line x1="115.16" y1="42.08" x2="119.92" y2="40.53"/><line x1="118.00" y1="60.00" x2="123.00" y2="60.00"/></g></svg><span class="score-num">69</span><span class="score-band">Medium fit</span></div>
+            <div>
+              <p class="evidence v-strong"><span class="vmark"><svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></span><span><span class="req">Must: SQL</span> &larr; <q>Built the weekly SQL revenue model used by 4 regional teams.</q></span></p>
+              <p class="evidence v-partial"><span class="vmark"></span><span><span class="req">Must: Python</span> &larr; <q>Automated two reports with pandas scripts.</q></span></p>
+              <p class="evidence v-gap"><span class="vmark"><svg viewBox="0 0 24 24"><path d="M7 7l10 10M17 7 7 17"/></svg></span><span><span class="req">Must: Tableau</span> &larr; <span class="none" style="color:var(--gap-ink);font-style:italic">no line supports this</span></span></p>
+            </div>
+          </div>
+          <p class="capnote" style="margin-top:16px"><strong>Capped at 69.</strong> One must-have has no line in the resume. Without the cap this would read 84.</p>
+        </div>
+      </figure>
+    </div>
+  </div>
+</section>
+<section class="duo" aria-labelledby="duo-h">
+  <h2 id="duo-h" class="vh">How each requirement is judged</h2>
+  <div class="duo-red"><div class="inner">
+    <p class="display">Gap</p>
+    <p><strong>No line, no credit.</strong> A requirement your resume doesn't support earns nothing.</p>
+    <p class="duo-cap">Miss one must-have and the score is capped at 69. Miss two and it's capped at 49.</p>
+  </div></div>
+  <div class="duo-green"><div class="inner">
+    <p class="display">Strong</p>
+    <p><strong>Quoted, word for word.</strong> Every credited requirement shows the exact line you wrote.</p>
+    <p>Partial matches say what's missing, so you know what to explain in the interview.</p>
+  </div></div>
+</section>
+<section class="section" style="background:var(--paper);border-block:1px solid var(--rule)" aria-labelledby="rx-h">
+  <div class="wrap rx">
+    <div>
+      <h2 id="rx-h" class="h2">From resume to shortlist in about a minute</h2>
+      <ol class="steps">
+        <li><div><h3>Upload</h3><p>PDF, DOCX or TXT. Read in memory; the file is never saved.</p></div><span class="t">under 2 s</span></li>
+        <li><div><h3>Correct</h3><p>Fix titles, places and dealbreakers. The ranking follows your edits.</p></div><span class="t">your call</span></li>
+        <li><div><h3>Rank</h3><p>Hard filters first, then seven signals, freshest roles lifted.</p></div><span class="t">a few seconds</span></li>
+        <li><div><h3>Deep check</h3><p>Your top 10 read requirement by requirement, with the line behind each verdict.</p></div><span class="t">about a minute</span></li>
+      </ol>
+    </div>
+    <div class="slip">
+      <div class="slip-head"><span class="display">Rx</span><span class="hint">How the match score splits 100 points</span></div>
+      <table><caption class="vh">Match score signals and their points</caption>
+        <thead class="vh"><tr><th>Signal</th><th>Points</th><th>What it measures</th></tr></thead>
+        <tbody><tr><th scope="row">Title</th><td class="pts">30</td><td class="why">How close the job title is to your target titles</td></tr><tr><th scope="row">Skills</th><td class="pts">25</td><td class="why">Your skills found in the job text</td></tr><tr><th scope="row">Level</th><td class="pts">15</td><td class="why">Seniority band and years asked for</td></tr><tr><th scope="row">Location</th><td class="pts">15</td><td class="why">Your cities, countries and remote preference</td></tr><tr><th scope="row">Freshness</th><td class="pts">7</td><td class="why">Halves every 21 days since posting</td></tr><tr><th scope="row">Salary</th><td class="pts">4</td><td class="why">Stated pay against your floor</td></tr><tr><th scope="row">Competition</th><td class="pts">4</td><td class="why">Applicant count, when a source shares it</td></tr></tbody>
+        <tfoot><tr><td>Total</td><td class="pts">100</td><td class="why">Unknown values count as half</td></tr></tfoot>
+      </table>
+    </div>
+  </div>
+</section>
+<section class="section" id="privacy" aria-labelledby="pv-h">
+  <div class="wrap">
+    <div class="section-head"><h2 id="pv-h" class="h2">Your resume stays yours</h2>
+      <p>No account to try it, no tracking pixels, no data sales. <a href="#">Read the privacy page</a>.</p></div>
+    <ul class="promises">
+      <li><svg class="icon" aria-hidden="true"><use href="#i-shield"/></svg><p><strong>The file is never stored.</strong> <span>We keep the extracted text only, for the deep check.</span></p></li>
+      <li><svg class="icon" aria-hidden="true"><use href="#i-clock"/></svg><p><strong>Guest data lasts 24 hours.</strong> <span>Profile, saved jobs and tracker are then deleted.</span></p></li>
+      <li><svg class="icon" aria-hidden="true"><use href="#i-key"/></svg><p><strong>The AI step is optional.</strong> <span>It sends text to a free AI provider; switch it off when you upload.</span></p></li>
+      <li><svg class="icon" aria-hidden="true"><use href="#i-trash"/></svg><p><strong>One click deletes everything.</strong> <span><a href="#">Delete my data</a> works any time.</span></p></li>
+    </ul>
+  </div>
+</section>
+<section class="close room on-room" aria-labelledby="cl-h">
+  <div class="wrap">
+    <h2 id="cl-h" class="display">See which roles you can win</h2>
+    <div class="close-actions">
+      <a class="btn btn-primary btn-lg" href="#"><svg class="icon" aria-hidden="true"><use href="#i-upload"/></svg> Upload your resume</a>
+      <a class="btn btn-quiet btn-lg" href="feed.html">Try with a sample resume</a>
+    </div>
+  </div>
+</section>
+</main>
+<footer class="footer">
+  <div class="wrap footer-inner">
+    <a class="brand" href="index.html" aria-label="JobLens home"><svg class="brand-mark" viewBox="0 0 32 32" aria-hidden="true"><use href="#i-lens"/></svg><span class="brand-word">JobLens</span></a>
+    <ul>
+      <li><a href="#">Privacy</a></li><li><a href="#">Terms</a></li><li><a href="#">Delete my data</a></li>
+      <li><a href="#">Connect platforms</a></li><li><a href="#">Service status</a></li><li><a href="#">Source code</a></li>
+    </ul>
+    <p class="note">Guest data is deleted after 24 hours. Your resume file is never stored. No ads, no trackers, no resale.
+    Prototype: every person, company and resume shown is fictional.</p>
+  </div>
+</footer>
+</body>
+</html>

@@ -99,7 +99,7 @@ def token(client: httpx.Client, min_valid_s: int = 300) -> tuple[str, str]:
 
 
 # Indexable pages (keep in step with joblens.web.router.SITEMAP_PATHS; a test checks it) plus the crawler files.
-PUBLIC_PATHS = ("/", "/start", "/connect", "/privacy", "/terms", "/robots.txt", "/sitemap.xml")
+PUBLIC_PATHS = ("/", "/start", "/check", "/connect", "/privacy", "/terms", "/robots.txt", "/sitemap.xml")
 
 
 def _robots_headers() -> list[dict]:

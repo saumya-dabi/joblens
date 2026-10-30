@@ -35,6 +35,7 @@
     </div>
     <div class="job-head-actions">
       {% if job.apply_url %}<a class="btn btn-primary" href="{{ job.apply_url }}" rel="noopener nofollow" target="_blank">Apply on the original site {{ icon("external") }}<span class="visually-hidden"> (opens in a new tab)</span></a>{% endif %}
+      <a class="btn btn-secondary fit-report-link" href="/jobs/{{ job.id }}/fit">{{ icon("lens") }} Full fit report</a>
       <div class="track-box" id="track-box">
         {% if saved_status %}
         <form method="post" action="/tracker/{{ job.id }}" class="track-form">

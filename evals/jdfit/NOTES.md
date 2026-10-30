@@ -37,3 +37,16 @@ missing.
 clear non-fits and applies the must-have cap, not that its scores are calibrated across industries. Spearman is
 limited by ties: 5 JDs score 88 to 100 while their labels span High and High/Medium. The Stage 3 rerank only runs
 on the top N jobs from Stages 1 and 2 (DR-005).
+
+**Tailoring (`tailor-v1`, added 2026-10-30, INBOX item A).** The eval now also runs the report's tailoring stage
+(`joblens/match/jdfit/tailor.py`): the 5 resume lines most relevant to the must-haves (chosen by a rule, not the
+model) rewritten in the JD's words, plus one talking point per gap. Before this change the eval had no tailoring
+metric; band accuracy (10/10), credit without evidence (0) and gap detection (4/4) are unchanged from the `jdfit-v3`
+run above (extraction and match prompts were not touched, so `PROMPT_VERSION` stays `jdfit-v3`). Two consecutive
+`--fresh` runs on 2026-10-30 both had 0 fallbacks, 10/10 bands, 0 credit without evidence and 0/20 invented numbers
+in tailored bullets; the first run's top 4 had a single gap, whose model-written point the guard replaced because
+"0 to 1" (the product idiom) counted as numbers. The guard now ignores that idiom and line ids and allows numbers
+that appear in the requirement or the resume, and the eval also tailors the 4 lowest-scoring JDs so gap points are
+actually exercised (21 gaps in the run reported above). OpenRouter answered HTTP 401 for both runs and
+`gemini-3-flash-preview` was out of daily quota, so every call used `gemini-flash-lite-latest`; a stronger or weaker
+model may invent numbers more often, which the guard rejects (the report then shows the original line).

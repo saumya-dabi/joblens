@@ -2,7 +2,7 @@
 
 Ported from the JD Fit Engine (github.com/saumya-dabi, ai-portfolio/jdfit).
 
-Run: 2026-10-29 21:34 UTC | prompt jdfit-v3 | chain: gemini:gemini-3-flash-preview, gemini:gemini-flash-lite-latest, openrouter:google/gemma-4-31b-it:free, openrouter:nvidia/nemotron-3-ultra-550b-a55b:free, omniroute:auto/best-free
+Run: 2026-10-30 15:07 UTC | prompt jdfit-v3 | chain: gemini:gemini-3-flash-preview, gemini:gemini-flash-lite-latest, openrouter:google/gemma-4-31b-it:free, openrouter:nvidia/nemotron-3-ultra-550b-a55b:free
 Resume: Fictional persona: Priya Raman, AI product manager (synthetic test resume, not a real person). 10 synthetic JDs adapted from the original engine's labelled set; labels in
 `evals/jdfit/data.py` were set by hand before any run. Command: `.venv/bin/python -m evals.jdfit.eval`.
 
@@ -13,16 +13,25 @@ Resume: Fictional persona: Priya Raman, AI product manager (synthetic test resum
 - fallbacks: 0
 - band_accuracy: 10/10
 - band_accuracy_strict_primary_label: 9/10
-- spearman_vs_labels: 0.823
+- spearman_vs_labels: 0.81
 - credit_without_evidence: 0
-- credit_revoked_by_validation: 0
+- credit_revoked_by_validation: 1
 - revoked_no_valid_id: 0
-- revoked_no_overlap: 0
+- revoked_no_overlap: 1
 - must_gap_detection_non_fit: 4/4
+- tailor_fallbacks: 0
+- tailored_bullets_with_invented_numbers: 0/20
+- tailored_bullets_with_invented_numbers_all_8_jds: 0/40
+- tailored_bullets_shown_with_invented_numbers: 0/40
+- tailored_rewrites_rejected_by_guard: 0
+- gap_points: 21 for 21 gaps
+- gap_points_from_llm: 21
+- gap_points_replaced_by_guard: 0
+- gap_points_not_for_a_gap: 0
 - drift_run1_vs_run2_cached: {"pairs": 10, "mean_abs_score_diff": 0, "max_abs_score_diff": 0, "band_changes": 0}
-- drift_run1_vs_run3_uncached: {"pairs": 10, "mean_abs_score_diff": 2.5, "max_abs_score_diff": 8, "band_changes": 0}
-- run_seconds: {"run1": 0.0, "run2": 0.0, "run3": 113.5}
-- models_used: ["gemini:gemini-flash-lite-latest", "omniroute:auto/best-free"]
+- drift_run1_vs_run3_uncached: {"pairs": 10, "mean_abs_score_diff": 0.4, "max_abs_score_diff": 4, "band_changes": 0}
+- run_seconds: {"run1": 137.3, "run2": 0.0, "run3": 147.9}
+- models_used: ["gemini:gemini-flash-lite-latest"]
 
 Definitions: band accuracy counts a JD correct when run 1's band is one of its accepted labels (strict uses
 only the first label). Spearman is between run-1 scores and the mean label order (Low 0, Medium 1, High 2).
@@ -36,16 +45,48 @@ expected must-have gap group appears in the flagged must-have gaps. Drift: run 2
 
 | JD | Label | Scores (run1, run2, run3) | Band | OK | Capped | Reqs (must) | Revoked | Must-have gaps flagged |
 |---|---|---|---|---|---|---|---|---|
-| ai-pm-genai | High | 93, 93, 93 | High | yes | - | 9 (5) | - | - |
-| technical-pm-platform | High/Medium | 100, 100, 100 | High | yes | - | 7 (5) | - | - |
-| fintech-lending-pm | Medium/High | 88, 88, 96 | High | yes | - | 7 (5) | - | - |
-| marketplace-pm | High/Medium | 100, 100, 94 | High | yes | - | 5 (4) | - | - |
-| sr-ai-pm-10y | Low/Medium | 0, 0, 8 | Low | yes | - | 7 (5) | - | 10+ years of product management experience; 5+ years leading AI/ML platform products; Experience managing a team of PMs; |
-| ml-scientist | Low | 0, 0, 0 | Low | yes | - | 5 (4) | - | PhD or MS in Computer Science or ML; 4+ years training deep learning models in PyTorch; Publications at top ML venues li |
-| hardware-pm | Low | 8, 8, 11 | Low | yes | - | 7 (6) | - | 5+ years in semiconductor or hardware product management; Experience with chip tape-out cycles; Experience with silicon  |
-| product-strategy-consult | High/Medium | 96, 96, 96 | High | yes | - | 7 (5) | - | - |
-| ios-engineer | Low | 0, 0, 0 | Low | yes | - | 6 (6) | - | 5+ years building iOS apps in Swift and SwiftUI; Published apps on the App Store; Deep knowledge of Core Data; Deep know |
-| growth-pm-d2c | Medium | 69, 69, 69 | Medium | yes | yes | 6 (5) | - | Experience collaborating with performance marketing teams |
+| ai-pm-genai | High | 89, 89, 89 | High | yes | - | 9 (5) | 0 | - |
+| technical-pm-platform | High/Medium | 100, 100, 100 | High | yes | - | 7 (5) | 0 | - |
+| fintech-lending-pm | Medium/High | 92, 92, 88 | High | yes | - | 7 (5) | 0 | - |
+| marketplace-pm | High/Medium | 100, 100, 100 | High | yes | - | 5 (4) | 0 | - |
+| sr-ai-pm-10y | Low/Medium | 8, 8, 8 | Low | yes | - | 7 (5) | 0 | 10+ years of product management experience; Experience managing a team of PMs; Track record of products with $50M+ ARR;  |
+| ml-scientist | Low | 0, 0, 0 | Low | yes | - | 5 (4) | 0 | PhD or MS in Computer Science or ML; 4+ years training and fine-tuning deep learning models in PyTorch; Publications at  |
+| hardware-pm | Low | 11, 11, 11 | Low | yes | - | 5 (4) | 0 | 5+ years in semiconductor or hardware product management; Experience with chip tape-out cycles and silicon validation; W |
+| product-strategy-consult | High/Medium | 96, 96, 96 | High | yes | - | 7 (5) | 0 | - |
+| ios-engineer | Low | 0, 0, 0 | Low | yes | - | 5 (5) | 0 | 5+ years building iOS apps in Swift and SwiftUI; Published apps on the App Store; Deep knowledge of Core Data; Experienc |
+| growth-pm-d2c | Medium | 69, 69, 69 | Medium | yes | yes | 7 (6) | 1 | Experience with performance marketing collaboration |
+
+## Tailoring (tailor-v1): top-5 bullets and gap talking points
+
+Run on the 4 best-scoring JDs of run 1 (group top; the primary bullet metric, as in the original engine's
+eval: 4 x 5 bullets = 20) and the 4 lowest-scoring ones (group low: the most gaps, for the gap points).
+'Invented' counts the model's raw rewrites with a number that is not in their source line
+(engine.fabrication_check); the guard rejects those and the report shows the original line, so 'shown'
+must be 0. Gap points: one per gap requirement; the guard replaces points with numbers found in neither
+the requirement nor the resume, or first-person experience claims, by a template.
+
+| JD | Group | Source | Rewrites | Invented (rejected) | Shown with invented | Gaps | Gap points (LLM, replaced) |
+|---|---|---|---|---|---|---|---|
+| technical-pm-platform | top | llm | 5/5 | 0 | 0 | 0 | 0 (0, 0) |
+| marketplace-pm | top | llm | 5/5 | 0 | 0 | 0 | 0 (0, 0) |
+| product-strategy-consult | top | llm | 5/5 | 0 | 0 | 0 | 0 (0, 0) |
+| fintech-lending-pm | top | llm | 5/5 | 0 | 0 | 1 | 1 (1, 0) |
+| ios-engineer | low | llm | 5/5 | 0 | 0 | 5 | 5 (5, 0) |
+| ml-scientist | low | llm | 5/5 | 0 | 0 | 5 | 5 (5, 0) |
+| sr-ai-pm-10y | low | llm | 5/5 | 0 | 0 | 6 | 6 (6, 0) |
+| hardware-pm | low | llm | 5/5 | 0 | 0 | 4 | 4 (4, 0) |
+
+Accepted rewrites, verbatim:
+
+- `Owned data migration of 1.2M invoice records from legacy billing to a new ledger service on AWS with zero reconciliation breaks, defining test strategy and release checklist.` (source: `Owned the migration of 1.2M invoice records from the legacy billing system to the new ledger service on AWS with zero reconciliation breaks, defining the test strategy and release checklist.`)
+- `Wrote technical specs for public REST invoicing APIs and webhooks with the platform team, driving adoption to 140 integration partners.` (source: `Wrote technical specs for the public REST invoicing API and webhooks with the platform team, and drove adoption to 140 integration partners.`)
+
+Gap talking points, verbatim:
+
+- Knowledge of credit underwriting, bureau data or GST data: Say plainly that direct credit underwriting or bureau data experience is not on the resume, but point to market-sizing and competitive analyses for digital lending roadmaps and background-verification work with risk and operations teams. Suggest that domain knowledge will be quickly learned through collaboration with risk stakeholders. (llm)
+- 5+ years building iOS apps in Swift and SwiftUI: Say plainly that your professional background is in product management rather than dedicated iOS development. Point to your computer engineering degree as a foundational technical base, and express enthusiasm for transitioning your technical problem-solving skills into hands-on iOS engineering. (llm)
+- Published apps on the App Store: Acknowledge that you do not have apps published on the App Store on your resume. Focus instead on your track record of shipping software products like support copilots and platform features to production users, and discuss how you plan to apply that delivery rigor to mobile. (llm)
+- PhD or MS in Computer Science or ML: Say plainly that you hold a B.E. in Computer Engineering from the College of Engineering Pune, and emphasize your practical engineering background in building and evaluating applied AI systems. (llm)
 
 ## Notes
 
@@ -86,3 +127,16 @@ missing.
 clear non-fits and applies the must-have cap, not that its scores are calibrated across industries. Spearman is
 limited by ties: 5 JDs score 88 to 100 while their labels span High and High/Medium. The Stage 3 rerank only runs
 on the top N jobs from Stages 1 and 2 (DR-005).
+
+**Tailoring (`tailor-v1`, added 2026-10-30, INBOX item A).** The eval now also runs the report's tailoring stage
+(`joblens/match/jdfit/tailor.py`): the 5 resume lines most relevant to the must-haves (chosen by a rule, not the
+model) rewritten in the JD's words, plus one talking point per gap. Before this change the eval had no tailoring
+metric; band accuracy (10/10), credit without evidence (0) and gap detection (4/4) are unchanged from the `jdfit-v3`
+run above (extraction and match prompts were not touched, so `PROMPT_VERSION` stays `jdfit-v3`). Two consecutive
+`--fresh` runs on 2026-10-30 both had 0 fallbacks, 10/10 bands, 0 credit without evidence and 0/20 invented numbers
+in tailored bullets; the first run's top 4 had a single gap, whose model-written point the guard replaced because
+"0 to 1" (the product idiom) counted as numbers. The guard now ignores that idiom and line ids and allows numbers
+that appear in the requirement or the resume, and the eval also tailors the 4 lowest-scoring JDs so gap points are
+actually exercised (21 gaps in the run reported above). OpenRouter answered HTTP 401 for both runs and
+`gemini-3-flash-preview` was out of daily quota, so every call used `gemini-flash-lite-latest`; a stronger or weaker
+model may invent numbers more often, which the guard rejects (the report then shows the original line).

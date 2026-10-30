@@ -32,6 +32,7 @@
 <link rel="stylesheet" href="{{ static('app.css') }}">
 <script src="{{ static('htmx.min.js') }}" defer></script>
 <script src="{{ static('app.js') }}" defer></script>
+{% block head %}{% endblock %}
 </head>
 <body class="page-{{ page or 'other' }}">
 <a class="skip" href="#main">Skip to content</a>
@@ -47,6 +48,7 @@
         <li><a href="/saved"{% if page == 'saved' %} aria-current="page"{% endif %}>Saved</a></li>
         <li><a href="/tracker"{% if page == 'tracker' %} aria-current="page"{% endif %}>Tracker</a></li>
         <li><a href="/connect"{% if page == 'connect' %} aria-current="page"{% endif %}>Connect</a></li>
+        <li><a href="/check"{% if page == 'check' %} aria-current="page"{% endif %}>Check any JD</a></li>
       </ul>
     </nav>
     {% if not nav_profile_id and page != 'start' %}<a class="btn btn-primary btn-sm masthead-cta" href="/start">Upload resume</a>{% endif %}

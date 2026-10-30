@@ -40,7 +40,7 @@ it `[handled run N]`.
   5. Tests for counters (guest session, IP, signed-in bypass, global cap, UTC reset) + live check on the deployed URL.
      Note it in docs/DECISIONS.md as a DR and in BUILD_LOG.
 
-- 2026-10-30T12:50Z: and lastly I want you to make my jd fit project with this only and once the idea is finalised use impecceable to design the best UI possible for us ... first one [merge JD Fit into JobLens, retire the standalone site] and also update the portfolio and place job lens there JD fit can be updated ... Whole JobLens: landing, upload, feed, job detail and the new JD Fit report, as one consistent product ... no restrictions over this design the best as per the use case after the research ... try to complete it by the product launch if not completed then push the launch
+- 2026-10-30T12:50Z [handled run 9: A (JD Fit merged, standalone retired, portfolio updated)]: and lastly I want you to make my jd fit project with this only and once the idea is finalised use impecceable to design the best UI possible for us ... first one [merge JD Fit into JobLens, retire the standalone site] and also update the portfolio and place job lens there JD fit can be updated ... Whole JobLens: landing, upload, feed, job detail and the new JD Fit report, as one consistent product ... no restrictions over this design the best as per the use case after the research ... try to complete it by the product launch if not completed then push the launch
   (Operator spec, agreed with Saumya. Order: the free-trial item above FIRST, then A, B, C. Deadline: everything
   live and verified by 2026-10-31T05:00Z; an operator launch gate at 05:15Z keeps or pushes the Product Hunt launch
   (00:01 PDT = 07:01Z) based on what is live. Plan runs so each one ships a working, deployed slice; never leave
@@ -72,3 +72,4 @@ it `[handled run N]`.
      the portfolio between 01:45Z and 02:45Z on Tue/Sat (blog cron). Verify the live URLs return 200 and show the
      change.
   Telegram: one update when each of free-trial, A, B, C is live, plus any blocker.
+- 2026-10-30T15:45Z [operator, agreed with Saumya]: Product Hunt launch PUSHED to Sat 2026-11-07 00:01 PST (08:01Z), verified "Scheduled" on the PH edit page. New deadline for free-trial + A, B, C: live and verified by 2026-11-06T18:00Z (this replaces the 2026-10-31T05:00Z deadline and the 05:15Z launch gate above). Keep the per-item Telegram updates, and when A, B and C are ALL live send one final Telegram message headed "JobLens: all asks done" listing each verified live URL (JobLens JD Fit page, jdfit-engine redirect, portfolio /jdfit and /work/joblens), the scorecard pass count, and the deploy/brand/ files the operator must upload to LinkedIn/Product Hunt.

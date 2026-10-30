@@ -1144,25 +1144,25 @@
  {
   "id": "S11",
   "metric": "Alert-parser hold-out accuracy (new hand-labelled holdouts)",
-  "value": "85.1% fields (131/154) over 10 holdouts",
+  "value": "100.0% fields (154/154) over 10 holdouts",
   "target": ">= 90% of fields",
-  "pass": false,
+  "pass": true,
   "command": "parse_alert_email over tests/fixtures/alerts/holdout_p9_*.eml vs .json",
-  "details": "holdout_p9_cutshort_at_company_b64.eml 15/17, holdout_p9_foundit_tracked_qp.eml 0/17, holdout_p9_glassdoor_single_qp.eml 9/9, holdout_p9_hirist_multipart_qp.eml 17/17, holdout_p9_indeed_outlook_fwd.eml 17/17, holdout_p9_instahyre_labels_8bit.eml 17/17, holdout_p9_linkedin_newtemplate_b64.eml 25/25, holdout_p9_naukri_nonalert_profileviews.eml 1/1, holdout_p9_naukri_plaintext_qp.eml 13/17, holdout_p9_wellfound_tagline_qp.eml 17/17",
-  "measured_at": "2026-10-30T13:33:24Z",
+  "details": "holdout_p9_cutshort_at_company_b64.eml 17/17, holdout_p9_foundit_tracked_qp.eml 17/17, holdout_p9_glassdoor_single_qp.eml 9/9, holdout_p9_hirist_multipart_qp.eml 17/17, holdout_p9_indeed_outlook_fwd.eml 17/17, holdout_p9_instahyre_labels_8bit.eml 17/17, holdout_p9_linkedin_newtemplate_b64.eml 25/25, holdout_p9_naukri_nonalert_profileviews.eml 1/1, holdout_p9_naukri_plaintext_qp.eml 17/17, holdout_p9_wellfound_tagline_qp.eml 17/17",
+  "measured_at": "2026-10-30T14:42:40Z",
   "data": {
    "files": 10,
    "fields": 154,
-   "correct": 131,
+   "correct": 154,
    "per_file": [
     {
      "file": "holdout_p9_cutshort_at_company_b64.eml",
-     "correct": 15,
+     "correct": 17,
      "fields": 17
     },
     {
      "file": "holdout_p9_foundit_tracked_qp.eml",
-     "correct": 0,
+     "correct": 17,
      "fields": 17
     },
     {
@@ -1197,7 +1197,7 @@
     },
     {
      "file": "holdout_p9_naukri_plaintext_qp.eml",
-     "correct": 13,
+     "correct": 17,
      "fields": 17
     },
     {
@@ -1206,7 +1206,7 @@
      "fields": 17
     }
    ],
-   "notes": "holdout_p9_cutshort_at_company_b64.eml 15/17, holdout_p9_foundit_tracked_qp.eml 0/17, holdout_p9_glassdoor_single_qp.eml 9/9, holdout_p9_hirist_multipart_qp.eml 17/17, holdout_p9_indeed_outlook_fwd.eml 17/17, holdout_p9_instahyre_labels_8bit.eml 17/17, holdout_p9_linkedin_newtemplate_b64.eml 25/25, holdout_p9_naukri_nonalert_profileviews.eml 1/1, holdout_p9_naukri_plaintext_qp.eml 13/17, holdout_p9_wellfound_tagline_qp.eml 17/17"
+   "notes": "holdout_p9_cutshort_at_company_b64.eml 17/17, holdout_p9_foundit_tracked_qp.eml 17/17, holdout_p9_glassdoor_single_qp.eml 9/9, holdout_p9_hirist_multipart_qp.eml 17/17, holdout_p9_indeed_outlook_fwd.eml 17/17, holdout_p9_instahyre_labels_8bit.eml 17/17, holdout_p9_linkedin_newtemplate_b64.eml 25/25, holdout_p9_naukri_nonalert_profileviews.eml 1/1, holdout_p9_naukri_plaintext_qp.eml 17/17, holdout_p9_wellfound_tagline_qp.eml 17/17"
   }
  },
  {

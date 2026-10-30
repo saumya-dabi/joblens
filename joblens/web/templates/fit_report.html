@@ -1,0 +1,36 @@
+{% extends "base.html" %}
+{% from "_macros.html" import icon %}
+{% block title %}{% if start %}Full fit report: {{ job.title }} at {{ job.company_name }}{% else %}Fit report: {{ rep.title or "job description" }}{% endif %} · JobLens{% endblock %}
+{% block robots %}<meta name="robots" content="noindex">{% endblock %}
+{% block head %}<link rel="stylesheet" href="{{ static('fit.css') }}"><script src="{{ static('fitmap.js') }}" defer></script>{% endblock %}
+{% block main %}
+<div class="wrap fit-page">
+  {% if start %}
+  <p class="crumbs"><a href="/jobs/{{ job.id }}">{{ icon("arrow", cls="icon-xs flip") }} Back to the job</a></p>
+  <header class="page-head">
+    <h1 class="h1">Full fit report</h1>
+    <p class="lead"><strong>{{ job.title }}</strong> at {{ job.company_name }}</p>
+  </header>
+  {% if error %}<p class="banner banner-warn" role="alert">{{ error }}</p>{% endif %}
+  {% if latest %}<p class="banner banner-info"><span>You already have a report for this job. <a href="/fit/{{ latest }}">Open it</a>, or make a new one below.</span></p>{% endif %}
+  <form class="panel fit-start" method="post" action="/jobs/{{ job.id }}/fit">
+    <p>The report maps each of the job's requirements to the line of your resume that proves it (no credit without a cited line), caps the score when a must-have is missing, rewrites your five most relevant bullets in the job's words (a rule rejects any rewrite that adds a number), and gives one honest talking point per gap.</p>
+    {% include "partials/fit_resume_choice.html" %}
+    <div class="check-actions">
+      <button class="btn btn-primary" type="submit">{{ icon("lens") }} Make the report</button>
+      {% if trial.is_guest and trial.remaining is not none %}
+        <span class="trial-remaining muted">({{ trial.remaining }} free AI check{{ 's' if trial.remaining != 1 else '' }} left today)</span>
+      {% endif %}
+    </div>
+  </form>
+  {% else %}
+  <p class="crumbs">{% if rep.job_id %}<a href="/jobs/{{ rep.job_id }}">{{ icon("arrow", cls="icon-xs flip") }} Back to the job</a>{% else %}<a href="/check">{{ icon("arrow", cls="icon-xs flip") }} Check another job description</a>{% endif %}</p>
+  <header class="page-head">
+    <h1 class="h1">Fit report</h1>
+    <p class="lead"><strong>{{ rep.title or "Pasted job description" }}</strong>{% if rep.company %} at {{ rep.company }}{% endif %}, against {{ resume_label }}.
+      {% if rep.source_url and not rep.job_id %}<a href="{{ rep.source_url }}" rel="noopener nofollow" target="_blank">Posting {{ icon("external", cls="icon-xs") }}<span class="visually-hidden"> (opens in a new tab)</span></a>{% endif %}</p>
+  </header>
+  {% include "partials/fit_report_body.html" %}
+  {% endif %}
+</div>
+{% endblock %}

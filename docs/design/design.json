@@ -1,0 +1,57 @@
+{
+  "schemaVersion": 2,
+  "note": "Sidecar for DESIGN.md (impeccable). Normally lives at .impeccable/design.json; kept here because this run's write boundary was docs/design/. Copy to .impeccable/design.json when the build run adopts it.",
+  "northStar": "The eye test for a job search: big claims at the top of the chart, the lines that earn each point read through a lens at the bottom.",
+  "modes": {
+    "persuade": ["/", "/connect (top band)", "close bands"],
+    "operate": ["/start", "/p/{id}", "/p/{id}/feed", "/jobs/{id}", "/check", "/saved", "/tracker", "/connect (forms)"],
+    "read": ["/privacy", "/terms", "/delete"]
+  },
+  "colorMeta": {
+    "room": {"displayName": "Exam room", "role": "shell, landing ground, footer"},
+    "paper": {"displayName": "Lit chart", "role": "cards, panels, the hero chart"},
+    "chart": {"displayName": "Chart white", "role": "working ground"},
+    "ink": {"displayName": "Snellen black", "role": "text, primary buttons"},
+    "strong": {"displayName": "Duochrome green (text weight)", "role": "verdict: strong", "contrast": {"on-paper": 5.49}},
+    "partial": {"displayName": "Ochre", "role": "verdict: partial (marks/wires); text uses partial-ink", "contrast": {"partial-ink-on-paper": 5.93}},
+    "gap": {"displayName": "Duochrome red (text weight)", "role": "verdict: gap, cap", "contrast": {"on-paper": 5.63}},
+    "duochrome-red": {"role": "large fields and logo only", "contrast": {"ink-on": 5.54}},
+    "duochrome-green": {"role": "large fields and logo only", "contrast": {"ink-on": 7.37}},
+    "lamp": {"displayName": "Lamp", "role": "fresh (<48 h) and focus halo only", "contrast": {"ink-on": 12.82}},
+    "ink-muted": {"role": "lowest text tone", "contrast": {"on-chart": 5.54, "on-paper": 6.11}},
+    "room-ink-muted": {"role": "secondary text on room", "contrast": {"on-room": 8.49}}
+  },
+  "typographyMeta": {
+    "display-chart": {"source": "https://github.com/anewtypeofinterference/Optician-Sans", "license": "OFL-1.1", "file": "optician-sans.woff2", "bytes": 12920, "notes": "Caps-only eye-chart face; no currency glyphs; never letter-spaced."},
+    "body": {"source": "Braille Institute, Atkinson Hyperlegible", "license": "OFL-1.1", "files": ["atkinson-400.woff2", "atkinson-400i.woff2", "atkinson-700.woff2"]}
+  },
+  "shadows": {
+    "card": "0 1px 2px rgb(15 20 25 / 0.06), 0 6px 18px -10px rgb(15 20 25 / 0.22)",
+    "lift": "0 2px 4px rgb(15 20 25 / 0.08), 0 16px 36px -18px rgb(15 20 25 / 0.35)",
+    "glow": "0 0 0 1px rgb(255 255 255 / 0.06), 0 40px 90px -40px rgb(0 0 0 / 0.75)",
+    "lens": "0 0 0 10px #0f1419, 0 0 0 13px #5a6672, 0 30px 60px -20px rgb(0 0 0 / 0.7)"
+  },
+  "focus": "outline: 2px solid var(--ink); outline-offset: 2px; box-shadow: 0 0 0 5px var(--lit); (outline var(--room-ink) on room)",
+  "motion": {
+    "ease": "cubic-bezier(0.16, 1, 0.3, 1)",
+    "durations": {"press": "150ms", "hover": "200ms", "wire": "200ms", "gauge": "700ms", "chartFocus": "900ms"},
+    "moments": {
+      "landing": "chart blur(3px) to 0 and lens settle, once on load",
+      "report": "gauge fill 0 to score and numeral count-up, once",
+      "htmxSwap": "opacity 0.4 to 1, 150ms"
+    },
+    "reducedMotion": "all animation and transition off; final states shown"
+  },
+  "breakpoints": {"phone": "<=600px", "tablet": "601-860px", "small-desktop": "861-1060px", "desktop": ">=1061px", "designWidths": [375, 1440]},
+  "components": {
+    "cap-gauge": {
+      "html": "<div class=\"score fit-med\"><svg class=\"gauge\" viewBox=\"0 -12 120 76\" aria-hidden=\"true\"><path class=\"track\" d=\"M10,60 A50,50 0 0 1 110,60\"/><path class=\"capzone\" d=\"M10,60 A50,50 0 0 1 110,60\" stroke-dasharray=\"0 108.38 48.69 999\"/><path class=\"fill\" d=\"M10,60 A50,50 0 0 1 110,60\" stroke-dasharray=\"108.38 999\"/></svg><span class=\"score-num\">69</span><span class=\"score-band\">Medium fit</span><span class=\"vh\">Fit score 69 out of 100, medium fit, capped at 69.</span></div>",
+      "css": "see docs/design/prototype/joblens.css: .gauge, .score, .fit-*"
+    },
+    "verdict-mark": {"html": "<span class=\"vmark\"><svg viewBox=\"0 0 24 24\"><path d=\"M5 12.5l4.5 4.5L19 7.5\"/></svg></span><span class=\"vword\">Strong</span>"},
+    "button-primary": {"html": "<a class=\"btn btn-primary\" href=\"/start\">Upload your resume</a>"},
+    "fresh-tag": {"html": "<span class=\"fresh\">19 h ago</span>"}
+  },
+  "dos": ["Quote the resume line wherever a score is credited", "Show the cap on the same mark as the score", "State absences as facts", "Label samples as fictional next to the sample"],
+  "donts": ["Bare numbers or percentage rings", "Verdict colours for non-verdicts", "Optician Sans for sentences, quotes or prices", "Eyebrows, gradient text, glass, offset shadows", "Auto-scrolling tickers"]
+}

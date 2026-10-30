@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Check any job description · JobLens</title>
+<meta name="description" content="Paste any job description and get an evidence-backed fit report.">
+<meta name="theme-color" content="#101820">
+<link rel="icon" href="brand/favicon.svg" type="image/svg+xml">
+<link rel="preload" href="fonts/optician-sans.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="fonts/atkinson-400.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="joblens.css">
+<script src="proto.js" defer></script>
+</head>
+<body class="page-check">
+<a class="skip" href="#main">Skip to content</a>
+<svg width="0" height="0" class="vh" aria-hidden="true" focusable="false">
+<symbol id="i-check" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></symbol>
+<symbol id="i-x" viewBox="0 0 24 24"><path d="M7 7l10 10M17 7 7 17"/></symbol>
+<symbol id="i-upload" viewBox="0 0 24 24"><path d="M12 15V4M7.5 8.5 12 4l4.5 4.5M4.5 15v3.5a1.5 1.5 0 0 0 1.5 1.5h12a1.5 1.5 0 0 0 1.5-1.5V15"/></symbol>
+<symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></symbol>
+<symbol id="i-users" viewBox="0 0 24 24"><circle cx="9" cy="8.5" r="3.2"/><path d="M3.5 19c.9-3 3-4.6 5.5-4.6s4.6 1.6 5.5 4.6"/><path d="M15.5 5.6a3.2 3.2 0 0 1 0 5.8M17.5 14.7c1.5.6 2.5 2 3 4.3"/></symbol>
+<symbol id="i-bookmark" viewBox="0 0 24 24"><path d="M7 4.5h10v15l-5-3.6-5 3.6z"/></symbol>
+<symbol id="i-external" viewBox="0 0 24 24"><path d="M13.5 4.5h6v6M19.5 4.5l-8 8M17 14v4.5a1 1 0 0 1-1 1H5.5a1 1 0 0 1-1-1V8a1 1 0 0 1 1-1H10"/></symbol>
+<symbol id="i-back" viewBox="0 0 24 24"><path d="M19 12H5M11 6l-6 6 6 6"/></symbol>
+<symbol id="i-shield" viewBox="0 0 24 24"><path d="M12 3.5 5 6v5.5c0 4.2 2.9 7.6 7 9 4.1-1.4 7-4.8 7-9V6z"/></symbol>
+<symbol id="i-trash" viewBox="0 0 24 24"><path d="M4.5 7h15M9.5 7V4.5h5V7M6.5 7l1 12.5h9l1-12.5"/></symbol>
+<symbol id="i-key" viewBox="0 0 24 24"><circle cx="8" cy="12" r="3.5"/><path d="M11.5 12h9M17 12v3M20 12v2"/></symbol>
+<symbol id="i-filter" viewBox="0 0 24 24"><path d="M4 7h16M7 12h10M10 17h4"/></symbol>
+<symbol id="i-pen" viewBox="0 0 24 24"><path d="M4 20h4L19.5 8.5a2.1 2.1 0 0 0-4-4L4 16z"/></symbol>
+<symbol id="i-lens" viewBox="0 0 32 32"><path d="M14 3.5a10.5 10.5 0 0 0 0 21z" fill="#f05a4f" stroke="none"/><path d="M14 3.5a10.5 10.5 0 0 1 0 21z" fill="#46b873" stroke="none"/><circle cx="14" cy="14" r="10.5" fill="none" stroke="currentColor" stroke-width="2.6"/><path d="M22.5 22.5 28 28" stroke="currentColor" stroke-width="4" stroke-linecap="round"/></symbol>
+</svg>
+<header class="topbar room">
+  <div class="wrap topbar-inner">
+    <a class="brand" href="index.html" aria-label="JobLens home"><svg class="brand-mark" viewBox="0 0 32 32" aria-hidden="true"><use href="#i-lens"/></svg><span class="brand-word">JobLens</span></a>
+    <nav class="topnav" aria-label="Main"><a href="feed.html">Feed</a><a href="check.html" aria-current="page">Check a JD</a><a href="#">Saved</a><a href="#">Tracker</a><a href="#">Connect</a></nav>
+    <div class="topbar-right"><span class="meter"><span class="meter-dots" aria-hidden="true"><i class="used"></i><i></i><i></i></span><span><b>2 of 3</b> <span class="label">free deep checks left today</span></span></span><a class="btn btn-quiet btn-sm" href="#">Sign in</a></div>
+  </div>
+</header><nav class="subnav" aria-label="Main (compact)"><ul><li><a href="feed.html">Feed</a></li><li><a href="check.html" aria-current="page">Check a JD</a></li><li><a href="#">Saved</a></li><li><a href="#">Tracker</a></li><li><a href="#">Connect</a></li></ul></nav>
+<main id="main" class="wrap" style="max-width:880px">
+  <div class="pagehead"><div><h1 class="h1">Check any job description</h1>
+    <p class="lede">Paste a posting from anywhere. You'll get the same report: every requirement, the resume line behind it, and an honest score.</p></div></div>
+  <form class="panel" action="report.html" method="get" style="display:grid;gap:16px;margin-bottom:64px">
+    <div style="display:grid;gap:6px"><label for="jd" style="font-weight:700">Job description</label>
+      <textarea id="jd" rows="10" style="width:100%;border:1px solid var(--rule-2);border-radius:var(--r-sm);padding:12px;background:var(--paper)" placeholder="Paste the full posting, including requirements"></textarea>
+      <p class="hint" style="margin:0">Or paste a link to a Greenhouse, Lever, Ashby, Workable or Workday posting.</p></div>
+    <div style="display:grid;gap:6px"><span style="font-weight:700">Resume</span>
+      <p style="margin:0">Using <strong>Alex Rivera (sample)</strong>. <a href="#">Upload a different resume</a></p></div>
+    <div style="display:flex;flex-wrap:wrap;gap:12px;align-items:center"><button class="btn btn-primary btn-lg" type="submit">Check my fit</button>
+      <span class="hint">Uses 1 of your 2 remaining free deep checks today.</span></div>
+  </form>
+</main>
+<footer class="footer">
+  <div class="wrap footer-inner">
+    <a class="brand" href="index.html" aria-label="JobLens home"><svg class="brand-mark" viewBox="0 0 32 32" aria-hidden="true"><use href="#i-lens"/></svg><span class="brand-word">JobLens</span></a>
+    <ul>
+      <li><a href="#">Privacy</a></li><li><a href="#">Terms</a></li><li><a href="#">Delete my data</a></li>
+      <li><a href="#">Connect platforms</a></li><li><a href="#">Service status</a></li><li><a href="#">Source code</a></li>
+    </ul>
+    <p class="note">Guest data is deleted after 24 hours. Your resume file is never stored. No ads, no trackers, no resale.
+    Prototype: every person, company and resume shown is fictional.</p>
+  </div>
+</footer>
+</body>
+</html>

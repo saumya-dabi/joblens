@@ -6,6 +6,7 @@ import sqlite3
 from collections.abc import Iterator
 from contextlib import contextmanager
 from pathlib import Path
+from urllib.parse import quote
 
 MIGRATIONS_DIR = Path(__file__).resolve().parent / "migrations"
 
@@ -20,6 +21,28 @@ def connect(db_path: Path | str) -> sqlite3.Connection:
     conn.execute("PRAGMA synchronous=NORMAL")
     conn.execute("PRAGMA foreign_keys=ON")
     conn.execute("PRAGMA busy_timeout=30000")
+    return conn
+
+
+READ_BUSY_TIMEOUT_MS = 5000
+
+
+def connect_readonly(db_path: Path | str, busy_timeout_ms: int = READ_BUSY_TIMEOUT_MS) -> sqlite3.Connection:
+    """A read-only connection of its own for request-path reads (QA-05).
+
+    The app's shared connection (`app.state.db`) is one sqlite3 handle for every request thread: SQLite holds its
+    mutex for each statement, including the busy-handler wait of a write blocked behind ingest's write lock (up to
+    30 s), so any reader on it queues behind that write. A separate WAL reader never waits for writers, and the
+    short busy timeout bounds the rare reader waits (WAL recovery) instead of stacking 30 s waits."""
+    conn = sqlite3.connect(
+        f"file:{quote(str(Path(db_path).resolve()))}?mode=ro",
+        uri=True,
+        timeout=busy_timeout_ms / 1000,
+        isolation_level=None,
+        check_same_thread=False,
+    )
+    conn.row_factory = sqlite3.Row
+    conn.execute(f"PRAGMA busy_timeout={int(busy_timeout_ms)}")
     return conn
 
 

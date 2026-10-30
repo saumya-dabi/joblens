@@ -1,0 +1,336 @@
+"""JD Fit reports (INBOX 2026-10-30 item A): the full report for one job (or a pasted JD) against one resume.
+
+A report = the evidence map (requirements, verdicts, the cited resume line behind each credit, must-have cap) +
+tailored bullets + gap talking points (joblens.match.jdfit.tailor), next to the deterministic Stage 2 match.
+
+Lifecycle (no request waits for the LLM; the page polls, DR-013 pattern):
+- create(): the web layer stores a row with the job text and the deterministic match (stage2_json). When the AI
+  step is not allowed (guest trial used up, site budget spent, every model cooling, kill switch, user opt-out)
+  the row is created as 'fallback' with that note and nothing else runs.
+- start(): hands the row to a small bounded thread pool. The worker (1) reuses a cached Stage 3 fit for this
+  (resume, job) from match_cache when there is one, else runs engine.analyse (extract + match + validate + score)
+  and caches it for job reports; (2) runs tailor() on the requirements; (3) finishes as done (AI fit + AI
+  tailoring), partial (AI fit, rule-based tailoring), fallback (no AI fit: 'llm unavailable') or error.
+- Each status poll is a cheap read. A queued/running row older than STALE_S with no worker in this process is
+  reported as an error (its worker died with a restart) and can be run again.
+
+Storage: table fit_reports (migration 0012), tied to the session (and profile) by ON DELETE CASCADE, so the 24 h
+guest purge and delete-my-data remove it; its trigger drops the llm_cache rows the run wrote (keys recorded like
+rerank_jobs does).
+"""
+
+from __future__ import annotations
+
+import json
+import logging
+import secrets
+import sqlite3
+import threading
+import time
+from collections.abc import Callable
+from concurrent.futures import Future, ThreadPoolExecutor
+from concurrent.futures import wait as futures_wait
+from datetime import UTC, datetime, timedelta
+from typing import Any
+
+from joblens.match.jdfit.engine import CAP_MULTI_GAP, CAP_ONE_GAP, CREDIT, WEIGHT, analyse
+from joblens.match.jdfit.lines import ResumeLine, resume_lines, resume_sha256
+from joblens.match.jdfit.rerank import load_cached, store, to_fit
+from joblens.match.jdfit.tailor import tailor
+from joblens.match.rerank_jobs import _KeyRecorder
+
+log = logging.getLogger("joblens.match.jdfit.report")
+
+MAX_WORKERS = 2
+MAX_ACTIVE = 16
+ANALYSE_BUDGET_S = 100.0
+TAILOR_BUDGET_S = 50.0
+STALE_S = 240.0
+KEEP_DAYS = 7
+MAX_JD_CHARS = 20_000
+ACTIVE = ("queued", "running")
+TS = "%Y-%m-%dT%H:%M:%SZ"
+
+OpenConn = Callable[[], tuple[sqlite3.Connection, bool]]
+
+_executor = ThreadPoolExecutor(max_workers=MAX_WORKERS, thread_name_prefix="fit-report")
+_lock = threading.Lock()
+_active: dict[str, Future] = {}
+
+
+class Busy(Exception):
+    """Too many reports queued in this process; try again shortly."""
+
+
+def _now() -> str:
+    return datetime.now(UTC).strftime(TS)
+
+
+def _age_s(stamp: str | None) -> float:
+    try:
+        return (datetime.now(UTC) - datetime.strptime(stamp or "", TS).replace(tzinfo=UTC)).total_seconds()
+    except ValueError:
+        return 1e9
+
+
+def is_active(rid: str) -> bool:
+    with _lock:
+        return rid in _active
+
+
+def wait_idle(timeout: float = 30.0) -> bool:
+    """Block until no report runs in this process (tests). True when idle."""
+    with _lock:
+        futs = list(_active.values())
+    if not futs:
+        return True
+    _, pending = futures_wait(futs, timeout=timeout)
+    return not pending
+
+
+# ---------------------------------------------------------------------------------------------- store
+
+
+def create(
+    conn: sqlite3.Connection,
+    *,
+    session_id: str,
+    resume_source: str,
+    jd_text: str,
+    title: str = "",
+    company: str | None = None,
+    source_url: str | None = None,
+    profile_id: int | None = None,
+    job_id: int | None = None,
+    stage2: dict[str, Any] | None = None,
+    status: str = "queued",
+    note: str | None = None,
+) -> str:
+    rid = secrets.token_urlsafe(12)
+    purge_old(conn)
+    conn.execute(
+        "INSERT INTO fit_reports(id, session_id, profile_id, job_id, resume_source, title, company, source_url,"
+        " jd_text, status, note, stage2_json, created_at, finished_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+        (
+            rid,
+            session_id,
+            profile_id,
+            job_id,
+            resume_source,
+            (title or "")[:300],
+            (company or None) and company[:200],
+            (source_url or None) and source_url[:2048],
+            (jd_text or "")[:MAX_JD_CHARS],
+            status,
+            note,
+            json.dumps(stage2 or {}),
+            _now(),
+            None if status in ACTIVE else _now(),
+        ),
+    )
+    return rid
+
+
+def purge_old(conn: sqlite3.Connection, keep_days: int = KEEP_DAYS) -> int:
+    cutoff = (datetime.now(UTC) - timedelta(days=keep_days)).strftime(TS)
+    return conn.execute("DELETE FROM fit_reports WHERE created_at <= ?", (cutoff,)).rowcount
+
+
+def get(conn: sqlite3.Connection, rid: str) -> dict[str, Any] | None:
+    if not rid or len(rid) > 64:
+        return None
+    row = conn.execute("SELECT * FROM fit_reports WHERE id = ?", (rid,)).fetchone()
+    if row is None:
+        return None
+    out = dict(row)
+    for k, default in (("stage2_json", {}), ("result_json", None)):
+        try:
+            out[k[:-5]] = json.loads(out[k]) if out[k] else default
+        except (TypeError, ValueError):
+            out[k[:-5]] = default
+    if out["status"] in ACTIVE and not is_active(rid) and _age_s(out["created_at"]) >= STALE_S:
+        out["status"], out["note"] = "error", out["note"] or "stale"
+    return out
+
+
+def latest_for_job(conn: sqlite3.Connection, session_id: str, job_id: int) -> str | None:
+    row = conn.execute(
+        "SELECT id FROM fit_reports WHERE session_id = ? AND job_id = ? ORDER BY created_at DESC, rowid DESC LIMIT 1",
+        (session_id, job_id),
+    ).fetchone()
+    return row[0] if row else None
+
+
+# ---------------------------------------------------------------------------------------------- run
+
+
+def start(
+    open_conn: OpenConn,
+    rid: str,
+    *,
+    client: Any,
+    resume_text: str,
+    title: str,
+    jd_text: str,
+    job_id: int | None = None,
+    candidate_years: float | None = None,
+) -> None:
+    """Queue the AI run for a 'queued' report row. Raises Busy when MAX_ACTIVE runs are pending here."""
+    with _lock:
+        if rid in _active:
+            return
+        if len(_active) >= MAX_ACTIVE:
+            raise Busy()
+        _active[rid] = Future()  # placeholder until submitted
+    try:
+        fut = _executor.submit(
+            _run, open_conn, rid, client, resume_text, title, jd_text, job_id, candidate_years
+        )
+    except BaseException:
+        with _lock:
+            _active.pop(rid, None)
+        raise
+    with _lock:
+        _active[rid] = fut
+    fut.add_done_callback(lambda f, r=rid: _release(r, f))
+
+
+def _release(rid: str, fut: Future) -> None:
+    with _lock:
+        if _active.get(rid) is fut:
+            _active.pop(rid, None)
+
+
+def _run(
+    open_conn: OpenConn,
+    rid: str,
+    client: Any,
+    resume_text: str,
+    title: str,
+    jd_text: str,
+    job_id: int | None,
+    candidate_years: float | None,
+) -> None:
+    conn, close = open_conn()
+    recorder = _KeyRecorder(conn)
+    try:
+        conn.execute("UPDATE fit_reports SET status = 'running', started_at = ? WHERE id = ?", (_now(), rid))
+        lines = resume_lines(resume_text)
+        rsha = resume_sha256(resume_text)
+        fit: dict[str, Any] | None = None
+        if job_id is not None and lines and getattr(client, "enabled", True):
+            hit = load_cached(conn, rsha, [job_id], lines).get(job_id)
+            if hit is not None:
+                hit.cached = True
+                fit = hit.to_dict()
+        if fit is None and lines:
+            a = analyse(
+                client,
+                title,
+                jd_text,
+                lines,
+                conn=recorder,
+                candidate_years=candidate_years,
+                deadline=time.monotonic() + ANALYSE_BUDGET_S,
+            )
+            if a is not None:
+                fit = to_fit(a).to_dict()
+                if job_id is not None:
+                    store(conn, rsha, job_id, a)
+        if fit is None:
+            _finish(
+                conn, rid, "fallback", "llm unavailable" if lines else "empty resume", None, recorder.keys
+            )
+            return
+        t = tailor(
+            client,
+            title,
+            fit["requirements"],
+            lines,
+            conn=recorder,
+            jd_text=jd_text,
+            deadline_s=TAILOR_BUDGET_S,
+        )
+        result = {"fit": fit, "tailor": t.to_dict()}
+        _finish(conn, rid, "done" if t.source == "llm" else "partial", t.note or None, result, recorder.keys)
+        log.info(
+            "fit report finished",
+            extra={"report": rid, "score": fit["score"], "tailor": t.source, "invented": t.raw_invented},
+        )
+    except Exception as exc:
+        log.exception("fit report failed", extra={"report": rid})
+        try:
+            _finish(conn, rid, "error", type(exc).__name__, None, recorder.keys)
+        except Exception:
+            log.exception("fit report: could not record the error", extra={"report": rid})
+    finally:
+        if close:
+            conn.close()
+
+
+def _finish(
+    conn: sqlite3.Connection, rid: str, status: str, note: str | None, result: dict | None, keys: set[str]
+) -> None:
+    conn.execute(
+        "UPDATE fit_reports SET status = ?, note = ?, result_json = ?, llm_keys_json = ?, finished_at = ? WHERE id = ?",
+        (status, note, json.dumps(result) if result else None, json.dumps(sorted(keys)), _now(), rid),
+    )
+
+
+# ---------------------------------------------------------------------------------------------- view
+
+
+def raw_score(requirements: list[dict[str, Any]]) -> int:
+    """The score before the must-have cap (engine.score_requirements without the min())."""
+    total = sum(WEIGHT["must" if r.get("must") else "nice"] for r in requirements) or 1.0
+    got = sum(
+        WEIGHT["must" if r.get("must") else "nice"] * CREDIT.get(str(r.get("verdict")), 0.0)
+        for r in requirements
+    )
+    return round(100 * got / total)
+
+
+def gauge(score: int, cap: int | None) -> dict[str, float]:
+    """SVG ring geometry (r=52 track, r=58 cap ring), as stroke-dasharray lengths."""
+    c, c2 = 2 * 3.141592653589793 * 52, 2 * 3.141592653589793 * 58
+    return {
+        "c": round(c, 2),
+        "fg": round(c * max(0, min(100, score)) / 100, 2),
+        "c2": round(c2, 2),
+        "cap": round(c2 * cap / 100, 2) if cap else 0.0,
+    }
+
+
+def map_view(fit: dict[str, Any], lines: list[ResumeLine]) -> dict[str, Any]:
+    """Evidence map context: requirements (must first, then by verdict) with ids, the resume lines they cite, and
+    the other lines. Credit whose line id isn't in this resume is shown as a gap (no credit without a cited line)."""
+    by_id = {ln.id: ln for ln in lines}
+    order = {"gap": 0, "partial": 1, "strong": 2}
+    reqs = []
+    for i, r in enumerate(fit.get("requirements") or [], 1):
+        r = dict(r)
+        r["rid"] = f"R{i}"
+        if r.get("verdict") != "gap" and r.get("evidence_line_id") not in by_id:
+            r["verdict"], r["evidence_line_id"] = "gap", None  # never show credit without a citable line
+        reqs.append(r)
+    reqs.sort(key=lambda r: (not r.get("must"), order.get(str(r.get("verdict")), 0)))
+    cited: dict[str, list[str]] = {}
+    for r in reqs:
+        if r.get("evidence_line_id"):
+            cited.setdefault(r["evidence_line_id"], []).append(r["rid"])
+    cited_lines = [{"line": ln, "reqs": cited[ln.id]} for ln in lines if ln.id in cited]
+    other = [ln for ln in lines if ln.id not in cited]
+    must_gaps = list(fit.get("must_gaps") or [])
+    cap = (CAP_ONE_GAP if len(must_gaps) == 1 else CAP_MULTI_GAP) if must_gaps else None
+    raw = raw_score(reqs)
+    counts = {v: sum(1 for r in reqs if r.get("verdict") == v) for v in ("strong", "partial", "gap")}
+    return {
+        "reqs": reqs,
+        "cited_lines": cited_lines,
+        "other_lines": other,
+        "cap": cap,
+        "raw": raw,
+        "counts": counts,
+        "n_must": sum(1 for r in reqs if r.get("must")),
+        "gauge": gauge(int(fit.get("score") or 0), cap if fit.get("capped") or (cap and raw > cap) else None),
+    }

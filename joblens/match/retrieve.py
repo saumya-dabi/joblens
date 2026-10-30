@@ -287,6 +287,12 @@ META_COLS = (
 )
 
 
+META_CHUNK = 50_000
+_META_ARRAYS = (
+    "ids", "country", "workplace", "emp", "seniority", "fresh", "owner", "sal_top", "sal_cur", "city", "region",
+)  # fmt: skip
+
+
 @dataclass
 class JobMeta:
     ids: np.ndarray  # int64, sorted
@@ -313,35 +319,56 @@ class JobMeta:
         return int(self.ids.size)
 
     @classmethod
-    def load(cls, conn: sqlite3.Connection) -> JobMeta:
+    def load(cls, conn: sqlite3.Connection, chunk: int = META_CHUNK) -> JobMeta:
+        """Streamed in `chunk`-row batches: a fetchall of ~900k 16-column rows plus the per-column lists cost ~1 GB
+        on top of the live snapshot, which pushed the API past its cgroup MemoryHigh on every refresh and froze the
+        whole process for minutes (QA-05)."""
         t0 = time.perf_counter()
         w, p = visible_where()
-        rows = conn.execute(f"SELECT {META_COLS} FROM jobs WHERE {w} ORDER BY id", p).fetchall()
-        n = len(rows)
-        ids = np.fromiter((r[0] for r in rows), dtype=np.int64, count=n)
-        country = np.array([(r[1] or "").upper() for r in rows], dtype="<U2")
-        workplace = np.array([r[2] or "unknown" for r in rows], dtype="<U8")
-        emp = np.array([r[3] or "unknown" for r in rows], dtype="<U12")
-        seniority = np.array([r[4] or "unknown" for r in rows], dtype="<U10")
-        fresh = np.array([_epoch(r[5]) for r in rows], dtype=np.float64)
-        owner = np.array([-1 if r[6] is None else int(r[6]) for r in rows], dtype=np.int64)
-        sal_top = np.array(
-            [
-                annual_top({"salary_min": r[7], "salary_max": r[8], "salary_period": r[10]}) or np.nan
-                for r in rows
-            ],
-            dtype=np.float64,
-        )
-        sal_cur = np.array([(r[9] or "").upper()[:3] for r in rows], dtype="<U3")
-        text = [f"{(r[11] or '').lower()}\x00{(r[12] or '').lower()}" for r in rows]
-        region_idx = {}
-        for i, r in enumerate(rows):
-            if r[2] == "remote" and not r[1]:
-                reg = remote_regions(r[13])
-                if reg is not None:
-                    region_idx[i] = reg
-        city = np.array([norm_city(r[14])[:40] for r in rows], dtype="<U40")
-        region = np.array([norm_region(r[15], r[1])[:40] for r in rows], dtype="<U40")
+        cur = conn.execute(f"SELECT {META_COLS} FROM jobs WHERE {w} ORDER BY id", p)
+        parts: dict[str, list[np.ndarray]] = {k: [] for k in _META_ARRAYS}
+        text: list[str] = []
+        region_idx: dict[int, set[str]] = {}
+        base = 0
+        while True:
+            rows = cur.fetchmany(chunk)
+            if not rows and base:
+                break
+            n = len(rows)
+            parts["ids"].append(np.fromiter((r[0] for r in rows), dtype=np.int64, count=n))
+            parts["country"].append(np.array([(r[1] or "").upper() for r in rows], dtype="<U2"))
+            parts["workplace"].append(np.array([r[2] or "unknown" for r in rows], dtype="<U8"))
+            parts["emp"].append(np.array([r[3] or "unknown" for r in rows], dtype="<U12"))
+            parts["seniority"].append(np.array([r[4] or "unknown" for r in rows], dtype="<U10"))
+            parts["fresh"].append(np.array([_epoch(r[5]) for r in rows], dtype=np.float64))
+            parts["owner"].append(np.array([-1 if r[6] is None else int(r[6]) for r in rows], dtype=np.int64))
+            parts["sal_top"].append(
+                np.array(
+                    [
+                        annual_top({"salary_min": r[7], "salary_max": r[8], "salary_period": r[10]}) or np.nan
+                        for r in rows
+                    ],
+                    dtype=np.float64,
+                )
+            )
+            parts["sal_cur"].append(np.array([(r[9] or "").upper()[:3] for r in rows], dtype="<U3"))
+            text.extend(f"{(r[11] or '').lower()}\x00{(r[12] or '').lower()}" for r in rows)
+            for i, r in enumerate(rows):
+                if r[2] == "remote" and not r[1]:
+                    reg = remote_regions(r[13])
+                    if reg is not None:
+                        region_idx[base + i] = reg
+            parts["city"].append(np.array([norm_city(r[14])[:40] for r in rows], dtype="<U40"))
+            parts["region"].append(np.array([norm_region(r[15], r[1])[:40] for r in rows], dtype="<U40"))
+            if not rows:
+                break
+            base += n
+            del rows
+        cols = {k: (np.concatenate(v) if len(v) > 1 else v[0]) for k, v in parts.items()}
+        parts.clear()
+        ids, country, workplace, emp = cols["ids"], cols["country"], cols["workplace"], cols["emp"]
+        seniority, fresh, owner, sal_top = cols["seniority"], cols["fresh"], cols["owner"], cols["sal_top"]
+        sal_cur, city, region = cols["sal_cur"], cols["city"], cols["region"]
         return cls(
             ids, country, workplace, emp, seniority, fresh, owner, sal_top, sal_cur, text, region_idx,
             city=city, region=region, loaded_at=time.monotonic(), load_secs=time.perf_counter() - t0,

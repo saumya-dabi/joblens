@@ -1,0 +1,97 @@
+/* JD Fit report and Check any JD (joblens/web/fit.py). Uses app.css tokens; class names are prefixed (fm- for the
+   evidence map, fit- for the rest) so a later redesign can restyle them without touching the job page. */
+
+.check-page .page-head, .fit-page .page-head { margin: 1.5rem 0 1.25rem; }
+.check-form { display: grid; gap: 1rem; }
+.check-form textarea { width: 100%; min-height: 14rem; }
+.check-form input:not([type="radio"]) { width: 100%; }
+.check-or { margin: -0.25rem 0; font-weight: 700; color: var(--ink-3); text-transform: uppercase; font-size: 0.8125rem; letter-spacing: 0.06em; }
+.check-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr)); gap: 1rem; }
+.check-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 0.75rem; }
+.resume-choice { border: 1px solid var(--rule); border-radius: var(--radius-sm); padding: 0.75rem 1rem; margin: 0; }
+.resume-choice legend { font-weight: 700; padding: 0 0.25rem; }
+.resume-choice .radio { display: flex; gap: 0.5rem; align-items: baseline; margin: 0.35rem 0; }
+.fit-start { display: grid; gap: 1rem; }
+
+.fit-report { display: grid; gap: 1.25rem; margin-bottom: 2.5rem; }
+.fit-progress { display: flex; align-items: center; gap: 1rem; }
+.fit-progress p { margin: 0; }
+.fit-trial { flex-direction: column; align-items: flex-start; }
+
+/* score gauge with the must-have cap ring */
+.fm-summary { display: grid; grid-template-columns: auto 1fr; gap: 1.5rem; align-items: center; }
+.fm-gauge { position: relative; width: 132px; height: 132px; }
+.fm-gauge svg { width: 100%; height: 100%; transform: rotate(-90deg); }
+.fm-gauge circle { fill: none; }
+.fm-g-bg { stroke: var(--paper-2); stroke-width: 9; }
+.fm-g-fg { stroke: var(--strong); stroke-width: 9; stroke-linecap: round; }
+.fm-medium .fm-g-fg { stroke: var(--partial); }
+.fm-low .fm-g-fg { stroke: var(--gap); }
+.fm-g-cap { stroke: var(--gap); stroke-width: 2.5; opacity: 0.85; }
+.fm-g-val { position: absolute; inset: 0; display: grid; place-content: center; text-align: center; }
+.fm-g-val b { font-family: var(--font-display); font-weight: 800; font-size: 2.3rem; line-height: 1; font-variant-numeric: tabular-nums; }
+.fm-g-val span { font-size: 0.75rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em; color: var(--ink-3); margin-top: 0.3rem; }
+.fm-sumtext p { margin: 0 0 0.4rem; }
+.fm-cap-note { color: var(--ink); }
+
+/* requirement -> evidence map; fitmap.js draws the wires (progressive enhancement) */
+.fm-map { position: relative; display: grid; grid-template-columns: minmax(0, 1fr) 6rem minmax(0, 1fr); align-items: start; margin-top: 1rem; }
+.fm-wires { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; overflow: visible; }
+.fm-wires path { fill: none; stroke-width: 1.5; opacity: 0.4; transition: opacity 0.2s; }
+.fm-wires path.fm-w-strong { stroke: var(--strong); }
+.fm-wires path.fm-w-partial { stroke: var(--partial); stroke-dasharray: 4 4; }
+.fm-map.fm-focus .fm-wires path { opacity: 0.08; }
+.fm-map.fm-focus .fm-wires path.fm-on { opacity: 1; stroke-width: 2.25; }
+.fm-label { font-size: 0.8125rem; text-transform: uppercase; letter-spacing: 0.06em; color: var(--ink-3); margin: 0 0 0.6rem; }
+.fm-reqs, .fm-lines, .fm-other ol { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.5rem; }
+.fm-req, .fm-line { border: 1px solid var(--rule); border-radius: var(--radius-sm); background: var(--card); padding: 0.65rem 0.8rem; transition: opacity 0.2s, border-color 0.2s; }
+.fm-req { display: grid; grid-template-columns: 4.6rem 1fr; gap: 0.15rem 0.7rem; }
+.fm-req:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+.fm-verdict { grid-row: 1 / span 3; align-self: start; text-align: center; font-size: 0.8125rem; font-weight: 700; border-radius: 4px; padding: 0.1rem 0.3rem; }
+.fm-strong .fm-verdict { background: var(--strong-bg); color: var(--strong); }
+.fm-partial .fm-verdict { background: var(--partial-bg); color: var(--partial); }
+.fm-gap .fm-verdict { background: var(--gap-bg); color: var(--gap); }
+.fm-gap.fm-must { border-color: var(--gap); }
+.fm-req-text { margin: 0; font-weight: 700; }
+.fm-tags { margin: 0.15rem 0 0; display: flex; flex-wrap: wrap; gap: 0.35rem; }
+.fm-why { margin: 0.2rem 0 0; font-size: 0.9375rem; color: var(--ink-2); }
+.fm-line { font-size: 0.9375rem; }
+.fm-line:target { border-color: var(--accent); }
+.fm-sec { display: block; font-size: 0.8125rem; color: var(--ink-3); margin-bottom: 0.15rem; }
+.fm-lid { font-weight: 700; font-size: 0.8125rem; color: var(--accent-deep); margin-right: 0.35rem; }
+.fm-line { background: linear-gradient(transparent 60%, rgb(255 227 110 / 0.35) 60%) var(--card); }
+.fm-other { margin-top: 0.75rem; font-size: 0.9375rem; color: var(--ink-2); }
+.fm-other summary { cursor: pointer; margin-bottom: 0.5rem; }
+.fm-map.fm-focus .fm-req, .fm-map.fm-focus .fm-line { opacity: 0.35; }
+.fm-map.fm-focus .fm-req.fm-on, .fm-map.fm-focus .fm-line.fm-on { opacity: 1; border-color: var(--ink-2); }
+
+/* tailored bullets: rewrite next to its source line */
+.fit-bullets, .fit-gap-list, .fit-lead { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.75rem; }
+.fit-bullet { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 0.5rem 1rem; border: 1px solid var(--rule); border-radius: var(--radius-sm); padding: 0.75rem 0.9rem; }
+.fit-b-label { margin: 0 0 0.25rem; font-size: 0.8125rem; font-weight: 700; color: var(--strong); display: flex; gap: 0.3rem; align-items: center; }
+.fit-b-flag, .fit-b-rejected .fit-b-label { color: var(--gap); }
+.fit-b-missing .fit-b-label { color: var(--ink-3); }
+.fit-b-text { margin: 0; font-weight: 700; }
+.fit-b-raw { font-size: 0.875rem; color: var(--ink-3); }
+.fit-b-raw p { text-decoration: line-through; margin: 0.25rem 0 0; }
+.fit-b-src { margin: 0; padding-left: 0.75rem; border-left: 3px solid var(--mark); }
+.fit-b-src p { margin: 0 0 0.2rem; }
+.fit-b-src cite, .fit-lead cite { font-style: normal; font-size: 0.8125rem; color: var(--ink-3); }
+.fit-b-rejected .fit-b-src { border-left-color: var(--strong); }
+.fit-b-targets { grid-column: 1 / -1; margin: 0; font-size: 0.875rem; color: var(--ink-3); }
+.fit-gap-item { border: 1px solid var(--rule); border-radius: var(--radius-sm); padding: 0.75rem 0.9rem; }
+.fit-gap-must { border-left: 4px solid var(--gap); }
+.fit-gap-req { margin: 0 0 0.3rem; font-weight: 700; }
+.fit-gap-point { margin: 0; }
+.fit-rules-tag { font-size: 0.8125rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em; }
+.fit-skills mark { background: #fff0a8; padding: 0 0.15rem; }
+.fit-lead li { border-left: 3px solid var(--mark); padding-left: 0.75rem; }
+.fit-lead p { margin: 0; }
+
+@media (max-width: 760px) {
+  .fm-map { grid-template-columns: 1fr; }
+  .fm-wires, .fm-gutter { display: none; }
+  .fm-map .fm-col + .fm-gutter + .fm-col { margin-top: 1.25rem; }
+  .fit-bullet { grid-template-columns: 1fr; }
+  .fm-summary { grid-template-columns: 1fr; justify-items: start; }
+}

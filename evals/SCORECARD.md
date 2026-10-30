@@ -1,7 +1,7 @@
 # JobLens scorecard (P9)
 
-Generated 2026-10-30T13:33:24Z by `scripts/scorecard.py` against https://getjoblens.vercel.app, git HEAD `fae2582 (+uncommitted changes)`.
-**7/13 rows pass.** Targets are fixed by docs/PLAN.md P9; `evals/scorecard.json` has the raw measurements.
+Generated 2026-10-30T14:42:40Z by `scripts/scorecard.py` against https://getjoblens.vercel.app, git HEAD `d3d4805 (+uncommitted changes)`.
+**8/13 rows pass.** Targets are fixed by docs/PLAN.md P9; `evals/scorecard.json` has the raw measurements.
 
 | # | Metric | Target | Value | Pass | Measured at |
 |---|---|---|---|---|---|
@@ -15,7 +15,7 @@ Generated 2026-10-30T13:33:24Z by `scripts/scorecard.py` against https://getjobl
 | S8 | Security review (`pip-audit`, `bandit -ll`, `evals/SECURITY.md`) | 0 open high/medium findings in `evals/SECURITY.md` | SECURITY.md 0 open high/medium of 72; bandit -ll 56 issues (B608; unlisted: none); pip-audit 0 vulns, 0 fixable (unlisted: none) | PASS | 2026-10-30T13:33:23Z |
 | S9 | Uptime from `joblens-uptime` logs, trailing 24 h | >= 99.5% | 99.24% (130/131 ok, 0 missed slots) (log covers 10.9 h of 24) | **FAIL** | 2026-10-30T11:59:25Z |
 | S10 | Ingest health | every live source fetched in its last scheduled run; failed targets < 5% | 12 live sources, failed targets 321/15899 = 2.02% | PASS | 2026-10-30T11:59:29Z |
-| S11 | Alert-parser hold-out accuracy (new hand-labelled holdouts) | >= 90% of fields | 85.1% fields (131/154) over 10 holdouts | **FAIL** | 2026-10-30T13:33:24Z |
+| S11 | Alert-parser hold-out accuracy (new hand-labelled holdouts) | >= 90% of fields | 100.0% fields (154/154) over 10 holdouts | PASS | 2026-10-30T14:42:40Z |
 | S12 | Launch readiness | OG/Twitter meta + 1200x630 image, demo with no upload, privacy, terms, favicon, 404, robots.txt, sitemap.xml | 10/10 ok | PASS | 2026-10-30T11:59:32Z |
 | S13 | OAuth | every provider whose keys exist completes a real sign-in end to end | google: 0 identities, handshake ok; github: 0 identities, handshake ok; disabled: linkedin | **FAIL** | 2026-10-30T11:59:34Z |
 
@@ -31,7 +31,7 @@ Generated 2026-10-30T13:33:24Z by `scripts/scorecard.py` against https://getjobl
 - **S8** `.venv/bin/pip-audit -f json; .venv/bin/bandit -ll -r joblens -f json; parse evals/SECURITY.md`: bandit -ll by test id {'B608': 56}; pip-audit audited 82 packages, vulns []
 - **S9** `parse logs/uptime.jsonl (public.ok, trailing 24 h)`: window 2026-10-30T01:05:25+00:00 .. 2026-10-30T11:59:14+00:00 (10.9 h covered); failed checks at ['2026-10-30T11:48:54+00:00']
 - **S10** `joblens sources --json; journalctl -u joblens-ingest@{feeds,ats,workday} -o json`: failed/total targets per source: himalayas 0/1, themuse 0/1, arbeitnow 0/1, jobicy 0/1, remoteok 0/1, greenhouse 3/4407, lever 0/342, ashby 1/2599, workable 76/4266, recruitee 1/984, smartrecruiters 0/34, workday 240/3262; live but unscheduled (on-demand, not judged): linkedin_guest; runs: feeds 2026-10-30T10:10 (success), ats 2026-10-30T07:22 (success), workday 2026-10-30T03:40 (success)
-- **S11** `parse_alert_email over tests/fixtures/alerts/holdout_p9_*.eml vs .json`: holdout_p9_cutshort_at_company_b64.eml 15/17, holdout_p9_foundit_tracked_qp.eml 0/17, holdout_p9_glassdoor_single_qp.eml 9/9, holdout_p9_hirist_multipart_qp.eml 17/17, holdout_p9_indeed_outlook_fwd.eml 17/17, holdout_p9_instahyre_labels_8bit.eml 17/17, holdout_p9_linkedin_newtemplate_b64.eml 25/25, holdout_p9_naukri_nonalert_profileviews.eml 1/1, holdout_p9_naukri_plaintext_qp.eml 13/17, holdout_p9_wellfound_tagline_qp.eml 17/17
+- **S11** `parse_alert_email over tests/fixtures/alerts/holdout_p9_*.eml vs .json`: holdout_p9_cutshort_at_company_b64.eml 17/17, holdout_p9_foundit_tracked_qp.eml 17/17, holdout_p9_glassdoor_single_qp.eml 9/9, holdout_p9_hirist_multipart_qp.eml 17/17, holdout_p9_indeed_outlook_fwd.eml 17/17, holdout_p9_instahyre_labels_8bit.eml 17/17, holdout_p9_linkedin_newtemplate_b64.eml 25/25, holdout_p9_naukri_nonalert_profileviews.eml 1/1, holdout_p9_naukri_plaintext_qp.eml 17/17, holdout_p9_wellfound_tagline_qp.eml 17/17
 - **S12** `HTTP checks against https://getjoblens.vercel.app`: og_meta: ok; demo_link: ok; og_image_1200x630_png: ok; privacy: ok; terms: ok; favicon: ok; not_found_page: ok; robots_sitemap_line: ok; sitemap_xml: ok; demo_feed: ok
 - **S13** `GET https://getjoblens.vercel.app/api/auth/providers; identities table (live DB, read-only); GET https://getjoblens.vercel.app/auth/login/{p}`: google: enabled=True identities=0 handshake={'status': 302, 'location_host': 'accounts.google.com', 'provider_status': 200, 'provider_final': 'accounts.google.com/v3/signin/identifier', 'ok': True}; github: enabled=True identities=0 handshake={'status': 302, 'location_host': 'github.com', 'provider_status': 200, 'provider_final': 'github.com/login', 'ok': True}; linkedin: enabled=False identities=0 handshake=None
 

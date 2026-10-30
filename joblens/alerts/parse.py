@@ -24,6 +24,7 @@ the email has a Date header. Jobs are de-duplicated by job id. A job with no com
 
 from __future__ import annotations
 
+import base64
 import email
 import email.policy
 import html as html_mod
@@ -232,8 +233,36 @@ def _unwrap_urldefense(url: str) -> str | None:
     return None
 
 
+_B64 = re.compile(r"[A-Za-z0-9+/_-]{16,}={0,2}")
+
+
+def _param_url(v: str) -> str | None:
+    """The absolute URL a query-parameter value carries: plain, (doubly) percent-encoded or base64 (standard or
+    URL-safe alphabet, padding optional), else None."""
+    v = (v or "").strip()
+    for _ in range(2):  # doubly encoded targets
+        if v.lower().startswith(("http%3a", "https%3a")):
+            v = unquote(v)
+    if v.lower().startswith(("http://", "https://")):
+        return v
+    b = v.replace(" ", "+")  # parse_qsl turns an unescaped base64 '+' into a space
+    if _B64.fullmatch(b):
+        b = b.rstrip("=").replace("-", "+").replace("_", "/")
+        try:
+            s = base64.b64decode(b + "=" * (-len(b) % 4), validate=True).decode("utf-8")
+        except (ValueError, UnicodeDecodeError):
+            return None
+        if s.lower().startswith(("http://", "https://")) and not re.search(r"[\s\x00-\x1f]", s):
+            return s
+    return None
+
+
 def unwrap_url(url: str, depth: int = 4) -> str:
-    """Follow tracking redirects that carry the target URL in a query parameter (no network)."""
+    """Follow tracking redirects that carry the target URL in a query parameter (no network).
+
+    The usual parameter names (url=, u=, redirect=, ...) are tried first; failing those, any parameter whose value is
+    an absolute URL (plain, percent-encoded or base64) is the target, unless the link already is a job page (job
+    pages may carry unrelated URLs in tracking parameters)."""
     url = html_mod.unescape((url or "").strip())
     for _ in range(depth):
         pd = _unwrap_urldefense(url)
@@ -247,16 +276,11 @@ def unwrap_url(url: str, depth: int = 4) -> str:
         target = None
         params = dict(q)
         for name in _REDIRECT_PARAMS:
-            v = params.get(name)
-            if not v:
-                continue
-            v = v.strip()
-            for _ in range(2):  # doubly encoded targets
-                if v.lower().startswith(("http%3a", "https%3a")):
-                    v = unquote(v)
-            if v.lower().startswith(("http://", "https://")):
-                target = v
+            target = _param_url(params.get(name) or "")
+            if target:
                 break
+        if target is None and job_ref(url) is None:
+            target = next((t for _, v in q if (t := _param_url(v))), None)
         if target is None or target == url:
             return url
         url = target
@@ -536,6 +560,7 @@ def _split_company_location(line: str) -> tuple[str, str] | None:
 def _clean_company(s: str) -> str:
     s = _RATING_SUFFIX.sub("", s).strip()
     s = re.sub(r"^(company|at)\s*:\s*", "", s, flags=re.I)
+    s = re.sub(r"^(?:at\s+|@\s*)(?=\S)", "", s)  # "at Acme" / "@ Acme" under the title (lower-case 'at' only)
     return s.strip(" -–|·•")
 
 
@@ -557,16 +582,21 @@ def _classified(piece: str) -> bool:
     return _is_experience(piece) or _is_salary(piece) or _is_posted(piece) or bool(_EMPLOYMENT.match(piece))
 
 
+def _meta(piece: str) -> bool:
+    """Experience / posted / employment type: pieces that never belong inside a salary text."""
+    return _is_experience(piece) or _is_posted(piece) or bool(_EMPLOYMENT.match(piece))
+
+
 def _explode(lines: list[str]) -> list[str]:
-    """Split meta rows such as '2-5 Yrs | Mumbai' or 'Remote (India) • Full-time' into their pieces when a piece is
-    experience / salary / posted / employment type. Whole salary lines ('$40k – $60k • 0.1% equity') stay whole."""
+    """Split meta rows such as '2-5 Yrs | Mumbai', 'Remote (India) • Full-time' or '5-9 Yrs | 20-32 Lacs | Pune' into
+    their pieces when a piece is experience / salary / posted / employment type. Salary lines whose other pieces are
+    not such meta ('$40k – $60k • 0.1% equity') stay whole."""
     out: list[str] = []
     for ln in lines:
-        if _is_salary(ln):
-            out.append(ln)
-            continue
         parts = [p.strip() for p in re.split(r"\s+[|•·]\s+|\s*\u00a0\|\u00a0\s*", ln) if p.strip()]
-        if len(parts) > 1 and any(_classified(p) for p in parts):
+        if len(parts) > 1 and (
+            any(_meta(p) for p in parts) or not _is_salary(ln) and any(_classified(p) for p in parts)
+        ):
             out.extend(p for p in parts if not _EMPLOYMENT.match(p))
         else:
             out.append(ln)
@@ -586,7 +616,7 @@ def _build_job(platform: str, card: _Card, sent: datetime | None) -> RawJob | No
     salary = posted = experience = None
     info: list[str] = []
     for ln in _explode(lines):
-        if _NAV.search(ln) and len(ln) < 60:
+        if _is_noise(ln) or _NAV.search(ln) and len(ln) < 60:
             continue
         if salary is None and _is_salary(ln):
             salary = ln
@@ -710,6 +740,7 @@ def _cards_from_html(doc: str, platform: str | None) -> tuple[str | None, list[_
 _URL_RX = re.compile(r"https?://[^\s<>\"')\]]+", re.I)
 _SEP = re.compile(r"^\s*([-=_*~]{3,}|\u2014{2,})\s*$")
 _QUOTE = re.compile(r"^(?:[ \t]*>)+[ \t]?")
+_LIST_MARKER = re.compile(r"^(?:\(\d{1,3}\)|#?\d{1,3}[.)])\s+(?=\S)")  # "1. ", "2) ", "(3) ", "#4. "
 
 
 def _cards_from_text(text: str, platform: str | None) -> tuple[str | None, list[_Card]]:
@@ -761,6 +792,8 @@ def _cards_from_text(text: str, platform: str | None) -> tuple[str | None, list[
             continue
         # a long preamble before the first card: keep only the last lines (title, company, location, ...)
         block = block[-6:]
+        if block:  # numbered lists: "1. Senior Data Engineer"
+            block[0] = _LIST_MARKER.sub("", block[0])
         title = None
         if label and not _BUTTON.match(label) and not _NAV.search(label):
             title = label
