@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>JobLens Sync</title>
+  <link rel="stylesheet" href="popup.css">
+</head>
+<body>
+  <header>
+    <img src="icons/icon48.png" alt="" width="24" height="24">
+    <h1>JobLens Sync</h1>
+  </header>
+
+  <section id="pair-view" hidden>
+    <p>Get a pairing code on JobLens: <strong>Connect</strong> &rarr; <strong>Browser extension</strong>.</p>
+    <form id="pair-form">
+      <label for="code">Pairing code</label>
+      <input id="code" name="code" autocomplete="off" spellcheck="false" placeholder="ABCD-2345" maxlength="12" required>
+      <label for="label">Name this browser</label>
+      <input id="label" name="label" maxlength="60" placeholder="Chrome extension">
+      <button type="submit" id="pair-btn">Pair</button>
+    </form>
+  </section>
+
+  <section id="sync-view" hidden>
+    <p id="page-info" class="muted"></p>
+    <button id="sync-btn" type="button">Sync this page</button>
+    <p class="muted small">Reads only the job cards already shown in this tab. Scroll the list first to load more.</p>
+    <div id="result" hidden></div>
+    <p id="last" class="muted small"></p>
+    <button id="unpair-btn" type="button" class="link">Unpair this browser</button>
+  </section>
+
+  <p id="msg" role="status" aria-live="polite"></p>
+
+  <details id="settings">
+    <summary>Settings</summary>
+    <form id="base-form">
+      <label for="base">JobLens URL</label>
+      <input id="base" name="base" type="url" placeholder="https://getjoblens.vercel.app" required>
+      <button type="submit">Save</button>
+    </form>
+    <p class="muted small">Changing the URL unpairs this browser.</p>
+    <p class="small"><a id="privacy-link" href="#" target="_blank" rel="noopener">What this extension reads and sends</a></p>
+  </details>
+
+  <script src="parsers/platforms.js"></script>
+  <script src="popup.js"></script>
+</body>
+</html>

@@ -1,0 +1,27 @@
+{
+  "platform": "naukri",
+  "jobs": [
+    {
+      "external_id": "301025800444",
+      "title": "Java Developer",
+      "company": "Fictional Cedar Systems",
+      "location": "Hyderabad",
+      "url": "https://www.naukri.com/job-listings-java-developer-fictional-cedar-systems-hyderabad-2-to-5-years-301025800444",
+      "posted_text": "1 Day Ago",
+      "description": "Spring Boot microservices for clinic software. FICTIONAL posting.\nExperience: 2-5 Yrs\nSkills: java, spring boot",
+      "salary_text": "7-11 Lacs PA",
+      "workplace": ""
+    },
+    {
+      "external_id": "301025800555",
+      "title": "QA Engineer",
+      "company": "Fictional Tea Traders",
+      "location": "Kolkata",
+      "url": "https://www.naukri.com/job-listings-qa-engineer-fictional-tea-traders-kolkata-1-to-3-years-301025800555",
+      "posted_text": "4 Days Ago",
+      "description": "Experience: 1-3 Yrs",
+      "salary_text": "",
+      "workplace": ""
+    }
+  ]
+}

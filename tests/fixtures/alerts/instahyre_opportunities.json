@@ -1,0 +1,26 @@
+{
+ "_comment": "FICTIONAL fixture expectation (hand-checked against make_fixtures.py)",
+ "platform": "instahyre",
+ "jobs": [
+  {
+   "external_id": "instahyre:312345",
+   "title": "Backend Engineer",
+   "company": "Fictora Technologies",
+   "location": "Bangalore, Chennai",
+   "url": "https://www.instahyre.com/job-312345-backend-engineer-at-fictora-technologies-bangalore/",
+   "salary": null,
+   "posted_text": null,
+   "posted_at": null
+  },
+  {
+   "external_id": "instahyre:312377",
+   "title": "Product Designer",
+   "company": "Plumeria Labs",
+   "location": "Mumbai",
+   "url": "https://www.instahyre.com/job-312377-product-designer-at-plumeria-labs-mumbai/",
+   "salary": null,
+   "posted_text": null,
+   "posted_at": null
+  }
+ ]
+}

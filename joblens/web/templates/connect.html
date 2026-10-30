@@ -1,44 +1,104 @@
 {% extends "base.html" %}
 {% from "_macros.html" import icon %}
 {% block title %}Connect your platforms · JobLens{% endblock %}
-{% block description %}How JobLens will fold your own job alerts, the jobs you browse and any job link into one ranked feed, without ever asking for a platform password.{% endblock %}
+{% block description %}Bring your own job alerts, the jobs you browse and any job link into one ranked feed, without ever giving JobLens a platform password.{% endblock %}
 {% block main %}
+{%- set pq = "?p=" ~ connect_profile_id if connect_profile_id else "" -%}
 <section class="wrap page-head">
   <h1 class="h1">Connect your platforms</h1>
-  <p class="lead">Some boards don't allow anyone to pull their jobs from a server. Their listings can still reach your feed from your side: the alerts they already email you, the pages you already browse, or a link you paste. None of this is live yet; here is exactly what each will do.</p>
+  <p class="lead">Some boards don't allow anyone to pull their jobs from a server. Their listings can still reach your feed from your side: a link you paste, the alerts they already email you, or the pages you already browse. Jobs you bring in are private to you, scored like every other job, and marked in your feed.</p>
 </section>
-<div class="wrap">
+<div class="wrap" id="connect" data-profile-id="{{ connect_profile_id or '' }}">
   <p class="banner banner-info"><strong>JobLens will never ask for your LinkedIn, Naukri or Indeed password.</strong> Every connection below uses a sign-in you already have, where it already lives.</p>
+  <noscript><p class="banner banner-warn">These tools run in your browser and need JavaScript. Everything else on JobLens works without it.</p></noscript>
+  {% if not connect_profile_id %}<p class="hint">Tip: <a href="/start">upload your resume</a> first, so the jobs you bring in get a match score straight away.</p>{% endif %}
   <ul class="connect-list">
-    <li class="connect-row">
-      <div class="connect-name">{{ icon("mail", cls="icon-lg") }}<h2 class="h3">Gmail job alerts</h2><span class="status-pill">Coming soon</span></div>
+    <li class="connect-row" id="paste">
+      <div class="connect-name">{{ icon("link", cls="icon-lg") }}<h2 class="h3">Paste a job link</h2><span class="status-pill" data-pill="paste" hidden></span></div>
       <div class="connect-body">
-        <p><strong>What it will do:</strong> read the job-alert emails that LinkedIn, Naukri, Indeed, Glassdoor, Wellfound and Instahyre already send you, turn each alert into a private job in your feed, and merge duplicates with what we already index.</p>
-        <p><strong>What it can see:</strong> read-only Gmail access, limited to alert messages from those senders. It can't send, delete or change mail. Disconnect or delete your data at any time and the tokens go too.</p>
+        <p><strong>What it does:</strong> fetches the posting behind any job URL, reads it, and scores it against your profile with the same match score, evidence map and tracker as indexed jobs.</p>
+        <div class="connect-tool">
+          <form id="paste-form" class="connect-inline" novalidate>
+            <div class="field">
+              <label for="paste-url">Job link</label>
+              <input id="paste-url" name="url" type="url" inputmode="url" autocomplete="off" spellcheck="false" placeholder="https://jobs.example.com/roles/123" required aria-describedby="paste-hint">
+            </div>
+            <button class="btn btn-primary" type="submit" id="paste-submit">Fetch and score</button>
+          </form>
+          <p class="hint" id="paste-hint">Company career pages (Greenhouse, Lever, Ashby, Workable, SmartRecruiters) and most pages that publish job data work. Takes up to 25 seconds. Some sites block automated reads.</p>
+          <div class="connect-result" id="paste-result" role="status" aria-live="polite"></div>
+        </div>
       </div>
     </li>
-    <li class="connect-row">
-      <div class="connect-name">{{ icon("puzzle", cls="icon-lg") }}<h2 class="h3">Browser extension</h2><span class="status-pill">Coming soon</span></div>
+    <li class="connect-row" id="alerts">
+      <div class="connect-name">{{ icon("file", cls="icon-lg") }}<h2 class="h3">Import a job-alert email</h2><span class="status-pill" data-pill="alerts" hidden></span></div>
       <div class="connect-body">
-        <p><strong>What it will do:</strong> a <em>Sync</em> button that captures the job cards you are already looking at on LinkedIn, Naukri, Indeed, Wellfound or Instahyre, in your own logged-in browser, and sends them to your JobLens feed with a pairing code.</p>
-        <p><strong>Honest limits:</strong> it only sees pages you open, it never browses on its own, and at first it will be loaded by hand (developer mode) rather than from the Chrome Web Store.</p>
+        <p><strong>What it does:</strong> turns a job-alert email (LinkedIn first, more senders coming) into jobs in your feed. Save the email as a file (in Gmail: More, then Download message) or copy its text, and drop it here. Nothing is read from your mailbox.</p>
+        <div class="connect-tool">
+          <form id="alert-form" novalidate>
+            <div class="field connect-file">
+              <label for="alert-file">Alert email file</label>
+              <input id="alert-file" name="file" type="file" accept=".eml,.txt,.html,.htm,message/rfc822,text/plain,text/html" aria-describedby="alert-file-hint">
+              <p class="hint" id="alert-file-hint">.eml, .txt or .html, up to 2 MB.</p>
+            </div>
+            <div class="field">
+              <label for="alert-raw">Or paste the email's text</label>
+              <textarea id="alert-raw" name="raw" rows="4" spellcheck="false"></textarea>
+            </div>
+            <div class="connect-actions"><button class="btn btn-primary" type="submit" id="alert-submit">Import jobs</button></div>
+          </form>
+          <div class="connect-result" id="alert-result" role="status" aria-live="polite"></div>
+        </div>
       </div>
     </li>
-    <li class="connect-row">
-      <div class="connect-name">{{ icon("link", cls="icon-lg") }}<h2 class="h3">Paste a job link</h2><span class="status-pill">Coming soon</span></div>
+    <li class="connect-row" id="extension">
+      <div class="connect-name">{{ icon("puzzle", cls="icon-lg") }}<h2 class="h3">Browser extension</h2><span class="status-pill" data-pill="pairing" hidden></span></div>
       <div class="connect-body">
-        <p><strong>What it will do:</strong> paste any job URL and get the same fit score, evidence map and tracker as indexed jobs.</p>
-        <p><strong>Honest limits:</strong> some sites block automated reads; then we'll ask you to paste the description text instead.</p>
+        <p><strong>What it does:</strong> a <em>Sync</em> button that captures the job cards you are already looking at on LinkedIn, Naukri, Indeed, Wellfound or Instahyre, in your own logged-in browser, and sends them to your feed. It pairs with a one-time code, never with a password.</p>
+        <p><strong>Honest limits:</strong> it only sees pages you open, it never browses on its own, and for now you load it by hand (developer mode). <a href="{{ extension_docs_url }}" rel="noopener" target="_blank">Install instructions {{ icon("external", cls="icon-xs") }}<span class="visually-hidden"> (opens in a new tab)</span></a></p>
+        <div class="connect-tool">
+          <div class="connect-actions"><button class="btn btn-primary" type="button" id="pair-btn">Get a pairing code</button></div>
+          <div class="connect-result" id="pair-result" role="status" aria-live="polite"></div>
+          <div id="devices" hidden>
+            <h3 class="h3" id="devices-h">Paired browsers</h3>
+            <ul class="device-list" id="device-list" aria-labelledby="devices-h"></ul>
+            <div class="connect-actions"><button class="btn btn-sm btn-secondary" type="button" id="unpair-btn">Unpair all</button></div>
+          </div>
+          <p class="hint" id="device-status" role="status" aria-live="polite"></p>
+        </div>
       </div>
     </li>
-    <li class="connect-row">
-      <div class="connect-name">{{ icon("key", cls="icon-lg") }}<h2 class="h3">Sign in with Google, GitHub or LinkedIn</h2><span class="status-pill">Coming soon</span></div>
+    <li class="connect-row" id="signin">
+      <div class="connect-name">{{ icon("mail", cls="icon-lg") }}<h2 class="h3">Sign in and Gmail job alerts</h2><span class="status-pill" data-pill="auth" hidden></span></div>
       <div class="connect-body">
-        <p><strong>What it will do:</strong> keep your profile, saved jobs and tracker beyond the 24-hour guest window, across devices.</p>
-        <p><strong>Honest limits:</strong> signing in with LinkedIn gives JobLens your name and email only. LinkedIn doesn't share job recommendations with other apps, so it doesn't import jobs.</p>
+        <p><strong>Sign in</strong> to keep your profile, saved jobs, tracker and brought-in jobs beyond the 24-hour guest window. What you did as a guest moves to your account. Signing in with LinkedIn gives JobLens your name and email only; LinkedIn doesn't share job recommendations with other apps.</p>
+        <p><strong>Gmail job alerts</strong> (Google sign-in): read-only access, limited to the job-alert emails LinkedIn, Naukri, Indeed, Glassdoor, Wellfound and Instahyre already send you. It can't send, delete or change mail; disconnecting or deleting your data removes the tokens.</p>
+        <div class="connect-tool">
+          <ul class="provider-list" id="providers" aria-label="Sign-in options">
+            {% for name in ("Google", "GitHub", "LinkedIn") %}
+            <li><span class="btn btn-soon" aria-disabled="true">{{ name }}<span class="hint">&nbsp;· coming soon</span></span></li>
+            {% endfor %}
+          </ul>
+          <p class="hint" id="signin-status" role="status" aria-live="polite"></p>
+          <div id="gmail-box" hidden>
+            <div class="connect-actions"><button class="btn btn-primary" type="button" id="gmail-sync">Sync Gmail alerts</button></div>
+          </div>
+          <div class="connect-result" id="gmail-result" role="status" aria-live="polite"></div>
+        </div>
       </div>
     </li>
   </ul>
-  <p class="hint">Until then, your feed draws on the public sources in the index. <a href="/privacy">How we handle your data</a>.</p>
+
+  <section class="my-jobs-section" aria-labelledby="my-jobs-h" id="your-jobs">
+    <h2 class="h2" id="my-jobs-h">Your jobs</h2>
+    <p class="hint">Jobs you brought in, newest first. They also appear in {% if connect_profile_id %}<a href="/p/{{ connect_profile_id }}/feed">your ranked feed</a>{% else %}your ranked feed once you <a href="/start">upload a resume</a>{% endif %}, with a badge.</p>
+    <ul class="my-jobs" id="my-jobs">
+      {% for j in my_jobs %}
+      <li><a class="result-title" href="/jobs/{{ j.job_id }}{{ pq }}">{{ j.title }}</a><span class="meta-item">{{ j.company }}{% if j.location %} · {{ j.location }}{% endif %}</span><span class="badge badge-yours">{{ yours_label(j) }}</span></li>
+      {% endfor %}
+    </ul>
+    <p class="hint" id="my-jobs-empty"{% if my_jobs %} hidden{% endif %}>Nothing yet. Paste a link or import an alert above.</p>
+  </section>
+  <p class="hint"><a href="/privacy">How we handle your data</a>.</p>
 </div>
 {% endblock %}

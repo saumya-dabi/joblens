@@ -26,6 +26,31 @@ SOURCE_LABELS = {
     "gmail": "Your alerts",
     "extension": "Extension",
     "paste": "Pasted link",
+    "user_gmail": "Your alerts",
+    "user_extension": "Extension",
+    "user_paste": "Pasted link",
+}
+PLATFORM_LABELS = {
+    "linkedin": "LinkedIn",
+    "naukri": "Naukri",
+    "indeed": "Indeed",
+    "glassdoor": "Glassdoor",
+    "wellfound": "Wellfound",
+    "instahyre": "Instahyre",
+    "foundit": "foundit",
+    "web": "web",
+}
+# Why a deep check fell back to the Stage 2 (match) score, by FitResult.note (jdfit.rerank, rerank_jobs).
+FALLBACK_REASONS = {
+    "llm unavailable": "AI quota exhausted or the AI provider is down",
+    "time budget": "AI ran out of time",
+    "llm disabled": "AI step is switched off",
+    "llm opted out": "you turned the AI step off",
+    "no resume text": "no resume text to check against",
+    "empty resume": "no resume text to check against",
+    "no description": "this posting has no description to read",
+    "job gone": "this job closed meanwhile",
+    "cache missing": "the AI result expired",
 }
 
 # Stage 2 components in display order: (key, label, weight in points, what it means).
@@ -183,3 +208,44 @@ def salary_label(job: dict[str, Any]) -> str:
 
 def workplace_label(workplace: str | None) -> str:
     return {"remote": "Remote", "hybrid": "Hybrid", "onsite": "On-site"}.get(workplace or "", "")
+
+
+def fallback_reason(note: str | None) -> str:
+    """The card line for a deep-check fallback: why, then what is shown instead."""
+    why = FALLBACK_REASONS.get((note or "").strip().lower(), "no AI read")
+    return f"{why[:1].upper()}{why[1:]}, showing match score"
+
+
+def platform_label(platform: str | None) -> str:
+    if not platform:
+        return ""
+    return PLATFORM_LABELS.get(platform.lower(), platform.replace("_", " ").title())
+
+
+def yours_label(yours: dict[str, Any] | None) -> str:
+    """The badge on a job the user brought in (P6)."""
+    if not yours:
+        return ""
+    via = yours.get("via")
+    if via == "gmail":
+        p = platform_label(yours.get("platform"))
+        return f"From your {p} alert" if p and p != "web" else "From your job alert"
+    if via == "extension":
+        return "Synced by extension"
+    if via == "paste":
+        return "Pasted link"
+    return "Added by you"
+
+
+def item_salary_label(salary: dict[str, Any] | None) -> str:
+    """salary_label for a feed item's {min, max, currency, period}."""
+    if not salary:
+        return ""
+    return salary_label(
+        {
+            "salary_min": salary.get("min"),
+            "salary_max": salary.get("max"),
+            "salary_currency": salary.get("currency"),
+            "salary_period": salary.get("period"),
+        }
+    )

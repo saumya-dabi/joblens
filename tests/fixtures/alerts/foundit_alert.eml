@@ -1,0 +1,34 @@
+From: foundit <jobalerts@foundit.in>
+To: sam.example@example.com
+Subject: 2 new jobs matching your alert: data analyst
+Date: Thu, 29 Oct 2026 06:30:00 +0000
+Message-ID: <foundit_alert@fixtures.joblens.invalid>
+X-Fixture: fictional
+Content-Type: text/html; charset="utf-8"
+Content-Transfer-Encoding: quoted-printable
+MIME-Version: 1.0
+
+<!DOCTYPE html><html><head><meta charset=3D'utf-8'><style>td{font-family:Aria=
+l}</style><title>Alert</title></head><body><!-- FICTIONAL fixture --><div sty=
+le=3D'display:none;max-height:0;overflow:hidden'>Preheader text you never see=
+</div><div><h2>Jobs matching your alert</h2><table width=3D"100%" style=3D"bo=
+rder:1px solid #eee;margin:8px 0"><tr><td>
+ <h3 style=3D"margin:0"><a href=3D"https://www.foundit.in/job/senior-data-ana=
+lyst-fictlytics-bengaluru-34567890?utm_source=3Djobalert&utm_medium=3Demail&s=
+earchId=3Dabc">Senior Data Analyst</a></h3>
+ <p style=3D"margin:0">Fictlytics Services</p>
+ <p style=3D"margin:0">Bengaluru</p><p style=3D"margin:0">4-7 Years</p><p sty=
+le=3D"margin:0">Not Specified</p>
+ <p style=3D"margin:0;color:#999">Posted 2 days ago</p></td></tr></table><tab=
+le width=3D"100%" style=3D"border:1px solid #eee;margin:8px 0"><tr><td>
+ <h3 style=3D"margin:0"><a href=3D"https://www.foundit.in/job/cloud-architect=
+-azurine-systems-hyderabad-34567999?utm_source=3Djobalert&utm_medium=3Demail&=
+searchId=3Dabc">Cloud Architect</a></h3>
+ <p style=3D"margin:0">Azurine Systems</p>
+ <p style=3D"margin:0">Hyderabad / Secunderabad</p><p style=3D"margin:0">10-1=
+5 Years</p><p style=3D"margin:0">=E2=82=B9 35-50 LPA</p>
+ <p style=3D"margin:0;color:#999">Posted today</p></td></tr></table><p><a hre=
+f=3D"https://www.foundit.in/srp/results?query=3Ddata%20analyst&utm_source=3Dj=
+obalert">View more jobs</a></p>
+<p><a href=3D"https://www.foundit.in/seeker/settings/alerts?unsub=3D1">Manage=
+ alerts</a></p></div></body></html>

@@ -1,0 +1,38 @@
+{
+  "platform": "linkedin",
+  "jobs": [
+    {
+      "external_id": "4019876501",
+      "title": "Product Analyst",
+      "company": "Fictional Orchard Foods",
+      "location": "Mumbai, Maharashtra, India",
+      "url": "https://www.linkedin.com/jobs/view/4019876501",
+      "posted_text": "5 hours ago",
+      "description": "",
+      "salary_text": "",
+      "workplace": "On-site"
+    },
+    {
+      "external_id": "4019876502",
+      "title": "Machine Learning Engineer, Search",
+      "company": "Fictional Northwind Labs",
+      "location": "United States",
+      "url": "https://www.linkedin.com/jobs/view/4019876502",
+      "posted_text": "3 days ago",
+      "description": "FICTIONAL posting. Fictional Northwind Labs ranks product search for small shops. You will train ranking models in PyTorch and ship them behind A/B tests.",
+      "salary_text": "$150K/yr - $190K/yr",
+      "workplace": "Remote"
+    },
+    {
+      "external_id": "4019876504",
+      "title": "Backend Developer - Payments",
+      "company": "Fictional Banyan Pay",
+      "location": "Gurugram, Haryana, India",
+      "url": "https://www.linkedin.com/jobs/view/4019876504",
+      "posted_text": "1 day ago",
+      "description": "",
+      "salary_text": "₹18L/yr - ₹28L/yr",
+      "workplace": "Hybrid"
+    }
+  ]
+}

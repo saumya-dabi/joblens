@@ -1,0 +1,38 @@
+{
+  "platform": "naukri",
+  "jobs": [
+    {
+      "external_id": "301025900111",
+      "title": "Data Engineer - Python/Spark",
+      "company": "Fictional Ledger Labs",
+      "location": "Bengaluru",
+      "url": "https://www.naukri.com/job-listings-data-engineer-python-spark-fictional-ledger-labs-bengaluru-3-to-6-years-301025900111",
+      "posted_text": "3 Days Ago",
+      "description": "Build batch and streaming pipelines with Spark and Airflow. FICTIONAL posting.\nExperience: 3-6 Yrs\nSkills: Python, Spark, Airflow, SQL",
+      "salary_text": "12-18 Lacs PA",
+      "workplace": ""
+    },
+    {
+      "external_id": "301025900222",
+      "title": "Senior Software Engineer - Backend",
+      "company": "Fictional Chai Cloud",
+      "location": "Pune, Mumbai",
+      "url": "https://www.naukri.com/job-listings-senior-software-engineer-backend-fictional-chai-cloud-pune-mumbai-5-to-9-years-301025900222",
+      "posted_text": "Just Now",
+      "description": "Own payment APIs in Java and Go. FICTIONAL posting.\nExperience: 5-9 Yrs\nSkills: Java, Go",
+      "salary_text": "",
+      "workplace": "Hybrid"
+    },
+    {
+      "external_id": "301025900333",
+      "title": "ETL Developer",
+      "company": "Fictional Monsoon Data",
+      "location": "Remote",
+      "url": "https://www.naukri.com/job-listings-etl-developer-fictional-monsoon-data-remote-2-to-4-years-301025900333",
+      "posted_text": "30+ Days Ago",
+      "description": "Experience: 2-4 Yrs",
+      "salary_text": "6-9 Lacs PA",
+      "workplace": "Remote"
+    }
+  ]
+}

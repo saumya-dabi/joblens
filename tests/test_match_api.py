@@ -98,3 +98,100 @@ def test_feed_filters(app_env):
     assert client.get(f"/api/feed/{pid}", params={"limit": 0}).status_code == 422
     assert client.get(f"/api/feed/{pid}", params={"source": "bad source!"}).status_code == 422
     assert client.get(f"/api/feed/{pid}", params={"source": "greenhouse"}).json()["items"] == []
+
+
+def _all_ids(client, pid, **params):
+    body = client.get(f"/api/feed/{pid}", params={"limit": 100, **params}).json()
+    return body["total"], [i["job_id"] for i in body["items"]]
+
+
+def test_narrower_filters_never_return_more(app_env, monkeypatch):
+    """Regression (run 4 audit: a 14-day filter showed 349 jobs vs 299 with no filter). Retrieval is the union of
+    capped channels, so filtering inside retrieval changed the union's size; small caps reproduce it here."""
+    client, token, pid, _ = app_env
+    client.cookies.set("jl_sid", token)
+    bm25, dense = R.bm25_search, R.dense_search
+    monkeypatch.setattr(R, "bm25_search", lambda *a, **k: bm25(*a, **{**k, "k": 3}))
+    monkeypatch.setattr(R, "dense_search", lambda *a, **k: dense(*a, **{**k, "k": 3, "local_k": 2}))
+    A.clear_cache()
+    total, ids = _all_ids(client, pid)
+    assert total == len(ids) and total > 0
+    narrower = [
+        {"max_age_days": 3},
+        {"max_age_days": 7},
+        {"remote": "true"},
+        {"remote": "true", "max_age_days": 7},
+        {"seniority": "senior"},
+        {"min_fit": 30},
+    ]
+    for params in narrower:
+        n, sub = _all_ids(client, pid, **params)
+        assert n <= total and set(sub) <= set(ids), params
+    # and nested filters nest
+    n7, ids7 = _all_ids(client, pid, max_age_days=7)
+    n3, ids3 = _all_ids(client, pid, max_age_days=3)
+    assert n3 <= n7 and set(ids3) <= set(ids7)
+
+
+def test_feed_items_carry_card_fields(app_env):
+    client, token, pid, _ = app_env
+    client.cookies.set("jl_sid", token)
+    db = client.app.state.db
+    db.execute("INSERT INTO sources(id, kind) VALUES ('greenhouse', 'ats') ON CONFLICT DO NOTHING")
+    db.execute(
+        "INSERT INTO job_sources(job_id, source_id, external_id, source_url, first_seen_at, last_seen_at)"
+        " VALUES (12, 'greenhouse', 'fictional-12', 'https://boards.example.com/12', '2026-01-01T00:00:00Z',"
+        " '2026-01-01T00:00:00Z')"
+    )
+    items = client.get(f"/api/feed/{pid}", params={"limit": 100}).json()["items"]
+    by_id = {i["job_id"]: i for i in items}
+    hp = by_id[12]  # Fictional Highpay
+    assert hp["salary"] == {"min": 170000, "max": 200000, "currency": "USD", "period": "year"}
+    assert hp["workplace"] == "onsite" and hp["seniority"] == "senior" and hp["fresh_at"] == hp["posted_at"]
+    assert hp["sources"] == [{"id": "greenhouse", "url": "https://boards.example.com/12"}]
+    assert hp["yours"] is None
+    assert by_id[2]["salary"] is None and by_id[2]["workplace"] == "remote"
+    only = client.get(f"/api/feed/{pid}", params={"source": "greenhouse"}).json()
+    assert [i["job_id"] for i in only["items"]] == [12] and only["total"] == 1
+
+
+def test_profile_edit_invalidates_cached_feed(app_env):
+    client, token, pid, _ = app_env
+    client.cookies.set("jl_sid", token)
+    assert client.get(f"/api/feed/{pid}").json()["cached"] is False
+    assert client.get(f"/api/feed/{pid}").json()["cached"] is True
+    r = client.put(f"/api/profile/{pid}/profile", json={"skills": ["Python", "Go", "Rust"]})
+    assert r.status_code == 200
+    assert not any(k[0] == pid for k in A._cache)
+    body = client.get(f"/api/feed/{pid}").json()
+    assert body["cached"] is False
+    assert A.invalidate_profile(pid) == 1 and A.invalidate_profile(pid) == 0
+
+
+def test_rerank_uses_the_filtered_feed(app_env, monkeypatch):
+    client, token, pid, _ = app_env
+    client.cookies.set("jl_sid", token)
+    from joblens.match import rerank_jobs
+
+    seen: dict = {}
+
+    def fake_start(open_conn, profile_id, *, rank_fn, client):
+        conn, close = open_conn()
+        try:
+            row = store.get_rerank_inputs(conn, profile_id)
+            prof = Profile.model_validate_json(row["profile_json"])
+            prefs = Preferences.model_validate_json(row["preferences_json"])
+            seen["ids"] = [r.job_id for r in rank_fn(conn, prof, prefs, None)]
+        finally:
+            if close:
+                conn.close()
+        return True, {"status": "queued", "top_n": 10}
+
+    monkeypatch.setattr(rerank_jobs, "start", fake_start)
+    r = client.post(f"/api/feed/{pid}/rerank", params={"remote": "true", "max_age_days": 7})
+    assert r.status_code == 202
+    feed = client.get(f"/api/feed/{pid}", params={"remote": "true", "max_age_days": 7, "limit": 100}).json()
+    assert seen["ids"] == [i["job_id"] for i in feed["items"]]
+    rows = {r["id"]: r["workplace"] for r in client.app.state.db.execute("SELECT id, workplace FROM jobs")}
+    assert seen["ids"] and all(rows[j] == "remote" for j in seen["ids"])
+    assert client.post(f"/api/feed/{pid}/rerank", params={"seniority": "wizard"}).status_code == 422

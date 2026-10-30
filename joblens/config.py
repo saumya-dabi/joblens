@@ -6,7 +6,7 @@ from functools import lru_cache
 from pathlib import Path
 from urllib.parse import urljoin
 
-from pydantic import AliasChoices, Field, field_validator
+from pydantic import AliasChoices, Field, SecretStr, field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 PROJECT_ROOT = Path(__file__).resolve().parent.parent
@@ -27,6 +27,20 @@ class Settings(BaseSettings):
     llm_enabled: bool = Field(default=True, validation_alias="JOBLENS_LLM_ENABLED")
     source_linkedin_guest: bool = Field(default=True, validation_alias="SOURCE_LINKEDIN_GUEST")
     max_upload_mb: int = Field(default=5, validation_alias="JOBLENS_MAX_UPLOAD_MB")
+    # P6 sign-in (joblens/auth, docs/accounts.md). A provider is enabled once both its id and secret are set.
+    google_client_id: str | None = Field(default=None, validation_alias="JOBLENS_GOOGLE_CLIENT_ID")
+    google_client_secret: SecretStr | None = Field(
+        default=None, validation_alias="JOBLENS_GOOGLE_CLIENT_SECRET"
+    )
+    github_client_id: str | None = Field(default=None, validation_alias="JOBLENS_GITHUB_CLIENT_ID")
+    github_client_secret: SecretStr | None = Field(
+        default=None, validation_alias="JOBLENS_GITHUB_CLIENT_SECRET"
+    )
+    linkedin_client_id: str | None = Field(default=None, validation_alias="JOBLENS_LINKEDIN_CLIENT_ID")
+    linkedin_client_secret: SecretStr | None = Field(
+        default=None, validation_alias="JOBLENS_LINKEDIN_CLIENT_SECRET"
+    )
+    secret_key: SecretStr | None = Field(default=None, validation_alias="JOBLENS_SECRET_KEY")
 
     @field_validator("public_base_url")
     @classmethod

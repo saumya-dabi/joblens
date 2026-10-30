@@ -23,7 +23,7 @@ from typing import Any
 from joblens.db import transaction
 from joblens.match.jdfit.lines import resume_sha256 as text_sha256
 from joblens.match.jdfit.rerank import purge_rerank_cache
-from joblens.profile.models import Preferences, Profile
+from joblens.profile.models import SENIORITIES, Preferences, Profile
 
 GUEST_TTL = timedelta(hours=24)
 TS = "%Y-%m-%dT%H:%M:%SZ"
@@ -82,10 +82,13 @@ def insert_profile(
         old = [r[0] for r in conn.execute("SELECT id FROM profiles WHERE session_id = ?", (session_id,))]
         _drop_profile_cache(conn, old, keep_shas={tsha} if tsha else set())
         conn.execute("DELETE FROM profiles WHERE session_id = ?", (session_id,))
+        # user_id: a signed-in session's profile belongs to the user (P6), so the guest purge leaves it alone.
         cur = conn.execute(
-            "INSERT INTO profiles(session_id, resume_sha256, profile_json, preferences_json, parser, llm_status,"
-            " resume_text, resume_text_sha256, use_llm) VALUES (?, ?, ?, ?, 'rules', ?, ?, ?, ?)",
+            "INSERT INTO profiles(session_id, user_id, resume_sha256, profile_json, preferences_json, parser,"
+            " llm_status, resume_text, resume_text_sha256, use_llm)"
+            " VALUES (?, (SELECT user_id FROM sessions WHERE id = ?), ?, ?, ?, 'rules', ?, ?, ?, ?)",
             (
+                session_id,
                 session_id,
                 resume_sha256,
                 profile.model_dump_json(),
@@ -136,6 +139,111 @@ def update_preferences(
         (prefs.model_dump_json(), profile_id, session_id),
     )
     return cur.rowcount > 0
+
+
+PROFILE_EDIT_FIELDS = ("titles", "total_years", "seniority", "skills")
+MAX_EDIT_TITLES = 20
+MAX_EDIT_SKILLS = 80
+_UNSET: Any = object()
+
+
+class ProfileEditError(ValueError):
+    """Invalid profile edit; `errors` maps a field name to a message for the user."""
+
+    def __init__(self, errors: dict[str, str]):
+        super().__init__("; ".join(f"{k}: {v}" for k, v in errors.items()))
+        self.errors = errors
+
+
+class ProfileBusy(RuntimeError):
+    """The background LLM merge is still writing this profile (llm_status = 'pending')."""
+
+
+def _edit_list(value: Any, field: str, limit: int, errors: dict[str, str]) -> list[str] | None:
+    if value is None:
+        return None
+    if isinstance(value, str):
+        value = [value]
+    if not isinstance(value, list | tuple) or not all(isinstance(v, str) for v in value):
+        errors[field] = "Use a list of text values."
+        return None
+    if len(value) > limit:
+        errors[field] = f"Keep it to {limit} or fewer."
+        return None
+    return list(value)
+
+
+def validate_profile_edit(
+    *, titles: Any = _UNSET, total_years: Any = _UNSET, seniority: Any = _UNSET, skills: Any = _UNSET
+) -> dict[str, Any]:
+    """The validated changes for update_profile_fields (only the given fields). Raises ProfileEditError."""
+    errors: dict[str, str] = {}
+    changes: dict[str, Any] = {}
+    if titles is not _UNSET:
+        v = _edit_list(titles, "titles", MAX_EDIT_TITLES, errors)
+        if v is not None:
+            changes["titles"] = v
+    if skills is not _UNSET:
+        v = _edit_list(skills, "skills", MAX_EDIT_SKILLS, errors)
+        if v is not None:
+            changes["skills"] = v
+    if total_years is not _UNSET:
+        try:
+            years = float("nan") if isinstance(total_years, bool) else float(total_years or 0)
+        except (TypeError, ValueError):
+            years = float("nan")
+        if not 0 <= years <= 60:  # also rejects NaN
+            errors["total_years"] = "Use a number of years from 0 to 60, for example 6 or 6.5."
+        else:
+            changes["total_years"] = years
+    if seniority is not _UNSET:
+        s = str(seniority or "").strip().lower() or None
+        if s is not None and s not in SENIORITIES:
+            errors["seniority"] = f"Use one of {', '.join(SENIORITIES)}."
+        else:
+            changes["seniority"] = s
+    if errors:
+        raise ProfileEditError(errors)
+    return changes
+
+
+def update_profile_fields(
+    conn: sqlite3.Connection,
+    profile_id: int,
+    session_id: str,
+    *,
+    titles: Any = _UNSET,
+    total_years: Any = _UNSET,
+    seniority: Any = _UNSET,
+    skills: Any = _UNSET,
+) -> Profile | None:
+    """Edit the user-editable profile fields (titles, total_years, seniority, skills); the others are kept.
+
+    Only the given fields change. Returns the saved Profile, or None when the session doesn't own the profile.
+    Raises ProfileEditError (field -> message) on invalid input and ProfileBusy while the background LLM merge
+    may still write the row (the write is also guarded in SQL, so the merge can't be overwritten). The caller
+    drops cached feeds for the profile (match.api.invalidate_profile)."""
+    changes = validate_profile_edit(
+        titles=titles, total_years=total_years, seniority=seniority, skills=skills
+    )
+    with transaction(conn):
+        row = conn.execute(
+            "SELECT profile_json, llm_status FROM profiles WHERE id = ? AND session_id = ?",
+            (profile_id, session_id),
+        ).fetchone()
+        if row is None:
+            return None
+        if row[1] == "pending":
+            raise ProfileBusy("the profile is still being read")
+        data = json.loads(row[0])
+        data.update(changes)
+        profile = Profile.model_validate(data)
+        conn.execute(
+            "UPDATE profiles SET profile_json = ?, updated_at = strftime('%Y-%m-%dT%H:%M:%SZ','now')"
+            " WHERE id = ? AND session_id = ? AND llm_status != 'pending'",
+            (profile.model_dump_json(), profile_id, session_id),
+        )
+    return profile
 
 
 def finish_llm_merge(

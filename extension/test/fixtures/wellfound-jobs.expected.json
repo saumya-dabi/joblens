@@ -1,0 +1,38 @@
+{
+  "platform": "wellfound",
+  "jobs": [
+    {
+      "external_id": "3012345",
+      "title": "Senior Backend Engineer",
+      "company": "Fictional Kite Robotics",
+      "location": "Bengaluru, Remote (India)",
+      "url": "https://wellfound.com/jobs/3012345-senior-backend-engineer",
+      "posted_text": "Recently posted",
+      "description": "",
+      "salary_text": "₹30L – ₹45L",
+      "workplace": "Remote"
+    },
+    {
+      "external_id": "3012346",
+      "title": "Product Designer",
+      "company": "Fictional Kite Robotics",
+      "location": "San Francisco",
+      "url": "https://wellfound.com/jobs/3012346-product-designer",
+      "posted_text": "2 weeks ago",
+      "description": "",
+      "salary_text": "$90k – $120k",
+      "workplace": "On-site"
+    },
+    {
+      "external_id": "3012399",
+      "title": "Founding ML Engineer",
+      "company": "Fictional Pixel Foundry",
+      "location": "Remote",
+      "url": "https://wellfound.com/jobs/3012399-founding-ml-engineer",
+      "posted_text": "1 day ago",
+      "description": "",
+      "salary_text": "",
+      "workplace": "Remote"
+    }
+  ]
+}

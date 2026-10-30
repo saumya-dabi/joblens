@@ -20,8 +20,10 @@ class CachedStatic(StaticFiles):
 
 
 def mount(app: Any) -> None:
+    from joblens.userjobs.api import router as userjobs_router  # P6: GET /api/my-jobs
     from joblens.web.router import STATIC_DIR, install_error_pages, router
 
+    app.include_router(userjobs_router)
     app.include_router(router)
     app.mount("/static", CachedStatic(directory=str(STATIC_DIR)), name="static")
     install_error_pages(app)

@@ -1,0 +1,38 @@
+{
+  "platform": "instahyre",
+  "jobs": [
+    {
+      "external_id": "312345",
+      "title": "Senior Data Engineer",
+      "company": "Fictional Ledger Labs",
+      "location": "Bangalore, Hyderabad",
+      "url": "https://www.instahyre.com/job-312345-senior-data-engineer-at-fictional-ledger-labs-bangalore/",
+      "posted_text": "",
+      "description": "FICTIONAL. Fictional Ledger Labs builds accounting software for clinics.\nExperience: 4 - 8 years\nSkills: Python, Spark, Kafka",
+      "salary_text": "",
+      "workplace": ""
+    },
+    {
+      "external_id": "312399",
+      "title": "Frontend Engineer (React)",
+      "company": "Fictional Pixel Foundry",
+      "location": "Work from home",
+      "url": "https://www.instahyre.com/job-312399-frontend-engineer-react-at-fictional-pixel-foundry-remote/",
+      "posted_text": "",
+      "description": "Experience: 2 - 5 years\nSkills: React, TypeScript",
+      "salary_text": "",
+      "workplace": "Remote"
+    },
+    {
+      "external_id": "312400",
+      "title": "QA Automation Engineer",
+      "company": "Fictional Tea Traders",
+      "location": "Kolkata",
+      "url": "https://www.instahyre.com/job-312400-qa-automation-engineer-at-fictional-tea-traders-kolkata/",
+      "posted_text": "",
+      "description": "Experience: 1 - 3 years",
+      "salary_text": "",
+      "workplace": ""
+    }
+  ]
+}

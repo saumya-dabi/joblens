@@ -317,3 +317,42 @@ def test_retention_purges_guest_data_after_24h(tmp_path):
         assert purge_expired(c)["llm_cache"] == 1
     finally:
         c.close()
+
+
+def test_profile_fields_update_and_validation(tmp_path):
+    client, _ = make_client(tmp_path, JOBLENS_LLM_ENABLED=False)
+    with client:
+        pid = upload(client).json()["profile_id"]
+        before = client.get(f"/api/profile/{pid}").json()["profile"]
+        r = client.put(
+            f"/api/profile/{pid}/profile",
+            json={"titles": ["Staff Data Engineer", " staff data engineer "], "total_years": 9.5,
+                  "seniority": "Lead", "skills": ["Python", "dbt", "python"]},
+        )  # fmt: skip
+        assert r.status_code == 200, r.text
+        prof = r.json()["profile"]
+        assert prof["titles"] == ["Staff Data Engineer"] and prof["total_years"] == 9.5
+        assert prof["seniority"] == "lead" and prof["skills"] == ["Python", "dbt"]
+        assert prof["education"] == before["education"] and prof["email"] == before["email"]  # untouched
+        assert client.get(f"/api/profile/{pid}").json()["profile"] == prof
+        # partial update: only skills change; an explicit null seniority clears it
+        r = client.put(f"/api/profile/{pid}/profile", json={"skills": ["Go"], "seniority": None})
+        assert r.json()["profile"]["skills"] == ["Go"] and r.json()["profile"]["seniority"] is None
+        assert r.json()["profile"]["titles"] == ["Staff Data Engineer"]
+        for bad, field in (({"total_years": 61}, "total_years"), ({"total_years": "lots"}, None),
+                           ({"seniority": "boss"}, "seniority"), ({"skills": ["x"] * 81}, "skills"),
+                           ({"titles": "x" * 5, "extra": 1}, None)):  # fmt: skip
+            b = client.put(f"/api/profile/{pid}/profile", json=bad)
+            assert b.status_code == 422, bad
+            if field:
+                assert field in b.json()["errors"]
+        assert client.put("/api/profile/99999/profile", json={}).status_code == 404
+        other, _ = make_client(tmp_path)
+        with other:
+            assert other.put(f"/api/profile/{pid}/profile", json={}).status_code == 401
+        # while the background AI merge runs the fields are locked (409), so the merge can't be overwritten
+        c = connect(tmp_path / "api.db")
+        c.execute("UPDATE profiles SET llm_status = 'pending' WHERE id = ?", (pid,))
+        c.close()
+        assert client.put(f"/api/profile/{pid}/profile", json={"skills": ["Rust"]}).status_code == 409
+        assert client.get(f"/api/profile/{pid}").json()["profile"]["skills"] == ["Go"]

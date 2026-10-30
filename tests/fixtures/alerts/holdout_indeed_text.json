@@ -1,0 +1,8 @@
+{
+ "_comment": "FICTIONAL hold-out fixture expectation, written by hand before running the parser on it",
+ "platform": "indeed",
+ "jobs": [
+  {"external_id": "indeed:0a1b2c3d4e5f6a7b", "title": "Junior Data Analyst", "company": "Tallowmere Retail", "location": "Hyderabad, Telangana", "url": "https://in.indeed.com/viewjob?jk=0a1b2c3d4e5f6a7b", "salary": "₹3,50,000 - ₹5,00,000 a year", "posted_text": null, "posted_at": null},
+  {"external_id": "indeed:9f8e7d6c5b4a3f2e", "title": "Data Analyst - Supply Chain", "company": "Cindervale Logistics", "location": "Remote", "url": "https://in.indeed.com/viewjob?jk=9f8e7d6c5b4a3f2e", "salary": null, "posted_text": null, "posted_at": null}
+ ]
+}

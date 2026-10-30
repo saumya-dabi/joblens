@@ -252,3 +252,24 @@ def test_api_job_detail(env):
                                                     "salary", "competition"}  # fmt: skip
         assert client.get(f"/api/jobs/{alpha}", params={"profile_id": env["other_pid"]}).status_code == 404
         assert client.get(f"/api/jobs/{ids['Fictional Private']}").status_code == 404
+
+
+def test_guest_private_job_only_for_its_session(env):
+    """P6: a guest's private job (owner_user_id = 0 sentinel + owner_session_id) is visible to that session only."""
+    from joblens.ingest.models import RawJob
+    from joblens.profile.store import new_guest_session
+    from joblens.userjobs.store import Owner as UOwner
+    from joblens.userjobs.store import add_user_job
+
+    conn = env["conn"]
+    _, sid = new_guest_session(conn)
+    raw = RawJob(
+        source_id="x", external_id="fictional-1", title="Backend Engineer", company_name="Fictional Pasted Co",
+        apply_url="https://careers.example.org/fictional/1", description_html="<p>FICTIONAL.</p>",
+    )  # fmt: skip
+    jid = add_user_job(conn, UOwner(session_id=sid), raw, via="paste", platform="web").job_id
+    assert job_detail(conn, jid) is None
+    assert job_detail(conn, jid, owner=env["me"]) is None
+    assert job_detail(conn, jid, owner=Owner(session_id=None, user_id=0)) is None
+    d = job_detail(conn, jid, owner=Owner(session_id=sid, user_id=None))
+    assert d is not None and d["private"] is True and d["yours"]["via"] == "paste"

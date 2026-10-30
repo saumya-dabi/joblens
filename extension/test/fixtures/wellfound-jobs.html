@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<!--
+  FICTIONAL FIXTURE for the JobLens extension tests. Hand-written synthetic page modelled on the public DOM structure
+  of the logged-in Wellfound job search page (/jobs), where results are grouped by startup (data-test="StartupResult")
+  and styled with utility classes. Every company, job, id and text here is invented; not a saved real page, no real
+  person's data.
+  fixture-url: https://wellfound.com/jobs
+-->
+<html lang="en">
+<head><meta charset="utf-8"><title>Startup Jobs | Wellfound</title></head>
+<body>
+<div id="__next">
+<nav><a href="/jobs">Jobs</a><a href="/jobs/applications">Applications</a><a href="/jobs/messages">Messages</a></nav>
+<div class="styles_component__x8f2a">
+  <div data-test="StartupResult" class="mb-6 w-full rounded border border-gray-400 bg-white">
+    <div class="w-full space-y-2 px-4 pb-2 pt-4">
+      <div class="flex items-center gap-4">
+        <a href="/company/fictional-kite-robotics"><img alt="Fictional Kite Robotics" src="data:," class="h-12 w-12"></a>
+        <div>
+          <a href="/company/fictional-kite-robotics"><h2 class="inline text-md font-semibold text-black">Fictional Kite Robotics</h2></a>
+          <span class="text-xs text-dark-a">Warehouse robots for small retailers</span>
+          <span class="text-xs italic text-gray-700">11-50 Employees</span>
+        </div>
+      </div>
+    </div>
+    <div class="mb-4 w-full px-4">
+      <div class="mb-4 flex w-full justify-between rounded-md border border-gray-400 p-4">
+        <div>
+          <div class="flex items-center">
+            <a class="mr-2 text-sm font-semibold text-brand-burgandy hover:underline" href="/jobs/3012345-senior-backend-engineer">Senior Backend Engineer</a>
+            <span class="text-xs text-neutral-1000">₹30L – ₹45L • 0.05% – 0.2%</span>
+          </div>
+          <div class="flex flex-wrap items-center"><span class="pl-1 text-xs">Bengaluru</span><span class="text-xs">•</span><span class="pl-1 text-xs">Remote (India)</span></div>
+        </div>
+        <div class="flex items-center gap-2">
+          <span class="text-xs lg:text-sm text-accent-yellow-1000">Recently posted</span>
+          <button class="rounded bg-white px-3">Save</button><button class="rounded bg-black px-3 text-white">Apply</button>
+        </div>
+      </div>
+      <div class="mb-4 flex w-full justify-between rounded-md border border-gray-400 p-4">
+        <div>
+          <div class="flex items-center">
+            <a class="mr-2 text-sm font-semibold text-brand-burgandy hover:underline" href="/jobs/3012346-product-designer?utm_source=search">Product Designer</a>
+            <span class="text-xs text-neutral-1000">$90k – $120k • 0.1% – 0.25%</span>
+          </div>
+          <div class="flex flex-wrap items-center"><span class="pl-1 text-xs">San Francisco</span><span class="text-xs">•</span><span class="pl-1 text-xs">In office</span></div>
+        </div>
+        <div class="flex items-center gap-2"><span class="text-xs lg:text-sm">2 weeks ago</span><button>Save</button><button>Apply</button></div>
+      </div>
+    </div>
+  </div>
+
+  <div data-test="StartupResult" class="mb-6 w-full rounded border border-gray-400 bg-white">
+    <div class="w-full space-y-2 px-4 pb-2 pt-4">
+      <div class="flex items-center gap-4">
+        <a href="/company/fictional-pixel-foundry"><img alt="Fictional Pixel Foundry" src="data:,"></a>
+        <div><a href="/company/fictional-pixel-foundry"><h2 class="inline text-md font-semibold">Fictional Pixel Foundry</h2></a><span class="text-xs">Design tools for game studios</span></div>
+      </div>
+    </div>
+    <div class="mb-4 w-full px-4">
+      <div class="mb-4 flex w-full justify-between rounded-md border p-4">
+        <div>
+          <div class="flex items-center"><a class="mr-2 text-sm font-semibold" href="https://wellfound.com/jobs/3012399-founding-ml-engineer">Founding ML Engineer</a></div>
+          <div class="flex flex-wrap items-center"><span class="text-xs">Remote</span></div>
+        </div>
+        <div><span class="text-xs">1 day ago</span><button>Apply</button></div>
+      </div>
+    </div>
+  </div>
+</div>
+</div>
+</body>
+</html>

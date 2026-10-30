@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<!--
+  FICTIONAL FIXTURE for the JobLens extension tests. Hand-written synthetic page modelled on the public DOM structure
+  of the logged-in Instahyre opportunities ("matching jobs") list (Angular employer-block cards with "Company - Title"
+  headings), plus one card with hashed class names so the job-link slug fallback is used. Every company, job, id and
+  text here is invented; not a saved real page, no real person's data.
+  fixture-url: https://www.instahyre.com/candidate/opportunities/?matching=true
+-->
+<html lang="en">
+<head><meta charset="utf-8"><title>Opportunities | Instahyre</title></head>
+<body ng-app="candidateApp">
+<div class="opportunities-list" ng-controller="OpportunitiesCtrl">
+  <div class="employer-block ng-scope" ng-repeat="opportunity in opportunities" id="employer-profile-opportunity-0">
+    <div class="employer-row clearfix">
+      <div class="employer-logo"><img src="data:," alt=""></div>
+      <div class="employer-info">
+        <div class="company-name ng-binding">Fictional Ledger Labs - Senior Data Engineer</div>
+        <div class="employer-locations ng-binding"><i class="fa fa-map-marker"></i> Bangalore, Hyderabad</div>
+        <div class="employer-job-exp ng-binding"><i class="fa fa-briefcase"></i> 4 - 8 years</div>
+        <div class="employer-skills"><ul class="job-skills"><li class="job-skills-tag ng-binding">Python</li><li class="job-skills-tag ng-binding">Spark</li><li class="job-skills-tag ng-binding">Kafka</li></ul></div>
+        <div class="employer-company-desc ng-binding">FICTIONAL. Fictional Ledger Labs builds accounting software for clinics.</div>
+      </div>
+      <div class="employer-actions">
+        <a class="button button-default" id="view-job-btn-0" href="/job-312345-senior-data-engineer-at-fictional-ledger-labs-bangalore/" target="_blank">View</a>
+        <button class="button btn-interested">Interested</button><button class="button">Not interested</button>
+      </div>
+    </div>
+  </div>
+  <div class="employer-block ng-scope" ng-repeat="opportunity in opportunities" id="employer-profile-opportunity-1">
+    <div class="employer-row clearfix">
+      <div class="employer-info">
+        <div class="company-name ng-binding">Fictional Pixel Foundry - Frontend Engineer (React)</div>
+        <div class="employer-locations ng-binding"><i class="fa fa-map-marker"></i> Work from home</div>
+        <div class="employer-job-exp ng-binding"><i class="fa fa-briefcase"></i> 2 - 5 years</div>
+        <div class="employer-skills"><ul class="job-skills"><li class="job-skills-tag">React</li><li class="job-skills-tag">TypeScript</li></ul></div>
+      </div>
+      <div class="employer-actions"><a class="button" href="https://www.instahyre.com/job-312399-frontend-engineer-react-at-fictional-pixel-foundry-remote/?ref=matching" target="_blank">View</a></div>
+    </div>
+  </div>
+  <div class="k3J9a">
+    <!-- a card whose class names changed: the slug identifies the title and company lines -->
+    <div class="r8T2b">
+      <div class="h1Q7c"><span>QA Automation Engineer</span></div>
+      <div class="h2W4d"><span>Fictional Tea Traders</span></div>
+      <div class="m5E6f"><span>Kolkata</span></div>
+      <div class="m6R7g"><span>1 - 3 years</span></div>
+      <a class="v9T0h" href="/job-312400-qa-automation-engineer-at-fictional-tea-traders-kolkata/">View</a>
+    </div>
+  </div>
+</div>
+</body>
+</html>

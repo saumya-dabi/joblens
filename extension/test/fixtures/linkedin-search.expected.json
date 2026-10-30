@@ -1,0 +1,38 @@
+{
+  "platform": "linkedin",
+  "jobs": [
+    {
+      "external_id": "4012345601",
+      "title": "Senior Data Engineer",
+      "company": "Fictional Rivers Analytics",
+      "location": "Bengaluru, Karnataka, India",
+      "url": "https://www.linkedin.com/jobs/view/4012345601",
+      "posted_text": "2 days ago",
+      "description": "About the job FICTIONAL posting. Fictional Rivers Analytics builds water-quality dashboards. 5+ years with Python and Spark Airflow and dbt",
+      "salary_text": "₹25L/yr - ₹35L/yr",
+      "workplace": "Hybrid"
+    },
+    {
+      "external_id": "4012345602",
+      "title": "Analytics Engineer (dbt)",
+      "company": "Fictional Marigold Health Pvt Ltd",
+      "location": "India",
+      "url": "https://www.linkedin.com/jobs/view/4012345602",
+      "posted_text": "1 week ago",
+      "description": "",
+      "salary_text": "",
+      "workplace": "Remote"
+    },
+    {
+      "external_id": "4012345604",
+      "title": "Data Platform Engineer",
+      "company": "Fictional Saltpan Energy",
+      "location": "Chennai, Tamil Nadu, India",
+      "url": "https://www.linkedin.com/jobs/view/4012345604",
+      "posted_text": "Reposted 3 hours ago",
+      "description": "",
+      "salary_text": "",
+      "workplace": "On-site"
+    }
+  ]
+}

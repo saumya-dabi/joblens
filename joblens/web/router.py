@@ -8,6 +8,7 @@ rendered into the partial instead.
 
 from __future__ import annotations
 
+import contextlib
 import json
 import logging
 import re
@@ -23,7 +24,9 @@ from pydantic import ValidationError
 from joblens.match import api as match_api
 from joblens.profile import api as profile_api
 from joblens.profile import store as profile_store
-from joblens.profile.models import SENIORITIES, Preferences, Profile
+from joblens.profile.models import SENIORITIES, Preferences
+from joblens.userjobs import api as userjobs_api
+from joblens.userjobs import store as userjobs_store
 from joblens.web import stats as web_stats
 from joblens.web import view
 
@@ -40,6 +43,9 @@ templates.env.globals.update(
     score_parts=view.score_parts,
     salary_label=view.salary_label,
     workplace_label=view.workplace_label,
+    item_salary_label=view.item_salary_label,
+    yours_label=view.yours_label,
+    fallback_reason=view.fallback_reason,
     BAND_CLASS=view.BAND_CLASS,
     STATUS_LABELS=view.STATUS_LABELS,
 )
@@ -187,30 +193,6 @@ def _safe_next(value: str | None, default: str) -> str:
     return default
 
 
-def _job_extras(request: Request, job_ids: list[int]) -> dict[int, dict[str, Any]]:
-    """Fields the feed items don't carry (workplace, salary, fresh_at, source badges): one indexed lookup."""
-    if not job_ids:
-        return {}
-    conn = match_api._read_conn(request)
-    marks = ",".join("?" * len(job_ids))
-    out: dict[int, dict[str, Any]] = {}
-    for r in conn.execute(
-        "SELECT id, workplace, employment_type, seniority, country_code, salary_min, salary_max, salary_currency,"
-        f" salary_period, COALESCE(posted_at, first_seen_at) AS fresh_at FROM jobs WHERE id IN ({marks})",
-        job_ids,
-    ):
-        out[int(r["id"])] = {**dict(r), "sources": []}
-    for r in conn.execute(
-        f"SELECT job_id, source_id, source_url FROM job_sources WHERE job_id IN ({marks}) AND gone_at IS NULL"
-        " ORDER BY first_seen_at",
-        job_ids,
-    ):
-        d = out.get(int(r["job_id"]))
-        if d is not None and r["source_id"] not in {s["id"] for s in d["sources"]}:
-            d["sources"].append({"id": r["source_id"], "url": r["source_url"]})
-    return out
-
-
 def _saved_map(request: Request, job_ids: list[int]) -> dict[int, str]:
     t, owner = _tracker(), _owner(request)
     if t is None or owner is None or not job_ids:
@@ -232,9 +214,31 @@ def landing(request: Request):
     return render(request, "landing.html", stats=stats, page="home")
 
 
+EXTENSION_DOCS_URL = "https://github.com/saumya-dabi/joblens/tree/main/extension"
+
+
 @router.get("/connect", response_class=HTMLResponse)
 def connect_page(request: Request):
-    return render(request, "connect.html", page="connect")
+    """The P6 connect page. Server-side it only needs the session; paste, alert import, pairing, sign-in and Gmail
+    sync call their JSON APIs from the browser (static/app.js), which degrades to "not available yet" on a 404/405,
+    so the page renders while those APIs are being built."""
+    sid = _sid(request)
+    mine: list[dict[str, Any]] = []
+    owner = userjobs_store.owner_from_request(request) if sid else None
+    if owner is not None:
+        try:
+            mine = userjobs_api.my_jobs(_db(request), owner, limit=100)
+        except Exception:  # pragma: no cover - the page still renders; the browser refreshes the list
+            log.exception("my_jobs failed")
+    return render(
+        request,
+        "connect.html",
+        _sid=sid,
+        page="connect",
+        connect_profile_id=_latest_profile_id(request, sid),
+        extension_docs_url=EXTENSION_DOCS_URL,
+        my_jobs=mine,
+    )
 
 
 @router.get("/privacy", response_class=HTMLResponse)
@@ -371,23 +375,22 @@ async def profile_save(profile_id: int, request: Request):
     except ValidationError as exc:
         errors.update(_errors_from(exc, "salary_currency"))
 
-    profile_obj = None
     profile_data = json.loads(row["profile_json"])
-    editable = row["llm_status"] != "pending"
-    if editable and "skills" in form:
+    profile_edit: dict[str, Any] | None = None
+    if row["llm_status"] != "pending" and "skills" in form:
         years_raw = str(form.get("total_years") or "").strip()
+        profile_edit = {
+            "titles": _form_lists(form, "titles"),
+            "total_years": years_raw or 0,
+            "seniority": str(form.get("seniority_level") or "") or None,
+            "skills": _form_lists(form, "skills", commas=True),
+        }
         try:
-            years = float(years_raw) if years_raw else 0.0
-        except ValueError:
-            errors["total_years"] = "Use a number of years, for example 6 or 6.5."
-            years = profile_data.get("total_years", 0.0)
-        profile_data.update(
-            titles=_form_lists(form, "titles"),
-            total_years=years,
-            seniority=str(form.get("seniority_level") or "") or None,
-            skills=_form_lists(form, "skills", commas=True),
-        )
-        profile_obj = Profile.model_validate(profile_data)
+            profile_store.validate_profile_edit(**profile_edit)
+        except profile_store.ProfileEditError as exc:
+            for field, msg in exc.errors.items():
+                errors.setdefault("seniority_level" if field == "seniority" else field, msg)
+        profile_data = {**profile_data, **profile_edit}
 
     if errors:
         ctx = _profile_ctx(
@@ -399,15 +402,12 @@ async def profile_save(profile_id: int, request: Request):
         return render(request, "profile.html", 422, _sid=sid, **ctx)
 
     assert prefs is not None
-    if profile_obj is not None:
-        # No profile-edit API exists yet (P3 has preferences only): the page writes the validated profile JSON,
-        # guarded so the background LLM merge can't race it (it only runs while llm_status = 'pending').
-        conn.execute(
-            "UPDATE profiles SET profile_json = ?, updated_at = strftime('%Y-%m-%dT%H:%M:%SZ','now')"
-            " WHERE id = ? AND session_id = ? AND llm_status != 'pending'",
-            (profile_obj.model_dump_json(), profile_id, sid),
-        )
+    if profile_edit is not None:
+        # ProfileBusy: the AI step started meanwhile; its result wins and the fields stay locked until it's done
+        with contextlib.suppress(profile_store.ProfileBusy):
+            profile_store.update_profile_fields(conn, profile_id, sid, **profile_edit)
     profile_store.update_preferences(conn, profile_id, sid, prefs)
+    match_api.invalidate_profile(profile_id)
     if form.get("next") == "feed":
         if is_htmx(request):
             return HTMLResponse("", headers={"HX-Redirect": f"/p/{profile_id}/feed"})
@@ -506,10 +506,8 @@ def feed_page(
     )
     items = body["items"]
     ids = [int(it["job_id"]) for it in items]
-    extras = _job_extras(request, ids)
     saved = _saved_map(request, ids)
     for it in items:
-        it["x"] = extras.get(int(it["job_id"]), {"sources": []})
         it["saved_status"] = saved.get(int(it["job_id"]))
     stats = web_stats.index_stats(match_api._read_conn(request), key=str(request.app.state.settings.db_path))
     ctx = {
@@ -535,7 +533,9 @@ def feed_page(
     return render(request, "feed.html", _sid=sid, **ctx)
 
 
-def _deep_response(request: Request, profile_id: int, sid: str, ids: str, message: str | None = None):
+def _deep_response(
+    request: Request, profile_id: int, sid: str, ids: str, f: dict[str, Any], message: str | None = None
+):
     id_list = [int(x) for x in ids.split(",") if x.strip().isdigit()][:100]
     deep = _deep_state(request, profile_id)
     return render(
@@ -548,40 +548,74 @@ def _deep_response(request: Request, profile_id: int, sid: str, ids: str, messag
         oob_ids=[i for i in id_list if i in deep["fits"]],
         use_llm=_use_llm(request, profile_id),
         message=message,
+        filters=f,
+        filter_query=_filter_query(f),
     )
 
 
 @router.post("/p/{profile_id}/deep-check", response_class=HTMLResponse)
-def deep_check_start(profile_id: int, request: Request, ids: str = ""):
+def deep_check_start(
+    profile_id: int,
+    request: Request,
+    ids: str = "",
+    age: str = "",
+    remote: str = "",
+    seniority: list[str] = Query(default=[]),  # noqa: B008 - FastAPI query list
+    source: str = "",
+    min_fit: str = "0",
+):
+    """Reranks the top 10 of the feed AS FILTERED ON SCREEN (the filters ride in the query string)."""
     try:
         sid, _row = _owned_profile(request, profile_id)
     except PageError as err:
         if is_htmx(request):
             return HTMLResponse("", headers={"HX-Refresh": "true"})
         return error_page(request, err)
+    f = _feed_filters(age, remote, seniority, source, min_fit)
     message = None
     try:
-        resp = match_api.start_rerank(profile_id, request, profile_api.get_llm_client(request))
+        resp = match_api.start_rerank(
+            profile_id,
+            request,
+            profile_api.get_llm_client(request),
+            min_fit=float(f["min_fit"]),
+            max_age_days=int(f["age"]) if f["age"] else None,
+            remote=f["remote"],
+            seniority=",".join(f["seniority"]) or None,
+            source=f["source"] or None,
+        )
         if resp.status_code == 429:
             message = "Lots of deep checks are running right now. Try again in a few seconds."
     except HTTPException:
         message = "That profile is gone. Upload your resume again."
     if not is_htmx(request):
-        return _redirect(f"/p/{profile_id}/feed#deep-check")
-    return _deep_response(request, profile_id, sid, ids, message)
+        q = _filter_query(f)
+        return _redirect(f"/p/{profile_id}/feed{'?' + q if q else ''}#deep-check")
+    return _deep_response(request, profile_id, sid, ids, f, message)
 
 
 @router.get("/p/{profile_id}/deep-check", response_class=HTMLResponse)
-def deep_check_poll(profile_id: int, request: Request, ids: str = ""):
+def deep_check_poll(
+    profile_id: int,
+    request: Request,
+    ids: str = "",
+    age: str = "",
+    remote: str = "",
+    seniority: list[str] = Query(default=[]),  # noqa: B008 - FastAPI query list
+    source: str = "",
+    min_fit: str = "0",
+):
     try:
         sid, _row = _owned_profile(request, profile_id)
     except PageError as err:
         if is_htmx(request):
             return HTMLResponse("", headers={"HX-Refresh": "true"})
         return error_page(request, err)
+    f = _feed_filters(age, remote, seniority, source, min_fit)
     if not is_htmx(request):
-        return _redirect(f"/p/{profile_id}/feed#deep-check")
-    return _deep_response(request, profile_id, sid, ids)
+        q = _filter_query(f)
+        return _redirect(f"/p/{profile_id}/feed{'?' + q if q else ''}#deep-check")
+    return _deep_response(request, profile_id, sid, ids, f)
 
 
 # ------------------------------------------------------------------------------------------------ job detail

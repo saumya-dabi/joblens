@@ -1,0 +1,26 @@
+{
+ "_comment": "FICTIONAL fixture expectation (hand-checked against make_fixtures.py)",
+ "platform": "iimjobs",
+ "jobs": [
+  {
+   "external_id": "iimjobs:1234567",
+   "title": "Vice President - Product Strategy",
+   "company": "Fictiva Capital",
+   "location": "Mumbai",
+   "url": "https://www.iimjobs.com/j/fictiva-capital-vice-president-product-strategy-8-12-yrs-1234567.html",
+   "salary": null,
+   "posted_text": "2 days ago",
+   "posted_at": "2026-10-27T06:30:00Z"
+  },
+  {
+   "external_id": "iimjobs:1234599",
+   "title": "Category Manager",
+   "company": "Emberlane Consumer",
+   "location": "Gurgaon/Gurugram",
+   "url": "https://www.iimjobs.com/j/emberlane-consumer-category-manager-4-7-yrs-1234599.html",
+   "salary": null,
+   "posted_text": "5 days ago",
+   "posted_at": "2026-10-24T06:30:00Z"
+  }
+ ]
+}

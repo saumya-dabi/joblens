@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<!--
+  FICTIONAL FIXTURE for the JobLens extension tests. Hand-written synthetic page modelled on the public DOM structure
+  of a logged-in LinkedIn RECOMMENDED jobs collection (/jobs/collections/recommended/), using the newer card markup
+  whose class names are build-hashed: the parser must rely on data attributes, ?currentJobId= links and text
+  patterns. Every company, job, id and text here is invented; not a saved real page, no real person's data.
+  fixture-url: https://www.linkedin.com/jobs/collections/recommended/?currentJobId=4019876502&discover=recommended
+-->
+<html lang="en">
+<head><meta charset="utf-8"><title>Top job picks for you | LinkedIn</title></head>
+<body>
+<div class="application-outlet">
+<main id="main" class="scaffold-layout__main">
+  <div class="scaffold-layout__list">
+    <header class="Hk9xQ"><h2>Top job picks for you</h2><p>Based on your profile, preferences, and activity like applies, searches, and saves</p></header>
+    <ul class="Pq2Rt">
+      <li class="Gh7Kp scaffold-layout__list-item" data-occludable-job-id="4019876501">
+        <div class="Zr9Qa" data-job-id="4019876501" data-view-name="job-card">
+          <div class="Ab1Cd">
+            <img class="Ef2Gh" alt="" src="data:,">
+            <a class="Lm3Np" href="/jobs/collections/recommended/?currentJobId=4019876501&amp;discover=recommended&amp;discoveryOrigin=JOBS_HOME_JYMBII">
+              <div class="Qw1Er"><strong>Product Analyst</strong></div>
+            </a>
+            <div class="Er2Ty"><span>Fictional Orchard Foods</span></div>
+            <div class="Ty3Ui"><span>Mumbai, Maharashtra, India (On-site)</span></div>
+          </div>
+          <div class="Ui4Op"><span>Be an early applicant</span></div>
+          <ul class="Op5As"><li><span>Viewed</span></li><li><span>·</span></li><li><span>Easy Apply</span></li><li><span>·</span></li><li><span>5 hours ago</span></li></ul>
+        </div>
+      </li>
+      <li class="Gh7Kp scaffold-layout__list-item" data-occludable-job-id="4019876502">
+        <div class="Zr9Qa" data-job-id="4019876502" data-view-name="job-card">
+          <div class="Ab1Cd">
+            <a class="Lm3Np" aria-label="Machine Learning Engineer, Search" href="/jobs/collections/recommended/?currentJobId=4019876502&amp;discover=recommended">
+              <div class="Qw1Er"><strong>Machine Learning Engineer, Search</strong><span class="visually-hidden">Machine Learning Engineer, Search with verification</span></div>
+            </a>
+            <div class="Er2Ty"><span>Fictional Northwind Labs</span></div>
+            <div class="Ty3Ui"><span>United States (Remote)</span></div>
+            <div class="Df6Gh"><span>$150K/yr - $190K/yr</span><span>·</span><span>401(k) benefit</span></div>
+          </div>
+          <ul class="Op5As"><li><span>Promoted</span></li><li><span>·</span></li><li><span>14 applicants</span></li><li><span>·</span></li><li><span>3 days ago</span></li></ul>
+        </div>
+      </li>
+      <li class="Gh7Kp scaffold-layout__list-item" data-occludable-job-id="4019876503"><!-- not rendered yet --></li>
+      <li class="Gh7Kp scaffold-layout__list-item">
+        <!-- a card without data attributes: only the job link identifies it -->
+        <div class="Zr9Qa">
+          <a class="Lm3Np" href="https://www.linkedin.com/jobs/view/4019876504/?alternateChannel=search&amp;refId=x">
+            <strong>Backend Developer - Payments</strong>
+          </a>
+          <div><span>Fictional Banyan Pay</span></div>
+          <div><span>Gurugram, Haryana, India (Hybrid)</span></div>
+          <div><span>₹18L/yr - ₹28L/yr</span></div>
+          <div><span>1 day ago</span></div>
+        </div>
+      </li>
+    </ul>
+  </div>
+  <div class="scaffold-layout__detail">
+    <div class="Jd1Kl">
+      <h1 class="Mn2Op"><a href="/jobs/view/4019876502/">Machine Learning Engineer, Search</a></h1>
+      <div class="jobs-description__content"><div id="job-details">
+        <p>FICTIONAL posting. Fictional Northwind Labs ranks product search for small shops.</p>
+        <p>You will train ranking models in PyTorch and ship them behind A/B tests.</p>
+      </div></div>
+      <section><h2>More jobs for you</h2><a href="/jobs/collections/recommended/">Show all</a></section>
+    </div>
+  </div>
+</main>
+</div>
+</body>
+</html>

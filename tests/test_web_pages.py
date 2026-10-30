@@ -3,6 +3,7 @@ headers and static files. Fictional data only: the synthetic jobs from test_matc
 
 from __future__ import annotations
 
+import json
 import re
 
 import pytest
@@ -268,3 +269,91 @@ def test_job_detail_save_track_and_delete(env):
     )
     client.cookies.clear()
     assert client.get(f"/p/{pid}").status_code == 401
+
+
+def test_connect_page_renders_every_tool_while_apis_are_stubs(plain):
+    r = plain.get("/connect")
+    assert r.status_code == 200
+    for text in ("Paste a job link", 'id="paste-form"', "Import a job-alert email", 'id="alert-form"',
+                 "Get a pairing code", "Unpair all", "https://github.com/saumya-dabi/joblens/tree/main/extension",
+                 "Sign in and Gmail job alerts", "Sync Gmail alerts", "coming soon", "Your jobs",
+                 "Nothing yet. Paste a link"):  # fmt: skip
+        assert text in r.text, text
+    # accessible labels for every input; live regions for every result
+    for field in ("paste-url", "alert-file", "alert-raw"):
+        assert f'<label for="{field}">' in r.text
+    assert r.text.count('aria-live="polite"') >= 5
+    assert "enhanceConnect" in plain.get("/static/app.js").text
+
+
+def test_deep_check_reranks_the_filtered_feed(env):
+    client, pid = env
+    page = client.get(f"/p/{pid}/feed", params={"remote": "1", "age": "7"})
+    assert f"/p/{pid}/deep-check?ids=" in page.text and "&amp;age=7&amp;remote=1" in page.text
+    assert "Read your top 10 jobs with these filters" in page.text
+    ids = re.findall(r'id="fit-(\d+)"', page.text)
+    r = client.post(
+        f"/p/{pid}/deep-check", params={"ids": ",".join(ids), "age": "7", "remote": "1"}, headers=HX
+    )
+    assert r.status_code == 200 and "age=7&amp;remote=1" in r.text
+    from joblens.match import rerank_jobs
+
+    assert rerank_jobs.wait_idle(30)
+    row = client.app.state.db.execute(
+        "SELECT job_ids_json FROM rerank_jobs WHERE profile_id = ?", (pid,)
+    ).fetchone()
+    checked = [int(x) for x in re.findall(r"\d+", row[0])]
+    workplaces = dict(client.app.state.db.execute("SELECT id, workplace FROM jobs").fetchall())
+    assert checked and all(workplaces[j] == "remote" for j in checked)
+    nojs = client.post(f"/p/{pid}/deep-check", params={"remote": "1"}, follow_redirects=False)
+    assert nojs.status_code == 303 and nojs.headers["location"] == f"/p/{pid}/feed?remote=1#deep-check"
+
+
+def test_fallback_reason_shows_on_each_card(env):
+    client, pid = env
+    ids = [int(x) for x in re.findall(r'id="fit-(\d+)"', client.get(f"/p/{pid}/feed").text)][:3]
+    results = {
+        str(ids[0]): {
+            "source": "fallback",
+            "score": 70,
+            "band": "Medium",
+            "note": "llm unavailable",
+            "cached": False,
+        },
+        str(ids[1]): {
+            "source": "fallback",
+            "score": 60,
+            "band": "Medium",
+            "note": "time budget",
+            "cached": False,
+        },
+        str(ids[2]): {
+            "source": "fallback",
+            "score": 50,
+            "band": "Low",
+            "note": "no description",
+            "cached": False,
+        },
+    }
+    client.app.state.db.execute(
+        "INSERT OR REPLACE INTO rerank_jobs(profile_id, status, top_n, job_ids_json, stage2_json, results_json,"
+        " n_done, n_total, created_at, finished_at) VALUES (?, 'partial', 10, ?, '{}', ?, 3, 3,"
+        " strftime('%Y-%m-%dT%H:%M:%SZ','now'), strftime('%Y-%m-%dT%H:%M:%SZ','now'))",
+        (pid, json.dumps(ids), json.dumps(results)),
+    )
+    page = client.get(f"/p/{pid}/feed").text
+    assert "AI quota exhausted or the AI provider is down, showing match score" in page
+    assert "AI ran out of time, showing match score" in page
+    assert "This posting has no description to read, showing match score" in page
+    assert "3 jobs fell back to the match score; each of those cards says why." in page
+
+
+def test_profile_fields_saved_through_the_store_api(env):
+    client, pid = env
+    r = client.put(f"/api/profile/{pid}/profile", json={"titles": ["Platform Engineer"], "total_years": 7})
+    assert r.status_code == 200 and r.json()["profile"]["titles"] == ["Platform Engineer"]
+    assert r.json()["profile"]["skills"] == ["Python", "PostgreSQL", "Kafka"]  # untouched
+    page = client.get(f"/p/{pid}")
+    assert "Platform Engineer" in page.text
+    bad = client.post(f"/p/{pid}", data={"skills": "Python", "total_years": "75", "titles": "X"}, headers=HX)
+    assert bad.status_code == 200 and "from 0 to 60" in bad.text

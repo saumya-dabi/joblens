@@ -1,0 +1,26 @@
+{
+ "_comment": "FICTIONAL fixture expectation (hand-checked against make_fixtures.py)",
+ "platform": "wellfound",
+ "jobs": [
+  {
+   "external_id": "wellfound:2891234",
+   "title": "Senior Backend Engineer",
+   "company": "Fictiq",
+   "location": "Remote (India)",
+   "url": "https://wellfound.com/jobs/2891234-senior-backend-engineer",
+   "salary": "$40k – $60k • 0.1% – 0.5%",
+   "posted_text": null,
+   "posted_at": null
+  },
+  {
+   "external_id": "wellfound:2891299",
+   "title": "Founding Frontend Engineer",
+   "company": "Lanternfish",
+   "location": "Bengaluru",
+   "url": "https://wellfound.com/jobs/2891299-founding-frontend-engineer",
+   "salary": "₹30L – ₹45L • 0.5% – 1.0%",
+   "posted_text": null,
+   "posted_at": null
+  }
+ ]
+}

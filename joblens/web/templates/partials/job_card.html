@@ -1,10 +1,10 @@
 {% from "_macros.html" import icon, cbar, source_badges %}
-{%- set x = it.x -%}
 {%- set ev = it.evidence or {} -%}
 {%- set skills = ev.matched_skills or [] -%}
 {%- set also = ev.also_locations or [] -%}
-{%- set wp = workplace_label(x.workplace) -%}
-<li class="job" id="job-{{ it.job_id }}">
+{%- set wp = workplace_label(it.workplace) -%}
+{%- set mine = yours_label(it.yours) -%}
+<li class="job{% if mine %} job-yours{% endif %}" id="job-{{ it.job_id }}">
   <article class="job-card" aria-labelledby="jt-{{ it.job_id }}">
     <div class="job-score">
       <span class="score-num" aria-hidden="true">{{ it.score|round|int }}</span>
@@ -16,13 +16,15 @@
       <h3 class="job-title" id="jt-{{ it.job_id }}"><a href="/jobs/{{ it.job_id }}?p={{ profile_id }}"{% if first_new is defined and first_new %} data-autofocus{% endif %}>{{ it.title }}</a></h3>
       <p class="job-co"><span class="co">{{ it.company_name }}</span>
         {% if it.location %}<span class="sep" aria-hidden="true">·</span> <span>{{ it.location }}</span>{% endif %}
-        {% if wp %}<span class="tag tag-{{ x.workplace }}">{{ wp }}</span>{% endif %}
+        {% if wp %}<span class="tag tag-{{ it.workplace }}">{{ wp }}</span>{% endif %}
       </p>
       <div class="job-meta">
-        {%- set fresh_at = x.fresh_at or it.posted_at -%}
+        {%- set fresh_at = it.fresh_at or it.posted_at -%}
+        {% if mine %}<span class="badge badge-yours">{{ icon("check", cls="icon-xs") }} {{ mine }}</span>{% endif %}
         <span class="age{% if is_fresh(fresh_at) %} fresh{% endif %}">{{ icon("clock", cls="icon-xs") }} {{ age_label(fresh_at) }}</span>
-        {% if salary_label(x) %}<span class="salary">{{ salary_label(x) }}</span>{% endif %}
-        {{ source_badges(x.sources) }}
+        {%- set pay = item_salary_label(it.salary) %}
+        {% if pay %}<span class="salary">{{ pay }}</span>{% endif %}
+        {{ source_badges(it.sources or []) }}
       </div>
       {% if skills %}
       <p class="job-evidence"><span class="ev-label">Your skills in this posting:</span>

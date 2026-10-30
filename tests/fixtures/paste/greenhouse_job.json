@@ -1,0 +1,10 @@
+{"_comment": "FICTIONAL: shape of boards-api.greenhouse.io/v1/boards/<slug>/jobs/<id>",
+ "id": 7012345, "internal_job_id": 6012345, "title": "Senior Backend Engineer, Payments",
+ "company_name": "Gildwater Fictional Inc",
+ "absolute_url": "https://boards.greenhouse.io/gildwater/jobs/7012345",
+ "location": {"name": "Bengaluru, Karnataka, India"},
+ "first_published": "2026-10-21T10:00:00-04:00", "updated_at": "2026-10-28T10:00:00-04:00",
+ "requisition_id": "PAY-77",
+ "departments": [{"id": 1, "name": "Engineering"}], "offices": [],
+ "metadata": [{"id": 1, "name": "Employment Type", "value": "Full-time"}],
+ "content": "&lt;p&gt;Build payment services in Python and Kafka. 6+ years of experience.&lt;/p&gt;"}

@@ -1,0 +1,9 @@
+{"_comment": "FICTIONAL: shape of api.lever.co/v0/postings/<slug>/<id>?mode=json",
+ "id": "4f1d2c3b-aaaa-4bbb-8ccc-123456789abc", "text": "Product Designer",
+ "hostedUrl": "https://jobs.lever.co/tallowcraft/4f1d2c3b-aaaa-4bbb-8ccc-123456789abc",
+ "applyUrl": "https://jobs.lever.co/tallowcraft/4f1d2c3b-aaaa-4bbb-8ccc-123456789abc/apply",
+ "createdAt": 1761300000000, "workplaceType": "remote", "country": "IN",
+ "categories": {"commitment": "Full-time", "location": "Remote - India", "team": "Design"},
+ "salaryRange": {"currency": "INR", "interval": "per-year-salary", "min": 2000000, "max": 3000000},
+ "description": "<p>Design fictional candles.</p>", "lists": [{"text": "You have", "content": "<li>Figma</li>"}],
+ "additional": ""}

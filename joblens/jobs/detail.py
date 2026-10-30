@@ -2,7 +2,8 @@
 
     job_detail(conn, job_id, *, profile_id=None, owner=None, llm_enabled=None, now=None) -> dict | None
 
-None when the job doesn't exist, or is a private job (owner_user_id set) that isn't the owner's.
+None when the job doesn't exist, or is a private job the owner can't see (userjobs.store.can_view_job: a signed-in
+user's private rows, or a guest session's rows with the sentinel owner_user_id 0 and owner_session_id).
 The dict has:
 - the job fields: id, title, company_name, location_raw, city, region, country_code, workplace, employment_type,
   seniority, salary_min, salary_max, salary_currency, salary_period, posted_at, first_seen_at, closed_at,
@@ -10,6 +11,7 @@ The dict has:
 - age_days (from posted_at, else first_seen_at), visible (open and fresh within 45 days, like the feed);
 - sources: [{source_id, source_url, gone}] every source badge, live ones first;
 - saved: the owner's tracker status for this job, or None;
+- yours: {via, platform, added_at} when the owner brought this job in (P6: Gmail alert, extension, pasted link);
 - profile_id: the given profile id when the owner owns it, else None (the API answers 404 then);
 - score: for an owned profile, the Stage 2 score computed exactly like the feed does (score.score_job with the
   title cosines from the vector index): {score, components, weights, evidence, filtered_out}, where filtered_out
@@ -43,6 +45,7 @@ from joblens.match.retrieve import violations
 from joblens.match.score import WEIGHTS, build_context, parse_ts, score_job, target_titles
 from joblens.profile.models import Preferences, Profile
 from joblens.tracker.store import Owner, saved_status_map
+from joblens.userjobs.store import can_view_job
 
 log = logging.getLogger("joblens.jobs")
 
@@ -97,7 +100,8 @@ def score_for_profile(
         "components": comps,
         "weights": dict(WEIGHTS),
         "evidence": ev,
-        "filtered_out": violations(job, prefs, user_id=user_id, now=now),
+        # "owner" never applies here: job_detail only reaches this for jobs the viewer may see
+        "filtered_out": [v for v in violations(job, prefs, user_id=user_id, now=now) if v != "owner"],
     }
 
 
@@ -153,6 +157,23 @@ def _sources(conn: sqlite3.Connection, job_id: int) -> list[dict[str, Any]]:
     return sorted(badges.values(), key=lambda b: b["gone"])
 
 
+def _yours(conn: sqlite3.Connection, job_id: int, owner: Owner | None) -> dict[str, Any] | None:
+    """How this owner brought the job in (the first link), or None."""
+    if owner is None:
+        return None
+    if owner.user_id is not None:
+        where, args = "user_id = ?", (owner.user_id,)
+    elif owner.session_id:
+        where, args = "session_id = ? AND user_id IS NULL", (owner.session_id,)
+    else:
+        return None
+    row = conn.execute(
+        f"SELECT via, platform, added_at FROM user_jobs WHERE {where} AND job_id = ? ORDER BY added_at, id LIMIT 1",
+        (*args, job_id),
+    ).fetchone()
+    return {"via": row[0], "platform": row[1], "added_at": row[2]} if row else None
+
+
 def _age_days(job: dict[str, Any], now: datetime) -> float | None:
     dt = parse_ts(job.get("posted_at") or job.get("first_seen_at"))
     if dt is None:
@@ -175,7 +196,9 @@ def job_detail(
         return None
     job = dict(row)
     owner_uid = job.get("owner_user_id")
-    if owner_uid is not None and (owner is None or owner.user_id != owner_uid):
+    if owner_uid is not None and not can_view_job(
+        conn, job_id, owner.session_id if owner else None, owner.user_id if owner else None
+    ):
         return None
     age = _age_days(job, now)
     out: dict[str, Any] = {k: job[k] for k in job if k not in ("canonical_url", "owner_user_id")}
@@ -185,6 +208,7 @@ def job_detail(
     out["visible"] = job.get("closed_at") is None and age is not None and age <= VISIBLE_DAYS
     out["sources"] = _sources(conn, job_id)
     out["saved"] = saved_status_map(conn, owner, [job_id]).get(job_id) if owner else None
+    out["yours"] = _yours(conn, job_id, owner)
     out["profile_id"] = None
     out["score"] = None
     out["fit"] = None

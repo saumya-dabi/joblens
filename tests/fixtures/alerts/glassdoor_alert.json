@@ -1,0 +1,36 @@
+{
+ "_comment": "FICTIONAL fixture expectation (hand-checked against make_fixtures.py)",
+ "platform": "glassdoor",
+ "jobs": [
+  {
+   "external_id": "glassdoor:1009512345678",
+   "title": "Data Analyst",
+   "company": "Nimbus Fictional Corp",
+   "location": "Bengaluru",
+   "url": "https://www.glassdoor.co.in/job-listing/j?jl=1009512345678",
+   "salary": "₹6L - ₹9L (Employer est.)",
+   "posted_text": "24h",
+   "posted_at": "2026-10-28T06:30:00Z"
+  },
+  {
+   "external_id": "glassdoor:1009587654321",
+   "title": "Business Intelligence Developer",
+   "company": "Verdant Loop Pvt Ltd",
+   "location": "Noida",
+   "url": "https://www.glassdoor.co.in/job-listing/j?jl=1009587654321",
+   "salary": null,
+   "posted_text": "3d",
+   "posted_at": "2026-10-26T06:30:00Z"
+  },
+  {
+   "external_id": "glassdoor:1009500000042",
+   "title": "Senior Analyst, Insights",
+   "company": "Aurora Fictive Health",
+   "location": "Remote",
+   "url": "https://www.glassdoor.co.in/job-listing/j?jl=1009500000042",
+   "salary": "₹15L - ₹22L (Glassdoor est.)",
+   "posted_text": "30d+",
+   "posted_at": "2026-09-29T06:30:00Z"
+  }
+ ]
+}

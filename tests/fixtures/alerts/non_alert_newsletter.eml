@@ -1,0 +1,36 @@
+From: Fictional Careers Digest <news@fictional-careers.example>
+To: sam.example@example.com
+Subject: This week: interview tips and more
+Date: Thu, 29 Oct 2026 06:30:00 +0000
+Message-ID: <non_alert_newsletter@fixtures.joblens.invalid>
+X-Fixture: fictional
+MIME-Version: 1.0
+Content-Type: multipart/alternative;
+ boundary="===============5583074521016393124=="
+
+--===============5583074521016393124==
+Content-Type: text/plain; charset="utf-8"
+Content-Transfer-Encoding: quoted-printable
+
+Five tips for your next interview: https://digest.fictional-careers.example/b=
+log/interview-tips
+
+--===============5583074521016393124==
+Content-Type: text/html; charset="utf-8"
+Content-Transfer-Encoding: quoted-printable
+MIME-Version: 1.0
+
+<!DOCTYPE html><html><head><meta charset=3D'utf-8'><style>td{font-family:Aria=
+l}</style><title>Alert</title></head><body><!-- FICTIONAL fixture --><div sty=
+le=3D'display:none;max-height:0;overflow:hidden'>Preheader text you never see=
+</div><h1>The Fictional Careers Digest</h1>
+<p>Five tips for your next interview. <a href=3D"https://digest.fictional-car=
+eers.example/blog/interview-tips">Read more</a></p>
+<p>We are hiring a Senior Editor! <a href=3D"https://digest.fictional-careers=
+.example/careers/senior-editor">Apply now</a></p>
+<p>Follow us: <a href=3D"https://www.linkedin.com/company/fictional-careers-d=
+igest">LinkedIn</a></p>
+<p><a href=3D"https://digest.fictional-careers.example/unsubscribe">Unsubscri=
+be</a></p></body></html>
+
+--===============5583074521016393124==--

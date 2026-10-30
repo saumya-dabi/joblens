@@ -1,0 +1,46 @@
+{
+ "_comment": "FICTIONAL fixture expectation (hand-checked against make_fixtures.py)",
+ "platform": "linkedin",
+ "jobs": [
+  {
+   "external_id": "linkedin:4012345678",
+   "title": "Senior Product Manager",
+   "company": "Fictionix Labs",
+   "location": "Mumbai, Maharashtra, India (Hybrid)",
+   "url": "https://www.linkedin.com/jobs/view/4012345678/",
+   "salary": null,
+   "posted_text": null,
+   "posted_at": null
+  },
+  {
+   "external_id": "linkedin:4012345679",
+   "title": "Product Manager, Payments",
+   "company": "Quillnet Fintech",
+   "location": "Bengaluru, Karnataka, India",
+   "url": "https://www.linkedin.com/jobs/view/4012345679/",
+   "salary": null,
+   "posted_text": null,
+   "posted_at": null
+  },
+  {
+   "external_id": "linkedin:4012345680",
+   "title": "Group Product Manager – Growth",
+   "company": "Orbitale Commerce",
+   "location": "India (Remote)",
+   "url": "https://www.linkedin.com/jobs/view/4012345680/",
+   "salary": null,
+   "posted_text": null,
+   "posted_at": null
+  },
+  {
+   "external_id": "linkedin:4012345681",
+   "title": "Associate Product Manager",
+   "company": "Tinkerpath Studios",
+   "location": "Pune, Maharashtra, India (On-site)",
+   "url": "https://www.linkedin.com/jobs/view/4012345681/",
+   "salary": null,
+   "posted_text": null,
+   "posted_at": null
+  }
+ ]
+}

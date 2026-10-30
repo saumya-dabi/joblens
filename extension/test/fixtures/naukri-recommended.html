@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<!--
+  FICTIONAL FIXTURE for the JobLens extension tests. Hand-written synthetic page modelled on the public DOM structure
+  of the logged-in Naukri RECOMMENDED jobs page (older article.jobTuple markup), including one tuple whose
+  data-job-id is missing so the /job-listings-...-<id> link fallback is used. Every company, job, id and text here is
+  invented; not a saved real page, no real person's data.
+  fixture-url: https://www.naukri.com/mnjuser/recommendedjobs
+-->
+<html lang="en">
+<head><meta charset="utf-8"><title>Recommended Jobs - Naukri.com</title></head>
+<body>
+<div class="recommended-jobs-page">
+  <div class="list">
+    <article class="jobTuple bgWhite br4 mb-8" data-job-id="301025800444">
+      <div class="jobTupleHeader">
+        <div class="info fleft">
+          <a class="title fw500 ellipsis" href="https://www.naukri.com/job-listings-java-developer-fictional-cedar-systems-hyderabad-2-to-5-years-301025800444?recom=1" title="Java Developer">Java Developer</a>
+          <div class="mt-7 companyInfo subheading lh16"><a class="subTitle ellipsis fleft" title="Fictional Cedar Systems" href="#">Fictional Cedar Systems</a></div>
+        </div>
+      </div>
+      <ul class="mt-7">
+        <li class="fleft br2 placeHolderLi experience"><span class="ellipsis fleft fs12 lh16 expwdth">2-5 Yrs</span></li>
+        <li class="fleft br2 placeHolderLi salary"><span class="ellipsis fleft fs12 lh16">7-11 Lacs PA</span></li>
+        <li class="fleft br2 placeHolderLi location"><span class="ellipsis fleft fs12 lh16 locWdth">Hyderabad</span></li>
+      </ul>
+      <div class="job-description fs12 grey-text">Spring Boot microservices for clinic software. FICTIONAL posting.</div>
+      <ul class="tags has-description"><li class="fleft fs12 grey-text lh16 dot">java</li><li class="fleft fs12 grey-text lh16 dot">spring boot</li></ul>
+      <div class="jobTupleFooter mt-20"><div class="type br2 fleft grey"><span class="fleft fw500">1 Day Ago</span></div></div>
+    </article>
+    <article class="jobTuple bgWhite br4 mb-8">
+      <div class="jobTupleHeader">
+        <div class="info fleft">
+          <a class="fw500 ellipsis" href="https://www.naukri.com/job-listings-qa-engineer-fictional-tea-traders-kolkata-1-to-3-years-301025800555" title="QA Engineer">QA Engineer</a>
+          <div class="mt-7 companyInfo subheading lh16"><a class="subTitle ellipsis fleft" title="Fictional Tea Traders" href="#">Fictional Tea Traders</a></div>
+        </div>
+      </div>
+      <ul class="mt-7">
+        <li class="experience"><span class="expwdth">1-3 Yrs</span></li>
+        <li class="location"><span class="locWdth">Kolkata</span></li>
+      </ul>
+      <div class="jobTupleFooter mt-20"><div class="type br2 fleft grey"><span class="fleft fw500">4 Days Ago</span></div></div>
+    </article>
+  </div>
+</div>
+</body>
+</html>

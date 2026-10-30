@@ -1,0 +1,13 @@
+{
+  "name": "joblens-extension",
+  "version": "0.1.0",
+  "private": true,
+  "description": "JobLens Sync: Chrome MV3 extension (no build step). devDependencies are for the fixture tests only.",
+  "license": "MIT",
+  "scripts": {
+    "test": "node --test test/"
+  },
+  "devDependencies": {
+    "linkedom": "^0.18.14"
+  }
+}

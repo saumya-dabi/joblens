@@ -13,30 +13,55 @@ score -> sort -> diversify:
 - per-company cap: at most MAX_PER_COMPANY (2) entries of one company in any window of DIVERSITY_WINDOW (10)
   consecutive results. An entry that would break the cap moves down to the first position where it fits, so the
   list is score-descending except for those moves.
+
+Feed items carry what a card shows: workplace, seniority, employment_type, salary ({min, max, currency, period} or
+None), fresh_at (posted_at, else first_seen_at), sources (live source badges [{id, url}]) and `yours`.
+
+P6 merge, rank_feed(): the jobs the user brought in (Gmail alerts, the extension, pasted links: userjobs.store
+list_user_jobs) bypass retrieval and the preference hard filters, are scored by the same Stage 2 scorer, carry
+`yours` = {via, platform, added_at} and are merged into the list by score (not collapsed or capped). A brought-in
+job that retrieval found anyway (a public job) just gets `yours`. Private rows are only ever scored for their
+owner (owner_user_id = the user, or the guest sentinel 0 with owner_session_id = the session).
+
+On-screen filters, filter_feed(): posting age, remote only, a level selection and source are applied to the scored
+list, not to retrieval. Retrieval returns the union of capped channels (BM25 300, dense 300, local 100), whose size
+depends on how much the channels overlap, so filtering inside retrieval made a narrower filter return MORE jobs
+(e.g. 14 days: 331 vs no filter: 329 on the live index). Filtering one shared candidate pool makes every narrower
+filter a subset. A level selection that widens the preference (see pool_seniority) retrieves its own pool.
 """
 
 from __future__ import annotations
 
 import hashlib
+import json
 import re
 import sqlite3
 import threading
 import time
 from collections import OrderedDict
 from dataclasses import asdict, dataclass, field
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 from typing import Any
 
 import numpy as np
 
+from joblens.ingest.freshness import VISIBLE_DAYS
 from joblens.match import embed as embed_mod
 from joblens.match.embed import Embedder, norm_title
-from joblens.match.retrieve import FeedOptions, fetch_jobs, retrieve, violations
+from joblens.match.retrieve import (
+    FeedOptions,
+    allowed_seniority,
+    fetch_jobs,
+    retrieve,
+    violations,
+    wants_internships,
+)
 from joblens.match.score import (
     AU_STATES,
     CA_PROVINCES,
     US_STATES,
     build_context,
+    parse_ts,
     score_job,
     target_titles,
 )
@@ -59,6 +84,13 @@ class RankedJob:
     posted_at: str | None
     url: str | None
     retrieval: dict = field(default_factory=dict)  # bm25_rank, dense_rank, rrf
+    workplace: str | None = None
+    seniority: str | None = None
+    employment_type: str | None = None
+    salary: dict | None = None  # {min, max, currency, period}; None when the posting states no pay
+    fresh_at: str | None = None  # posted_at, else first_seen_at
+    sources: list = field(default_factory=list)  # live source badges [{id, url}]
+    yours: dict | None = None  # {via, platform, added_at} when the user brought this job in (P6)
 
     def to_dict(self) -> dict[str, Any]:
         return asdict(self)
@@ -194,6 +226,45 @@ def _location(job: dict[str, Any]) -> str:
     return ", ".join(str(x) for x in (job.get("city"), job.get("region"), job.get("country_code")) if x)
 
 
+def _query_vectors(
+    profile: Profile, prefs: Preferences, index: VectorIndex, embedder: Embedder | None
+) -> tuple[list[str], np.ndarray | None, np.ndarray | None]:
+    """(title query texts, title query vectors, body query vector); vectors are None without an index."""
+    if not index.n_jobs:
+        return [], None, None
+    tq = title_query_texts(profile, prefs)
+    if not tq:
+        return tq, None, None
+    emb = embedder or embed_mod.get_query_embedder()
+    return tq, VEC_CACHE.get_many(tq, emb), VEC_CACHE.get_many([profile_query_text(profile, prefs)], emb)[0]
+
+
+def _title_sims(
+    index: VectorIndex,
+    ids: list[int],
+    title_q: np.ndarray | None,
+    tq: list[str],
+    profile: Profile,
+    prefs: Preferences,
+) -> dict[int, tuple[float, list[float] | None]]:
+    """job id -> (max title cosine over the title queries, per-target cosines aligned with target_titles() or
+    None) for the embedded jobs among `ids`."""
+    out: dict[int, tuple[float, list[float] | None]] = {}
+    if title_q is None or not ids:
+        return out
+    col = {t: i for i, t in enumerate(tq)}
+    cols = [col.get(norm_title(t), -1) for t in target_titles(profile, prefs)]
+    m = index.title_sims_for(np.asarray(ids, dtype=np.int64), title_q)
+    for j, jid in enumerate(ids):
+        if np.isnan(m[j, 0]):
+            continue
+        per = (
+            [float(m[j, i]) if i >= 0 else float("nan") for i in cols] if any(i >= 0 for i in cols) else None
+        )
+        out[jid] = (float(np.nanmax(m[j])), per)
+    return out
+
+
 def rank_all(
     conn: sqlite3.Connection,
     profile: Profile,
@@ -213,14 +284,7 @@ def rank_all(
     now = now or datetime.now(UTC)
     t0 = time.perf_counter()
     index = index if index is not None else get_index()
-    title_q = body_q = None
-    tq: list[str] = []
-    if index.n_jobs:
-        emb = embedder or embed_mod.get_query_embedder()
-        tq = title_query_texts(profile, prefs)
-        if tq:
-            title_q = VEC_CACHE.get_many(tq, emb)
-            body_q = VEC_CACHE.get_many([profile_query_text(profile, prefs)], emb)[0]
+    tq, title_q, body_q = _query_vectors(profile, prefs, index, embedder)
     timing["embed_ms"] = round((time.perf_counter() - t0) * 1000, 1)
     cands = retrieve(
         conn,
@@ -240,16 +304,8 @@ def rank_all(
     t = time.perf_counter()
     ctx = build_context(profile, prefs, now)
     # per-target title cosines for the candidates, so each target title can carry its own (recency) weight
-    per_target: dict[int, list[float]] = {}
-    if title_q is not None and cands:
-        col = {t: i for i, t in enumerate(tq)}
-        cols = [col.get(norm_title(t), -1) for t in target_titles(profile, prefs)]
-        if any(i >= 0 for i in cols):
-            ids = [c.job_id for c in cands]
-            m = index.title_sims_for(np.asarray(ids, dtype=np.int64), title_q)
-            for j, jid in enumerate(ids):
-                if not np.isnan(m[j, 0]):
-                    per_target[jid] = [float(m[j, i]) if i >= 0 else float("nan") for i in cols]
+    sims = _title_sims(index, [c.job_id for c in cands], title_q, tq, profile, prefs)
+    per_target = {jid: pt for jid, (_, pt) in sims.items() if pt is not None}
     out: list[RankedJob] = []
     dropped = 0
     for c in cands:
@@ -258,24 +314,12 @@ def rank_all(
             dropped += 1
             continue
         score, comps, ev = score_job(job, ctx, title_sim=c.title_sim, target_sims=per_target.get(c.job_id))
-        out.append(
-            RankedJob(
-                job_id=c.job_id,
-                score=score,
-                components=comps,
-                evidence=ev,
-                title=job.get("title") or "",
-                company_name=job.get("company_name") or "",
-                location=_location(job),
-                posted_at=job.get("posted_at") or job.get("first_seen_at"),
-                url=job.get("apply_url") or job.get("canonical_url"),
-                retrieval=c.retrieval(),
-            )
-        )
+        out.append(_ranked(job, score, comps, ev, c.retrieval()))
     out.sort(key=lambda r: (-r.score, -(r.retrieval.get("rrf") or 0.0), r.job_id))
     n_scored = len(out)
     if diversity:
         out = diversify(out)
+    attach_sources(conn, out)
     timing["collapsed"] = n_scored - len(out)
     timing["score_ms"] = round((time.perf_counter() - t) * 1000, 1)
     timing["candidates"] = len(cands)
@@ -284,6 +328,237 @@ def rank_all(
     timing["index_jobs"] = index.n_jobs
     timing["index_bodies"] = index.n_bodies
     return out
+
+
+def _ranked(job: dict[str, Any], score: float, comps: dict, ev: dict, retrieval: dict) -> RankedJob:
+    fresh = job.get("posted_at") or job.get("first_seen_at")
+    has_pay = job.get("salary_min") is not None or job.get("salary_max") is not None
+    return RankedJob(
+        job_id=int(job["id"]),
+        score=score,
+        components=comps,
+        evidence=ev,
+        title=job.get("title") or "",
+        company_name=job.get("company_name") or "",
+        location=_location(job),
+        posted_at=fresh,
+        url=job.get("apply_url") or job.get("canonical_url"),
+        retrieval=retrieval,
+        workplace=job.get("workplace"),
+        seniority=job.get("seniority"),
+        employment_type=job.get("employment_type"),
+        salary={
+            "min": job.get("salary_min"),
+            "max": job.get("salary_max"),
+            "currency": job.get("salary_currency"),
+            "period": job.get("salary_period"),
+        }
+        if has_pay
+        else None,
+        fresh_at=fresh,
+    )
+
+
+def attach_sources(conn: sqlite3.Connection, items: list[RankedJob]) -> None:
+    """Fill each item's live source badges [{id, url}] (first seen first, one per source) with one query."""
+    if not items:
+        return
+    by_id = {r.job_id: r for r in items}
+    for r in items:
+        r.sources = []
+    seen: set[tuple[int, str]] = set()
+    for jid, sid, url in conn.execute(
+        "SELECT job_id, source_id, source_url FROM job_sources WHERE job_id IN (SELECT value FROM json_each(?))"
+        " AND gone_at IS NULL ORDER BY first_seen_at, source_id",
+        (json.dumps(list(by_id)),),
+    ):
+        if (jid, sid) in seen or jid not in by_id:
+            continue
+        seen.add((jid, sid))
+        by_id[jid].sources.append({"id": sid, "url": url})
+
+
+# ---------------------------------------------------------------------------------------------------------------
+# P6: jobs the user brought in
+# ---------------------------------------------------------------------------------------------------------------
+
+_USER_JOB_SQL = (
+    "SELECT id, title, company_name, location_raw, city, region, country_code, workplace, employment_type,"
+    " seniority, salary_min, salary_max, salary_currency, salary_period, description_text, apply_url,"
+    " canonical_url, posted_at, first_seen_at, closed_at, applicant_count, owner_user_id, owner_session_id"
+    " FROM jobs WHERE id IN (SELECT value FROM json_each(?)) AND closed_at IS NULL"
+)
+
+
+def _visible_to(job: dict[str, Any], session_id: str | None, user_id: int | None) -> bool:
+    """userjobs.store.can_view_job on an already fetched row: public, or private and this owner's."""
+    owner = job.get("owner_user_id")
+    if owner is None:
+        return True
+    if owner == 0:  # guest-owned private job (userjobs.store.GUEST_OWNER_USER_ID)
+        return session_id is not None and job.get("owner_session_id") == session_id
+    return user_id is not None and owner == user_id
+
+
+def rank_user_jobs(
+    conn: sqlite3.Connection,
+    profile: Profile,
+    prefs: Preferences,
+    links: list[dict[str, Any]],
+    *,
+    session_id: str | None,
+    user_id: int | None,
+    now: datetime | None = None,
+    embedder: Embedder | None = None,
+    index: VectorIndex | None = None,
+) -> list[RankedJob]:
+    """Stage 2 scores for the user's brought-in jobs (`links` from userjobs.store.list_user_jobs), best first.
+    No retrieval and no preference hard filters (the user chose these jobs); closed jobs and jobs this owner
+    can't see are skipped. Title similarity comes from the vector index when the job is embedded, else the
+    scorer's token overlap (like any un-embedded job)."""
+    if not links:
+        return []
+    now = now or datetime.now(UTC)
+    link_by_id: dict[int, dict[str, Any]] = {}
+    for link in links:
+        link_by_id.setdefault(int(link["job_id"]), link)
+    cur = conn.execute(_USER_JOB_SQL, (json.dumps(list(link_by_id)),))
+    names = [d[0] for d in cur.description]
+    rows = [dict(zip(names, r, strict=True)) for r in cur.fetchall()]
+    rows = [r for r in rows if _visible_to(r, session_id, user_id)]
+    if not rows:
+        return []
+    index = index if index is not None else get_index()
+    tq, title_q, _ = _query_vectors(profile, prefs, index, embedder)
+    sims = _title_sims(index, [int(r["id"]) for r in rows], title_q, tq, profile, prefs)
+    ctx = build_context(profile, prefs, now)
+    out: list[RankedJob] = []
+    for job in rows:
+        jid = int(job["id"])
+        best, per_target = sims.get(jid, (None, None))
+        score, comps, ev = score_job(job, ctx, title_sim=best, target_sims=per_target)
+        r = _ranked(job, score, comps, ev, {})
+        link = link_by_id[jid]
+        r.yours = {"via": link.get("via"), "platform": link.get("platform"), "added_at": link.get("added_at")}
+        out.append(r)
+    out.sort(key=lambda r: (-r.score, r.job_id))
+    attach_sources(conn, out)
+    return out
+
+
+def merge_user_jobs(items: list[RankedJob], mine: list[RankedJob]) -> tuple[list[RankedJob], int]:
+    """Mark brought-in jobs that are already in `items` and insert the others by score (each goes before the
+    first item that scores lower, so the diversified order of `items` is kept). Returns (list, n inserted)."""
+    by_id = {r.job_id: r for r in items}
+    extra: list[RankedJob] = []
+    for u in mine:
+        hit = by_id.get(u.job_id)
+        if hit is not None:
+            hit.yours = u.yours
+        else:
+            extra.append(u)
+    if not extra:
+        return items, 0
+    out: list[RankedJob] = []
+    pending = sorted(extra, key=lambda r: (-r.score, r.job_id))
+    for r in items:
+        while pending and pending[0].score > r.score:
+            out.append(pending.pop(0))
+        out.append(r)
+    out.extend(pending)
+    return out, len(extra)
+
+
+def rank_feed(
+    conn: sqlite3.Connection,
+    profile: Profile,
+    prefs: Preferences,
+    *,
+    links: list[dict[str, Any]] | None = None,
+    session_id: str | None = None,
+    user_id: int | None = None,
+    now: datetime | None = None,
+    options: FeedOptions | None = None,
+    embedder: Embedder | None = None,
+    index: VectorIndex | None = None,
+    timing: dict[str, Any] | None = None,
+) -> list[RankedJob]:
+    """The feed's candidate pool: rank_all (retrieval + hard filters + Stage 2 + diversity) merged with the
+    user's brought-in jobs. `options` should only carry pool settings (pool_seniority); apply the on-screen
+    filters to the result with filter_feed."""
+    timing = timing if timing is not None else {}
+    now = now or datetime.now(UTC)
+    items = rank_all(
+        conn, profile, prefs, user_id=user_id, now=now, options=options, embedder=embedder, index=index,
+        timing=timing,
+    )  # fmt: skip
+    t = time.perf_counter()
+    mine = rank_user_jobs(
+        conn, profile, prefs, links or [], session_id=session_id, user_id=user_id, now=now, embedder=embedder,
+        index=index,
+    )  # fmt: skip
+    items, added = merge_user_jobs(items, mine)
+    timing["user_jobs"] = len(mine)
+    timing["user_jobs_added"] = added
+    timing["user_jobs_ms"] = round((time.perf_counter() - t) * 1000, 1)
+    return items
+
+
+# ---------------------------------------------------------------------------------------------------------------
+# On-screen filters over the shared pool
+# ---------------------------------------------------------------------------------------------------------------
+
+
+def pool_seniority(prefs: Preferences, override: list[str] | None) -> list[str] | None:
+    """The seniority list the candidate pool is retrieved with for a level selection: None (the preference) when
+    the selection only narrows the preference, so it is a filter over the same pool; the selection itself when
+    it widens it (other bands, or internships the preference excludes), which is a different query."""
+    if not override:
+        return None
+    base = allowed_seniority(prefs.seniority)
+    sel = allowed_seniority(override)
+    widens_interns = wants_internships(
+        prefs, FeedOptions(seniority=list(override))
+    ) and not wants_internships(prefs)
+    if not widens_interns and (base is None or (sel is not None and sel <= base)):
+        return None
+    return list(override)
+
+
+def passes_filters(
+    r: RankedJob, prefs: Preferences, options: FeedOptions | None, now: datetime | None = None
+) -> bool:
+    """The on-screen filters (FeedOptions) for one scored item: the same rules as retrieve.violations."""
+    opts = options or FeedOptions()
+    if opts.max_age_days:
+        fresh = parse_ts(r.fresh_at or r.posted_at)
+        limit = (now or datetime.now(UTC)) - timedelta(days=min(VISIBLE_DAYS, opts.max_age_days))
+        if fresh is None or fresh < limit:
+            return False
+    if opts.remote_only and r.workplace != "remote":
+        return False
+    if opts.seniority is not None:
+        sen = allowed_seniority(opts.seniority)
+        js = r.seniority or "unknown"
+        if sen is not None and js != "unknown" and js not in sen:
+            return False
+        if not wants_internships(prefs, opts) and (js == "intern" or r.employment_type == "internship"):
+            return False
+    return not (opts.source and opts.source not in {s.get("id") for s in r.sources})
+
+
+def filter_feed(
+    items: list[RankedJob],
+    prefs: Preferences,
+    options: FeedOptions | None,
+    *,
+    min_score: float = 0.0,
+    now: datetime | None = None,
+) -> list[RankedJob]:
+    """The items passing the on-screen filters and the minimum match score, order kept. A narrower filter
+    always returns a subset."""
+    now = now or datetime.now(UTC)
+    return [r for r in items if r.score >= min_score and passes_filters(r, prefs, options, now)]
 
 
 def rank(

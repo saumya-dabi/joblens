@@ -1,0 +1,25 @@
+From: Cutshort <jobs@cutshort.io>
+To: sam.example@example.com
+Subject: 2 jobs picked for you
+Date: Thu, 29 Oct 2026 06:30:00 +0000
+Message-ID: <holdout_cutshort@fixtures.joblens.invalid>
+X-Fixture: fictional
+Content-Type: text/html; charset="utf-8"
+Content-Transfer-Encoding: quoted-printable
+MIME-Version: 1.0
+
+<!DOCTYPE html><html><head><meta charset=3D'utf-8'><style>td{font-family:Aria=
+l}</style><title>Alert</title></head><body><!-- FICTIONAL fixture --><div sty=
+le=3D'display:none;max-height:0;overflow:hidden'>Preheader text you never see=
+</div><h2>Jobs picked for you</h2>
+<div><a href=3D"https://cutshort.io/job/Senior-Golang-Developer-Bengaluru-Ban=
+galore-Gossamer-Cloud-x7Yq2LmN?utm_source=3Demail_digest">Senior Golang Devel=
+oper</a>
+<div>Gossamer Cloud</div><div>Bengaluru (Bangalore)</div><div>4 - 8 yrs</div>=
+<div>=E2=82=B925L - =E2=82=B940L / yr</div></div>
+<div><a href=3D"https://cutshort.io/job/DevOps-Engineer-Remote-Fernhill-Data-=
+p3Kd9WvB?utm_source=3Demail_digest">DevOps Engineer</a>
+<div>Fernhill Data</div><div>Remote only</div><div>3 - 5 yrs</div></div>
+<p><a href=3D"https://cutshort.io/jobs?utm_source=3Demail_digest">See more jo=
+bs</a> <a href=3D"https://cutshort.io/profile/settings">Settings</a></p></bod=
+y></html>

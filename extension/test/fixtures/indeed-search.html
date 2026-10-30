@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<!--
+  FICTIONAL FIXTURE for the JobLens extension tests. Hand-written synthetic page modelled on the public DOM structure
+  of an Indeed (in.indeed.com) job SEARCH results page (mosaic job cards with data-jk and data-testid attributes),
+  plus one older-markup card without data-jk. Every company, job, id and text here is invented; not a saved real
+  page, no real person's data.
+  fixture-url: https://in.indeed.com/jobs?q=data+engineer&l=Pune%2C+Maharashtra&vjk=0a1b2c3d4e5f6071
+-->
+<html lang="en">
+<head><meta charset="utf-8"><title>Data Engineer Jobs, Employment in Pune, Maharashtra | Indeed</title></head>
+<body>
+<div id="mosaic-provider-jobcards" class="mosaic mosaic-provider-jobcards mosaic-provider-hydrated">
+<ul class="css-zu9cdh eu4oa1w0">
+  <li class="css-1ac2h1w eu4oa1w0">
+    <div class="cardOutline tapItem dd-privacy-allowed result job_0a1b2c3d4e5f6071 resultWithShelf sponTapItem desktop vjs-highlight css-1m4cuuf eu4oa1w0">
+      <div class="slider_container css-12igfu1 eu4oa1w0"><div class="slider_list css-1g90gv6 eu4oa1w0"><div data-testid="slider_item" class="slider_item css-17bghu4 eu4oa1w0">
+      <div class="job_seen_beacon">
+        <table class="mainContentTable css-131ju4w eu4oa1w0" role="presentation"><tbody><tr><td class="resultContent css-1o6lhys eu4oa1w0">
+          <div class="css-pt3vth e37uo190"><h2 class="jobTitle css-198pbd eu4oa1w0" tabindex="-1">
+            <a id="job_0a1b2c3d4e5f6071" data-mobtk="1i9abc" data-jk="0a1b2c3d4e5f6071" data-hiring-event="false" role="button" aria-label="full details of Data Engineer" class="jcs-JobTitle css-1baag51 eu4oa1w0" href="/rc/clk?jk=0a1b2c3d4e5f6071&amp;bb=Zx1&amp;xkcb=SoBk&amp;fccid=abc123&amp;vjs=3"><span title="Data Engineer" id="jobTitle-0a1b2c3d4e5f6071">Data Engineer</span></a>
+          </h2></div>
+          <div class="company_location css-i375s1 e37uo190"><div class="css-1afmp4o e37uo190">
+            <span data-testid="company-name" class="css-1h7lukg eu4oa1w0">Fictional Monsoon Logistics</span>
+            <div data-testid="text-location" class="css-1restlb eu4oa1w0">Hybrid work in Pune, Maharashtra</div>
+          </div></div>
+          <div class="css-1u2ul5z e37uo190 heading6 tapItem-gutter metadataContainer">
+            <div class="css-18z4q2i eu4oa1w0"><div data-testid="attribute_snippet_testid" class="css-zydy3i eu4oa1w0">₹8,00,000 - ₹12,00,000 a year</div></div>
+            <div class="css-18z4q2i eu4oa1w0"><div data-testid="attribute_snippet_testid" class="css-zydy3i eu4oa1w0">Full-time</div></div>
+          </div>
+        </td></tr></tbody></table>
+        <table class="jobCardShelfContainer" role="presentation"><tbody><tr class="underShelfFooter"><td>
+          <div class="heading6 tapItem-gutter result-footer">
+            <div class="css-9446fg eu4oa1w0" data-testid="belowJobSnippet"><ul><li>Design ETL pipelines on AWS for a fleet tracker. FICTIONAL posting.</li></ul></div>
+            <span data-testid="myJobsStateDate" class="css-10pe3me eu4oa1w0"><span class="css-1sxfcna">Posted</span>Posted 3 days ago</span>
+          </div>
+        </td></tr></tbody></table>
+      </div>
+      </div></div></div>
+    </div>
+  </li>
+  <li class="css-1ac2h1w eu4oa1w0"><div class="mosaic-afterFifthJobResult"></div></li>
+  <li class="css-1ac2h1w eu4oa1w0">
+    <div class="cardOutline tapItem dd-privacy-allowed result job_b2c3d4e5f6071829 css-1m4cuuf eu4oa1w0">
+      <div class="job_seen_beacon">
+        <table class="mainContentTable" role="presentation"><tbody><tr><td class="resultContent">
+          <div><h2 class="jobTitle"><a data-jk="b2c3d4e5f6071829" class="jcs-JobTitle" href="/rc/clk?jk=b2c3d4e5f6071829&amp;from=serp"><span title="Junior Data Analyst" id="jobTitle-b2c3d4e5f6071829">Junior Data Analyst</span></a></h2></div>
+          <div class="company_location"><div>
+            <span data-testid="company-name">Fictional Banyan Retail</span>
+            <div data-testid="text-location">Remote in Pune, Maharashtra</div>
+          </div></div>
+          <div class="metadataContainer"><div><div data-testid="attribute_snippet_testid">Full-time</div></div></div>
+        </td></tr></tbody></table>
+        <div data-testid="belowJobSnippet"><ul><li>SQL reports for store managers. FICTIONAL posting.</li></ul></div>
+        <span data-testid="myJobsStateDate">Just posted</span>
+      </div>
+    </div>
+  </li>
+  <li class="css-1ac2h1w eu4oa1w0">
+    <!-- older markup: no data-jk, the jk is only in the link -->
+    <div class="cardOutline tapItem result">
+      <div class="job_seen_beacon">
+        <h2 class="jobTitle"><a class="jobtitle" href="/pagead/clk?mo=r&amp;ad=-6NYlbfk&amp;jk=c3d4e5f607182930&amp;p=2&amp;sjdu=QwrRX">Machine Learning Engineer</a></h2>
+        <span class="companyName">Fictional Kite Robotics</span>
+        <div class="companyLocation">Pune, Maharashtra</div>
+        <div class="salary-snippet-container"><div class="attribute_snippet">₹15,00,000 - ₹22,00,000 a year</div></div>
+        <div class="job-snippet"><ul><li>Train vision models for warehouse robots. FICTIONAL posting.</li></ul></div>
+        <span class="date">Active 5 days ago</span>
+      </div>
+    </div>
+  </li>
+</ul>
+</div>
+<div id="jobsearch-ViewjobPaneWrapper">
+  <div class="jobsearch-JobComponent">
+    <h2 class="jobsearch-JobInfoHeader-title"><span>Data Engineer</span></h2>
+    <a href="/viewjob?jk=0a1b2c3d4e5f6071&amp;from=vjs">Open job in a new tab</a>
+    <div id="jobDescriptionText" class="jobsearch-jobDescriptionText"><p>FICTIONAL full description. Fictional Monsoon Logistics tracks delivery fleets.</p><ul><li>3+ years of Python and SQL</li><li>Airflow on AWS</li></ul></div>
+  </div>
+</div>
+</body>
+</html>

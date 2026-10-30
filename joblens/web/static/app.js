@@ -201,9 +201,319 @@
     }
   });
 
+  /* ---------- connect page (P6): paste, alert import, pairing, sign-in + Gmail, your jobs ----------
+     Every tool calls its JSON API from the browser. A 404/405/501 means the API isn't live yet: say so calmly. */
+  function enhanceConnect() {
+    var root = document.getElementById("connect");
+    if (!root || root.getAttribute("data-enhanced")) return;
+    root.setAttribute("data-enhanced", "1");
+    var profileId = root.getAttribute("data-profile-id") || "";
+    var pq = profileId ? "?p=" + encodeURIComponent(profileId) : "";
+    var NOT_YET = "This isn't available yet. It's being built; check back soon.";
+    var PLATFORMS = { linkedin: "LinkedIn", naukri: "Naukri", indeed: "Indeed", glassdoor: "Glassdoor", wellfound: "Wellfound", instahyre: "Instahyre", foundit: "foundit" };
+
+    function $(id) { return document.getElementById(id); }
+    function el(tag, attrs, kids) {
+      var n = document.createElement(tag);
+      Object.keys(attrs || {}).forEach(function (k) {
+        if (k === "text") n.textContent = attrs[k];
+        else if (k === "cls") n.className = attrs[k];
+        else n.setAttribute(k, attrs[k]);
+      });
+      (kids || []).forEach(function (c) { if (c) n.appendChild(typeof c === "string" ? document.createTextNode(c) : c); });
+      return n;
+    }
+    function unavailable(status) { return status === 404 || status === 405 || status === 501; }
+    function api(method, url, body, isForm) {
+      var opts = { method: method, credentials: "same-origin", headers: { "Accept": "application/json" } };
+      if (body !== undefined && body !== null) {
+        if (isForm) { opts.body = body; } else { opts.body = JSON.stringify(body); opts.headers["Content-Type"] = "application/json"; }
+      }
+      var ctl = window.AbortController ? new AbortController() : null;
+      var timer = null;
+      if (ctl) { opts.signal = ctl.signal; timer = window.setTimeout(function () { ctl.abort(); }, 35000); }
+      return fetch(url, opts).then(function (r) {
+        return r.text().then(function (t) {
+          var data = null;
+          try { data = t ? JSON.parse(t) : null; } catch (_) { data = null; }
+          return { status: r.status, ok: r.ok, data: data || {} };
+        });
+      }, function () { return { status: 0, ok: false, data: {} }; }).then(function (res) { if (timer) window.clearTimeout(timer); return res; });
+    }
+    function show(box, kind, nodes) {
+      box.className = "connect-result" + (kind === "error" ? " is-error" : kind === "calm" ? " is-calm" : "");
+      box.innerHTML = "";
+      (Array.isArray(nodes) ? nodes : [nodes]).forEach(function (n) { if (n) box.appendChild(typeof n === "string" ? el("p", { text: n }) : n); });
+    }
+    function pill(name, text, live) {
+      var p = document.querySelector('[data-pill="' + name + '"]');
+      if (!p) return;
+      p.textContent = text; p.hidden = !text;
+      p.classList.toggle("status-live", !!live);
+    }
+    function detail(res, fallback) {
+      var d = res.data && (res.data.detail || res.data.error);
+      if (Array.isArray(d)) d = d.map(function (x) { return x.msg; }).join("; ");
+      return typeof d === "string" && d ? d : fallback;
+    }
+    function common(res) {
+      if (unavailable(res.status)) return NOT_YET;
+      if (res.status === 0) return "We couldn't reach JobLens. Check your connection and try again.";
+      if (res.status === 401) return "Start a guest session first: upload your resume, then come back here.";
+      if (res.status === 413) return "That is too large. The limit is 2 MB.";
+      if (res.status === 429) return "Too many requests right now. Try again in a minute.";
+      return null;
+    }
+    function yoursLabel(j) {
+      if (j.via === "gmail") { var p = PLATFORMS[(j.platform || "").toLowerCase()]; return p ? "From your " + p + " alert" : "From your job alert"; }
+      if (j.via === "extension") return "Synced by extension";
+      if (j.via === "paste") return "Pasted link";
+      return "Added by you";
+    }
+    function jobLink(id, title) { return el("a", { cls: "result-title", href: "/jobs/" + id + pq, text: title || "Untitled job" }); }
+
+    /* your jobs */
+    function refreshMyJobs() {
+      return api("GET", "/api/my-jobs").then(function (res) {
+        if (!res.ok) return;
+        var list = $("my-jobs"), empty = $("my-jobs-empty");
+        list.innerHTML = "";
+        (res.data.jobs || []).forEach(function (j) {
+          list.appendChild(el("li", {}, [
+            jobLink(j.job_id, j.title),
+            el("span", { cls: "meta-item", text: (j.company || "") + (j.location ? " · " + j.location : "") }),
+            el("span", { cls: "badge badge-yours", text: yoursLabel(j) })
+          ]));
+        });
+        empty.hidden = list.children.length > 0;
+      });
+    }
+
+    /* paste a link */
+    var PASTE_ERRORS = {
+      unsupported_url: "That link doesn't look like a job posting we can read. Try the job's own page on the company's site.",
+      blocked_host: "We can't fetch pages from that address.",
+      fetch_failed: "The site didn't answer, or it blocks automated reads. Try again later, or import the job's alert email instead.",
+      no_job_found: "We found no job posting on that page. Try the link of the job itself rather than a search or list page."
+    };
+    var pasteForm = $("paste-form");
+    if (pasteForm) pasteForm.addEventListener("submit", function (e) {
+      e.preventDefault();
+      var input = $("paste-url"), box = $("paste-result"), btn = $("paste-submit");
+      var url = (input.value || "").trim();
+      if (!/^https?:\/\/\S+$/i.test(url)) {
+        input.setAttribute("aria-invalid", "true");
+        show(box, "error", "Paste a full link that starts with https://");
+        input.focus();
+        return;
+      }
+      input.removeAttribute("aria-invalid");
+      btn.disabled = true;
+      show(box, "", el("p", {}, [el("span", { cls: "spinner", "aria-hidden": "true" }), " Fetching and reading the posting…"]));
+      var body = { url: url };
+      if (profileId) body.profile_id = parseInt(profileId, 10);
+      api("POST", "/api/paste", body).then(function (res) {
+        btn.disabled = false;
+        var d = res.data || {};
+        if (res.ok && d.job_id) {
+          var meta = [d.company, d.location].filter(Boolean).join(" · ");
+          var bits = [el("p", {}, [jobLink(d.job_id, d.title)]), meta ? el("p", { text: meta }) : null];
+          var notes = [];
+          if (d.match && typeof d.match.score === "number") notes.push("Match score " + Math.round(d.match.score));
+          notes.push(d.public ? "Already in our index; linked to your feed" : "Added to your feed, private to you");
+          if (d.method) notes.push("read via " + d.method);
+          bits.push(el("p", { cls: "hint", text: notes.join(" · ") + "." }));
+          bits.push(el("p", {}, [el("a", { cls: "btn btn-secondary btn-sm", href: "/jobs/" + d.job_id + pq, text: "Open the job" })]));
+          show(box, "", bits);
+          input.value = "";
+          pill("paste", "Live", true);
+          announcer("Added " + (d.title || "the job") + ".");
+          refreshMyJobs();
+          return;
+        }
+        var msg = common(res);
+        if (unavailable(res.status)) { show(box, "calm", msg); pill("paste", "Coming soon"); return; }
+        if (!msg) msg = PASTE_ERRORS[d.error] || (res.status === 422 ? detail(res, "Check the link and try again.") : "Something went wrong (error " + res.status + "). Try again.");
+        show(box, "error", msg);
+      });
+    });
+
+    /* import an alert email */
+    var alertForm = $("alert-form");
+    if (alertForm) alertForm.addEventListener("submit", function (e) {
+      e.preventDefault();
+      var file = $("alert-file").files[0], raw = ($("alert-raw").value || "").trim(), box = $("alert-result"), btn = $("alert-submit");
+      if (!file && !raw) { show(box, "error", "Choose an alert email file or paste its text first."); $("alert-file").focus(); return; }
+      if (file && file.size > 2 * 1048576) { show(box, "error", "That file is larger than 2 MB."); return; }
+      var req;
+      if (file) { var fd = new FormData(); fd.append("file", file); req = api("POST", "/api/alerts/import", fd, true); }
+      else req = api("POST", "/api/alerts/import", { raw: raw });
+      btn.disabled = true;
+      show(box, "", el("p", {}, [el("span", { cls: "spinner", "aria-hidden": "true" }), " Reading the alert…"]));
+      req.then(function (res) {
+        btn.disabled = false;
+        var d = res.data || {};
+        if (res.ok) {
+          var p = PLATFORMS[(d.platform || "").toLowerCase()] || "job";
+          var head = "Read a " + p + " alert: " + (d.seen || 0) + " job" + (d.seen === 1 ? "" : "s") + " found, " + (d.added || 0) + " new in your feed.";
+          var list = el("ul", {}, (d.jobs || []).map(function (j) {
+            return el("li", {}, [jobLink(j.job_id, j.title), " " + [j.company, j.location].filter(Boolean).join(" · ")]);
+          }));
+          show(box, "", [el("p", { cls: "result-title", text: head }), (d.jobs || []).length ? list : null]);
+          alertForm.reset();
+          pill("alerts", "Live", true);
+          announcer(head);
+          refreshMyJobs();
+          return;
+        }
+        var msg = common(res);
+        if (unavailable(res.status)) { show(box, "calm", msg); pill("alerts", "Coming soon"); return; }
+        if (!msg && d.error === "unrecognized_alert") msg = "We didn't recognise that as a job-alert email. LinkedIn alerts work today; more senders are coming.";
+        show(box, "error", msg || detail(res, "Something went wrong (error " + res.status + "). Try again."));
+      });
+    });
+
+    /* browser extension pairing */
+    function fmtTime(iso) {
+      if (!iso) return "";
+      var d = new Date(iso);
+      return isNaN(d.getTime()) ? iso : d.toLocaleString([], { dateStyle: "medium", timeStyle: "short" });
+    }
+    function refreshDevices() {
+      return api("GET", "/api/pairing").then(function (res) {
+        var wrap = $("devices"), list = $("device-list"), status = $("device-status");
+        if (unavailable(res.status)) { wrap.hidden = true; pill("pairing", "Coming soon"); return; }
+        if (!res.ok) { wrap.hidden = true; return; }
+        pill("pairing", "Live", true);
+        var devs = res.data.devices || [];
+        list.innerHTML = "";
+        devs.forEach(function (dv) {
+          list.appendChild(el("li", {}, [
+            el("span", { cls: "result-title", text: dv.label || "Browser" }),
+            el("span", { cls: "meta-item", text: "Paired " + fmtTime(dv.created_at) + (dv.last_used_at ? " · last synced " + fmtTime(dv.last_used_at) : " · not used yet") })
+          ]));
+        });
+        wrap.hidden = devs.length === 0;
+        status.textContent = devs.length ? "" : "No browsers paired yet.";
+      });
+    }
+    var pairBtn = $("pair-btn");
+    if (pairBtn) pairBtn.addEventListener("click", function () {
+      var box = $("pair-result");
+      pairBtn.disabled = true;
+      api("POST", "/api/pairing").then(function (res) {
+        pairBtn.disabled = false;
+        var d = res.data || {};
+        if (res.ok && d.code) {
+          var exp = d.expires_at ? new Date(d.expires_at) : null;
+          var mins = exp && !isNaN(exp.getTime()) ? Math.max(1, Math.round((exp.getTime() - Date.now()) / 60000)) : 10;
+          show(box, "", [
+            el("p", { text: "Your one-time pairing code:" }),
+            el("p", { cls: "pair-code", text: d.code }),
+            el("p", { cls: "hint", text: "Enter it in the JobLens extension's popup. It works once and expires in about " + mins + " minute" + (mins === 1 ? "" : "s") + (exp ? " (" + exp.toLocaleTimeString([], { timeStyle: "short" }) + ")." : ".") })
+          ]);
+          pill("pairing", "Live", true);
+          announcer("Pairing code " + d.code.split("").join(" "));
+          refreshDevices();
+          return;
+        }
+        var msg = common(res);
+        show(box, unavailable(res.status) ? "calm" : "error", msg || detail(res, "Couldn't create a code (error " + res.status + ")."));
+        if (unavailable(res.status)) pill("pairing", "Coming soon");
+      });
+    });
+    var unpairBtn = $("unpair-btn");
+    if (unpairBtn) unpairBtn.addEventListener("click", function () {
+      if (!window.confirm("Unpair every browser? The extension will need a new pairing code to sync again.")) return;
+      unpairBtn.disabled = true;
+      api("DELETE", "/api/pairing").then(function (res) {
+        unpairBtn.disabled = false;
+        var status = $("device-status");
+        if (res.ok) { status.textContent = "All browsers unpaired."; refreshDevices(); $("pair-btn").focus(); }
+        else status.textContent = common(res) || "Couldn't unpair (error " + res.status + ").";
+      });
+    });
+
+    /* sign-in providers + Gmail sync */
+    function renderProviders(d) {
+      var list = $("providers"), status = $("signin-status");
+      var user = d.user;
+      list.innerHTML = "";
+      (d.providers || []).forEach(function (p) {
+        if (p.enabled && !user) {
+          list.appendChild(el("li", {}, [el("a", { cls: "btn btn-secondary", href: "/auth/login/" + encodeURIComponent(p.id) + "?next=/connect", text: "Sign in with " + p.name })]));
+        } else if (!p.enabled) {
+          list.appendChild(el("li", {}, [el("span", { cls: "btn btn-soon", "aria-disabled": "true" }, [p.name, el("span", { cls: "hint", text: "\u00a0· coming soon" })])]));
+        }
+      });
+      var google = (d.providers || []).filter(function (p) { return p.id === "google"; })[0];
+      var anyOn = (d.providers || []).some(function (p) { return p.enabled; });
+      pill("auth", anyOn ? "Live" : "Coming soon", anyOn);
+      if (user) {
+        status.innerHTML = "";
+        status.appendChild(document.createTextNode("Signed in as " + (user.display_name || user.email || "you") + ". "));
+        var out = el("form", { method: "post", action: "/auth/logout", style: "display:inline" }, [el("button", { cls: "btn-link", type: "submit", text: "Sign out" })]);
+        status.appendChild(out);
+      } else {
+        status.textContent = anyOn ? "Signing in keeps what you did as a guest." : "Sign-in isn't switched on yet. Guest mode keeps working; your data stays for 24 hours.";
+      }
+      var gbox = $("gmail-box");
+      if (user && user.google_gmail) { gbox.hidden = false; }
+      else if (google && google.enabled && google.gmail) {
+        gbox.hidden = true;
+        list.appendChild(el("li", {}, [el("a", { cls: "btn btn-secondary", href: "/auth/login/google?gmail=1&next=/connect", text: "Connect Gmail alerts (read-only)" })]));
+      }
+    }
+    function loadProviders() {
+      api("GET", "/api/auth/providers").then(function (res) {
+        if (res.ok && res.data && res.data.providers) { renderProviders(res.data); return; }
+        pill("auth", "Coming soon");
+        $("signin-status").textContent = unavailable(res.status) || res.status === 0 ? "Sign-in isn't available yet. Guest mode keeps working." : "Couldn't load the sign-in options (error " + res.status + ").";
+      });
+    }
+    var gmailBtn = $("gmail-sync"), pollTimer = null;
+    function pollGmail(runId, started) {
+      var box = $("gmail-result");
+      api("GET", "/api/gmail/sync/" + encodeURIComponent(runId)).then(function (res) {
+        var d = res.data || {};
+        if (res.ok && d.status === "running" && Date.now() - started < 180000) {
+          show(box, "", el("p", {}, [el("span", { cls: "spinner", "aria-hidden": "true" }), " Reading your job alerts… " + (d.items_seen || 0) + " seen, " + (d.items_new || 0) + " new."]));
+          pollTimer = window.setTimeout(function () { pollGmail(runId, started); }, 2000);
+          return;
+        }
+        gmailBtn.disabled = false;
+        if (res.ok && d.status === "ok") {
+          var msg = "Done: " + (d.items_seen || 0) + " alert job" + (d.items_seen === 1 ? "" : "s") + " read, " + (d.items_new || 0) + " new in your feed.";
+          show(box, "", msg); announcer(msg); refreshMyJobs(); return;
+        }
+        if (res.ok && d.status === "running") { show(box, "calm", "Still syncing in the background. Check your feed in a few minutes."); return; }
+        show(box, "error", (res.ok ? "The sync stopped: " + (d.error || "unknown error") + "." : common(res) || "Couldn't check the sync (error " + res.status + ")."));
+      });
+    }
+    if (gmailBtn) gmailBtn.addEventListener("click", function () {
+      var box = $("gmail-result");
+      gmailBtn.disabled = true;
+      if (pollTimer) window.clearTimeout(pollTimer);
+      api("POST", "/api/gmail/sync").then(function (res) {
+        var d = res.data || {};
+        if ((res.status === 202 || res.ok) && d.run_id !== undefined) { pollGmail(d.run_id, Date.now()); return; }
+        gmailBtn.disabled = false;
+        if (res.status === 403 && d.error === "connect_google") {
+          show(box, "error", el("p", {}, ["Connect Google with Gmail access first. ", el("a", { href: "/auth/login/google?gmail=1&next=/connect", text: "Connect Gmail" })]));
+          return;
+        }
+        show(box, unavailable(res.status) ? "calm" : "error", common(res) || detail(res, "Couldn't start the sync (error " + res.status + ")."));
+      });
+    });
+
+    loadProviders();
+    refreshDevices();
+  }
+
   function init(root) { enhanceChips(root); openWideDetails(root); }
   document.addEventListener("DOMContentLoaded", function () {
     enhanceUpload();
+    enhanceConnect();
     init(document);
     focusRequested();
     if (window.htmx) window.htmx.onLoad(function (el) { enhanceChips(el); });

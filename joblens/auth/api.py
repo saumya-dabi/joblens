@@ -1,5 +1,338 @@
-"""P6 auth API (stub; filled in run 5)."""
+"""P6 accounts API: OAuth sign-in (Google, GitHub, LinkedIn), guest-session upgrade, sign-out and Gmail sync.
 
-from fastapi import APIRouter
+GET  /api/auth/providers            -> {providers: [{id, name, enabled, gmail}], user: null | {id, display_name,
+                                       email, google_gmail, providers}}
+GET  /auth/login/{provider}?next=/p  -> 302 to the provider (state + PKCE verifier in a signed 10-minute cookie), or
+                                       404 'coming soon' (JSON or HTML) when the provider's keys are absent.
+                                       ?gmail=1 (Google only) also asks for gmail.readonly (offline, prompt=consent).
+GET  /auth/callback/{provider}       -> checks state, exchanges the code (with the PKCE verifier), reads the
+                                       userinfo, signs in (upgrading the guest session) and 303s to `next`.
+                                       Any failure: a friendly 400 page (or JSON), never a stack trace.
+POST /auth/logout                    -> ends a signed-in session (303 to `next`, or JSON for API clients).
+POST /api/gmail/sync                 -> 202 {run_id, poll}; 401 {error: sign_in}; 403 {error: connect_google}.
+GET  /api/gmail/sync/{run_id}        -> {run_id, status: running|ok|error, items_seen, items_new, error, ...}
+POST /api/gmail/disconnect           -> revokes the Google grant (best effort) and deletes it.
 
-router = APIRouter()
+See docs/accounts.md.
+"""
+
+from __future__ import annotations
+
+import hmac
+import html
+import logging
+import secrets
+import sqlite3
+from typing import Any
+from urllib.parse import urlsplit
+
+from fastapi import APIRouter, Request
+from fastapi.responses import HTMLResponse, JSONResponse, RedirectResponse, Response
+from starlette.concurrency import run_in_threadpool
+
+from joblens.auth import crypto, gmail, store, tokens
+from joblens.auth.providers import (
+    GMAIL_SCOPE,
+    PROVIDERS,
+    AuthError,
+    authorize_url,
+    credentials,
+    exchange_code,
+    fetch_identity,
+    redirect_uri,
+)
+from joblens.config import Settings
+from joblens.db import connect
+
+log = logging.getLogger("joblens.auth")
+
+router = APIRouter(tags=["auth"])
+
+COOKIE = "jl_sid"  # same cookie as joblens.profile.api.COOKIE
+STATE_COOKIE = "jl_oauth"
+STATE_PATH = "/auth/callback"
+STATE_MAX_AGE_S = 600
+
+
+# ------------------------------------------------------------------------------------------------ helpers
+
+
+def safe_next(value: str | None, default: str = "/") -> str:
+    """Only same-site relative paths: '/x?y' yes; '//evil', '/\\evil', 'https://..', control chars no."""
+    if not value or len(value) > 512 or not value.startswith("/") or value.startswith(("//", "/\\")):
+        return default
+    if any(ord(ch) < 0x20 or ch in "\\\x7f" for ch in value):
+        return default
+    parts = urlsplit(value)
+    if parts.scheme or parts.netloc:
+        return default
+    return value
+
+
+def _settings(request: Request) -> Settings:
+    return request.app.state.settings
+
+
+def _wants_json(request: Request) -> bool:
+    accept = request.headers.get("accept", "")
+    return "application/json" in accept and "text/html" not in accept
+
+
+def _error(
+    request: Request, status: int, code: str, title: str, message: str, cta: tuple[str, str] | None = None
+) -> Response:
+    if _wants_json(request):
+        return JSONResponse({"error": code, "detail": message}, status_code=status)
+    try:
+        from joblens.web.router import PageError, error_page  # the site's error page, when available
+
+        return error_page(request, PageError(status, title, message, cta or ("/", "Go to the start")))
+    except Exception:  # never fail the error page
+        link = f'<p><a href="{html.escape((cta or ("/", ""))[0])}">Continue</a></p>'
+        return HTMLResponse(
+            f"<!doctype html><title>{html.escape(title)}</title><h1>{html.escape(title)}</h1>"
+            f"<p>{html.escape(message)}</p>{link}",
+            status_code=status,
+        )
+
+
+def _coming_soon(request: Request, what: str) -> Response:
+    return _error(
+        request,
+        404,
+        "coming_soon",
+        f"{what} is coming soon",
+        f"{what} isn't switched on yet. Guest mode works without an account: upload a resume to get your feed.",
+        ("/start", "Continue as a guest"),
+    )
+
+
+def _set_session_cookie(response: Response, token: str) -> None:
+    response.set_cookie(
+        COOKIE,
+        token,
+        max_age=int(store.USER_TTL.total_seconds()),
+        path="/",
+        secure=True,
+        httponly=True,
+        samesite="lax",
+    )
+
+
+def _clear_state(response: Response) -> None:
+    response.delete_cookie(STATE_COOKIE, path=STATE_PATH, secure=True, httponly=True, samesite="lax")
+
+
+def _db_opener(request: Request):
+    settings = _settings(request)
+    shared = request.app.state.db
+
+    def open_conn() -> tuple[sqlite3.Connection, bool]:
+        if str(settings.db_path) == ":memory:":
+            return shared, False
+        return connect(settings.db_path), True
+
+    return open_conn
+
+
+# ------------------------------------------------------------------------------------------------ sign-in
+
+
+@router.get("/api/auth/providers")
+def providers(request: Request) -> dict[str, Any]:
+    settings = _settings(request)
+    conn = request.app.state.db
+    can_store = tokens.grant_storage_available(settings)
+    out = []
+    for p in PROVIDERS.values():
+        enabled = credentials(settings, p.id) is not None
+        out.append(
+            {
+                "id": p.id,
+                "name": p.name,
+                "enabled": enabled,
+                "gmail": p.id == "google" and enabled and can_store,
+            }
+        )
+    uid = store.session_user(conn, request.cookies.get(COOKIE))
+    return {"providers": out, "user": store.user_info(conn, uid) if uid is not None else None}
+
+
+@router.get("/auth/login/{provider}")
+def login(provider: str, request: Request, next: str | None = None, gmail: str | None = None) -> Response:
+    settings = _settings(request)
+    p = PROVIDERS.get(provider)
+    if p is None:
+        return _error(request, 404, "unknown_provider", "Nothing here", "That sign-in option doesn't exist.")
+    creds = credentials(settings, p.id)
+    if creds is None:
+        return _coming_soon(request, f"Sign in with {p.name}")
+    want_gmail = (gmail or "").strip().lower() in ("1", "true", "yes", "on")
+    if want_gmail and (p.id != "google" or not tokens.grant_storage_available(settings)):
+        return _coming_soon(request, "Gmail job-alert sync")
+    nxt = safe_next(next, "/connect" if want_gmail else "/")
+    state = secrets.token_urlsafe(24)
+    verifier, challenge = crypto.pkce_pair()
+    cookie = crypto.sign(settings, {"p": p.id, "s": state, "v": verifier, "n": nxt, "g": want_gmail})
+    url = authorize_url(p, creds[0], redirect_uri(settings, p.id), state, challenge, gmail=want_gmail)
+    response = RedirectResponse(url, status_code=302)
+    response.set_cookie(
+        STATE_COOKIE,
+        cookie,
+        max_age=STATE_MAX_AGE_S,
+        path=STATE_PATH,
+        secure=True,
+        httponly=True,
+        samesite="lax",
+    )
+    return response
+
+
+def _exchange_and_identify(provider_id: str, creds: tuple[str, str], code: str, redirect: str, verifier: str):
+    p = PROVIDERS[provider_id]
+    token_resp = exchange_code(p, creds, code, redirect, verifier)
+    return token_resp, fetch_identity(p, token_resp)
+
+
+@router.get("/auth/callback/{provider}")
+async def callback(
+    provider: str,
+    request: Request,
+    code: str | None = None,
+    state: str | None = None,
+    error: str | None = None,
+) -> Response:
+    settings = _settings(request)
+    p = PROVIDERS.get(provider)
+    if p is None:
+        return _error(request, 404, "unknown_provider", "Nothing here", "That sign-in option doesn't exist.")
+    creds = credentials(settings, p.id)
+    if creds is None:
+        return _coming_soon(request, f"Sign in with {p.name}")
+
+    def fail(code_: str, message: str, nxt: str = "/") -> Response:
+        resp = _error(request, 400, code_, "Sign-in didn't complete", message, (nxt, "Back to JobLens"))
+        _clear_state(resp)
+        return resp
+
+    payload = crypto.unsign(settings, request.cookies.get(STATE_COOKIE), STATE_MAX_AGE_S)
+    if payload is None or payload.get("p") != p.id:
+        return fail(
+            "state_expired", "This sign-in link has expired or was started in another browser. Try again."
+        )
+    nxt = safe_next(payload.get("n"))
+    if not state or not hmac.compare_digest(str(payload.get("s", "")), state):
+        return fail(
+            "state_mismatch", "The sign-in response didn't match the request we sent. Try again.", nxt
+        )
+    if error:
+        return fail("cancelled", f"{p.name} sign-in was cancelled.", nxt)
+    if not code or len(code) > 2048:
+        return fail("no_code", f"{p.name} didn't send a sign-in code. Try again.", nxt)
+    try:
+        token_resp, ident = await run_in_threadpool(
+            _exchange_and_identify, p.id, creds, code, redirect_uri(settings, p.id), str(payload.get("v", ""))
+        )
+    except AuthError as exc:
+        return fail("provider_error", str(exc), nxt)
+    except Exception:
+        log.exception("oauth callback failed", extra={"provider": p.id})
+        return fail("provider_error", f"Something went wrong talking to {p.name}. Try again.", nxt)
+    conn = request.app.state.db
+    uid, sid_token, info = store.sign_in(conn, ident, request.cookies.get(COOKIE))
+    gmail_stored = False
+    if p.id == "google" and GMAIL_SCOPE in str(token_resp.get("scope") or "").split():
+        gmail_stored = tokens.store_google_grant(conn, settings, uid, token_resp)
+    del token_resp
+    log.info(
+        "signed in",
+        extra={
+            "provider": p.id,
+            "user_id": uid,
+            "new_user": info["created"],
+            "moved": info["moved"],
+            "gmail": gmail_stored,
+        },
+    )
+    response = RedirectResponse(nxt, status_code=303)
+    _set_session_cookie(response, sid_token)
+    _clear_state(response)
+    return response
+
+
+@router.post("/auth/logout")
+def logout(request: Request, next: str | None = None) -> Response:
+    ended = store.sign_out(request.app.state.db, request.cookies.get(COOKIE))
+    if _wants_json(request):
+        response: Response = JSONResponse({"signed_out": ended})
+    else:
+        response = RedirectResponse(safe_next(next), status_code=303)
+    if ended:
+        response.delete_cookie(COOKIE, path="/", secure=True, httponly=True, samesite="lax")
+    return response
+
+
+# ------------------------------------------------------------------------------------------------ Gmail sync
+
+
+def _gmail_user(request: Request) -> tuple[int | None, Response | None]:
+    uid = store.session_user(request.app.state.db, request.cookies.get(COOKIE))
+    if uid is None:
+        return None, JSONResponse(
+            {"error": "sign_in", "detail": "Sign in with Google to sync job alerts."}, status_code=401
+        )
+    return uid, None
+
+
+@router.post("/api/gmail/sync", status_code=202)
+def gmail_sync(request: Request) -> Response:
+    uid, err = _gmail_user(request)
+    if err is not None or uid is None:
+        return err  # type: ignore[return-value]
+    conn = request.app.state.db
+    if not tokens.grant_storage_available(_settings(request)) or not tokens.has_gmail_grant(conn, uid):
+        return JSONResponse(
+            {
+                "error": "connect_google",
+                "detail": "Connect Gmail first.",
+                "connect": "/auth/login/google?gmail=1",
+            },
+            status_code=403,
+        )
+    run_id = gmail.start(conn, _db_opener(request), _settings(request), uid)
+    return JSONResponse({"run_id": run_id, "poll": f"/api/gmail/sync/{run_id}"}, status_code=202)
+
+
+@router.get("/api/gmail/sync/{run_id}")
+def gmail_sync_status(run_id: int, request: Request) -> Response:
+    uid, err = _gmail_user(request)
+    if err is not None or uid is None:
+        return err  # type: ignore[return-value]
+    status = gmail.run_status(request.app.state.db, uid, run_id)
+    if status is None:
+        return JSONResponse({"error": "not_found", "detail": "No such sync run."}, status_code=404)
+    return JSONResponse(status)
+
+
+@router.post("/api/gmail/disconnect")
+async def gmail_disconnect(request: Request) -> Response:
+    uid, err = _gmail_user(request)
+    if err is not None or uid is None:
+        return err  # type: ignore[return-value]
+    conn = request.app.state.db
+    token = tokens.grant_token_for_revoke(conn, _settings(request), uid)
+    revoked = await run_in_threadpool(tokens.revoke_google_token, token) if token else False
+    deleted = tokens.delete_grant(conn, uid)
+    return JSONResponse({"disconnected": bool(deleted), "revoked": revoked})
+
+
+async def delete_signed_in_user(request: Request, uid: int) -> dict[str, int]:
+    """Delete-my-data for a signed-in user (called from DELETE /api/me): revoke the Google grant (best effort),
+    then delete everything."""
+    conn = request.app.state.db
+    token = tokens.grant_token_for_revoke(conn, _settings(request), uid)
+    revoked = await run_in_threadpool(tokens.revoke_google_token, token) if token else False
+    deleted = store.delete_user_data(conn, uid)
+    deleted["google_revoked"] = int(revoked)
+    log.info("user deleted", extra={"user_id": uid, "google_revoked": revoked})
+    return deleted

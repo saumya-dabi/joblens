@@ -1,0 +1,36 @@
+{
+ "_comment": "FICTIONAL fixture expectation (hand-checked against make_fixtures.py)",
+ "platform": "linkedin",
+ "jobs": [
+  {
+   "external_id": "linkedin:3901234567",
+   "title": "Data Engineer II",
+   "company": "Quokka Analytics",
+   "location": "Bengaluru, Karnataka, India",
+   "url": "https://www.linkedin.com/jobs/view/3901234567/",
+   "salary": null,
+   "posted_text": null,
+   "posted_at": null
+  },
+  {
+   "external_id": "linkedin:3901234568",
+   "title": "Senior Data Engineer",
+   "company": "Marigold Systems",
+   "location": "Bengaluru East, Karnataka, India",
+   "url": "https://www.linkedin.com/jobs/view/3901234568/",
+   "salary": null,
+   "posted_text": null,
+   "posted_at": null
+  },
+  {
+   "external_id": "linkedin:3901234569",
+   "title": "Analytics Engineer",
+   "company": "Pebblestone Health",
+   "location": "Hybrid",
+   "url": "https://www.linkedin.com/jobs/view/3901234569/",
+   "salary": null,
+   "posted_text": null,
+   "posted_at": null
+  }
+ ]
+}

@@ -1,0 +1,26 @@
+{
+ "_comment": "FICTIONAL fixture expectation (hand-checked against make_fixtures.py)",
+ "platform": "linkedin",
+ "jobs": [
+  {
+   "external_id": "linkedin:4023456701",
+   "title": "Staff Software Engineer, Platform",
+   "company": "Northwind Robotics",
+   "location": "Hyderabad, Telangana, India",
+   "url": "https://www.linkedin.com/jobs/view/4023456701/",
+   "salary": "₹45L/yr - ₹60L/yr",
+   "posted_text": null,
+   "posted_at": null
+  },
+  {
+   "external_id": "linkedin:4023456702",
+   "title": "Engineering Manager",
+   "company": "Saffron Grid Energy",
+   "location": "Gurugram, Haryana, India (Hybrid)",
+   "url": "https://www.linkedin.com/jobs/view/4023456702/",
+   "salary": null,
+   "posted_text": null,
+   "posted_at": null
+  }
+ ]
+}

@@ -1,0 +1,36 @@
+{
+ "_comment": "FICTIONAL fixture expectation (hand-checked against make_fixtures.py)",
+ "platform": "naukri",
+ "jobs": [
+  {
+   "external_id": "naukri:281025500123",
+   "title": "Senior Software Engineer",
+   "company": "Fictiva Softech Pvt. Ltd.",
+   "location": "Bengaluru, Hyderabad",
+   "url": "https://www.naukri.com/job-listings-senior-software-engineer-fictiva-softech-bengaluru-5-to-8-years-281025500123",
+   "salary": "₹ 18-25 Lacs PA",
+   "posted_text": "1 Day Ago",
+   "posted_at": "2026-10-28T06:30:00Z"
+  },
+  {
+   "external_id": "naukri:281025500456",
+   "title": "Java Backend Developer",
+   "company": "Zephyrine Solutions",
+   "location": "Pune",
+   "url": "https://www.naukri.com/job-listings-java-backend-developer-zephyrine-solutions-pune-3-to-6-years-281025500456",
+   "salary": null,
+   "posted_text": "2 Days Ago",
+   "posted_at": "2026-10-27T06:30:00Z"
+  },
+  {
+   "external_id": "naukri:281025500789",
+   "title": "Lead QA Automation Engineer",
+   "company": "Brightloop Technologies",
+   "location": "Chennai(Hybrid)",
+   "url": "https://www.naukri.com/job-listings-lead-qa-automation-engineer-brightloop-chennai-7-to-10-years-281025500789",
+   "salary": "₹ 22-30 Lacs PA",
+   "posted_text": "Just Now",
+   "posted_at": "2026-10-29T06:30:00Z"
+  }
+ ]
+}

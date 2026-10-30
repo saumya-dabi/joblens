@@ -1,25 +1,37 @@
-"""Feed API (P4): the ranked jobs for a profile the caller's session owns, plus the Stage 3 rerank (DR-013).
+"""Feed API (P4, P5, P6): the ranked jobs for a profile the caller's session owns, plus the Stage 3 rerank (DR-013).
 
-GET  /api/feed/{profile_id}          Stage 1+2 ranked items. Each item has `fit`: the Stage 3 FitResult when the
-                                     profile's latest rerank covered that job (else null), and the body has `rerank`
-                                     ({status, n_done, n_total, poll} or {status: "none", start}).
+GET  /api/feed/{profile_id}          Stage 1+2 ranked items. Each item carries the card fields (title, company_name,
+                                     location, url, posted_at, fresh_at, workplace, seniority, employment_type,
+                                     salary {min, max, currency, period} | null, sources [{id, url}]), the score with
+                                     its components and evidence, `yours` ({via, platform, added_at} for a job the
+                                     user brought in through Gmail alerts, the extension or a pasted link, else
+                                     null) and `fit`: the Stage 3 FitResult when the profile's latest rerank covered
+                                     that job (else null). The body has `rerank` ({status, n_done, n_total, poll} or
+                                     {status: "none", start}).
 POST /api/feed/{profile_id}/rerank   202: queues the background JD Fit rerank of the top N (JOBLENS_RERANK_TOP_N,
-                                     default 10) with the default filters; returns at once. If one is already queued
-                                     or running for the profile, 202 with its status and started=false. 429 when the
-                                     process has too many queued.
+                                     default 10) of the feed WITH THE SAME FILTER PARAMETERS as GET; returns at once.
+                                     If one is already queued or running for the profile, 202 with its status and
+                                     started=false. 429 when the process has too many queued.
 GET  /api/feed/{profile_id}/rerank   200: {status: none|queued|running|done|partial|fallback|error, n_done, n_total,
                                      top_n, started_at, finished_at, error, poll_after_ms, items: [{job_id, title,
                                      company_name, stage2_score, fit}]}; fit is null until that job is done.
 FitResult: {score, band, capped, requirements: [{text, must, category, verdict, evidence_line_id, evidence_text,
-reason}], must_gaps, models, source: llm|fallback, cached, note}. Fallbacks carry the Stage 2 score and no
-requirements. Only the background job calls the LLM (jdfit's 90 s budget); every request here returns quickly.
+reason}], must_gaps, models, source: llm|fallback, cached, note}. Fallbacks carry the Stage 2 score, no
+requirements and a `note` saying why (web.view.fallback_reason words it). Only the background job calls the LLM.
 
 Query parameters: limit (1-100, default 20), offset (0-1000), min_fit (0-100), max_age_days (1-45), remote (only
 remote jobs), seniority (comma list overriding the saved preference), source (only jobs seen on that source id).
 
+Filters never change retrieval (see match.feed: the capped retrieval channels made a narrower filter return more
+jobs). One candidate pool per profile (retrieval + preference hard filters + Stage 2 + the user's brought-in jobs)
+is cached for 2 minutes per (profile, updated_at, pool seniority, the user's brought-in job ids); the on-screen
+filters and min_fit are applied to it with match.feed.filter_feed, so a narrower filter always yields a subset and
+filter changes and paging don't re-run retrieval. Profile or preference edits drop the profile's entries
+(invalidate_profile). Brought-in jobs skip retrieval and the preference filters but respect the on-screen ones;
+private jobs are only ever loaded for their owner.
+
 The owner check is the profile API's: the jl_sid cookie must map to a live session, and the profile must belong to
-it (401 without a session, 404 for someone else's profile). The full scored list is cached for 2 minutes per
-(profile, updated_at, filters), so paging doesn't re-run retrieval. Ranking runs in the threadpool on a per-thread
+it (401 without a session, 404 for someone else's profile). Ranking runs in the threadpool on a per-thread
 read-only connection; the vector index is a lazy per-process mmap singleton reloaded when its manifest changes.
 """
 
@@ -37,11 +49,12 @@ from fastapi.responses import JSONResponse
 
 from joblens.llm import LLMClient
 from joblens.match import rerank_jobs
-from joblens.match.feed import RankedJob, rank_all
+from joblens.match.feed import RankedJob, filter_feed, pool_seniority, rank_feed
 from joblens.match.retrieve import FeedOptions
 from joblens.profile import store
 from joblens.profile.api import COOKIE, _db_opener, get_llm_client
 from joblens.profile.models import SENIORITIES, Preferences, Profile
+from joblens.userjobs.store import Owner, list_user_jobs
 
 router = APIRouter(prefix="/api", tags=["feed"])
 
@@ -93,11 +106,18 @@ def _cache_put(key: tuple, items: list[RankedJob], timing: dict[str, Any]) -> No
             _cache.popitem(last=False)
 
 
-def _key(
-    row: Any, user_id: int | None, max_age_days: int | None, remote: bool, sen: Any, source: Any
-) -> tuple:
+def invalidate_profile(profile_id: int) -> int:
+    """Drop every cached ranking of this profile (profile or preference edits). Returns the entries dropped."""
+    with _cache_lock:
+        keys = [k for k in _cache if k and k[0] == profile_id]
+        for k in keys:
+            _cache.pop(k, None)
+    return len(keys)
+
+
+def _key(row: Any, user_id: int | None, pool_sen: list[str] | None, links: list[dict[str, Any]]) -> tuple:
     return (row["id"], row["updated_at"], row["profile_json"], row["preferences_json"], user_id,
-            max_age_days, remote, tuple(sen or ()), source)  # fmt: skip
+            tuple(pool_sen or ()), tuple((ln["job_id"], ln["via"], ln["platform"]) for ln in links))  # fmt: skip
 
 
 def _owned_row(request: Request, profile_id: int) -> tuple[str, Any]:
@@ -111,20 +131,54 @@ def _owned_row(request: Request, profile_id: int) -> tuple[str, Any]:
     return sid, row
 
 
-def _rerank_fn(profile_id: int, row: Any, user_id: int | None):
-    """Stage 1+2 with the default filters for the background job, through the 2-minute ranking cache."""
-    key = _key(row, user_id, None, False, None, None)
+def _parse_seniority(seniority: str | None) -> list[str] | None:
+    if not seniority:
+        return None
+    sen = [s.strip().lower() for s in seniority.split(",") if s.strip()]
+    bad = [s for s in sen if s not in SENIORITIES]
+    if bad:
+        raise HTTPException(422, f"unknown seniority {bad[0][:20]!r}; use {', '.join(SENIORITIES)}")
+    return sen or None
+
+
+def ranked_pool(
+    conn: sqlite3.Connection,
+    row: Any,
+    profile: Profile,
+    prefs: Preferences,
+    *,
+    session_id: str,
+    user_id: int | None,
+    seniority: list[str] | None,
+) -> tuple[list[RankedJob], dict[str, Any], bool]:
+    """(the profile's scored candidate pool incl. brought-in jobs, timing, from cache?) through the 2-minute
+    cache. `seniority` is the on-screen level selection (it only changes the pool when it widens the preference).
+    """
+    pool_sen = pool_seniority(prefs, seniority)
+    links = list_user_jobs(conn, Owner(session_id=session_id, user_id=user_id))
+    key = _key(row, user_id, pool_sen, links)
+    hit = _cache_get(key)
+    if hit is not None:
+        return hit[0], hit[1], True
+    timing: dict[str, Any] = {}
+    items = rank_feed(
+        conn, profile, prefs, links=links, session_id=session_id, user_id=user_id,
+        options=FeedOptions(seniority=pool_sen), timing=timing,
+    )  # fmt: skip
+    _cache_put(key, items, timing)
+    return items, timing, False
+
+
+def _rerank_fn(profile_id: int, row: Any, sid: str, opts: FeedOptions, min_fit: float):
+    """The background job's Stage 1+2: the feed as filtered on screen (through the ranking cache)."""
 
     def rank_fn(
         conn: sqlite3.Connection, profile: Profile, prefs: Preferences, uid: int | None
     ) -> list[RankedJob]:
-        hit = _cache_get(key)
-        if hit is not None:
-            return hit[0]
-        timing: dict[str, Any] = {}
-        items = rank_all(conn, profile, prefs, user_id=uid, options=FeedOptions(), timing=timing)
-        _cache_put(key, items, timing)
-        return items
+        items, _, _ = ranked_pool(
+            conn, row, profile, prefs, session_id=sid, user_id=uid, seniority=opts.seniority
+        )
+        return filter_feed(items, prefs, opts, min_score=min_fit)
 
     return rank_fn
 
@@ -149,26 +203,15 @@ def get_feed(
     t0 = time.perf_counter()
     db = request.app.state.db
     sid, row = _owned_row(request, profile_id)
-    sen = None
-    if seniority:
-        sen = [s.strip().lower() for s in seniority.split(",") if s.strip()]
-        bad = [s for s in sen if s not in SENIORITIES]
-        if bad:
-            raise HTTPException(422, f"unknown seniority {bad[0][:20]!r}; use {', '.join(SENIORITIES)}")
+    sen = _parse_seniority(seniority)
     profile = Profile.model_validate(json.loads(row["profile_json"]))
     prefs = Preferences.model_validate(json.loads(row["preferences_json"] or "{}"))
     user_id = _session_user(db, sid)
     opts = FeedOptions(max_age_days=max_age_days, remote_only=remote, seniority=sen, source=source)
-    key = _key(row, user_id, max_age_days, remote, sen, source)
-    hit = _cache_get(key)
-    cached = hit is not None
-    if hit is not None:
-        items, timing = hit
-    else:
-        timing: dict[str, Any] = {}
-        items = rank_all(_read_conn(request), profile, prefs, user_id=user_id, options=opts, timing=timing)
-        _cache_put(key, items, timing)
-    kept = [r for r in items if r.score >= min_fit]
+    items, timing, cached = ranked_pool(
+        _read_conn(request), row, profile, prefs, session_id=sid, user_id=user_id, seniority=sen
+    )
+    kept = filter_feed(items, prefs, opts, min_score=min_fit)
     page = kept[offset : offset + limit]
     st, fits, _, _ = rerank_jobs.fits_for(
         db, profile_id, _resume_text(db, profile_id), llm_enabled=bool(request.app.state.settings.llm_enabled)
@@ -202,12 +245,22 @@ def start_rerank(
     profile_id: int,
     request: Request,
     llm: Annotated[LLMClient, Depends(get_llm_client)],
+    min_fit: Annotated[float, Query(ge=0, le=100)] = 0,
+    max_age_days: Annotated[int | None, Query(ge=1, le=45)] = None,
+    remote: bool = False,
+    seniority: str | None = None,
+    source: Annotated[str | None, Query(max_length=40, pattern=r"^[a-z0-9_]+$")] = None,
 ) -> JSONResponse:
     sid, row = _owned_row(request, profile_id)
-    user_id = _session_user(request.app.state.db, sid)
+    opts = FeedOptions(
+        max_age_days=max_age_days, remote_only=remote, seniority=_parse_seniority(seniority), source=source
+    )
     try:
         started, st = rerank_jobs.start(
-            _db_opener(request), profile_id, rank_fn=_rerank_fn(profile_id, row, user_id), client=llm
+            _db_opener(request),
+            profile_id,
+            rank_fn=_rerank_fn(profile_id, row, sid, opts, min_fit),
+            client=llm,
         )
     except rerank_jobs.Busy:
         return JSONResponse(

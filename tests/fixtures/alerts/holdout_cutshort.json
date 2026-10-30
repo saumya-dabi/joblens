@@ -1,0 +1,8 @@
+{
+ "_comment": "FICTIONAL hold-out fixture expectation, written by hand before running the parser on it",
+ "platform": "cutshort",
+ "jobs": [
+  {"external_id": "cutshort:x7Yq2LmN", "title": "Senior Golang Developer", "company": "Gossamer Cloud", "location": "Bengaluru (Bangalore)", "url": "https://cutshort.io/job/Senior-Golang-Developer-Bengaluru-Bangalore-Gossamer-Cloud-x7Yq2LmN", "salary": "₹25L - ₹40L / yr", "posted_text": null, "posted_at": null},
+  {"external_id": "cutshort:p3Kd9WvB", "title": "DevOps Engineer", "company": "Fernhill Data", "location": "Remote only", "url": "https://cutshort.io/job/DevOps-Engineer-Remote-Fernhill-Data-p3Kd9WvB", "salary": null, "posted_text": null, "posted_at": null}
+ ]
+}

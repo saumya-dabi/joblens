@@ -2,7 +2,7 @@
 {% from "_macros.html" import icon, cbar, source_badges %}
 {% block title %}{{ job.title }} at {{ job.company_name }} · JobLens{% endblock %}
 {% block description %}{{ job.title }} at {{ job.company_name }}{% if job.location_raw %}, {{ job.location_raw }}{% endif %}. Ranked and explained by JobLens.{% endblock %}
-{% block robots %}{% if profile_id %}<meta name="robots" content="noindex">{% endif %}{% endblock %}
+{% block robots %}{% if profile_id or job.private %}<meta name="robots" content="noindex">{% endif %}{% endblock %}
 {% block main %}
 {%- set sc = job.score -%}
 {%- set fit = job.fit -%}
@@ -18,6 +18,9 @@
       </p>
       <div class="job-meta">
         {%- set fresh_at = job.posted_at or job.first_seen_at -%}
+        {%- set mine = yours_label(job.yours) -%}
+        {% if mine %}<span class="badge badge-yours">{{ icon("check", cls="icon-xs") }} {{ mine }}</span>{% endif %}
+        {% if job.private %}<span class="meta-item">Private: only you can see this job</span>{% endif %}
         <span class="age{% if is_fresh(fresh_at) %} fresh{% endif %}">{{ icon("clock", cls="icon-xs") }} Posted {{ age_label(fresh_at) }}</span>
         {% if salary_label(job) %}<span class="salary">{{ salary_label(job) }}</span>{% endif %}
         {% if job.employment_type and job.employment_type != "unknown" %}<span class="meta-item">{{ view.JOB_TYPE_LABELS.get(job.employment_type, job.employment_type) }}</span>{% endif %}

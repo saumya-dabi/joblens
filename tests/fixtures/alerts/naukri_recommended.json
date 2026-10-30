@@ -1,0 +1,26 @@
+{
+ "_comment": "FICTIONAL fixture expectation (hand-checked against make_fixtures.py)",
+ "platform": "naukri",
+ "jobs": [
+  {
+   "external_id": "naukri:301025900111",
+   "title": "Data Scientist",
+   "company": "Lumora Analytics",
+   "location": "Mumbai (All Areas)",
+   "url": "https://www.naukri.com/job-listings-data-scientist-lumora-analytics-mumbai-2-to-5-years-301025900111",
+   "salary": "₹ 12-20 Lacs PA",
+   "posted_text": null,
+   "posted_at": null
+  },
+  {
+   "external_id": "naukri:301025900222",
+   "title": "ML Engineer - Remote",
+   "company": "Kestrel AI Labs",
+   "location": "Remote",
+   "url": "https://www.naukri.com/job-listings-ml-engineer-remote-kestrel-ai-0-to-3-years-301025900222",
+   "salary": null,
+   "posted_text": null,
+   "posted_at": null
+  }
+ ]
+}

@@ -7,6 +7,11 @@ POST   /api/profile                    multipart field `file` (PDF/DOCX/TXT, <= 
                                        -> 201 {profile_id, profile, preferences, status: rules, llm: pending|disabled}
 GET    /api/profile/{id}               session-checked; poll until llm is done|failed|disabled.
 PUT    /api/profile/{id}/preferences   body = Preferences; 422 on invalid input.
+PUT    /api/profile/{id}/profile       body = any of {titles: [str], total_years: number 0-60, seniority: level|null,
+                                       skills: [str]}; only the given fields change (profile.store.
+                                       update_profile_fields). -> {profile_id, profile}; 422 {detail, errors} on
+                                       invalid input; 409 while the background LLM merge is still running.
+Both edits drop the profile's cached feeds (match.api.invalidate_profile).
 DELETE /api/me                         deletes the session's profiles (with resume text), saved jobs, cached LLM
                                        parses and reranks, and the session.
 
@@ -27,6 +32,7 @@ from typing import Annotated, Any
 
 from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Request, Response
 from fastapi.responses import JSONResponse
+from pydantic import BaseModel, ConfigDict
 from starlette.concurrency import run_in_threadpool
 from starlette.datastructures import UploadFile
 from starlette.formparsers import MultiPartException, MultiPartParser
@@ -228,18 +234,62 @@ async def get_profile(profile_id: int, request: Request) -> dict[str, Any]:
     return store.row_payload(row)
 
 
+def invalidate_feeds(profile_id: int) -> None:
+    """Drop the profile's cached feed rankings (imported lazily: match.api imports this module)."""
+    from joblens.match.api import invalidate_profile
+
+    invalidate_profile(profile_id)
+
+
 @router.put("/profile/{profile_id}/preferences")
 async def put_preferences(profile_id: int, prefs: Preferences, request: Request) -> dict[str, Any]:
     sid = _session_or_401(request)
     if not store.update_preferences(request.app.state.db, profile_id, sid, prefs):
         raise HTTPException(404, "Profile not found.")
+    invalidate_feeds(profile_id)
     return {"profile_id": profile_id, "preferences": prefs.model_dump()}
+
+
+class ProfileEdit(BaseModel):
+    """PUT /api/profile/{id}/profile: omitted fields are left unchanged (null seniority clears it)."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    titles: list[str] | None = None
+    total_years: float | None = None
+    seniority: str | None = None
+    skills: list[str] | None = None
+
+
+@router.put("/profile/{profile_id}/profile")
+async def put_profile(profile_id: int, edit: ProfileEdit, request: Request) -> JSONResponse:
+    sid = _session_or_401(request)
+    fields = {k: getattr(edit, k) for k in edit.model_fields_set}
+    try:
+        profile = store.update_profile_fields(request.app.state.db, profile_id, sid, **fields)
+    except store.ProfileEditError as exc:
+        return JSONResponse({"detail": "Invalid profile fields.", "errors": exc.errors}, status_code=422)
+    except store.ProfileBusy as exc:
+        raise HTTPException(
+            409, "The AI step is still reading this resume. Try again in a few seconds."
+        ) from exc
+    if profile is None:
+        raise HTTPException(404, "Profile not found.")
+    invalidate_feeds(profile_id)
+    return JSONResponse({"profile_id": profile_id, "profile": profile.model_dump()})
 
 
 @router.delete("/me")
 async def delete_me(request: Request) -> JSONResponse:
     conn = request.app.state.db
     sid = store.session_for_token(conn, request.cookies.get(COOKIE))
+    user = conn.execute("SELECT user_id FROM sessions WHERE id = ?", (sid,)).fetchone() if sid else None
+    if user and user[0] is not None:  # P6: a signed-in user deletes the whole account (joblens/auth)
+        from joblens.auth.api import delete_signed_in_user
+
+        response = JSONResponse({"deleted": await delete_signed_in_user(request, int(user[0]))})
+        response.delete_cookie(COOKIE, path="/", secure=True, httponly=True, samesite="lax")
+        return response
     if sid is None:  # also covers expired sessions: their rows go with the purge
         token = request.cookies.get(COOKIE)
         sid = store.token_hash(token) if token and len(token) <= 200 else None
