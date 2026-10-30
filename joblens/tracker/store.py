@@ -103,8 +103,11 @@ def _get(conn: sqlite3.Connection, owner: Owner, job_id: int) -> dict[str, Any] 
 
 
 def _check_job(conn: sqlite3.Connection, owner: Owner, job_id: int) -> None:
-    row = conn.execute("SELECT owner_user_id FROM jobs WHERE id = ?", (job_id,)).fetchone()
-    if row is None or (row[0] is not None and row[0] != owner.user_id):
+    from joblens.userjobs.store import (
+        can_view_job,
+    )  # private jobs: guest (sentinel 0 + session) or user owner
+
+    if not can_view_job(conn, job_id, owner.session_id, owner.user_id):
         raise LookupError(f"job {job_id} not found")
 
 

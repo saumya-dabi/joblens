@@ -79,3 +79,17 @@ def test_user_owner_private_row(tmp_path):
     assert can_view_job(conn, r.job_id, None, uid) and not can_view_job(conn, r.job_id, None, uid + 1)
     conn.execute("DELETE FROM users WHERE id = ?", (uid,))
     assert conn.execute("SELECT COUNT(*) FROM jobs WHERE id = ?", (r.job_id,)).fetchone()[0] == 0
+
+
+def test_guest_can_save_own_private_job_only(tmp_path):
+    import pytest
+
+    from joblens.tracker import store as tracker
+
+    conn = _db(tmp_path)
+    _, sid = new_guest_session(conn)
+    _, other = new_guest_session(conn)
+    r = add_user_job(conn, Owner(session_id=sid), _raw(), via="paste", platform="web")
+    tracker.save_job(conn, tracker.Owner(session_id=sid, user_id=None), r.job_id)
+    with pytest.raises(LookupError):
+        tracker.save_job(conn, tracker.Owner(session_id=other, user_id=None), r.job_id)
