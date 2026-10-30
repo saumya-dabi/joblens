@@ -273,3 +273,21 @@ file out of storage and the guest profile for 24 h.
 
 **Decision: A.** B breaks the 120 s cap and C loses reranks on restart. The privacy page states that the text is
 kept for the profile's lifetime and sent to the free LLM provider when the LLM is on.
+
+## DR-014: Ownership of user-brought jobs (P6) (FROZEN, run 5)
+**Context.** Jobs from Gmail alerts, the extension and pasted links must merge into one user's feed and never leak
+into the public index or another user's feed. Guests (no account) must be able to use paste, alert import and the
+extension; their data must vanish with the 24 h guest purge (DR-008).
+
+| Option | Value | Free | Legal/privacy | Effort | Differentiation | Weighted |
+|---|---:|---:|---:|---:|---:|---:|
+| **A. Private rows in `jobs` (owner_user_id, or sentinel 0 + owner_session_id for guests) + `user_jobs` links; link to the public row when the canonical URL matches** | 9 | 10 | 9 | 8 | 8 | **89.0** |
+| B. Separate `private_jobs` table | 8 | 10 | 9 | 5 | 8 | 82.0 |
+| C. Signed-in users only | 5 | 10 | 9 | 9 | 5 | 74.0 |
+
+**Evidence (run 5).** Existing public filters all test `owner_user_id IS NULL`, so the sentinel keeps guest rows out of
+stats, dedupe, retention and retrieval with no further change; `DELETE FROM sessions` cascades to guest rows
+(tests/test_userjobs_store.py); live check: a pasted job showed in its owner's feed (`yours`) and not in a second
+guest's, a private alert job returned 200 to its owner and 404 to the other guest. B would need its own tracker,
+detail and scoring paths. **Decision: A.** Margin 7.0; the top option didn't change after the evidence. Pairing codes
+for the extension are stored as sha256 rows in `pairing_tokens` with a `code:` label (docs/extension.md).

@@ -216,3 +216,74 @@ open, 192 countries, 37.9% strict / 78.8% of visible posted in 30 days (matches 
   between filters (14-day filter 349 vs no filter 299); deep check ignores on-screen filters; partial deep-check
   fallbacks show no reason. Then P6.
 - Local dev note: the `jl_sid` cookie is `Secure`; curl over http://127.0.0.1 must pass it by header.
+
+## Run 5 — 2026-10-30 — P5 (closed), P6 (closed), P7 (closed), P8 (started)
+**Audit of run 4.** Re-ran its evidence: `make check` -> 413 passed; `joblens stats` -> 13 live sources, 320,349 open,
+196 countries (matches); `joblens/web/` pages, templates and `evals/web/FIRST_FEED.md` exist with real content; timers
+present. Claims held. The open P5 item (parent walkthrough) was done below.
+
+**Done**
+- P6 foundation (parent): migration 0008 (guest-private jobs via sentinel user 0 + `owner_session_id`, `user_jobs`,
+  `pairing_tokens`, `oauth_grants`, `sync_runs`), `joblens/userjobs/store.py` (`add_user_job` links to the public job
+  when the canonical URL matches, else a private row; `can_view_job`; `owner_from_request`); DR-014.
+- P5 gaps: profile edits through `profile/store.py` + `PUT /api/profile/{id}/profile`; feed items carry workplace,
+  salary, fresh_at, sources; root cause of "narrower filter returns more" (filters applied inside capped retrieval
+  channels) fixed with one cached candidate pool per profile + `filter_feed` (regression test fails on run-4 code);
+  deep check reranks the filtered feed; per-card fallback reasons; "Your jobs" strip on the feed; mobile `.btn` wrap.
+- P6: OAuth sign-in for Google / GitHub / LinkedIn (PKCE S256, signed state cookie, safe `next`, guest upgrade that
+  moves profiles, saved jobs and brought-in jobs; tokens encrypted with Fernet from `JOBLENS_SECRET_KEY`); Gmail alert
+  sync (background, 100 messages / 30 days, bodies never stored); alert parsers for 9 senders (LinkedIn, Naukri,
+  Indeed, Glassdoor, Wellfound, Instahyre, foundit, iimjobs/hirist, Cutshort) + `POST /api/alerts/import`; paste a
+  link (`POST /api/paste`: SSRF guard, ATS JSON APIs, JSON-LD, links to indexed jobs); Chrome MV3 extension
+  (`extension/`, parsers for LinkedIn, Naukri, Indeed, Wellfound, Instahyre) + pairing API; live Connect page;
+  delete-my-data now counts and removes brought-in jobs, paired browsers and sync runs.
+- P7: `joblens-api` (MemoryMax 1.5G, Restart=always), `joblens-tunnel` (quick tunnel), `joblens-proxy-sync.timer`
+  (2 min; redeploys Vercel only when the tunnel URL changes; refreshes the CLI token), `joblens-uptime.timer`
+  (5 min; restarts tunnel/API after 3 failures), `joblens-purge.timer` (hourly guest purge), `.env` via
+  `scripts/sync_env.py` + `joblens/ops/envexec.py` (systemd can't read EnvironmentFile under /home with SELinux),
+  docs/deploy.md.
+- Follow-ups: resume location parsing ("New York City", "Montréal", "Washington, D.C.", states/provinces) via GeoNames;
+  test fixture drains background jobs (no more teardown logging error); README.md + docs/README.md; public-repo hygiene
+  (no references to private tooling or local operator paths in docs).
+
+**Evidence (re-run by the parent in this run)**
+- `make check` -> "All checks passed!", "606 passed"; `node --test extension/test/` -> tests 24, pass 24.
+- P5 criterion "browser walkthrough of the whole flow at desktop and mobile widths, no console errors": parent
+  CDP walkthrough (landing, upload, profile, feed, Remote-only filter 587 -> 212, job detail, save, saved, tracker ->
+  Applied, connect: paste + pairing code, privacy, delete) on the live index: TOTAL_ERRORS 0 at 1440x900 and 0 at
+  375x812, no horizontal overflow after the `.btn` wrap fix. Repeated on the public URL https://getjoblens.vercel.app:
+  0 errors desktop, 0 errors mobile (15 steps each) [PASS].
+- P5 criterion "first feed in under 60 s from upload": 6.4 s / 3.5 s local, 7.5 s / 2.9 s via the public URL [PASS].
+- P6 criterion "OAuth works for every provider whose keys exist (the others show coming soon)": no provider keys exist;
+  `curl https://.../api/auth/providers` -> google/github/linkedin `enabled:false`; `/auth/login/{google,github,
+  linkedin}` -> 404 coming soon; full mocked round trip per provider in tests/test_auth.py (32 auth+gmail tests) [PASS].
+- P6 criterion "alert parsers pass their fixture tests": tests/test_alerts.py (16 synthetic .eml incl. 3 hold-outs and
+  2 non-alerts, 9 senders) in the 139-test P6 run -> all passed; live import of a Naukri fixture -> seen 3, added 3 [PASS].
+- P6 criterion "extension content scripts pass fixture tests on saved HTML": `node --test extension/test/` 24/24 over 7
+  synthetic pages (5 platforms) [PASS].
+- P6 criterion "pairing works": parent run against the live API: code issued, chrome-extension preflight 204, pair ->
+  token, code reuse 400, `POST /api/ext/jobs` -> seen 1 added 1, `/api/my-jobs` lists it (via extension, naukri),
+  unpair 200, delete-my-data clean [PASS].
+- P6 privacy check: a pasted job appeared only in its owner's feed (`yours`, position 587 of 588) and not in a second
+  guest's; private alert job 200 for owner, 404 for the other guest; after DELETE /api/me 0 guest-private jobs and 0
+  user_jobs remained in the live DB.
+- P7 criterion "from the public URL a fresh browser completes upload, feed, detail and save as a guest with no
+  errors": see the public walkthrough above [PASS].
+- P7 criterion "survives systemctl restart": `sudo systemctl restart joblens-api` -> public /healthz 200 within 6 s;
+  `systemctl show` -> Restart=always, MemoryMax 1610612736 (api) / 314572800 (tunnel) [PASS].
+- P7 criterion "URL re-syncs within 10 minutes": parent `sudo systemctl restart joblens-tunnel` -> new tunnel URL,
+  proxy-sync `{"event":"deployed","reason":"tunnel_changed"}`, public /healthz 200 after 81 s (subagent: 31 s and
+  125 s) [PASS].
+- P4 re-measure (subagent, quiet machine 01:16 UTC): feed p50 507 ms / p95 719 ms with body vectors at 88.7% (17.7% in
+  run 4); known-item eval R@10 0.871, MRR 0.666, 0 violations (no regression). Resume eval golden10 title/years/skills
+  0.96 / 1.00 / 0.95 unchanged; locations F1 0.91 -> 0.94.
+
+**Decisions**
+- DR-014 (ownership of user-brought jobs). Pairing codes as hashed rows in `pairing_tokens` (docs/extension.md).
+- Brought-in jobs keep their honest rank; the "Your jobs" strip surfaces them at the top of the feed.
+
+**Next**
+- P8: screenshots, LAUNCH_REPORT.md, portfolio entry, vault note, link check, final report.
+
+**Blockers**
+- None. NEEDS_USER (non-blocking, features behind flags): Google / GitHub / LinkedIn OAuth apps; Adzuna, Jooble keys.
