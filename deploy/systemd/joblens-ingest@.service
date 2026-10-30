@@ -19,6 +19,9 @@ Environment=MALLOC_TRIM_THRESHOLD_=262144
 # instead of a SIGTERM (Workday's seed list doesn't fit in one run; the next run resumes the stalest targets).
 ExecStart=/bin/bash -c 'exec /home/opc/projects/joblens/.venv/bin/joblens ingest-group %i --workers 6 --max-minutes 225'
 Nice=10
+# Background work: cgroup v2 ignores Nice across cgroups, so the CPU share vs the API (CPUWeight=1000) is set
+# here (QA-05). IOSchedulingClass only matters with the bfq scheduler (the VM's disk uses none).
+CPUWeight=20
 IOSchedulingClass=idle
 MemoryMax=2G
 # The runner keeps at most workers + 2 boards in memory (peak RSS: docs/sources.md "Memory"); cap swap so a

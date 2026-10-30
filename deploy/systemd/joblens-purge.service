@@ -11,6 +11,9 @@ Environment=JOBLENS_LOG_LEVEL=WARNING
 # SELinux: code under /home must be exec'd through bash. One short write transaction; WAL keeps readers going.
 ExecStart=/bin/bash -c 'exec /home/opc/projects/joblens/.venv/bin/joblens purge'
 Nice=10
+# Background work: cgroup v2 ignores Nice across cgroups, so the CPU share vs the API (CPUWeight=1000) is set
+# here (QA-05). IOSchedulingClass only matters with the bfq scheduler (the VM's disk uses none).
+CPUWeight=20
 IOSchedulingClass=idle
 MemoryMax=300M
 TimeoutStartSec=15min

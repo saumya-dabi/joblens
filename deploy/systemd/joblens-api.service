@@ -18,9 +18,16 @@ ExecStart=/bin/bash -c 'exec /home/opc/projects/joblens/.venv/bin/python -m jobl
 Restart=always
 RestartSec=3
 Nice=0
-MemoryHigh=1300M
-MemoryMax=1536M
+# QA-05: the API's own memory.high was the stall. Idle RSS is ~1.15G (JobMeta snapshot + vector maps, THP on); a cold
+# rank or the 5-minute snapshot refresh adds 150-400M, so at MemoryHigh=1300M every new visitor pushed the cgroup into
+# memory.high throttling: reclaim + swap-out of the hot set froze the whole process (all requests, /healthz too) for
+# seconds on an idle VM and for minutes when the VM was at 100% CPU (12:06 and 12:16 UTC 2026-10-30; the 15:52 run
+# died at MemoryMax). The VM has ~14 GB available; 2.5G/3G leaves headroom for a refresh during a cold rank.
+MemoryHigh=2560M
+MemoryMax=3G
 MemorySwapMax=256M
+# Same-slice siblings (ingest, embed, purge: CPUWeight=20) get 1/50 of the API's CPU share under contention.
+CPUWeight=1000
 TimeoutStopSec=20
 
 [Install]

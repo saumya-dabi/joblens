@@ -45,12 +45,12 @@ under /home in `/bin/bash -c 'exec ...'` (SELinux enforcing), and have a MemoryM
 
 | Unit | Kind / schedule | What it does | Limits |
 |---|---|---|---|
-| `joblens-api.service` | simple, enabled | uvicorn factory on 127.0.0.1:8710, `--workers 1`, proxy headers trusted only from 127.0.0.1 | `Restart=always`, `RestartSec=3`, `MemoryHigh=1300M`, `MemoryMax=1.5G`, `MemorySwapMax=256M`, Nice 0 |
+| `joblens-api.service` | simple, enabled | uvicorn factory on 127.0.0.1:8710, `--workers 1`, proxy headers trusted only from 127.0.0.1 | `Restart=always`, `RestartSec=3`, `MemoryHigh=2560M`, `MemoryMax=3G`, `MemorySwapMax=256M`, `CPUWeight=1000`, Nice 0. Idle RSS is ~1.15G and a cold rank adds 150-400M: the old 1300M MemoryHigh throttled the whole process (QA-05) |
 | `joblens-tunnel.service` | simple, enabled | `cloudflared tunnel --no-autoupdate --url http://127.0.0.1:8710`, output appended to `logs/tunnel.log` | `Restart=always`, `RestartSec=5`, `MemoryMax=300M` |
 | `joblens-proxy-sync.service` / `.timer` | oneshot, every 2 min (`OnUnitActiveSec=2min`) | `python -m joblens.ops.proxy_sync`: env key check (above) -> newest tunnel URL -> wait for `Registered tunnel connection` -> direct `/healthz` -> redeploy Vercel if the URL or the generated `vercel.json` changed -> poll public `/healthz`; also rotates the logs below | `MemoryMax=200M` |
 | `joblens-uptime.service` / `.timer` | oneshot, every 5 min | `python -m joblens.ops.uptime`: public + local `/healthz`; 3 public failures in a row while local is ok -> restart `joblens-tunnel`; 3 local failures in a row -> restart `joblens-api` (15 min cooldown per unit) | `MemoryMax=200M` |
-| `joblens-purge.service` / `.timer` | oneshot, hourly | `joblens purge`: guest sessions, profiles, saved jobs and their LLM/rerank caches older than 24 h (DR-008). The API also purges opportunistically on upload. | `MemoryMax=300M`, Nice 10, idle I/O |
-| `joblens-ingest@{feeds,ats,workday}`, `joblens-embed` | P2/P3 timers | ingestion and embeddings (`deploy/systemd/README.md`) | `MemoryMax=2G` |
+| `joblens-purge.service` / `.timer` | oneshot, hourly | `joblens purge`: guest sessions, profiles, saved jobs and their LLM/rerank caches older than 24 h (DR-008). The API also purges opportunistically on upload. | `MemoryMax=300M`, Nice 10, `CPUWeight=20`, idle I/O |
+| `joblens-ingest@{feeds,ats,workday}`, `joblens-embed` | P2/P3 timers | ingestion and embeddings (`deploy/systemd/README.md`) | `MemoryMax=2G`, Nice 10, `CPUWeight=20` (vs the API's 1000; Nice alone does not cross cgroups), idle I/O |
 
 Supporting pieces:
 - **Env**: `.env` in the project root (0600, gitignored), written by `scripts/sync_env.py`: `PUBLIC_BASE_URL`, a
