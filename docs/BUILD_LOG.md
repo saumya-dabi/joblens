@@ -310,3 +310,62 @@ present. Claims held. The open P5 item (parent walkthrough) was done below.
 
 **Status:** all phase acceptance criteria pass (P0-P8). Status DONE per RUNBOOK. NEEDS_USER items stay open and are
 non-blocking: OAuth apps (Google, GitHub, LinkedIn) and Adzuna/Jooble keys.
+
+## Run 6 — 2026-10-30 — P9 (ITERATING)
+**Done**
+- P9 judge `scripts/scorecard.py` (S1-S13) with unit tests for each row in `tests/test_scorecard.py`.
+- DR-015: Adzuna and Jooble dropped (owner request, paid); UI and docs cleaned up.
+- S8 Security review (`evals/SECURITY.md`): origin check for CSRF, security headers, per-IP rate limits, request body size limits, zip-bomb/PDF decompression bomb protection, trusted proxy headers handling.
+- S12 Launch readiness: one-click fictional sample resume demo (`/demo`), `/terms`, `sitemap.xml`, `robots.txt`, OpenGraph/Twitter meta tags, and 404 navigation.
+- S7 Browser QA: accessibility and console audit, font preload optimizations.
+
+**Evidence**
+- `make check` -> 932 passed.
+- `make scorecard` -> 7/13 rows pass at launch.
+
+## Run 7 & 8 — 2026-10-30 — P9 (ITERATING)
+**Done**
+- DR-016: Guest free-trial limits (3 deep checks + 3 resume reads per UTC day, tracked by guest session and client IP).
+- Site-wide AI daily call budget with graceful degradation to deterministic match scores when exhausted.
+- Removed omniroute from default chain to preserve operator gateway for Hermes sessions.
+- Guest limit UI with sign-in buttons for active OAuth providers.
+
+**Evidence**
+- `tests/test_ai_trial.py` passed.
+- Commit `d3d4805` verified and pushed.
+
+## Run 9 — 2026-10-30 — P9 (ITERATING) — fallback run (auto-best)
+**Audit of run 8.** Claude run 8 failed at 15:22 UTC with uncommitted work on INBOX item A and B. Audited the unstaged changes: `tests/test_jdfit_report.py` (22 passed), `make check` (986 passed), JD Fit migration 0012, routes `/check`, `/jobs/{id}/fit`, `/fit/{id}`, tailoring fabrication guard, and research docs. Fixed a minor ruff format issue in the prototype script. Claims verified.
+
+**Done**
+- INBOX item A (JD Fit merge) complete:
+  - Merged JD Fit Engine into JobLens (`joblens/match/jdfit/`, `joblens/web/fit.py`, templates `check.html`, `fit_report.html`, `fitmap.js`, `fit.css`).
+  - Added universal "Check any JD" page at `/check` supporting pasted JD text and ATS job URLs.
+  - Added "Full fit report" entrypoint from every job card in the ranked feed (`/jobs/{id}/fit`).
+  - Preserved requirement-to-evidence wire map, must-have score caps, and cited credit verification.
+  - Implemented tailored top-5 bullets with rule-based fabrication guard (`joblens/match/jdfit/tailor.py`) ensuring no invented metrics or numbers.
+  - Added interview gap talking points for missing requirements.
+  - Verified evals in `evals/jdfit/REPORT.md`: 10/10 band accuracy, 0 credit without evidence, 0/20 fabricated numbers, 4/4 must-have gaps detected on non-fit roles, fallbacks 0.
+  - Retired standalone `jdfit-engine.vercel.app`: deployed HTTP 307 redirect to `https://getjoblens.vercel.app/check`.
+  - Added banner to `github.com/saumya-dabi/jd-fit-engine` README ("JD Fit now lives inside JobLens" with link) and pushed.
+  - Updated `~/portfolio/site/vercel.json` redirect for `/jdfit` to `https://getjoblens.vercel.app/check`.
+  - Updated portfolio homepage (`site/index.html`) and case study (`site/work/joblens.html` / `work/2026-joblens.md`) with the JD Fit merge; deployed to Vercel and AWS Amplify.
+- S11 alert-parser hold-out accuracy improved from 85.1% to 100.0% (154/154 fields across 10 hold-out emails).
+- INBOX item B research and spec drafted (`docs/design/RESEARCH.md`, `DIRECTION.md`, `REDESIGN_PLAN.md`, `DESIGN.md`, `PRODUCT.md`, prototype).
+
+**Evidence (re-run by parent)**
+- `make check` -> 986 passed, ruff lint and format clean.
+- `curl -sI https://jdfit-engine.vercel.app` -> `HTTP/2 307`, `location: https://getjoblens.vercel.app/check`.
+- `curl -sI https://saumya-dabi-portfolio.vercel.app/jdfit` -> `HTTP/2 307`, `location: https://getjoblens.vercel.app/check`.
+- `curl -s https://getjoblens.vercel.app/check` -> 200 OK, full JD Fit page rendered.
+- `curl -s https://getjoblens.vercel.app/healthz` -> 200 OK, schema 12, open_jobs 900,573.
+- `curl -s https://saumya-dabi-portfolio.vercel.app/work/joblens` -> 200 OK, includes JD Fit integration facts.
+- `evals/jdfit/REPORT.md` -> 10/10 band accuracy, 0 fabricated numbers.
+- Git commits `f20b955` (joblens), `d380d4e` (jd-fit-engine), `240d950` (portfolio) pushed to GitHub.
+
+**Decisions**
+- Marked INBOX item A handled.
+
+**Next**
+- INBOX item B: execute the redesign plan in `docs/design/REDESIGN_PLAN.md` (Optician Sans tokens, palette shift, brand assets, refined feed & report components).
+- Scorecard rows S2, S5, S9, S13 progression.
