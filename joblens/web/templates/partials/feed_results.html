@@ -1,8 +1,8 @@
 {% from "_macros.html" import icon %}
 <section id="results" class="results" aria-labelledby="results-h">
   <h2 id="results-h" class="visually-hidden">Results</h2>
-  <p class="results-count" role="status">
-    <strong>{{ "{:,}".format(total) }}</strong> {{ "job matches" if total == 1 else "jobs match" }}{% if filter_query %} these filters{% endif %}{% if items %}, best first{% endif %}.
+  <p class="results-head" role="status">
+    <strong class="num">{{ "{:,}".format(total) }}</strong> <span>{{ "job matches" if total == 1 else "jobs match" }}{% if filter_query %} these filters{% endif %}{% if items %}, best first{% endif %}.</span>
   </p>
   {% include "partials/deep_check.html" %}
   {% if items %}
@@ -10,11 +10,20 @@
     {% for it in items %}{% include "partials/job_card.html" %}{% endfor %}
   </ol>
   {% include "partials/more_button.html" %}
+  {% elif filter_query %}
+  <div class="state">
+    <h3 class="h2">No jobs pass these filters</h3>
+    <p>{% if filters.age %}Nothing was posted inside that window{% elif filters.min_fit != '0' %}No job reaches a match of {{ filters.min_fit }}{% else %}The filters you picked leave nothing{% endif %}. Try a longer posting window, a lower minimum match, or fewer levels.</p>
+    <div class="state-actions">
+      {% if filters.age and filters.age|int < 3 %}<a class="btn btn-secondary" href="/p/{{ profile_id }}/feed?age=3">Show the last 3 days</a>{% endif %}
+      <a class="btn btn-primary" href="/p/{{ profile_id }}/feed">Clear filters</a>
+    </div>
+  </div>
   {% else %}
-  <div class="empty-state">
-    <h3 class="h3">No jobs pass these filters</h3>
-    <p>Try a longer posting window, a lower minimum fit, or fewer levels. If it's empty with no filters, widen the countries or titles in <a href="/p/{{ profile_id }}">your preferences</a>.</p>
-    {% if filter_query %}<a class="btn btn-secondary" href="/p/{{ profile_id }}/feed">Clear filters</a>{% endif %}
+  <div class="state">
+    <h3 class="h2">No open jobs match this profile yet</h3>
+    <p>Widen your titles or places, or lower the salary floor, in <a href="/p/{{ profile_id }}">your preferences</a>. New jobs arrive with every source sync.</p>
+    <div class="state-actions"><a class="btn btn-primary" href="/p/{{ profile_id }}">Edit preferences</a></div>
   </div>
   {% endif %}
 </section>

@@ -8,7 +8,7 @@
   <button class="btn btn-saved btn-sm" type="submit" data-autofocus-target>{{ icon("bookmark-fill") }} Saved<span class="visually-hidden">. Press to remove from saved jobs</span></button>
   {% else %}
   <input type="hidden" name="action" value="save">
-  <button class="btn btn-secondary btn-sm" type="submit" data-autofocus-target>{{ icon("bookmark") }} Save<span class="visually-hidden"> this job</span></button>
+  <button class="btn btn-quiet btn-sm" type="submit" data-autofocus-target>{{ icon("bookmark") }} Save<span class="visually-hidden"> this job</span></button>
   {% endif %}
   {% if error %}<span class="inline-error" role="alert">{{ error }}</span>{% endif %}
 </form>

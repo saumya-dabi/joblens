@@ -1,4 +1,4 @@
-{% from "_macros.html" import icon %}<!doctype html>
+{% from "_macros.html" import icon, brand_mark %}<!doctype html>
 <html lang="en">
 <head>
 <meta charset="utf-8">
@@ -21,12 +21,12 @@
 <meta name="twitter:description" content="{{ self.description() }}">
 <meta name="twitter:image" content="{{ og_image }}">
 <meta name="twitter:image:alt" content="JobLens: every job board, one lens">
-<meta name="theme-color" content="#f6f3ea">
+<meta name="theme-color" content="#101820">
 <meta name="htmx-config" content='{"includeIndicatorStyles": false, "historyCacheSize": 0, "scrollIntoViewOnBoost": false}'>
 <link rel="icon" href="{{ static('favicon.svg') }}" type="image/svg+xml">
 {# Above-the-fold fonts start downloading with the HTML instead of after app.css parses (no late swap = no layout
    shift). The URLs must match app.css's @font-face src exactly, or the font is fetched twice. #}
-<link rel="preload" href="/static/fonts/bricolage-var.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/static/fonts/optician-sans.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="/static/fonts/atkinson-400.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="/static/fonts/atkinson-700.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="{{ static('app.css') }}">
@@ -34,33 +34,53 @@
 <script src="{{ static('app.js') }}" defer></script>
 {% block head %}{% endblock %}
 </head>
+{#- The free-check meter: shown wherever the view passed the trial state (the feed passes it with the deep check). -#}
+{%- set meter = trial if (trial is defined and trial) else (deep.trial if (deep is defined and deep and deep.trial is defined) else None) -%}
 <body class="page-{{ page or 'other' }}">
 <a class="skip" href="#main">Skip to content</a>
-<header class="masthead">
-  <div class="wrap masthead-inner">
-    <a class="brand" href="/" aria-label="JobLens home">{{ icon("lens") }}<span>JobLens</span></a>
-    <nav class="nav" aria-label="Main">
-      <ul>
-        {% if nav_profile_id %}
-        <li><a href="/p/{{ nav_profile_id }}/feed"{% if page == 'feed' %} aria-current="page"{% endif %}>Feed</a></li>
-        <li><a href="/p/{{ nav_profile_id }}"{% if page == 'profile' %} aria-current="page"{% endif %}>Profile</a></li>
-        {% endif %}
-        <li><a href="/saved"{% if page == 'saved' %} aria-current="page"{% endif %}>Saved</a></li>
-        <li><a href="/tracker"{% if page == 'tracker' %} aria-current="page"{% endif %}>Tracker</a></li>
-        <li><a href="/connect"{% if page == 'connect' %} aria-current="page"{% endif %}>Connect</a></li>
-        <li><a href="/check"{% if page == 'check' %} aria-current="page"{% endif %}>Check any JD</a></li>
-      </ul>
-    </nav>
-    {% if not nav_profile_id and page != 'start' %}<a class="btn btn-primary btn-sm masthead-cta" href="/start">Upload resume</a>{% endif %}
+<svg class="sprite" width="0" height="0" aria-hidden="true" focusable="false"><defs><g id="gauge-ticks"><line x1="2" y1="60" x2="-3" y2="60"/><line x1="4.84" y1="42.08" x2="0.08" y2="40.53"/><line x1="13.08" y1="25.91" x2="9.03" y2="22.97"/><line x1="25.91" y1="13.08" x2="22.97" y2="9.03"/><line x1="42.08" y1="4.84" x2="40.53" y2="0.08"/><line x1="60" y1="2" x2="60" y2="-3"/><line x1="77.92" y1="4.84" x2="79.47" y2="0.08"/><line x1="94.09" y1="13.08" x2="97.03" y2="9.03"/><line x1="106.92" y1="25.91" x2="110.97" y2="22.97"/><line x1="115.16" y1="42.08" x2="119.92" y2="40.53"/><line x1="118" y1="60" x2="123" y2="60"/></g></defs></svg>
+{%- macro nav_links() -%}
+{%- if page == "home" and not nav_profile_id -%}
+<li><a href="#how">How the score works</a></li>
+<li><a href="/check">Check a JD</a></li>
+<li><a href="/privacy">Privacy</a></li>
+{%- else -%}
+{%- if nav_profile_id %}
+<li><a href="/p/{{ nav_profile_id }}/feed"{% if page == 'feed' %} aria-current="page"{% endif %}>Feed</a></li>
+<li><a href="/p/{{ nav_profile_id }}"{% if page == 'profile' %} aria-current="page"{% endif %}>Profile</a></li>
+{%- endif %}
+<li><a href="/check"{% if page == 'check' %} aria-current="page"{% endif %}>Check a JD</a></li>
+<li><a href="/saved"{% if page == 'saved' %} aria-current="page"{% endif %}>Saved</a></li>
+<li><a href="/tracker"{% if page == 'tracker' %} aria-current="page"{% endif %}>Tracker</a></li>
+<li><a href="/connect"{% if page == 'connect' %} aria-current="page"{% endif %}>Connect</a></li>
+{%- endif -%}
+{%- endmacro %}
+<header class="topbar room">
+  <div class="wrap topbar-inner">
+    <a class="brand" href="/" aria-label="JobLens home">{{ brand_mark() }}<span class="brand-word" aria-hidden="true">JobLens</span></a>
+    <nav class="topnav" aria-label="Main"><ul>{{ nav_links() }}</ul></nav>
+    <div class="topbar-right">
+      {%- if meter and meter.is_guest and meter.remaining is not none %}
+      <p class="meter"><span class="meter-dots" aria-hidden="true">{% for i in range(GUEST_DAILY_LIMIT) %}<i{% if i < GUEST_DAILY_LIMIT - meter.remaining %} class="used"{% endif %}></i>{% endfor %}</span><span><b>{{ meter.remaining }} of {{ GUEST_DAILY_LIMIT }}</b> <span class="meter-label">free deep checks left today</span></span></p>
+      <a class="btn btn-quiet btn-sm" href="/connect#signin">Sign in</a>
+      {%- elif meter and not meter.is_guest %}
+      <p class="meter"><span>Unlimited deep checks</span></p>
+      {%- elif page == "home" and not has_session %}
+      <a class="btn btn-quiet btn-sm" href="/connect#signin">Sign in</a>
+      {%- elif not nav_profile_id and page not in ("home", "start") %}
+      <a class="btn btn-quiet btn-sm" href="/start">Upload resume</a>
+      {%- endif %}
+    </div>
   </div>
 </header>
+<nav class="subnav" aria-label="Main (compact)"><ul>{{ nav_links() }}</ul></nav>
 <main id="main" tabindex="-1">
 {% if demo_profile and not htmx and page not in ("home", "start") %}{% include "partials/demo_banner.html" %}{% endif %}
 {% block main %}{% endblock %}
 </main>
-<footer class="footer">
+<footer class="footer room">
   <div class="wrap footer-inner">
-    <p class="footer-brand">{{ icon("lens") }} <strong>JobLens</strong> <span>Every job board, one lens.</span></p>
+    <a class="brand" href="/" aria-label="JobLens home">{{ brand_mark() }}<span class="brand-word" aria-hidden="true">JobLens</span></a>
     <ul class="footer-links">
       <li><a href="/privacy">Privacy</a></li>
       <li><a href="/terms">Terms</a></li>
@@ -69,7 +89,7 @@
       <li><a href="/start">Upload a resume</a></li>
       <li><a href="{{ settings.absolute_url('/healthz') }}">Service status</a></li>
     </ul>
-    <p class="footer-note">Guest data is deleted after 24 hours. Your resume file is never stored. No ads, no trackers, no resale.</p>
+    <p class="footer-note">Every job board, one lens. Guest data is deleted after 24 hours. Your resume file is never stored. No ads, no trackers, no resale.</p>
   </div>
 </footer>
 <div id="announcer" class="visually-hidden" role="status" aria-live="polite"></div>

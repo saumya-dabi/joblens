@@ -23,10 +23,12 @@ from fastapi.templating import Jinja2Templates
 from pydantic import ValidationError
 
 from joblens.match import api as match_api
+from joblens.match.jdfit.engine import CAP_MULTI_GAP, CAP_ONE_GAP
 from joblens.profile import api as profile_api
 from joblens.profile import store as profile_store
 from joblens.profile.models import SENIORITIES, Preferences
 from joblens.profile.retention import purge_expired
+from joblens.trial import GUEST_DAILY_LIMIT
 from joblens.userjobs import api as userjobs_api
 from joblens.userjobs import store as userjobs_store
 from joblens.web import demo as web_demo
@@ -52,6 +54,10 @@ templates.env.globals.update(
     fit_reason=view.fit_reason,
     BAND_CLASS=view.BAND_CLASS,
     STATUS_LABELS=view.STATUS_LABELS,
+    # the cap gauge marks the must-have caps and the free-check meter counts dots from the real limits
+    CAP_ONE_GAP=CAP_ONE_GAP,
+    CAP_MULTI_GAP=CAP_MULTI_GAP,
+    GUEST_DAILY_LIMIT=GUEST_DAILY_LIMIT,
 )
 
 router = APIRouter(include_in_schema=False)

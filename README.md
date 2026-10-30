@@ -359,8 +359,9 @@ Remotive is excluded because of its terms.
 
 - Author: Saumya Dabi.
 - The matching stage 3 (JD Fit deep check) is ported from the author's earlier open JD Fit Engine project.
-- Embeddings: `BAAI/bge-small-en-v1.5` via fastembed. UI fonts: Bricolage Grotesque and Atkinson Hyperlegible (OFL).
-  HTMX 2.0.4.
+- Embeddings: `BAAI/bge-small-en-v1.5` via fastembed. UI fonts: Atkinson Hyperlegible (OFL) and
+  [Optician Sans](https://github.com/anewtypeofinterference/Optician-Sans) by Fábio Duarte Martins and Pedro Leal
+  (OFL 1.1, licence in `joblens/web/static/fonts/OPTICIAN-SANS-LICENSE.md`). HTMX 2.0.4.
 
 ## License
 

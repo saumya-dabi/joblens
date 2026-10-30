@@ -1,15 +1,54 @@
-{% from "_macros.html" import icon %}
+{# The score column, evidence line and must-have line of a job card. Swapped in place by the deep check (the
+   element with id="fit-<job>" uses display: contents, so these pieces sit in the card's grid). With a deep-check
+   fit: the fit gauge in its band colour (with the cap when capped), the first credited requirement with its quoted
+   resume line, and the must-have line. Without one: the first-pass match gauge, skill chips and a pending line. #}
+{% from "_macros.html" import icon, gauge, vmark %}
 {%- if fit -%}
-{%- set band_cls = BAND_CLASS.get(fit.band, "gap") -%}
-<a class="fit fit-{{ band_cls }}" href="/jobs/{{ jid }}?p={{ profile_id }}#evidence">
-  <span class="fit-dot" aria-hidden="true"></span>
-  <span class="fit-kind">Deep check</span>
-  <span class="fit-band">{{ fit.band }} fit</span>
-  <span class="fit-score">{{ fit.score }}</span>
-  {%- set ngaps = (fit.must_gaps or [])|length %}
-  {%- if fit.capped %}<span class="fit-cap">Capped: {{ ngaps or "a" }} must-have{{ "s" if ngaps > 1 else "" }} missing</span>
-  {%- elif ngaps %}<span class="fit-cap">{{ ngaps }} must-have{{ "s" if ngaps > 1 else "" }} missing</span>{% endif -%}
-  {%- if fit.source == "fallback" %}<span class="fit-note">{{ fallback_reason(fit.note) }}</span>{% endif -%}
-  <span class="fit-more">Evidence {{ icon("arrow", cls="icon-xs") }}</span>
-</a>
+{%- set kind = BAND_CLASS.get(fit.band, "gap") -%}
+{%- set reqs = fit.requirements or [] -%}
+{%- set gaps = fit.must_gaps or [] -%}
+{%- set ngaps = gaps|length -%}
+{%- set n_must = reqs|selectattr("must")|list|length -%}
+{%- set cap = (CAP_ONE_GAP if ngaps <= 1 else CAP_MULTI_GAP) if fit.capped else None -%}
+{%- set cited = reqs|selectattr("evidence_text")|rejectattr("verdict", "equalto", "gap")|list -%}
+{%- set best = (cited|selectattr("verdict", "equalto", "strong")|selectattr("must")|list + cited|selectattr("verdict", "equalto", "strong")|list + cited)|first -%}
+<div class="score band-{{ kind }}">
+  {{ gauge(fit.score, kind, cap=cap) }}
+  <span class="score-num" aria-hidden="true">{{ fit.score }}</span>
+  <span class="score-band" aria-hidden="true">{{ fit.band }} fit</span>
+  <span class="score-kind" aria-hidden="true">deep check</span>
+  <span class="visually-hidden">Fit score {{ fit.score }} out of 100, {{ fit.band|lower }} fit{% if cap %}, capped at {{ cap }} because {{ "one must-have is" if ngaps <= 1 else ngaps ~ " must-haves are" }} missing{% endif %}.</span>
+</div>
+{%- if best %}
+<p class="evidence v-{{ best.verdict }}">{{ vmark(best.verdict, word=False) }}<span><span class="visually-hidden">{{ best.verdict|capitalize }}: </span><span class="req">{{ "Must" if best.must else "Nice" }}: {{ best.text }}</span> &larr; <q>{{ best.evidence_text }}</q></span></p>
+{%- elif skills is defined and skills %}
+<p class="evidence"><span class="hint">In the posting:</span><span class="skillchips">{% for s in skills[:4] %}<span class="chip">{{ s }}</span>{% endfor %}</span></p>
+{%- endif %}
+{%- if fit.capped %}
+<p class="mustline capped">{{ icon("x", cls="icon-sm") }}<span>Capped: {{ ngaps or "a" }} must-have{{ "s" if ngaps > 1 else "" }} missing{% if gaps %} ({{ gaps|map("truncate", 60, True, "…")|join(", ") }}){% endif %}. Held at {{ cap }}.</span></p>
+{%- elif ngaps %}
+<p class="mustline capped">{{ icon("x", cls="icon-sm") }}<span>{{ ngaps }} must-have{{ "s" if ngaps > 1 else "" }} missing: {{ gaps|map("truncate", 60, True, "…")|join(", ") }}</span></p>
+{%- elif fit.source == "fallback" %}
+<p class="mustline pending">{{ fallback_reason(fit.note) }}</p>
+{%- elif n_must %}
+<p class="mustline ok">{{ icon("check", cls="icon-sm") }}<span>All {{ n_must }} must-have{{ "s" if n_must != 1 else "" }} backed by your resume</span></p>
+{%- else %}
+<p class="mustline pending">No must-haves listed in the posting.</p>
+{%- endif %}
+{%- if fit.source == "fallback" and (fit.capped or ngaps) %}
+<p class="fallback">{{ fallback_reason(fit.note) }}</p>
+{%- endif %}
+{%- elif match_score is defined and match_score is not none -%}
+{%- set m = match_score|round|int -%}
+<div class="score band-match">
+  {{ gauge(m, "match") }}
+  <span class="score-num" aria-hidden="true">{{ m }}</span>
+  <span class="score-band" aria-hidden="true">Match</span>
+  <span class="score-kind" aria-hidden="true">first pass</span>
+  <span class="visually-hidden">Match score {{ m }} out of 100, first pass.</span>
+</div>
+{%- if skills is defined and skills %}
+<p class="evidence"><span class="hint">In the posting:</span><span class="skillchips">{% for s in skills[:4] %}<span class="chip">{{ s }}</span>{% endfor %}{% if skills|length > 4 %}<span class="chip-more">+{{ skills|length - 4 }} more</span>{% endif %}</span></p>
+{%- endif %}
+<p class="mustline pending">Not deep-checked yet. The match score uses title, skills, level, place, freshness, pay and competition.</p>
 {%- endif -%}

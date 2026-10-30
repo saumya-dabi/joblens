@@ -174,9 +174,40 @@
     });
   }
 
-  /* ---------- feed filters open beside the list on wide screens ---------- */
+  /* ---------- landing: the hero's file input sits over "Upload your resume"; choosing a file sends it ----------
+     Without JS a <noscript> submit button does the same. The POST goes to /start, which re-renders with the error
+     (wrong type, too big, no text layer) or redirects to the profile. */
+  function enhanceHeroUpload() {
+    var form = document.querySelector("form[data-autosubmit]");
+    if (!form || form.getAttribute("data-enhanced")) return;
+    form.setAttribute("data-enhanced", "1");
+    var input = form.querySelector('input[type="file"]');
+    var label = form.querySelector(".upload-label");
+    var wrap = form.querySelector(".upload-btn");
+    if (!input) return;
+    var okExt = /\.(pdf|docx|txt)$/i;
+    function setErr(msg) {
+      var err = form.querySelector(".form-error");
+      if (!msg) { if (err) err.remove(); return; }
+      if (!err) { err = document.createElement("p"); err.className = "form-error"; err.setAttribute("role", "alert"); form.insertBefore(err, form.querySelector(".fineprint")); }
+      err.textContent = msg;
+    }
+    input.addEventListener("change", function () {
+      var f = input.files && input.files[0];
+      if (!f) return;
+      if (!okExt.test(f.name)) { setErr("That file type isn't supported. Use a PDF, DOCX or TXT file."); return; }
+      if (f.size > 5 * 1048576) { setErr("That file is " + (f.size / 1048576).toFixed(1) + " MB. The limit is 5 MB."); return; }
+      setErr("");
+      if (label) label.textContent = "Reading your resume\u2026";
+      if (wrap) { wrap.classList.add("is-busy"); wrap.setAttribute("aria-busy", "true"); }
+      announcer("Reading your resume. This usually takes under 2 seconds.");
+      if (form.requestSubmit) form.requestSubmit(); else form.submit();
+    });
+  }
+
+  /* ---------- feed filters open beside the list on wide screens (closed and usable on phones) ---------- */
   function openWideDetails(root) {
-    if (!window.matchMedia("(min-width: 961px)").matches) return;
+    if (!window.matchMedia("(min-width: 861px)").matches) return;
     var d = root.querySelectorAll ? root.querySelectorAll("details[data-open-wide]") : [];
     Array.prototype.forEach.call(d, function (el) { el.open = true; });
   }
@@ -578,6 +609,7 @@
   function init(root) { enhanceChips(root); openWideDetails(root); }
   document.addEventListener("DOMContentLoaded", function () {
     enhanceUpload();
+    enhanceHeroUpload();
     enhanceConnect();
     init(document);
     focusRequested();

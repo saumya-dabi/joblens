@@ -1,8 +1,9 @@
-{# Inline SVG icons: one 24px grid, 1.75 stroke, currentColor. Decorative unless a label is passed. #}
+{# Inline SVG icons: one 24px grid, 1.75 stroke, currentColor. Decorative unless a label is passed.
+   "lens" is the duochrome brand mark (brand_mark below), so every old icon("lens") call shows the new mark. #}
 {% macro icon(name, label=None, cls="") -%}
+{%- if name == "lens" -%}{{ brand_mark("icon icon-lens " ~ cls, label) }}{%- else -%}
 <svg class="icon {{ cls }}" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" {% if label %}role="img" aria-label="{{ label }}"{% else %}aria-hidden="true" focusable="false"{% endif %}>
-{%- if name == "lens" -%}<circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.3 15.3 21 21"/><path d="M7.5 10.5h6M10.5 7.5v6" stroke-width="1.5"/>
-{%- elif name == "bookmark" -%}<path d="M6 3.5h12v17l-6-4.2-6 4.2z"/>
+{%- if name == "bookmark" -%}<path d="M6 3.5h12v17l-6-4.2-6 4.2z"/>
 {%- elif name == "bookmark-fill" -%}<path d="M6 3.5h12v17l-6-4.2-6 4.2z" fill="currentColor"/>
 {%- elif name == "external" -%}<path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/>
 {%- elif name == "upload" -%}<path d="M12 15V4M7.5 8.5 12 4l4.5 4.5M4 15v4a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-4"/>
@@ -19,8 +20,35 @@
 {%- elif name == "clock" -%}<circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/>
 {%- elif name == "pin" -%}<path d="M12 21s-6.5-6-6.5-11a6.5 6.5 0 0 1 13 0c0 5-6.5 11-6.5 11z"/><circle cx="12" cy="10" r="2.3"/>
 {%- elif name == "sliders" -%}<path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/>
+{%- elif name == "filter" -%}<path d="M4 7h16M7 12h10M10 17h4"/>
+{%- elif name == "users" -%}<circle cx="9" cy="8.5" r="3.2"/><path d="M3.5 19c.9-3 3-4.6 5.5-4.6s4.6 1.6 5.5 4.6"/><path d="M15.5 5.6a3.2 3.2 0 0 1 0 5.8M17.5 14.7c1.5.6 2.5 2 3 4.3"/>
 {%- endif -%}
 </svg>
+{%- endif -%}
+{%- endmacro %}
+
+{# The duochrome lens: a trial lens split red | green, rim and handle in currentColor (ink on light ground,
+   room-ink on the room). Decorative unless a label is passed. #}
+{% macro brand_mark(cls="brand-mark", label=None) -%}
+<svg class="{{ cls }}" viewBox="0 0 32 32" width="30" height="30" {% if label %}role="img" aria-label="{{ label }}"{% else %}aria-hidden="true" focusable="false"{% endif %}><path d="M14 3.5a10.5 10.5 0 0 0 0 21z" fill="#f05a4f"/><path d="M14 3.5a10.5 10.5 0 0 1 0 21z" fill="#46b873"/><circle cx="14" cy="14" r="10.5" fill="none" stroke="currentColor" stroke-width="2.6"/><path d="M22.5 22.5 28 28" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round"/></svg>
+{%- endmacro %}
+
+{# The cap gauge: a 0 to 100 semicircle (arc length 157.08) filled to the score, plus the must-have cap zone and cap
+   line when capped. kind: strong | partial | gap (deep-check band, from BAND_CLASS) or match (first pass). The 11
+   ticks are one shared <g id="gauge-ticks"> in base.html. Always aria-hidden; the caller writes the text version. #}
+{% macro gauge(value, kind="match", cap=None, big=False) -%}
+{%- set v = [[(value or 0)|float, 0]|max, 100]|min -%}
+<svg class="gauge g-{{ kind }}{% if big %} gauge-big{% endif %}" viewBox="0 -12 120 76" aria-hidden="true" focusable="false"><path class="track" d="M10,60 A50,50 0 0 1 110,60"/>
+{%- if cap is not none %}<path class="capzone" d="M10,60 A50,50 0 0 1 110,60" stroke-dasharray="0 {{ '%.2f'|format(157.08 * cap / 100) }} {{ '%.2f'|format(157.08 * (100 - cap) / 100) }} 999"/>{% endif -%}
+<path class="fill" d="M10,60 A50,50 0 0 1 110,60" stroke-dasharray="{{ '%.2f'|format(157.08 * v / 100) }} 999"/><use class="ticks" href="#gauge-ticks"/>
+{%- if cap is not none %}<line class="capline" x1="60" y1="20" x2="60" y2="-6" transform="rotate({{ '%.1f'|format((cap - 50) * 1.8) }} 60 60)"/>{% endif -%}
+</svg>
+{%- endmacro %}
+
+{# Verdict mark: shape + colour, followed by the word (Strong, Partial, Gap). The parent carries .v-<verdict>. #}
+{% macro vmark(verdict, word=True) -%}
+<span class="vmark" aria-hidden="true">{% if verdict == "strong" %}<svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>{% elif verdict == "gap" %}<svg viewBox="0 0 24 24"><path d="M7 7l10 10M17 7 7 17"/></svg>{% endif %}</span>
+{%- if word %} <span class="vword">{{ {"strong": "Strong", "partial": "Partial", "gap": "Gap"}.get(verdict, verdict|capitalize) }}</span>{% endif -%}
 {%- endmacro %}
 
 {% macro cbar(components, label_prefix="Score breakdown") -%}
@@ -38,4 +66,9 @@
 <li>{% if linked and url %}<a class="badge{% if s.gone %} badge-gone{% endif %}" href="{{ url }}" rel="noopener nofollow" target="_blank">{{ source_label(sid) }}{% if s.gone %} <span class="visually-hidden">(listing removed)</span>{% endif %}{{ icon("external", cls="icon-xs") }}<span class="visually-hidden"> (opens in a new tab)</span></a>{% else %}<span class="badge">{{ source_label(sid) }}</span>{% endif %}</li>
 {%- endfor %}
 </ul>
+{%- endmacro %}
+
+{# On cards the sources are muted text ("via Greenhouse, LinkedIn"); linked chips stay on the job page. #}
+{% macro source_text(sources) -%}
+{%- if sources %}<span class="src">via {% for s in sources %}{{ source_label(s.source_id if s.source_id is defined else s.id) }}{% if not loop.last %}, {% endif %}{% endfor %}</span>{% endif -%}
 {%- endmacro %}
