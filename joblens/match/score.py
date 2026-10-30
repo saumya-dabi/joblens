@@ -8,9 +8,11 @@ count neither helps nor sinks a job. The score is 100 x the weighted sum:
 | title       |   0.22 | per target title: 0.65 x dense title similarity (bge cosine rescaled) + 0.35 x token   |
 |             |        | overlap, times a recency weight (resume titles: 1.0, 0.9, 0.85, ...); max over targets; |
 |             |        | at least TITLE_FROM_SKILLS x the skills component (a differently worded title of a job  |
-|             |        | whose text fits the resume: "Business Recruiter" for a "Talent Acquisition Specialist") |
+|             |        | whose text fits the resume: "Business Recruiter" for a "Talent Acquisition Specialist"); |
+|             |        | a job whose main title (before " - ...", ", ...", "(...)") is the target title is 1.0    |
 | skills      |   0.27 | profile skills found in the job title/description (word-boundary match), saturating at 8, |
-|             |        | plus/minus SEMANTIC_SHARE x (resume-to-description cosine vs a typical candidate's)      |
+|             |        | + PHRASE_WEIGHT x partial credit for paraphrased multi-word skills (content words close  |
+|             |        | together), plus/minus SEMANTIC_SHARE x (resume-to-description cosine vs a typical one's) |
 | seniority   |   0.17 | 0.6 x seniority band distance + 0.4 x required years ("5+ years") vs the profile's years |
 | location    |   0.19 | preferred city 1.0 > remote allowed 0.9 > same state/region 0.75 > same country, city   |
 |             |        | not stated 0.6 > same country 0.5 (0.8 when only countries are known) > elsewhere 0.2; |
@@ -28,7 +30,7 @@ from __future__ import annotations
 
 import math
 import re
-from collections.abc import Mapping
+from collections.abc import Iterable, Mapping
 from dataclasses import dataclass, field
 from datetime import UTC, datetime
 from typing import Any
@@ -116,6 +118,11 @@ def title_tokens(title: str) -> set[str]:
     return out
 
 
+def main_title_tokens(title: str) -> set[str]:
+    """title_tokens of the main part of a title, before a qualifier (" - AI", ", Jewelry", "(Remote)", ": ...")."""
+    return title_tokens(_QUALIFIER.split((title or "").lower(), maxsplit=1)[0])
+
+
 def implied_seniority(years: float) -> str:
     if years < 1:
         return "junior"
@@ -153,14 +160,19 @@ def title_fit(
 ) -> tuple[float, list[str]]:
     """Per target title: 0.65 x rescaled dense similarity + 0.35 x token overlap, times the target's weight
     (recency); the best target wins. `target_sims` are the per-target cosines; without them `sim` (the max over
-    targets) is used for every target. Without any vector the token overlap alone counts."""
+    targets) is used for every target. Without any vector the token overlap alone counts. A job whose main title
+    (before a qualifier, see main_title_tokens) has exactly the target's words is the same title: the qualifier
+    ("Product Manager - AI", "Graphic Designer (Permanent work from home)") only dilutes the title cosine."""
     jt = title_tokens(job_title)
+    jm = main_title_tokens(job_title)
     best, matched = 0.0, []
     for i, tt in enumerate(targets):
         w = weights[i] if weights is not None and i < len(weights) else 1.0
         inter = tt & jt if tt else set()
         ov = len(inter) / len(tt) if tt else 0.0
         d = _rescale(target_sims[i] if target_sims is not None and i < len(target_sims) else sim)
+        if tt and jm == tt:
+            d = 1.0
         fit = w * (ov if d is None else 0.65 * d + 0.35 * ov)
         if fit > best or (not matched and inter and fit >= best):
             best, matched = fit, sorted(inter)
@@ -170,17 +182,52 @@ def title_fit(
     return best, matched
 
 
+# Paraphrased multi-word skills ("Customer feedback analysis" vs "uses customer feedback to prioritize"): the
+# skill's content words, compared by a PHRASE_STEM-letter prefix (optimization/optimizing, onboarding/onboardings),
+# must appear close together (within PHRASE_SPAN characters, about one bullet point). A skill whose phrase is not
+# found verbatim earns found/k credit when at least max(2, ceil(PHRASE_MIN_SHARE x k)) of its k words are there.
+PHRASE_STEM = 5
+PHRASE_SPAN = 120
+PHRASE_MIN_SHARE = 0.6
+# A paraphrase is weaker evidence than the skill's own words: its credit counts this much of a verbatim match.
+PHRASE_WEIGHT = 0.5
+PHRASE_STOP = {
+    "and", "or", "of", "in", "on", "the", "a", "an", "to", "for", "with", "using", "use", "via", "at", "by", "from",
+    "based", "skills", "skill", "excellence", "strong", "advanced", "effective", "excellent", "proficiency",
+    "knowledge", "experience", "expertise", "best", "high", "level", "one", "two", "three",
+}  # fmt: skip
+_PHRASE_TOKEN = re.compile(r"[a-z0-9][a-z0-9+#]*")
+
+
+def phrase_stem(word: str) -> str:
+    """Prefix stem of one lowercased word: the first PHRASE_STEM letters; shorter words lose a plural 's'."""
+    if len(word) > PHRASE_STEM:
+        return word[:PHRASE_STEM]
+    return (
+        word[:-1] if len(word) == PHRASE_STEM - 1 and word.endswith("s") and not word.endswith("ss") else word
+    )
+
+
+def phrase_stems(skill: str) -> list[str]:
+    """Distinct content-word stems of a skill phrase, in order (stop and filler words dropped)."""
+    words = [w for w in _PHRASE_TOKEN.findall(skill.lower()) if w not in PHRASE_STOP and len(w) >= 2]
+    return list(dict.fromkeys(phrase_stem(w) for w in words))
+
+
 @dataclass
 class SkillMatcher:
     skills: list[str]
     _rx: re.Pattern | None = None
     _short: list[tuple[str, re.Pattern]] = field(default_factory=list)
     _canon: dict[str, str] = field(default_factory=dict)
+    _phrases: list[tuple[str, list[str]]] = field(default_factory=list)  # (skill, content stems), multi-word
+    _stems: list[str] = field(default_factory=list)  # every content stem of _phrases
 
     @classmethod
     def build(cls, skills: list[str], cap: int = 40) -> SkillMatcher:
         m = cls(skills=[s for s in skills if s.strip()][:cap])
         alts: list[str] = []
+        stems: set[str] = set()
         for s in m.skills:
             low = s.lower().strip()
             if len(low) <= 2 and low.isalpha():
@@ -193,9 +240,14 @@ class SkillMatcher:
                     continue
                 m._canon.setdefault(variant, s)
                 alts.append(re.escape(variant))
+            ps = phrase_stems(low)
+            if len(ps) >= 2:
+                m._phrases.append((s, ps))
+                stems.update(ps)
         if alts:
             alts.sort(key=len, reverse=True)
             m._rx = re.compile(r"(?<![a-z0-9])(?:" + "|".join(alts) + r")(?![a-z0-9+#])")
+        m._stems = sorted(stems)
         return m
 
     def find(self, text: str) -> list[str]:
@@ -210,11 +262,61 @@ class SkillMatcher:
         order = {s: i for i, s in enumerate(self.skills)}
         return sorted(found, key=lambda s: order.get(s, 999))
 
+    def find_partial(self, text: str, exclude: Iterable[str] = ()) -> dict[str, float]:
+        """Multi-word skills not in `exclude` (the verbatim matches) whose content words appear close together
+        in `text` (see PHRASE_SPAN): skill -> credit found/k (0 < credit <= 1)."""
+        if not self._stems:
+            return {}
+        skip = set(exclude)
+        todo = [(s, ps) for s, ps in self._phrases if s not in skip]
+        if not todo:
+            return {}
+        hits = _stem_positions(text.lower(), self._stems)
+        out: dict[str, float] = {}
+        for s, ps in todo:
+            need = max(2, math.ceil(PHRASE_MIN_SHARE * len(ps)))
+            events = sorted((pos, t) for t in ps for pos in hits.get(t, ()))
+            if len({t for _, t in events}) < need:
+                continue
+            best, lo = 0, 0
+            for hi in range(len(events)):
+                while events[hi][0] - events[lo][0] > PHRASE_SPAN:
+                    lo += 1
+                best = max(best, len({t for _, t in events[lo : hi + 1]}))
+            if best >= need:
+                out[s] = best / len(ps)
+        return out
 
-def skills_fit(matched: list[str], n_skills: int) -> float:
+
+def _stem_positions(low: str, stems: list[str]) -> dict[str, list[int]]:
+    """stem -> start offsets of the words in `low` (lowercased text) with that phrase_stem (one str.find scan per
+    stem; runs for each of the ~500 candidates of a feed request)."""
+    out: dict[str, list[int]] = {}
+    n = len(low)
+    for t in stems:
+        long = len(t) == PHRASE_STEM
+        i = low.find(t)
+        while i >= 0:
+            j = i + len(t)
+            if i == 0 or not low[i - 1].isalnum():
+                if long:
+                    ok = True
+                else:  # short stem: the whole word, optionally plural
+                    if j < n and low[j] == "s":
+                        j += 1
+                    ok = j >= n or not low[j].isalnum()
+                if ok:
+                    out.setdefault(t, []).append(i)
+            i = low.find(t, i + 1)
+    return out
+
+
+def skills_fit(matched: list[str], n_skills: int, partial: float = 0.0) -> float:
+    """Share of the profile's skills found (saturating at SKILL_SATURATION); `partial` adds the summed credit of
+    paraphrased multi-word skills (SkillMatcher.find_partial)."""
     if n_skills <= 0:
         return NEUTRAL
-    return min(1.0, len(matched) / min(SKILL_SATURATION, n_skills))
+    return min(1.0, (len(matched) + partial) / min(SKILL_SATURATION, n_skills))
 
 
 def semantic_fit(body_sim: float | None) -> float | None:
@@ -521,8 +623,15 @@ def score_job(
     t_score, t_tokens = title_fit(
         title_sim, title, ctx.target_tokens, target_sims=target_sims, weights=ctx.title_weights
     )
-    matched = ctx.matcher.find(title + "\n" + desc)
-    s_score = skills_component(skills_fit(matched, len(ctx.matcher.skills)), semantic_fit(body_sim))
+    text = title + "\n" + desc
+    matched = ctx.matcher.find(text)
+    n_sk = len(ctx.matcher.skills)
+    # paraphrases can't add anything once the verbatim matches saturate the component
+    partial = ctx.matcher.find_partial(text, matched) if len(matched) < min(SKILL_SATURATION, n_sk) else {}
+    s_score = skills_component(
+        skills_fit(matched, n_sk, PHRASE_WEIGHT * sum(partial.values())),
+        semantic_fit(body_sim),
+    )
     title_via_skills = bool(ctx.matcher.skills) and TITLE_FROM_SKILLS * s_score > t_score
     if title_via_skills:
         t_score = TITLE_FROM_SKILLS * s_score
@@ -548,6 +657,7 @@ def score_job(
     total = 100.0 * sum(WEIGHTS[k] * components[k] for k in WEIGHTS)
     evidence = {
         "matched_skills": matched,
+        "related_skills": sorted(partial, key=lambda s: -partial[s]),
         "matched_title_tokens": t_tokens,
         "title_via_skills": title_via_skills,
         "title_sim": None if title_sim is None or math.isnan(title_sim) else round(float(title_sim), 4),

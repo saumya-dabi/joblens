@@ -112,6 +112,74 @@ def test_title_fit_weights_targets_by_recency():
     assert same == pytest.approx(1.0)
 
 
+def test_main_title_tokens_stop_at_the_qualifier():
+    assert S.main_title_tokens("Product Manager - AI") == {"product", "manager"}
+    assert S.main_title_tokens("Graphic Designer (Permanent work from home)") == {"graphic", "designer"}
+    assert S.main_title_tokens("Sales Associate, Jewelry") == {"sale", "associate"}
+    assert S.main_title_tokens("Product Design Manager") == {"product", "design", "manager"}
+
+
+def test_title_fit_same_main_title_is_full_match_despite_low_cosine():
+    targets = [S.title_tokens("Graphic Designer")]
+    # the qualifier dilutes the cosine (0.83), but the main title is exactly the target title
+    fit, toks = S.title_fit(0.83, "Graphic Designer (Permanent work from home)", targets)
+    assert fit == pytest.approx(1.0) and toks == ["designer", "graphic"]
+    # a different role that shares the target's words does not get the shortcut
+    other, _ = S.title_fit(0.83, "Graphic Design Lead Designer", [S.title_tokens("Graphic Designer")])
+    assert other < 1.0
+    marketing, _ = S.title_fit(0.80, "Product Marketing Manager", [S.title_tokens("Product Manager")])
+    assert marketing < 1.0
+    # recency weight still applies
+    older, _ = S.title_fit(0.83, "Graphic Designer - Print", targets, weights=(0.9,))
+    assert older == pytest.approx(0.9)
+
+
+def test_skill_matcher_partial_credit_for_paraphrased_phrases():
+    m = S.SkillMatcher.build(
+        ["Customer feedback analysis", "User onboarding optimization", "Data-driven prioritization", "SQL",
+         "System Monitoring", "Log Analysis"]
+    )  # fmt: skip
+    text = (
+        "FICTIONAL. Proven experience optimizing onboardings for every user.\n"
+        "Data-driven: uses usage signals and customer feedback to prioritize what matters.\n"
+        "You will read logs and monitoring systems. SQL a plus."
+    )
+    found = m.find(text)
+    assert found == ["SQL"]
+    part = m.find_partial(text, found)
+    assert part["User onboarding optimization"] == pytest.approx(1.0)
+    assert part["Data-driven prioritization"] == pytest.approx(1.0)
+    assert part["Customer feedback analysis"] == pytest.approx(2 / 3)  # "analysis" is not there
+    assert part["System Monitoring"] == pytest.approx(1.0)
+    assert "Log Analysis" not in part  # only one of its two words
+    assert "SQL" not in part  # single words and verbatim matches never get partial credit
+
+
+def test_skill_matcher_partial_needs_words_close_together():
+    m = S.SkillMatcher.build(["Customer feedback analysis"])
+    far = "FICTIONAL. Customer first. " + "x " * 200 + "We value feedback."
+    assert m.find_partial(far) == {}
+    near = "FICTIONAL. We analyse customer feedback weekly."
+    assert m.find_partial(near) == {"Customer feedback analysis": pytest.approx(1.0)}
+    # filler words don't count as content words; a skill of one content word has no partial match
+    assert S.phrase_stems("Strong knowledge of SQL") == ["sql"]
+    assert S.SkillMatcher.build(["Strong knowledge of SQL"]).find_partial("FICTIONAL. SQL") == {}
+
+
+def test_partial_skills_count_at_phrase_weight():
+    assert S.skills_fit(["SQL"], 4, partial=1.0) == pytest.approx(2 / 4)
+    assert S.skills_fit(["SQL"], 4, partial=9.0) == 1.0
+    profile = Profile(titles=["Product Manager"], skills=["Customer feedback analysis", "Agile"])  # fictional
+    ctx = S.build_context(profile, Preferences(), NOW)
+    job = {
+        "title": "Product Manager",
+        "description_text": "FICTIONAL. Agile team; analyze customer feedback.",
+    }
+    _, comps, ev = S.score_job(job, ctx)
+    assert ev["matched_skills"] == ["Agile"] and ev["related_skills"] == ["Customer feedback analysis"]
+    assert comps["skills"] == pytest.approx((1 + S.PHRASE_WEIGHT) / 2)
+
+
 def test_salary_fit_and_annualisation():
     job = {"salary_min": 60, "salary_max": 80, "salary_currency": "USD", "salary_period": "hour"}
     assert S.annual_salary(job) == 80 * 2080
