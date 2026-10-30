@@ -369,3 +369,81 @@ non-blocking: OAuth apps (Google, GitHub, LinkedIn) and Adzuna/Jooble keys.
 **Next**
 - INBOX item B: execute the redesign plan in `docs/design/REDESIGN_PLAN.md` (Optician Sans tokens, palette shift, brand assets, refined feed & report components).
 - Scorecard rows S2, S5, S9, S13 progression.
+
+## Run 10 — 2026-10-30 — P9 (ITERATING) — overnight sprint, run 1 (Claude)
+**Audit of run 9 (fallback, auto-best).** Claims re-run and hold: `make check` 986 passed; `curl -sI
+https://jdfit-engine.vercel.app` -> 307 to /check; portfolio /jdfit -> 307 to /check; /check 200; /work/joblens 200 and
+mentions the JD Fit merge. Not done by run 9 (found by this run's portfolio agent): JobLens headline label, ⌘K entries,
+JD Fit card copy; fixed below.
+
+**Done (each item committed, pushed and live)**
+- INBOX B redesign, wave 1 (5b17164): optician-chart design system from DESIGN.md: Optician Sans (OFL) + Atkinson
+  Hyperlegible, new tokens, duochrome lens mark and favicon, room topbar/footer with free-check meter, eye-chart hero
+  landing, `gauge()`/`vmark()` macros, redesigned feed cards (cap gauge, first cited must-have, must-have line),
+  deep-check bar states, empty states. Live after an API restart at 17:05Z.
+- INBOX B wave 2a (4e00841): job detail, JD Fit report (wire map with hover/focus trace and filters, gauge summary,
+  tailored bullets with guard result, gap talking points, generating/fallback/error/limit states), Check any JD.
+- INBOX B wave 2b (e3d7321): start/upload, profile, demo confirm, saved (+ empty states), tracker (mobile stage tabs,
+  keyboard moves announced), connect, privacy, terms, delete, 404 mini chart; unused CSS removed.
+- Brand exports (292324c): deploy/brand/ logo-400, ph-thumb-240, linkedin-banner-1128x191, og.png (also
+  /static/og.png), PH gallery 1 (landing) and 2 (feed) from the live site; README with provenance.
+- INBOX C portfolio (~/portfolio c049a14, deployed): JobLens headline card, ⌘K opens with JobLens / "JD Fit (inside
+  JobLens)" / case study, "JD Fit, now inside JobLens" card, /work/joblens covers the merge, free trial and redesign.
+- S2 ranker (bf051a9, 2cfe740): half-credit for paraphrased multi-word skills; title qualifiers ignored; stage-2 title
+  similarity drops seniority words that the seniority signal already scores. Tuned on DEV only.
+- QA-05 / S7 (eb3cbb0): root cause was the API cgroup's MemoryHigh=1300M (idle 1.15 GB + 150-400 MB per new feed
+  -> throttling of the single uvicorn process; an OOM kill at 15:52Z). MemoryHigh 2560M / MemoryMax 3G, CPUWeight
+  1000 for the API vs 20 for ingest/embed/purge. docs/design/S6_FEED_SEO.md explains the feed SEO row.
+
+**Evidence (parent re-ran)**
+- `make check` -> 999 passed after wave 1, 1018 passed after wave 2 (ruff clean; fixed 3 lint errors in the brand
+  capture script before committing).
+- Public URL after the restarts: /healthz 200; /demo -> /p/19/feed with 20 `job-card`s and 20 `gauge g-match` SVGs;
+  landing has the `chart-row` hero and preloads optician-sans.woff2; /start /check /privacy /terms /connect /saved
+  /tracker /delete /jobs/{id} /sitemap.xml /robots.txt /static/og.png all 200 (0.23-1.13 s); /nope 404.
+- Portfolio (agent evidence, curl): home 200 with "JD Fit, now inside JobLens" and JobLens first; /work/joblens 200
+  with "Redesign in progress"; /jdfit 307 -> https://getjoblens.vercel.app/check.
+- Subagent Lighthouse (localhost, mobile): landing 100/100/100/100, /start 100/100/100/100, /privacy 100x4, job detail
+  A11y 100 BP 100. Screenshots at 1440x900 and 375x812 of every surface in docs/screenshots/redesign/.
+- Independent judge (wrote no code): full `make scorecard` at 17:34Z on HEAD e3d7321, clean tree, 440 s. Verified
+  QA-05 limits live (MemoryHigh 2684354560, CPUWeight 1000, memory.events high 0 with memory.peak 1.62 GB), brand PNG
+  IHDR sizes, live redesign at both sizes with 0 console errors and no horizontal overflow.
+
+**Scorecard before -> after (judge run)**
+
+| Row | Before (14:42Z) | After (17:34Z) | |
+|---|---|---|---|
+| S1 | 932 passed | 1018 passed | PASS |
+| S2 | R@10 0.857, MRR 0.686 | R@10 0.886 (31/35), MRR 0.762, 0 violations | FAIL (R@10) |
+| S3 | band 10/10 | band 10/10, 0 credit w/o evidence, fallbacks 0 | PASS |
+| S4 | 1 false merge / 50 | 3 false merges / 50 | **FAIL (regressed)** |
+| S5 | p95 0.234 s | p95 0.474 s, first feed 2.45 s | PASS |
+| S6 | landing P 86; feed SEO 58 | landing 100x4; feed P100 A11y100 BP100 SEO 66 | FAIL (feed is-crawlable only) |
+| S7 | QA-05 open | 0 console errors, 0 open high/medium | **PASS (new)** |
+| S8 | pass | 0 open of 72 | PASS |
+| S9 | 99.24% | 97.97% (fails at 11:48, 13:36, 15:26, 15:51 = before the fix; none since 17:05) | FAIL |
+| S10 | 2.02% | 1.55% | PASS |
+| S11 | 154/154 | 154/154 | PASS |
+| S12 | 10/10 | 10/10 | PASS |
+| S13 | 0 identities | handshakes ok, 0 identities | FAIL (needs a human sign-in) |
+
+8/13 -> 8/13 (S7 green, S4 red). S4 regressed with no dedupe/ingest code change: the fixed-seed sample now picks
+different merged jobs after today's ingest (15944 GB vs US; 266326 req 1499 vs 1500; 98632 req 569 vs 21). These are
+real false merges in the DB; requisition-id and country conflicts must block a merge.
+
+**Decisions**
+- S6 feed: private feeds stay noindex (meta, X-Robots-Tag, robots Disallow). Lighthouse caps any noindex page at SEO
+  66, so the row cannot pass without either an owner-approved target scope (indexable pages only) or a public sample
+  feed. Raised as NEEDS_USER U6; removing noindex would be gaming and is rejected.
+
+**Next (run 11)**
+- S4: block merges on conflicting requisition ids and countries (same board), `joblens resplit` dry run -> run ->
+  dry run, then evals/dedupe/prod_check.py.
+- B finish: PH gallery 3 (report) from the live site; README screenshots; keyboard, reduced-motion and 200% zoom
+  pass; drop token aliases and shrink app.css (69 KB); job page meter (`trial` in job_page context); detail.py title
+  score parity with feed; mobile subnav scroll cue; regenerate gallery 2 after 00:00Z (VM IP's free checks are spent).
+- C: add redesign screenshots to /work/joblens; then the "JobLens: all asks done" message.
+- S2: HELD-OUT misses p037 (rank 12), p043/p045/p047 not retrieved; DEV-only work on candidate recall.
+
+**Blockers**
+- None. NEEDS_USER U6 (non-blocking): S6 feed SEO scope decision.
