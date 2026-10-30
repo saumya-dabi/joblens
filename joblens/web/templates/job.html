@@ -1,15 +1,17 @@
 {% extends "base.html" %}
-{% from "_macros.html" import icon, cbar, source_badges %}
+{% from "_macros.html" import icon, cbar, source_badges, gauge, vmark %}
 {% block title %}{{ job.title }} at {{ job.company_name }} · JobLens{% endblock %}
 {% block description %}{{ job.title }} at {{ job.company_name }}{% if job.location_raw %}, {{ job.location_raw }}{% endif %}. Ranked and explained by JobLens.{% endblock %}
 {% block robots %}{% if profile_id or job.private %}<meta name="robots" content="noindex">{% endif %}{% endblock %}
+{% block head %}<link rel="stylesheet" href="{{ static('fit.css') }}"><script src="{{ static('fitmap.js') }}" defer></script>{% endblock %}
 {% block main %}
 {%- set sc = job.score -%}
 {%- set fit = job.fit -%}
 {%- set wp = workplace_label(job.workplace) -%}
-<div class="wrap">
+{%- set VERDICT = {"strong": "Strong", "partial": "Partial", "gap": "Gap"} -%}
+<div class="wrap job-page">
   {% if profile_id %}<p class="crumbs"><a href="/p/{{ profile_id }}/feed">{{ icon("arrow", cls="icon-xs flip") }} Back to your ranked jobs</a></p>{% endif %}
-  <header class="job-head">
+  <header class="job-head rhead">
     <div class="job-head-main">
       <h1 class="h1 job-h1">{{ job.title }}</h1>
       <p class="job-co job-co-lg"><span class="co">{{ job.company_name }}</span>
@@ -17,7 +19,7 @@
         {% if job.location_raw and not loc_is_tag %}<span class="sep" aria-hidden="true">·</span> <span>{{ icon("pin", cls="icon-xs") }} {{ job.location_raw }}</span>{% endif %}
         {% if wp %}<span class="tag tag-{{ job.workplace }}">{{ wp }}</span>{% endif %}
       </p>
-      <div class="job-meta">
+      <div class="job-meta meta">
         {%- set fresh_at = job.posted_at or job.first_seen_at -%}
         {%- set mine = yours_label(job.yours) -%}
         {% if mine %}<span class="badge badge-yours">{{ icon("check", cls="icon-xs") }} {{ mine }}</span>{% endif %}
@@ -27,16 +29,144 @@
         {% if job.employment_type and job.employment_type != "unknown" %}<span class="meta-item">{{ view.JOB_TYPE_LABELS.get(job.employment_type, job.employment_type) }}</span>{% endif %}
         {% if job.seniority and job.seniority != "unknown" %}<span class="meta-item">{{ view.SENIORITY_LABELS.get(job.seniority, job.seniority) }}</span>{% endif %}
       </div>
-      {% if job.closed_at %}<p class="banner banner-warn">This posting has closed. It stays here so your tracker still makes sense.</p>
-      {% elif not job.visible %}<p class="banner banner-warn">This posting is more than 45 days old, so it's hidden from feeds.</p>{% endif %}
       <div class="sources-row">
         <span class="sources-label">Seen on</span>{{ source_badges(job.sources, linked=True) }}
       </div>
     </div>
-    <div class="job-head-actions">
+    <div class="job-head-actions rhead-actions">
       {% if job.apply_url %}<a class="btn btn-primary" href="{{ job.apply_url }}" rel="noopener nofollow" target="_blank">Apply on the original site {{ icon("external") }}<span class="visually-hidden"> (opens in a new tab)</span></a>{% endif %}
       <a class="btn btn-secondary fit-report-link" href="/jobs/{{ job.id }}/fit">{{ icon("lens") }} Full fit report</a>
-      <div class="track-box" id="track-box">
+      {% with job_id = job.id, status = saved_status, error = None, nxt = "/jobs/" ~ job.id ~ ("?p=" ~ profile_id if profile_id else "") %}{% include "partials/save_button.html" %}{% endwith %}
+    </div>
+  </header>
+  {% if job.closed_at %}<p class="banner banner-gap job-banner">This posting has closed. It stays here so your tracker still makes sense.</p>
+  {% elif not job.visible %}<p class="banner banner-muted job-banner">This posting is more than 45 days old, so it's hidden from feeds.</p>{% endif %}
+
+  <div class="report-grid">
+    <div class="report-main">
+      {% if fit and fit.requirements %}
+      {%- set kind = BAND_CLASS.get(fit.band, "gap") -%}
+      {%- set gaps = fit.must_gaps or [] -%}
+      {%- set cap = (CAP_ONE_GAP if gaps|length == 1 else CAP_MULTI_GAP) if gaps else none -%}
+      {%- set reqs_all = [] -%}
+      {%- for r in fit.requirements %}{% set _ = reqs_all.append(dict(r, rid="R" ~ loop.index)) %}{% endfor -%}
+      {%- set LT = {} -%}
+      {%- for r in reqs_all if r.evidence_line_id and r.evidence_text %}{% set _ = LT.update({r.evidence_line_id|string: r.evidence_text}) %}{% endfor -%}
+      {%- set rlines = [] -%}
+      {%- for lid, txt in LT.items() %}{% set _ = rlines.append({"id": lid, "n": (lid|replace("L", ""))|int(0), "text": txt}) %}{% endfor -%}
+      {%- set counts = {"strong": reqs_all|selectattr("verdict", "equalto", "strong")|list|length, "partial": reqs_all|selectattr("verdict", "equalto", "partial")|list|length, "gap": reqs_all|selectattr("verdict", "equalto", "gap")|list|length} -%}
+      {%- set musts = reqs_all|selectattr("must")|list -%}
+      {%- set nices = reqs_all|rejectattr("must")|list -%}
+      <section class="panel fit-summary-panel" aria-labelledby="sum-h">
+        <div class="summary">
+          <div class="biggauge v-{{ kind }}" data-draw role="img" aria-label="Fit score {{ fit.score }} out of 100, {{ (fit.band or '')|lower }} fit{% if cap %}, capped at {{ cap }} because {{ 'one must-have is' if gaps|length == 1 else gaps|length ~ ' must-haves are' }} missing{% endif %}">
+            {{ gauge(fit.score, kind, cap=cap, big=True) }}
+            {% if cap %}<span class="caplab" aria-hidden="true">cap {{ cap }}</span>{% endif %}
+            <p class="bignum" aria-hidden="true" data-count="{{ fit.score }}">{{ fit.score }}</p>
+            <p class="bigband" aria-hidden="true">{{ fit.band }} fit{% if fit.capped %}, capped{% endif %}</p>
+          </div>
+          <div class="sum-text">
+            <h2 class="h2" id="sum-h">{{ fit.band }} fit after the deep check</h2>
+            <p>{{ reqs_all|length }} requirements found in the posting, {{ musts|length }} of them must-haves. Each verdict cites the resume line it rests on.</p>
+            <ul class="tally" aria-label="Verdicts">
+              <li class="v-strong">{{ vmark("strong", word=False) }}<b>{{ counts.strong }}</b> strong</li>
+              <li class="v-partial">{{ vmark("partial", word=False) }}<b>{{ counts.partial }}</b> partial</li>
+              <li class="v-gap">{{ vmark("gap", word=False) }}<b>{{ counts.gap }}</b> {{ "gap" if counts.gap == 1 else "gaps" }}</li>
+            </ul>
+            {% if gaps %}
+            <p class="capnote">{% if fit.capped %}The score is <strong>capped at {{ cap }}</strong> because {% endif %}{{ gaps|length }} must-have{{ "s have" if gaps|length > 1 else " has" }} no support in your resume: {% for g in gaps %}<q class="gap-q">{{ g|trim|trim(".") }}</q>{% if not loop.last %}; {% endif %}{% endfor %}.{% if fit.capped %} Without the cap it would be higher, but a missing must-have usually ends an application early.{% else %} A missing must-have usually ends an application early.{% endif %}</p>
+            {% else %}
+            <p class="capnote capnote-ok">No must-have is missing. Each line below shows the resume text the verdict rests on.</p>
+            {% endif %}
+          </div>
+        </div>
+      </section>
+
+      <section class="panel fm" id="evidence" aria-labelledby="ev-h">
+        <div class="panel-head">
+          <div>
+            <h2 class="h2" id="ev-h">Evidence map</h2>
+            <p>Point at a requirement to trace the line behind it. Credit without a cited line is removed automatically.</p>
+          </div>
+          <div class="mapfilters" role="group" aria-label="Show requirements" hidden>
+            <button type="button" aria-pressed="true" data-f="all">All</button>
+            <button type="button" aria-pressed="false" data-f="must">Must-haves</button>
+            <button type="button" aria-pressed="false" data-f="gap">Gaps</button>
+          </div>
+        </div>
+        <div class="wiremap" id="wiremap" data-fitmap>
+          <svg class="wires" aria-hidden="true" focusable="false"></svg>
+          <div class="col-reqs">
+            <p class="col-label">What the job asks</p>
+            {% for group, reqs in [("Must-haves", musts), ("Nice to have", nices)] %}{% if reqs %}
+            <h3 class="group-label req-group">{{ group }} <span class="count">({{ reqs|length }})</span></h3>
+            <ol class="reqs">
+              {% for r in reqs %}
+              {%- set lid = (r.evidence_line_id|string) if r.evidence_line_id else "" -%}
+              <li class="reqcard v-{{ r.verdict }}{% if r.must %} is-must{% endif %}" tabindex="0" data-id="{{ r.rid }}" data-ev="{{ lid if lid in LT else '' }}"{% if r.must %} data-must="1"{% endif %}>
+                {{ vmark(r.verdict, word=False) }}
+                <p class="rt">{{ r.text }}</p>
+                <p class="rmeta"><span class="vword">{{ VERDICT.get(r.verdict, r.verdict|capitalize) }}</span>{% if r.reason %}<span>{{ fit_reason(r.reason) }}</span>{% endif %}<span class="cites">Cites: {{ lid or "no line" }}</span></p>
+                {% if r.evidence_text %}<p class="cite-inline">{% if lid %}<strong>{{ lid }}</strong> {% endif %}{{ r.evidence_text }}</p>
+                {% else %}<p class="cite-inline cite-none">No line in your resume supports this.</p>{% endif %}
+              </li>
+              {% endfor %}
+            </ol>
+            {% endif %}{% endfor %}
+          </div>
+          <div class="gutter" aria-hidden="true"></div>
+          <div class="col-lines">
+            <p class="col-label">What your resume says</p>
+            {% if rlines %}
+            <ol class="rlines">
+              {% for ln in rlines|sort(attribute="n") %}<li class="rline" data-id="{{ ln.id }}"><span class="lid">{{ ln.id }}</span>{{ ln.text }}</li>{% endfor %}
+            </ol>
+            {% else %}
+            <p class="fm-none">No line of your resume earned credit for this job.</p>
+            {% endif %}
+          </div>
+        </div>
+      </section>
+
+      <section class="panel fit-cta" aria-labelledby="cta-h">
+        <h2 class="h2" id="cta-h">Tailored bullets and gap talking points</h2>
+        <p>The full fit report rewrites your five most relevant bullets in this job's words (a rule rejects any rewrite that adds a number) and gives one honest talking point for each gap.</p>
+        <a class="btn btn-secondary" href="/jobs/{{ job.id }}/fit">{{ icon("lens") }} Make the full fit report</a>
+      </section>
+      {% else %}
+      <section class="panel state fm-empty" id="evidence" aria-labelledby="ev-h">
+        <h2 class="h2" id="ev-h">Evidence map</h2>
+        {% if fit %}
+          <p>The deep check gave this job a <strong>{{ fit.band }}</strong> band ({{ fit.score }}) from the first-pass score. There are no resume citations because {{ "you turned the AI step off for this upload" if not use_llm else "the AI step was unavailable for this job" }}.</p>
+        {% elif profile_id %}
+          <p>No deep check for this job yet. The deep check reads your top 10 jobs requirement by requirement and quotes the resume line behind each verdict.</p>
+          <div class="state-actions">
+            <a class="btn btn-primary" href="/p/{{ profile_id }}/feed#deep-check">{{ icon("lens") }} Run the deep check from your feed</a>
+            <a class="btn btn-quiet" href="/jobs/{{ job.id }}/fit">Full fit report for this job</a>
+          </div>
+        {% else %}
+          <p>Upload a resume to see how you fit this job, point by point. Each requirement gets a verdict and the resume line behind it.</p>
+          <div class="state-actions">
+            <a class="btn btn-primary" href="/start">{{ icon("upload") }} Upload a resume</a>
+            <a class="btn btn-quiet" href="/jobs/{{ job.id }}/fit">Try it with the sample resume</a>
+          </div>
+        {% endif %}
+      </section>
+      {% endif %}
+
+      <section class="panel detail-desc" aria-labelledby="desc-h">
+        <h2 class="h2" id="desc-h">The posting</h2>
+        {% if job.description_text %}
+        <div class="desc">{{ job.description_text }}</div>
+        {% else %}
+        <p>The source didn't include a description. Read it on the original site.</p>
+        {% endif %}
+      </section>
+    </div>
+
+    <aside class="side" aria-label="Track and score">
+      <section class="panel track-box" id="track-box" aria-labelledby="track-h">
+        <h2 class="side-h" id="track-h">Track this job</h2>
         {% if saved_status %}
         <form method="post" action="/tracker/{{ job.id }}" class="track-form">
           <input type="hidden" name="next" value="/jobs/{{ job.id }}{% if profile_id %}?p={{ profile_id }}{% endif %}">
@@ -48,79 +178,29 @@
             <button class="btn btn-secondary btn-sm" type="submit">Update</button>
           </div>
           <label for="track-note">Note</label>
-          <textarea id="track-note" name="note" rows="2" maxlength="2000" placeholder="Referral, recruiter name, next step…">{{ saved_note or "" }}</textarea>
+          <textarea id="track-note" name="note" rows="3" maxlength="2000" placeholder="Referral, recruiter name, next step…">{{ saved_note or "" }}</textarea>
         </form>
         <p class="hint"><a href="/tracker">Open the tracker</a></p>
         {% else %}
-        {% with job_id = job.id, status = None, error = None, nxt = "/jobs/" ~ job.id ~ ("?p=" ~ profile_id if profile_id else "") %}{% include "partials/save_button.html" %}{% endwith %}
-        <p class="hint">Saving adds it to your tracker. Guest data is kept for 24 hours.</p>
-        {% endif %}
-      </div>
-    </div>
-  </header>
-
-  <div class="detail-grid">
-    <div class="detail-main">
-      <section class="panel" id="evidence" aria-labelledby="ev-h">
-        <h2 class="h2" id="ev-h">Evidence map</h2>
-        {% if fit and fit.requirements %}
-          {%- set band_cls = BAND_CLASS.get(fit.band, "gap") -%}
-          <div class="fit-summary fit-{{ band_cls }}">
-            <span class="score-num">{{ fit.score }}</span>
-            <div>
-              <p class="fit-summary-band">{{ fit.band }} fit after the deep check</p>
-              {%- set gaps = fit.must_gaps or [] %}
-              {% if gaps %}
-              <p>{% if fit.capped %}The score is <strong>capped</strong> because {% endif %}{{ gaps|length }} must-have{{ "s have" if gaps|length > 1 else " has" }} no support in your resume: {% for g in gaps %}<q class="gap-q">{{ g|trim|trim(".") }}</q>{% if not loop.last %}; {% endif %}{% endfor %}.{% if fit.capped %} Without the cap it would be higher, but a missing must-have usually ends an application early.{% else %} A missing must-have usually ends an application early.{% endif %}</p>
-              {% else %}
-              <p>No must-have is missing. Each line below shows the resume text the verdict rests on.</p>
-              {% endif %}
-            </div>
-          </div>
-          {%- set musts = fit.requirements|selectattr("must")|list -%}
-          {%- set nices = fit.requirements|rejectattr("must")|list -%}
-          {% for group, reqs in [("Must-haves", musts), ("Nice to have", nices)] %}{% if reqs %}
-          <h3 class="h3 req-group">{{ group }} <span class="count">{{ reqs|length }}</span></h3>
-          <ol class="reqs">
-            {% for r in reqs %}
-            <li class="req req-{{ r.verdict }}">
-              <div class="req-head"><span class="verdict">{{ {"strong": "Strong", "partial": "Partial", "gap": "Gap"}.get(r.verdict, r.verdict|capitalize) }}</span><p class="req-text">{{ r.text }}</p></div>
-              {% if r.evidence_text %}
-              <blockquote class="req-evidence"><p><mark>{{ r.evidence_text }}</mark></p><cite>Your resume{% if r.evidence_line_id %}, line {{ r.evidence_line_id|string|replace("L", "") }}{% endif %}</cite></blockquote>
-              {% elif r.verdict == "gap" %}
-              <p class="req-none">No line in your resume supports this.</p>
-              {% endif %}
-              {% if r.reason %}<p class="req-reason">{{ fit_reason(r.reason) }}</p>{% endif %}
-            </li>
-            {% endfor %}
-          </ol>
-          {% endif %}{% endfor %}
-        {% elif fit %}
-          <p>The deep check gave this job a <strong>{{ fit.band }}</strong> band ({{ fit.score }}) from the first-pass score. There are no resume citations because {{ "you turned the AI step off for this upload" if not use_llm else "the AI step was unavailable for this job" }}.</p>
-        {% elif profile_id %}
-          <p>No deep check for this job yet. The deep check reads your top 10 jobs requirement by requirement and quotes the resume line behind each verdict.</p>
-          <a class="btn btn-secondary" href="/p/{{ profile_id }}/feed#deep-check">{{ icon("lens") }} Run the deep check from your feed</a>
-        {% else %}
-          <p>Upload a resume to see how you fit this job, point by point.</p>
-          <a class="btn btn-primary" href="/start">{{ icon("upload") }} Upload a resume</a>
+        <p class="hint">Save it (top of the page) to add it to your tracker, with a stage and a note. Guest data is kept for 24 hours.</p>
         {% endif %}
       </section>
 
       {% if sc %}
-      <section class="panel" aria-labelledby="sc-h">
-        <h2 class="h2" id="sc-h">Match score <span class="score-inline">{{ sc.score|round|int }}</span></h2>
+      <section class="panel side-score" aria-labelledby="sc-h">
+        <h2 class="side-h" id="sc-h">Match score <span class="score-inline">{{ sc.score|round|int }}</span></h2>
         <p class="hint">The first-pass score that ranks your feed: seven signals, weighted to 100 points. Unknown values count as half.</p>
         {{ cbar(sc.components) }}
         <table class="breakdown">
           <caption class="visually-hidden">Score components</caption>
-          <thead><tr><th scope="col">Signal</th><th scope="col">Points</th><th scope="col">Why</th></tr></thead>
+          <thead class="visually-hidden"><tr><th scope="col">Signal</th><th scope="col">Points</th><th scope="col">Why</th></tr></thead>
           <tbody>
           {%- set ev = sc.evidence or {} -%}
           {% for p in score_parts(sc.components) %}
           <tr>
             <th scope="row"><span class="swatch cbar-{{ p.key }}" aria-hidden="true"></span>{{ p.label }}</th>
             <td class="num"><strong>{{ p.points|round|int }}</strong> / {{ p.max }}</td>
-            <td>
+            <td class="why">
               {%- if p.key == "skills" -%}{% if ev.matched_skills %}{% for s in ev.matched_skills %}<mark>{{ s }}</mark> {% endfor %}{% else %}None of your skills appear in the posting.{% endif %}
               {%- elif p.key == "title" -%}{% if ev.matched_title_tokens %}Shared title words: {{ ev.matched_title_tokens|join(", ") }}{% else %}{{ p.help }}{% endif %}
               {%- elif p.key == "location" -%}{% set loc_txt = ev.location if ev.location is string else p.help %}{{ loc_txt[:1]|upper }}{{ loc_txt[1:] }}
@@ -133,19 +213,23 @@
           {% endfor %}
           </tbody>
         </table>
+        {% if fit and fit.requirements %}<p class="hint side-foot">The fit on the left is the deep check, and it wins over this first pass.</p>{% endif %}
         {% if sc.filtered_out %}<p class="banner banner-warn">Your preferences would hide this job: {{ sc.filtered_out|join(", ") }}.</p>{% endif %}
       </section>
       {% endif %}
-    </div>
 
-    <section class="panel detail-desc" aria-labelledby="desc-h">
-      <h2 class="h2" id="desc-h">The posting</h2>
-      {% if job.description_text %}
-      <div class="desc">{{ job.description_text }}</div>
-      {% else %}
-      <p>The source didn't include a description. Read it on the original site.</p>
-      {% endif %}
-    </section>
+      <section class="panel meterbox" aria-labelledby="meter-h">
+        <h2 class="side-h" id="meter-h">Free deep checks</h2>
+        {% if trial is defined and trial and trial.is_guest and trial.remaining is not none %}
+        <div class="meterbar" aria-hidden="true">{% for i in range(GUEST_DAILY_LIMIT) %}<i{% if i < GUEST_DAILY_LIMIT - trial.remaining %} class="used"{% endif %}></i>{% endfor %}</div>
+        <p>{{ trial.remaining }} of {{ GUEST_DAILY_LIMIT }} left. Resets at midnight UTC. Sign in free for unlimited.</p>
+        {% elif trial is defined and trial and not trial.is_guest %}
+        <p>Unlimited deep checks.</p>
+        {% else %}
+        <p>Guests get {{ GUEST_DAILY_LIMIT }} AI checks a day, reset at midnight UTC; the top bar counts what's left. Signed in (free), there's no limit. Match scores never use one.</p>
+        {% endif %}
+      </section>
+    </aside>
   </div>
 </div>
 {% endblock %}

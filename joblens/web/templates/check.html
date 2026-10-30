@@ -5,7 +5,7 @@
 {% block head %}<link rel="stylesheet" href="{{ static('fit.css') }}">{% endblock %}
 {% block main %}
 <div class="wrap narrow check-page">
-  <header class="page-head">
+  <header class="page-head fit-head">
     <h1 class="h1">Check any job description</h1>
     <p class="lead">Paste a posting or its link. You get a requirement-by-requirement evidence map against your resume (no credit without a cited line), a score that a missing must-have caps, your five most relevant bullets rewritten in the job's words, and an honest talking point for each gap.</p>
   </header>
@@ -17,7 +17,7 @@
       <label for="jd-text">Job description</label>
       <textarea id="jd-text" name="jd_text" rows="12" maxlength="60000" placeholder="Paste the full posting, requirements included.">{{ form.jd_text }}</textarea>
     </div>
-    <p class="check-or">or</p>
+    <p class="check-or"><span>or</span></p>
     <div class="field">
       <label for="jd-url">Link to the job posting</label>
       <input id="jd-url" name="url" type="url" inputmode="url" maxlength="2048" placeholder="https://jobs.example.com/..." value="{{ form.url }}">
@@ -25,22 +25,22 @@
     </div>
     <div class="check-row">
       <div class="field">
-        <label for="jd-title">Job title <span class="muted">(optional)</span></label>
-        <input id="jd-title" name="title" maxlength="300" value="{{ form.title }}">
+        <label for="jd-title">Job title <span class="opt">(optional)</span></label>
+        <input id="jd-title" name="title" type="text" maxlength="300" value="{{ form.title }}">
       </div>
       <div class="field">
-        <label for="jd-company">Company <span class="muted">(optional)</span></label>
-        <input id="jd-company" name="company" maxlength="200" value="{{ form.company }}">
+        <label for="jd-company">Company <span class="opt">(optional)</span></label>
+        <input id="jd-company" name="company" type="text" maxlength="200" value="{{ form.company }}">
       </div>
     </div>
     {% include "partials/fit_resume_choice.html" %}
     <div class="check-actions">
-      <button class="btn btn-primary" type="submit">{{ icon("lens") }} Check the fit</button>
+      <button class="btn btn-primary btn-lg" type="submit">{{ icon("lens") }} Check the fit</button>
       {% if trial.is_guest and trial.remaining is not none %}
-        <span class="trial-remaining muted">({{ trial.remaining }} free AI check{{ 's' if trial.remaining != 1 else '' }} left today)</span>
+        <span class="trial-remaining">Uses 1 free AI check <span class="cost-left">({{ trial.remaining }} free AI check{{ 's' if trial.remaining != 1 else '' }} left today)</span></span>
       {% endif %}
     </div>
-    <p class="hint">Takes about a minute with the AI step. Your resume text and the job text go to a free AI provider. Guest data is deleted after 24 hours.</p>
+    <p class="hint check-foot">Takes about a minute with the AI step. Your resume text and the job text go to a free AI provider. Guest data is deleted after 24 hours.</p>
   </form>
 </div>
 {% endblock %}

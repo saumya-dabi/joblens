@@ -1,159 +1,228 @@
-{% from "_macros.html" import icon, cbar %}
+{% from "_macros.html" import icon, cbar, gauge, vmark, brand_mark %}
 {%- set VERDICT = {"strong": "Strong", "partial": "Partial", "gap": "Gap"} -%}
 <section id="fit-report" class="fit-report fit-st-{{ st }}"{% if active %} hx-get="/fit/{{ rep.id }}/status" hx-trigger="every 2s" hx-swap="outerHTML"{% endif %}>
 {% if active %}
-  <div class="panel fit-progress">
-    <p role="status">Reading the job against {{ resume_label }}: extracting the requirements, matching each one to a resume line, then rewriting your most relevant bullets. Usually under a minute; this page updates by itself.</p>
-    <span class="spinner" aria-hidden="true"></span>
+  <div class="panel fit-progress" aria-busy="true">
+    <p class="fit-progress-msg" role="status">Reading the job against {{ resume_label }}: extracting the requirements, matching each one to a resume line, then rewriting your most relevant bullets. Usually under a minute; this page updates by itself.</p>
+    <div class="skel-map" aria-hidden="true">
+      <div class="skel-col">{% for w in [92, 78, 86, 70, 81] %}<span class="skel skel-tile skel-w{{ w }}"></span>{% endfor %}</div>
+      <div class="skel-col skel-col-lines">{% for w in [84, 72, 90] %}<span class="skel skel-line skel-w{{ w }}"></span>{% endfor %}</div>
+    </div>
   </div>
 {% else %}
   {% if trial_blocked %}
-  <div class="banner banner-info fit-trial" role="status">
-    <p>{{ trial_note }}</p>
-    {% if providers %}<div class="trial-auth-buttons">{% for p in providers %}<a class="btn btn-secondary btn-sm" href="/auth/login/{{ p.id }}?next={{ next_url }}">Sign in with {{ p.name }}</a>{% endfor %}</div>{% endif %}
+  <div class="panel state limit fit-trial" role="status">
+    {{ brand_mark("limit-mark") }}
+    <div>
+      <h2 class="h2">0 of {{ GUEST_DAILY_LIMIT or 3 }} free AI checks left today</h2>
+      <p>{{ trial_note }}</p>
+      <p>Your ranked feed, match scores, saved jobs and tracker all keep working. The free checks reset at midnight UTC.</p>
+      <div class="state-actions">
+        {% for p in providers %}<a class="btn btn-primary" href="/auth/login/{{ p.id }}?next={{ next_url }}">Sign in with {{ p.name }}</a>{% endfor %}
+        {% if rep.job_id %}<a class="btn btn-quiet" href="/jobs/{{ rep.job_id }}">Back to the job</a>{% else %}<a class="btn btn-quiet" href="/check">Back to Check any JD</a>{% endif %}
+      </div>
+      <p class="fineprint">We never ask for a job-board password.</p>
+    </div>
   </div>
   {% elif st == "error" %}
-  <p class="banner banner-warn" role="status">The report stopped early{% if rep.note %} ({{ rep.note }}){% endif %}. Make it again from {% if rep.job_id %}<a href="/jobs/{{ rep.job_id }}/fit">the job's report page</a>{% else %}<a href="/check">Check any JD</a>{% endif %}. The match score below still works.</p>
+  <div class="panel state state-error" role="status">
+    <h2 class="h2">The report stopped early</h2>
+    <p>{% if rep.note %}What went wrong: {{ rep.note }}. {% endif %}Make it again from {% if rep.job_id %}<a href="/jobs/{{ rep.job_id }}/fit">the job's report page</a>{% else %}<a href="/check">Check any JD</a>{% endif %}. The match score still works.</p>
+  </div>
   {% elif st == "partial" %}
   <p class="banner banner-info" role="status">The evidence map is done, but the AI didn't answer for the tailoring step, so the bullets below are your original lines and the gap points use a plain template.</p>
   {% elif fallback_note %}
-  <p class="banner banner-info" role="status">{{ fallback_note }}</p>
+  <div class="panel state state-fallback" role="status">
+    <h2 class="h2">No resume citations this time</h2>
+    <p>{{ fallback_note }}</p>
+  </div>
   {% endif %}
 
+  {%- set sc = stage2.score -%}
+  <div class="report-grid{% if not sc or not (fit and mv) %} report-grid-solo{% endif %}">
+  <div class="report-main">
   {% if fit and mv %}
-  {%- set g = mv.gauge -%}
+  {%- set kind = BAND_CLASS.get(fit.band, "gap") -%}
+  {%- set show_cap = mv.cap if (fit.capped or (mv.cap and mv.raw > mv.cap)) else none -%}
+  {%- set gaps = fit.must_gaps or [] -%}
   <section class="panel fit-summary-panel" aria-labelledby="fit-sum-h">
-    <div class="fm-summary">
-      <div class="fm-gauge fm-{{ (fit.band or '')|lower }}" role="img" aria-label="Fit score {{ fit.score }} out of 100, {{ fit.band }}{% if mv.cap %}; a missing must-have caps it at {{ mv.cap }}{% endif %}">
-        <svg viewBox="0 0 120 120" aria-hidden="true">
-          <circle class="fm-g-bg" cx="60" cy="60" r="52"/>
-          {% if mv.cap %}<circle class="fm-g-cap" cx="60" cy="60" r="58" stroke-dasharray="{{ g.cap }} {{ g.c2 }}"/>{% endif %}
-          <circle class="fm-g-fg" cx="60" cy="60" r="52" stroke-dasharray="{{ g.fg }} {{ g.c }}"/>
-        </svg>
-        <div class="fm-g-val"><b>{{ fit.score }}</b><span>{{ fit.band }} fit</span></div>
+    <div class="summary">
+      <div class="biggauge v-{{ kind }}" data-draw role="img" aria-label="Fit score {{ fit.score }} out of 100, {{ (fit.band or '')|lower }} fit{% if show_cap %}, capped at {{ show_cap }} because {{ 'one must-have is' if gaps|length == 1 else gaps|length ~ ' must-haves are' }} missing{% endif %}">
+        {{ gauge(fit.score, kind, cap=show_cap, big=True) }}
+        {% if show_cap %}<span class="caplab" aria-hidden="true">cap {{ show_cap }}</span>{% endif %}
+        <p class="bignum" aria-hidden="true" data-count="{{ fit.score }}">{{ fit.score }}</p>
+        <p class="bigband" aria-hidden="true">{{ fit.band }} fit{% if fit.capped %}, capped{% endif %}</p>
       </div>
-      <div class="fm-sumtext">
+      <div class="sum-text">
         <h2 class="h2" id="fit-sum-h">{{ fit.band }} fit{% if mv.cap %}, capped at {{ mv.cap }}{% endif %}</h2>
-        <p>{{ mv.reqs|length }} requirements, {{ mv.n_must }} of them must-haves: <span class="fit-inline fit-strong">{{ mv.counts.strong }} strong</span>, <span class="fit-inline fit-partial">{{ mv.counts.partial }} partial</span>, <span class="fit-inline fit-gap">{{ mv.counts.gap }} {{ "gap" if mv.counts.gap == 1 else "gaps" }}</span>.</p>
-        {%- set gaps = fit.must_gaps or [] %}
+        <p>{{ mv.reqs|length }} requirements found in the posting, {{ mv.n_must }} of them must-haves. Each verdict below cites the resume line it rests on.</p>
+        <ul class="tally" aria-label="Verdicts">
+          <li class="v-strong">{{ vmark("strong", word=False) }}<b>{{ mv.counts.strong }}</b> strong</li>
+          <li class="v-partial">{{ vmark("partial", word=False) }}<b>{{ mv.counts.partial }}</b> partial</li>
+          <li class="v-gap">{{ vmark("gap", word=False) }}<b>{{ mv.counts.gap }}</b> {{ "gap" if mv.counts.gap == 1 else "gaps" }}</li>
+        </ul>
         {% if gaps %}
-        <p class="fm-cap-note">{% if fit.capped %}The score is <strong>capped at {{ mv.cap }}</strong> (it would be {{ mv.raw }}) because{% else %}The cap of {{ mv.cap }} applies because{% endif %} {{ gaps|length }} must-have{{ "s have" if gaps|length > 1 else " has" }} no line in the resume behind {{ "them" if gaps|length > 1 else "it" }}: {% for gq in gaps %}<q class="gap-q">{{ gq|trim|trim(".") }}</q>{% if not loop.last %}; {% endif %}{% endfor %}.</p>
+        <p class="capnote">{% if fit.capped %}<strong>Capped at {{ mv.cap }}.</strong> Without the cap this would read {{ mv.raw }}. It's capped{% else %}<strong>The cap of {{ mv.cap }} applies.</strong> It applies{% endif %} because {{ gaps|length }} must-have{{ "s have" if gaps|length > 1 else " has" }} no line in the resume behind {{ "them" if gaps|length > 1 else "it" }}: {% for gq in gaps %}<q class="gap-q">{{ gq|trim|trim(".") }}</q>{% if not loop.last %}; {% endif %}{% endfor %}.</p>
         {% else %}
-        <p>No must-have is missing, so nothing caps the score.</p>
+        <p class="capnote capnote-ok">No must-have is missing, so nothing caps the score.</p>
         {% endif %}
       </div>
     </div>
   </section>
 
+  {#- posting order within each group: map_view sorts by verdict, but the map is read against the JD -#}
+  {%- set LT = {} -%}{%- for c in mv.cited_lines %}{% set _ = LT.update({c.line.id: c.line}) %}{% endfor -%}
+  {%- set ordered = [] -%}
+  {%- for i in range(1, mv.reqs|length + 1) %}{% for r in mv.reqs if r.rid == "R" ~ i %}{% set _ = ordered.append(r) %}{% endfor %}{% endfor -%}
+  {%- set musts = ordered|selectattr("must")|list -%}
+  {%- set nices = ordered|rejectattr("must")|list -%}
   <section class="panel fm" aria-labelledby="fm-h">
-    <h2 class="h2" id="fm-h">Requirement to evidence map</h2>
-    <p class="hint">Each credit cites a line of the resume. Credit the AI gave without a real, relevant line is revoked automatically. Hover or focus a requirement to trace its line.</p>
-    <div class="fm-map" data-fitmap>
-      <svg class="fm-wires" aria-hidden="true"></svg>
-      <div class="fm-col">
-        <h3 class="fm-label">What the job asks</h3>
-        <ol class="fm-reqs">
-        {% for r in mv.reqs %}
-          <li class="fm-req fm-{{ r.verdict }}{% if r.must %} fm-must{% endif %}" tabindex="0" data-req="{{ r.rid }}" data-ev="{{ r.evidence_line_id or '' }}">
-            <span class="fm-verdict">{{ VERDICT.get(r.verdict, r.verdict|capitalize) }}</span>
-            <p class="fm-req-text">{{ r.text }}</p>
-            <p class="fm-tags"><span class="badge">{{ "must-have" if r.must else "nice-to-have" }}</span>{% if r.evidence_line_id %} <a class="badge fm-cite" href="#line-{{ r.evidence_line_id }}">line {{ r.evidence_line_id|replace("L", "") }}</a>{% endif %}</p>
-            {% if r.reason %}<p class="fm-why">{{ fit_reason(r.reason) }}</p>{% endif %}
+    <div class="panel-head">
+      <div>
+        <h2 class="h2" id="fm-h">Requirement to evidence map</h2>
+        <p>Each credit cites a line of the resume. Credit the AI gave without a real, relevant line is revoked automatically. Point at a requirement to trace its line.</p>
+      </div>
+      <div class="mapfilters" role="group" aria-label="Show requirements" hidden>
+        <button type="button" aria-pressed="true" data-f="all">All</button>
+        <button type="button" aria-pressed="false" data-f="must">Must-haves</button>
+        <button type="button" aria-pressed="false" data-f="gap">Gaps</button>
+      </div>
+    </div>
+    <div class="wiremap" id="wiremap" data-fitmap>
+      <svg class="wires" aria-hidden="true" focusable="false"></svg>
+      <div class="col-reqs">
+        <p class="col-label">What the job asks</p>
+        {% for group, reqs in [("Must-haves", musts), ("Nice to have", nices)] %}{% if reqs %}
+        <h3 class="group-label">{{ group }} <span class="count">({{ reqs|length }})</span></h3>
+        <ol class="reqs">
+        {% for r in reqs %}
+          {%- set ln = LT.get(r.evidence_line_id) if r.evidence_line_id else none -%}
+          <li class="reqcard v-{{ r.verdict }}{% if r.must %} is-must{% endif %}" tabindex="0" data-id="{{ r.rid }}" data-ev="{{ r.evidence_line_id or '' }}"{% if r.must %} data-must="1"{% endif %}>
+            {{ vmark(r.verdict, word=False) }}
+            <p class="rt">{{ r.text }}</p>
+            <p class="rmeta"><span class="vword">{{ VERDICT.get(r.verdict, r.verdict|capitalize) }}</span><span>{{ "must-have" if r.must else "nice-to-have" }}</span>{% if r.reason %}<span>{{ fit_reason(r.reason) }}</span>{% endif %}<span class="cites">Cites: {{ r.evidence_line_id or "no line" }}</span></p>
+            {% if ln %}<p class="cite-inline"><strong>{{ ln.id }}</strong> {{ ln.text }}</p>
+            {% else %}<p class="cite-inline cite-none">No line in the resume supports this.</p>{% endif %}
           </li>
         {% endfor %}
         </ol>
+        {% endif %}{% endfor %}
       </div>
-      <div class="fm-gutter" aria-hidden="true"></div>
-      <div class="fm-col">
-        <h3 class="fm-label">Resume evidence</h3>
+      <div class="gutter" aria-hidden="true"></div>
+      <div class="col-lines">
+        <p class="col-label">What the resume says</p>
         {% if mv.cited_lines %}
-        <ol class="fm-lines">
+        <ol class="rlines">
         {% for c in mv.cited_lines %}
-          <li class="fm-line" id="line-{{ c.line.id }}" data-line="{{ c.line.id }}">{% if c.line.section %}<span class="fm-sec">{{ c.line.section }}</span>{% endif %}<span class="fm-lid">line {{ c.line.id|replace("L", "") }}</span> {{ c.line.text }}</li>
+          <li class="rline" id="line-{{ c.line.id }}" data-id="{{ c.line.id }}">{% if c.line.section %}<span class="sec">{{ c.line.section }}</span>{% endif %}<span class="lid">{{ c.line.id }}</span>{{ c.line.text }}</li>
+        {% endfor %}
+        {% for ln in mv.other_lines[:3] %}
+          <li class="rline unused" data-id="{{ ln.id }}">{% if ln.section %}<span class="sec">{{ ln.section }}</span>{% endif %}<span class="lid">{{ ln.id }}</span>{{ ln.text }}</li>
         {% endfor %}
         </ol>
         {% else %}
         <p class="fm-none">No line of the resume earned credit for this job.</p>
         {% endif %}
-        {% if mv.other_lines %}
-        <details class="fm-other"><summary>{{ mv.other_lines|length }} other {{ "line" if mv.other_lines|length == 1 else "lines" }}, not cited</summary>
-          <ol>{% for ln in mv.other_lines %}<li><span class="fm-lid">line {{ ln.id|replace("L", "") }}</span> {{ ln.text }}</li>{% endfor %}</ol>
-        </details>
-        {% endif %}
       </div>
     </div>
+    {% if mv.other_lines %}
+    <details class="fm-other"><summary>{{ mv.other_lines|length }} other {{ "line" if mv.other_lines|length == 1 else "lines" }} of the resume, not cited</summary>
+      <ol>{% for ln in mv.other_lines %}<li><span class="lid">{{ ln.id }}</span> {{ ln.text }}</li>{% endfor %}</ol>
+    </details>
+    {% endif %}
   </section>
 
   {% if tailoring %}
   {%- set bl = tailoring.bullets or [] -%}
   {%- set n_ok = bl|selectattr("status", "equalto", "ok")|list|length -%}
   <section class="panel fit-tailor" aria-labelledby="ft-h">
-    <h2 class="h2" id="ft-h">Tailored bullets</h2>
-    <p class="hint">The {{ bl|length }} resume {{ "line" if bl|length == 1 else "lines" }} most relevant to the must-haves, rewritten in the job's words. A rule, not the AI, checks every rewrite: one that adds a number your original line doesn't have is rejected and the original stays.{% if tailoring.raw_rewrites %} {{ n_ok }} of {{ tailoring.raw_rewrites }} rewrites passed.{% endif %}</p>
+    <div class="panel-head">
+      <div>
+        <h2 class="h2" id="ft-h">Tailored bullets</h2>
+        <p>The {{ bl|length }} resume {{ "line" if bl|length == 1 else "lines" }} most relevant to the must-haves, rewritten in the job's words. A rule, not the AI, checks every rewrite: one that adds a number your original line doesn't have is rejected and the original stays.</p>
+      </div>
+      {% if bl %}<span class="guardsum{% if n_ok < bl|length %} guardsum-flag{% endif %}">{{ icon("check" if n_ok == bl|length else "x", cls="icon-xs") }} {{ n_ok }} of {{ bl|length }} pass the guard</span>{% endif %}
+    </div>
     {% if bl %}
-    <ol class="fit-bullets">
+    <ol class="tailor">
     {% for b in bl %}
-      <li class="fit-bullet fit-b-{{ b.status }}">
-        <div class="fit-b-new">
+      <li class="fit-b-{{ b.status }}">
+        <div class="tailor-from">
+          <p class="from"><b>{{ b.line_id }}</b> {{ b.source }}</p>
+          <p class="from-meta">Your original{% if b.section %}, {{ b.section }}{% endif %}{% if b.targets %}. Evidence for: {{ b.targets|join("; ") }}{% endif %}</p>
+        </div>
+        <div class="tailor-to">
           {% if b.status == "ok" %}
-          <p class="fit-b-label">{{ icon("check", cls="icon-xs") }} Rewrite</p>
-          <p class="fit-b-text">{{ b.rewrite }}</p>
+          <p class="to">{{ b.rewrite }}</p>
+          <span class="guard ok">{{ icon("check", cls="icon-xs") }} No new numbers</span>
           {% elif b.status == "rejected" %}
-          <p class="fit-b-label fit-b-flag">{{ icon("x", cls="icon-xs") }} Rewrite rejected: {{ b.reason }}. Keep your original line.</p>
+          <p class="to to-kept">Rewrite rejected: {{ b.reason }}. Keep your original line.</p>
+          <span class="guard flag">{{ icon("x", cls="icon-xs") }} The rewrite added a number your line doesn't have</span>
           <details class="fit-b-raw"><summary>What the AI wrote</summary><p>{{ b.raw_rewrite }}</p></details>
           {% else %}
-          <p class="fit-b-label">No rewrite: {{ b.reason }}. Keep your original line.</p>
+          <p class="to to-kept">No rewrite: {{ b.reason }}. Keep your original line.</p>
           {% endif %}
         </div>
-        <blockquote class="fit-b-src"><p>{{ b.source }}</p><cite>Your original, line {{ b.line_id|replace("L", "") }}{% if b.section %} ({{ b.section }}){% endif %}</cite></blockquote>
-        {% if b.targets %}<p class="fit-b-targets">Evidence for: {{ b.targets|join("; ") }}</p>{% endif %}
       </li>
     {% endfor %}
     </ol>
     {% else %}
-    <p>No resume line overlaps this job's requirements closely enough to tailor.</p>
+    <p class="empty-note">No resume line overlaps this job's requirements closely enough to tailor.</p>
     {% endif %}
   </section>
 
   <section class="panel fit-gaps" aria-labelledby="fg-h">
-    <h2 class="h2" id="fg-h">Gap talking points</h2>
+    <div class="panel-head">
+      <div>
+        <h2 class="h2" id="fg-h">Gap talking points</h2>
+        {% if tailoring.gap_points %}<p>One for each requirement the resume doesn't show: how to handle it honestly in an interview. None of them claims experience the resume lacks; a rule replaces any that try.</p>{% endif %}
+      </div>
+    </div>
     {% if tailoring.gap_points %}
-    <p class="hint">One for each requirement the resume doesn't show: how to handle it honestly in an interview. None of them claims experience the resume lacks; a rule replaces any that try.</p>
-    <ul class="fit-gap-list">
+    <div class="talk">
     {% for gp in tailoring.gap_points %}
-      <li class="fit-gap-item{% if gp.must %} fit-gap-must{% endif %}">
-        <p class="fit-gap-req"><span class="badge">{{ "must-have" if gp.must else "nice-to-have" }}</span> {{ gp.requirement }}</p>
-        <p class="fit-gap-point">{{ gp.point }}</p>
-      </li>
+      <article class="v-gap{% if gp.must %} is-must{% endif %}">
+        <h3>{{ vmark("gap", word=False) }} <span>{{ "Must-have" if gp.must else "Nice to have" }}: {{ gp.requirement }}</span></h3>
+        <p class="say">{{ gp.point }}</p>
+        {% if gp.must %}<p class="dont">Don't claim experience with this. Nothing in the resume supports it.</p>
+        {% else %}<p class="dont dont-soft">Nice-to-haves rarely end an application. Mention it only if asked.</p>{% endif %}
+      </article>
     {% endfor %}
-    </ul>
+    </div>
     {% else %}
-    <p>No gaps: every requirement has a resume line behind it.</p>
+    <p class="empty-note">No gaps: every requirement has a resume line behind it.</p>
     {% endif %}
   </section>
   {% endif %}
   {% endif %}
+  </div>
 
-  {%- set sc = stage2.score -%}
   {% if sc %}
+  <aside class="side" aria-label="Match score">
   <section class="panel fit-rules" aria-labelledby="fr-h">
-    <h2 class="h2" id="fr-h">Match score <span class="score-inline">{{ sc.score|round|int }}</span> <span class="muted fit-rules-tag">no AI</span></h2>
+    <h2 class="side-h" id="fr-h">Match score <span class="score-inline">{{ sc.score|round|int }}</span> <span class="fit-rules-tag">no AI</span></h2>
     <p class="hint">The first-pass score that ranks the feed: seven signals from the resume's skills, titles and level, weighted to 100 points. Unknown values count as half.</p>
     {{ cbar(sc.components) }}
+    <dl class="side-dl">
+      {% for p in score_parts(sc.components) %}<dt><span class="swatch cbar-{{ p.key }}" aria-hidden="true"></span>{{ p.label }}</dt><dd class="num"><strong>{{ p.points|round|int }}</strong> / {{ p.max }}</dd>{% endfor %}
+    </dl>
     {%- set ev = sc.evidence or {} -%}
     {% if ev.matched_skills %}
     <p class="fit-skills">Skills from the resume that the posting mentions: {% for s in ev.matched_skills %}<mark>{{ s }}</mark>{% if not loop.last %} {% endif %}{% endfor %}</p>
     {% else %}
     <p class="fit-skills">None of the resume's listed skills appear in the posting.</p>
     {% endif %}
+    {% if fit %}<p class="hint side-foot">The fit report is the deep check, and it wins over this first pass.</p>{% endif %}
     {% if not fit and stage2.lead_lines %}
     <h3 class="h3">Lines to lead with</h3>
     <p class="hint">The resume lines that share the most words with this job (a word-overlap rule, no AI).</p>
     <ol class="fit-lead">
-      {% for ln in stage2.lead_lines %}<li><p>{{ ln.text }}</p><cite>Line {{ ln.id|replace("L", "") }}{% if ln.section %} ({{ ln.section }}){% endif %}</cite></li>{% endfor %}
+      {% for ln in stage2.lead_lines %}<li><p>{{ ln.text }}</p><cite>{{ ln.id }}{% if ln.section %}, {{ ln.section }}{% endif %}</cite></li>{% endfor %}
     </ol>
     {% endif %}
   </section>
+  </aside>
   {% endif %}
+  </div>
 {% endif %}
 </section>
