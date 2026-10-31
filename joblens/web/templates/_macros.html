@@ -30,7 +30,7 @@
 {# The duochrome lens: a trial lens split red | green, rim and handle in currentColor (ink on light ground,
    room-ink on the room). Decorative unless a label is passed. #}
 {% macro brand_mark(cls="brand-mark", label=None) -%}
-<svg class="{{ cls }}" viewBox="0 0 32 32" width="30" height="30" {% if label %}role="img" aria-label="{{ label }}"{% else %}aria-hidden="true" focusable="false"{% endif %}><path d="M14 3.5a10.5 10.5 0 0 0 0 21z" fill="#f05a4f"/><path d="M14 3.5a10.5 10.5 0 0 1 0 21z" fill="#46b873"/><circle cx="14" cy="14" r="10.5" fill="none" stroke="currentColor" stroke-width="2.6"/><path d="M22.5 22.5 28 28" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round"/></svg>
+<svg class="{{ cls }}" viewBox="6 2 52 60" width="30" height="30" {% if label %}role="img" aria-label="{{ label }}"{% else %}aria-hidden="true" focusable="false"{% endif %}><path d="M44 6V40A14 14 0 1 1 18.532 31.97" fill="none" stroke="currentColor" stroke-width="8"/><circle cx="18.532" cy="31.97" r="4" fill="currentColor"/><circle cx="30" cy="40" r="5.5" fill="currentColor"/></svg>
 {%- endmacro %}
 
 {# The cap gauge: a 0 to 100 semicircle (arc length 157.08) filled to the score, plus the must-have cap zone and cap

@@ -4,8 +4,8 @@
   "description": "Every job board, one lens: jobs ranked against your resume with evidence-backed fit.",
   "start_url": "/",
   "display": "standalone",
-  "background_color": "#101820",
-  "theme_color": "#101820",
+  "background_color": "#0f1419",
+  "theme_color": "#0f1419",
   "icons": [
     {
       "src": "/static/icon-192.png",

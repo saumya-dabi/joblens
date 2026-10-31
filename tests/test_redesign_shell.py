@@ -73,12 +73,16 @@ def test_landing_renders_the_chart_hero(client):
     assert 'class="lens" aria-hidden="true"' in page
     assert f"capped at {CAP_ONE_GAP}" in page and f"capped at {CAP_MULTI_GAP}" in page
     assert 'class="topbar room"' in page and 'aria-label="Main (compact)"' in page
-    assert '<meta name="theme-color" content="#101820">' in page
+    assert '<meta name="theme-color" content="#0f1419">' in page
 
 
-def test_brand_favicon_is_the_duochrome_lens():
+def test_brand_favicon_is_the_j_loupe():
+    """Logo 3 (J-loupe, picked 2026-10-31): ink tile, white J, lamp evidence dot; red and green never appear."""
     svg = (STATIC / "favicon.svg").read_text()
-    assert "#f05a4f" in svg and "#46b873" in svg and "#101820" in svg
+    assert "#0f1419" in svg and "#ffb000" in svg and 'stroke="#fff"' in svg
+    assert "#f05a4f" not in svg and "#46b873" not in svg
+    macros = (STATIC.parent / "templates" / "_macros.html").read_text()
+    assert "#f05a4f" not in macros and "#46b873" not in macros
     assert (STATIC / "fonts" / "optician-sans.woff2").stat().st_size < 20_000
     assert (STATIC / "fonts" / "OPTICIAN-SANS-LICENSE.md").exists()
 
