@@ -854,3 +854,193 @@ def test_bootstrap_sudoers_grants_joblens_only_the_api_restart():
     )
     bootstrap = (ROOT / "deploy" / "aws" / "bootstrap.sh").read_text()
     assert "visudo -cqf /etc/sudoers.d/90-joblens.new" in bootstrap
+
+
+# --- B5 fix (RB23): bootstrap.sh is safe to re-run on the live host ------------------------------------------------
+
+BOOTSTRAP = ROOT / "deploy" / "aws" / "bootstrap.sh"
+LAYOUT_DIRS = [
+    "",
+    "releases",
+    "venvs",
+    "shared",
+    *(f"shared/{n}" for n in ("data", "models", "logs", ".cache", "backups")),
+]
+# commands the layout / sudoers sections must never run (they belong to other sections, or are recursive tools)
+OTHER_SECTION_CMDS = [
+    "apt-get", "dpkg", "fallocate", "mkswap", "swapon", "sysctl", "systemctl", "timedatectl", "find", "xargs",
+]  # fmt: skip
+BOOTSTRAP_SHIMS = {
+    "chown": r"""#!/bin/bash
+printf '%s\n' "$*" >> "$FAKE_DIR/chown.log"
+for a in "$@"; do case $a in -R|--recursive|-*R*) echo "fake chown: recursive" >&2; exit 96;; esac; done
+""",
+    "id": r"""#!/bin/bash
+case "$*" in
+  joblens) exit 0;;
+  "-nG ubuntu") echo "ubuntu adm sudo joblens";;
+  *) exec /usr/bin/id "$@";;
+esac
+""",
+    "visudo": r"""#!/bin/bash
+printf '%s\n' "$*" >> "$FAKE_DIR/visudo.log"
+[ ! -f "$FAKE_DIR/visudo-bad" ]
+""",
+    **{c: '#!/bin/bash\nprintf "%s\\n" "$(basename "$0") $*" >> "$FAKE_DIR/calls.log"\n' for c in [
+        "useradd", "usermod", *OTHER_SECTION_CMDS]},
+}  # fmt: skip
+
+
+class BootstrapHost:
+    """A copy of bootstrap.sh whose /srv/joblens and /etc/sudoers.d point into tmp, with shims for root-only tools."""
+
+    def __init__(self, tmp: Path):
+        self.fake = tmp / "fake"
+        self.bin = self.fake / "bin"
+        self.bin.mkdir(parents=True)
+        self.root = tmp / "srv" / "joblens"
+        self.root.parent.mkdir(parents=True)
+        self.sudoers = tmp / "etc" / "sudoers.d"
+        self.sudoers.mkdir(parents=True)
+        for name, body in BOOTSTRAP_SHIMS.items():
+            (self.bin / name).write_text(body)
+            (self.bin / name).chmod(0o755)
+        text = BOOTSTRAP.read_text()
+        assert "/srv/joblens" in text and "/etc/sudoers.d" in text
+        self.script = tmp / "bootstrap.sh"
+        self.script.write_text(
+            text.replace("/srv/joblens", str(self.root)).replace("/etc/sudoers.d", str(self.sudoers))
+        )
+
+    def run(self, *args: str) -> subprocess.CompletedProcess:
+        env = {**os.environ, "PATH": f"{self.bin}:{os.environ['PATH']}", "FAKE_DIR": str(self.fake)}
+        return _run(["bash", str(self.script), *args], env=env, check=False)
+
+    def log(self, name: str) -> list[str]:
+        p = self.fake / name
+        return p.read_text().splitlines() if p.exists() else []
+
+    def make_live_tree(self) -> dict[str, Path]:
+        """What a deployed host holds: env file, releases, venvs, DB, backups, `current`."""
+        for d in LAYOUT_DIRS:
+            (self.root / d).mkdir(parents=True, exist_ok=True)
+            (self.root / d).chmod(0o2770)
+        files = {
+            "env": (self.root / "shared" / ".env", 0o600),
+            "release_file": (self.root / "releases" / ("a" * 40) / "joblens" / "main.py", 0o640),
+            "venv_python": (self.root / "venvs" / "0123456789ab" / "bin" / "python", 0o755),
+            "db": (self.root / "shared" / "data" / "joblens.db", 0o640),
+            "backup": (self.root / "shared" / "backups" / f"pre-{'b' * 40}.db", 0o640),
+            "log": (self.root / "shared" / "logs" / "app.log", 0o640),
+        }
+        for path, mode in files.values():
+            path.parent.mkdir(parents=True, exist_ok=True)
+            path.write_text(f"contents of {path.name}\n")
+            path.chmod(mode)
+        (self.root / "releases" / ("a" * 40)).chmod(0o2750)
+        (self.root / "releases" / ("a" * 40) / "joblens").chmod(0o2750)
+        (self.root / "venvs" / "0123456789ab").chmod(0o2750)
+        (self.root / "current").symlink_to(self.root / "releases" / ("a" * 40))
+        return {k: v[0] for k, v in files.items()}
+
+    def snapshot(self, skip: set[Path]) -> dict[str, tuple]:
+        out = {}
+        for p in sorted(self.root.rglob("*")):
+            if p in skip:
+                continue
+            st = p.lstat()
+            out[str(p.relative_to(self.root))] = (st.st_mode, st.st_uid, st.st_gid, st.st_ino, st.st_mtime_ns)
+        return out
+
+
+def test_bootstrap_never_recurses_over_the_tree():
+    code = "\n".join(line for line in BOOTSTRAP.read_text().splitlines() if not line.lstrip().startswith("#"))
+    assert not re.search(r"\bch(own|mod|grp)\b[^\n;|&]*\s(-R|--recursive|-\w*R)\b", code), (
+        "recursive chown/chmod"
+    )
+    assert not re.search(r"\b(find|xargs)\b", code), "find/xargs could walk the live tree"
+    assert not re.search(r"\bsetfacl\b", code)
+
+
+def test_bootstrap_rerun_on_a_live_tree_touches_only_the_layout_dirs(tmp_path):
+    host = BootstrapHost(tmp_path)
+    files = host.make_live_tree()
+    dirs = {host.root / d if d else host.root for d in LAYOUT_DIRS}
+    before = host.snapshot(skip=dirs)
+    for _ in range(2):  # idempotent: a second run behaves the same
+        r = host.run("layout")
+        assert r.returncode == 0, r.stderr
+        assert "no changes" in r.stdout, r.stdout
+    assert host.snapshot(skip=dirs) == before  # .env (0600), releases/*, venvs/*, DB, backups, logs untouched
+    assert stat.S_IMODE(files["env"].stat().st_mode) == 0o600
+    for d in dirs:
+        assert stat.S_IMODE(d.stat().st_mode) == 0o2770, d
+    chowned = host.log("chown.log")
+    assert len(chowned) == 2  # one non-recursive call per run, naming exactly the layout dirs
+    for line in chowned:
+        flag, owner, *paths = line.split()
+        assert (flag, owner) == ("-h", "joblens:joblens")
+        assert sorted(paths) == sorted(str(d) for d in dirs)
+    assert host.log("calls.log") == []  # no useradd/usermod (already done), nothing from other sections
+
+
+def test_bootstrap_layout_on_a_fresh_host_creates_the_dirs(tmp_path):
+    host = BootstrapHost(tmp_path)
+    r = host.run("layout")
+    assert r.returncode == 0, r.stderr
+    for d in LAYOUT_DIRS:
+        p = host.root / d if d else host.root
+        assert p.is_dir() and stat.S_IMODE(p.stat().st_mode) == 0o2770, p
+        assert f"changed: mkdir {p}" in r.stdout
+    assert not (host.root / "shared" / ".env").exists()  # the env push creates it, never the bootstrap
+    assert host.run("layout").stdout.strip() == "no changes"
+
+
+def test_bootstrap_refuses_a_symlinked_layout_dir(tmp_path):
+    host = BootstrapHost(tmp_path)
+    host.make_live_tree()
+    target = tmp_path / "elsewhere"
+    target.mkdir()
+    target.chmod(0o700)
+    logs = host.root / "shared" / "logs"
+    shutil.rmtree(logs)
+    logs.symlink_to(target)  # e.g. the app user swapped its own dir for a link to a root-owned one
+    r = host.run("layout")
+    assert r.returncode != 0
+    assert "symlink" in r.stderr and str(logs) in r.stderr
+    assert host.log("chown.log") == []
+    assert stat.S_IMODE(target.stat().st_mode) == 0o700
+
+
+def test_bootstrap_sudoers_section_installs_only_the_sudoers_file(tmp_path):
+    host = BootstrapHost(tmp_path)
+    r = host.run("sudoers")
+    assert r.returncode == 0, r.stderr
+    assert r.stdout.strip() == "changed: sudoers"
+    installed = host.sudoers / "90-joblens"
+    assert stat.S_IMODE(installed.stat().st_mode) == 0o440
+    assert [line for line in installed.read_text().splitlines() if line] == _sudoers_lines()
+    assert host.log("visudo.log") == [f"-cqf {host.sudoers}/90-joblens.new"]
+    assert sorted(p.name for p in host.sudoers.iterdir()) == ["90-joblens"]
+    assert not host.root.exists()  # nothing else ran: no layout, no packages, swap, sysctl, journald, time
+    assert host.log("calls.log") == [] and host.log("chown.log") == []
+    assert host.run("sudoers").stdout.strip() == "no changes"
+
+
+def test_bootstrap_sudoers_section_keeps_the_old_file_when_visudo_rejects(tmp_path):
+    host = BootstrapHost(tmp_path)
+    (host.sudoers / "90-joblens").write_text("previous\n")
+    (host.fake / "visudo-bad").touch()
+    r = host.run("sudoers")
+    assert r.returncode == 1
+    assert "sudoers file invalid" in r.stderr
+    assert sorted(p.name for p in host.sudoers.iterdir()) == ["90-joblens"]
+    assert (host.sudoers / "90-joblens").read_text() == "previous\n"
+
+
+def test_bootstrap_rejects_an_unknown_section(tmp_path):
+    host = BootstrapHost(tmp_path)
+    r = host.run("everything")
+    assert r.returncode == 2
+    assert "usage" in r.stderr.lower()
+    assert not host.root.exists() and host.log("calls.log") == [] and host.log("visudo.log") == []
