@@ -9,7 +9,7 @@ the router, `/static` and the HTML error pages (API paths keep JSON errors). Tes
 
 | Route | Page | Built on |
 |---|---|---|
-| `GET /` | Landing: value proposition, example result (fictional), live index stats, how the score splits 100 points, how it works, sources, privacy promise, CTA | `web/stats.py` (index-backed counts, cached 10 min per process) |
+| `GET /` | Landing (DESIGN.md v2 "Cited", DR-024): headline + upload/sample actions, an annotated fictional example result (score + cap bar, a cited `[L4]` line, a gap), "Which is clearer, 1 or 2?", how the 100 points split, sources with live index counts and sync time, six privacy promises, ink close band | `web/stats.py` (index-backed counts, cached 10 min per process) |
 | `GET /start`, `POST /start` | Upload: drag and drop or file input, PDF/DOCX/TXT, 5 MB, AI-step toggle (DR-008), progress, then `/p/{id}` | JS posts to `POST /api/profile` with upload progress; without JS the form posts to `/start`, which calls the same handler and redirects (303) |
 | `GET/POST /p/{id}` | Profile (titles, years, level, skills as chips) and preferences (titles, places, remote, countries, levels, salary floor + currency, job types, industries, dealbreakers, work authorization) | `profile.store.validate_profile_edit` / `update_profile_fields` (also `PUT /api/profile/{id}/profile`; locked with 409 while the AI merge runs) and `update_preferences`; both drop the profile's cached feeds (`match.api.invalidate_profile`) |
 | `GET /p/{id}/status` | Polled banner while the LLM merge runs (every 2 s, stops when done/failed) | `profiles.llm_status` |
@@ -37,8 +37,8 @@ the router, `/static` and the HTML error pages (API paths keep JSON errors). Tes
   list, not a grid); the job page is an inspector; the profile is a configure form with a sticky save bar.
 - Two scores, two names: the Stage 2 number on cards and the detail table is the **match** score; the Stage 3 result is
   the **deep check** band and score, shown as a chip with "Capped: N must-haves missing" when the cap applies.
-- One authored motion moment: the landing example's evidence lines are "highlighted" in sequence. Spinners and the
-  highlight are disabled under `prefers-reduced-motion`.
+- Motion: the landing has no entrance animation (the example result is static and readable in the first frame);
+  buttons, popovers and spinners animate briefly, and everything is off under `prefers-reduced-motion`.
 - Static files are versioned (`?v=mtime`) and served with `Cache-Control: public, max-age=86400`; every page and partial
   keeps the app's `no-store`. All absolute URLs (canonical, `og:url`, `og:image`, the status link) come from
   `settings.absolute_url`. `static/og.png` (1200x630) is a capture of the landing hero.
