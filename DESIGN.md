@@ -431,6 +431,8 @@ Flat by default. Depth only where something floats or is the subject.
   object ("Save Senior Product Manager, Payments"); toggles use `aria-pressed` and fill the icon when on.
 - Disabled: no faded 45% buttons; use ink muted text on ground with a rule border, `aria-disabled`, and the reason
   in text next to it ("0 left today").
+- Destructive: an ink primary button labelled with the consequence ("Delete everything now"), on a confirmation page
+  that names what goes. Never a verdict colour (gap means a missing requirement, not danger).
 - Labels name the action: "Upload your resume", "Try with a sample resume", "Deep check top 10", "Apply on the
   original site", "Copy the 4 passing bullets".
 
@@ -459,7 +461,8 @@ Flat by default. Depth only where something floats or is the subject.
   with no script.
 - Popover on hover and focus (`:hover`, `:focus-within`): 340 px max (264 px on phones), paper, rule border, 10 px
   radius, `--shadow-pop`, 12 × 14 px padding; first line "Line 4 of your resume · Brightline Health, 2021–2025" in
-  ink muted 0.8125rem, then the full line as a quote. `role="tooltip"`, linked by `aria-describedby`.
+  ink muted 0.8125rem, then the full line as a quote. `role="tooltip"`, linked by `aria-describedby`; popover IDs are
+  unique per page (a line cited twice gets `pop-L4-2`).
 - WCAG 1.4.13: the popover is hoverable (a transparent bridge covers the 10 px gap), dismissible with Esc (app.js)
   and persists until pointer or focus leaves. On phones it opens left-aligned and stays inside the viewport (app.js
   flips it below the token when there is no room above).
