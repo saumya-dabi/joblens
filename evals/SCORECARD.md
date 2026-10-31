@@ -1,6 +1,6 @@
 # JobLens scorecard (P9)
 
-Generated 2026-10-31T07:42:31Z by `scripts/scorecard.py` against https://getjoblens.vercel.app, git HEAD `871ee61`.
+Generated 2026-10-31T09:53:57Z by `scripts/scorecard.py` against https://getjoblens.vercel.app, git HEAD `610f392 (+uncommitted changes)`.
 **10/13 rows pass.** Targets are fixed by docs/PLAN.md P9; `evals/scorecard.json` has the raw measurements.
 
 | # | Metric | Target | Value | Pass | Measured at |
@@ -16,7 +16,7 @@ Generated 2026-10-31T07:42:31Z by `scripts/scorecard.py` against https://getjobl
 | S9 | Uptime from `joblens-uptime` logs, trailing 24 h | >= 99.5% | 98.59% (280/284 ok, 0 missed slots) | **FAIL** | 2026-10-31T07:37:08Z |
 | S10 | Ingest health | every live source fetched in its last scheduled run; failed targets < 5% | 12 live sources, failed targets 1059/15819 = 6.69%; problems: failed targets 6.69% | **FAIL** | 2026-10-31T07:37:11Z |
 | S11 | Alert-parser hold-out accuracy (new hand-labelled holdouts) | >= 90% of fields | 100.0% fields (154/154) over 10 holdouts | PASS | 2026-10-31T07:37:12Z |
-| S12 | Launch readiness | OG/Twitter meta + 1200x630 image, demo with no upload, privacy, terms, favicon, 404, robots.txt, sitemap.xml | 10/10 ok | PASS | 2026-10-31T07:37:17Z |
+| S12 | Launch readiness | OG/Twitter meta + 1200x630 image, demo with no upload, privacy, terms, favicon, 404, robots.txt, sitemap.xml | 10/10 ok | PASS | 2026-10-31T09:53:57Z |
 | S13 | OAuth | every provider whose keys exist completes a real sign-in end to end | google: 0 identities, handshake ok; github: 0 identities, handshake ok; disabled: linkedin | **FAIL** | 2026-10-31T07:37:19Z |
 
 ## Details and commands
