@@ -138,6 +138,16 @@ def test_landing_is_the_cited_hero_with_an_annotated_fictional_specimen(client):
     assert not re.search(r"<script(?![^>]*\bsrc=)[^>]*>", page) and not re.search(r"\son[a-z]+=", page)
 
 
+def test_landing_privacy_line_says_only_what_the_privacy_page_says(client):
+    """RD17: the trial counters keep the client IP for 7 days, so the landing may not claim the counts carry no personal
+    data; the promise line restates what /privacy says (no third-party analytics or ad pixels; never sold or shared)."""
+    promises = _section(client.get("/").text, 'aria-labelledby="priv-h"')
+    assert "carry no personal data" not in promises
+    assert "No third-party analytics or ad pixels, and your data is never sold or shared." in promises
+    privacy = client.get("/privacy").text
+    assert "Sell or share your data" in privacy and "third-party analytics, ad pixels" in privacy
+
+
 def test_landing_counts_come_from_the_stats_context(client, monkeypatch):
     """RD12: the sources band shows the index's own numbers, never copy: two stats dicts, two sets of numbers; the
     sync phrase appears only when the context has a sync time; no stats at all says so."""
