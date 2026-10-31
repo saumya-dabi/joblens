@@ -27,6 +27,9 @@ def _no_ambient_origin_key(monkeypatch):
     all tests that do not explicitly pass a key."""
     monkeypatch.setenv("JOBLENS_ORIGIN_KEY", "")
     monkeypatch.delenv("JOBLENS_ORIGIN_KEY", raising=False)
+    # Same for the cutover's read-only mode (JOBLENS_READ_ONLY): a leaked "true" would turn every write into a 503.
+    monkeypatch.setenv("JOBLENS_READ_ONLY", "")
+    monkeypatch.delenv("JOBLENS_READ_ONLY", raising=False)
 
 
 @pytest.fixture

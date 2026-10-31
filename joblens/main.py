@@ -108,7 +108,12 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         except Exception as exc:  # surfaced to the uptime check
             log.exception("healthz failed")
             return JSONResponse({"status": "error", "error": type(exc).__name__}, status_code=503)
-        return {"status": "ok", "version": __version__, "schema": snap.schema, "open_jobs": snap.open_jobs}
+        return {
+            "status": "ok",
+            "version": __version__,
+            "schema": snap.schema,
+            "open_jobs": snap.open_jobs,
+        } | ({"read_only": True} if request.app.state.settings.read_only else {})
 
     from joblens.web import mount as mount_web  # P5 web pages, /static and HTML error pages
 

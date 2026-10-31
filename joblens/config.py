@@ -45,6 +45,15 @@ class Settings(BaseSettings):
     # AWS origin lock: CloudFront adds X-JobLens-Origin-Key to every request it forwards. When set, the app refuses
     # requests without it except from loopback (joblens.auth.security). Unset or blank = no lock.
     origin_key: SecretStr | None = Field(default=None, validation_alias="JOBLENS_ORIGIN_KEY")
+    # Cutover maintenance mode: writes (POST/PUT/PATCH/DELETE) and sign-in get 503 + Retry-After, browsing works
+    # (joblens.auth.security).
+    read_only: bool = Field(default=False, validation_alias="JOBLENS_READ_ONLY")
+
+    @field_validator("read_only", mode="before")
+    @classmethod
+    def _blank_is_off(cls, v):
+        # `JOBLENS_READ_ONLY=` (blank) in an .env means off, like a blank origin key, rather than a startup error.
+        return False if isinstance(v, str) and not v.strip() else v
 
     @field_validator("public_base_url")
     @classmethod

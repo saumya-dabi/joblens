@@ -10,6 +10,12 @@ tools). Loopback is the socket peer, never client_ip(): X-Vercel-Forwarded-For i
 uvicorn rewrites the peer from X-Forwarded-For only for --forwarded-allow-ips peers, so never allow '*' there).
 Neither the key nor the presented header is logged or echoed. Unset or blank: no lock.
 
+Read-only maintenance mode (the Oracle -> AWS cutover), checked right after the origin lock: when JOBLENS_READ_ONLY is
+on, POST/PUT/PATCH/DELETE on any path and sign-in (GET /auth/login/*, /auth/callback/*) get 503 `read_only` with
+Retry-After: 600, before CSRF, rate limits or the body cap, so a refused write never reads a body or spends rate-limit
+budget. Other GETs (and /healthz, which then reports read_only: true) work. A request without the origin key is still
+a 403.
+
 Security headers (every response):
 - Content-Security-Policy: scripts, fonts, images, XHR and frames only from this origin. There are no inline scripts
   or on*= handlers in the templates (tests/test_security_web.py checks it). `style-src` keeps 'unsafe-inline'
@@ -249,6 +255,23 @@ def origin_ok(request: Request, origin_key: SecretStr | None) -> bool:
     return hmac.compare_digest(presented.encode(), expected.encode())
 
 
+# ------------------------------------------------------------------------------------------------ read-only mode
+
+
+READ_ONLY_RETRY_AFTER_S = 600
+READ_ONLY_MESSAGE = (
+    "JobLens is moving to a new server. Browsing works; uploads, saves and sign-in are back in a few minutes."
+)
+SIGN_IN_PREFIXES = ("/auth/login/", "/auth/callback/")  # GETs, but signing in writes a user and a session
+
+
+def read_only_refuses(request: Request, read_only: bool) -> bool:
+    """True when maintenance mode is on and the request would write: an unsafe method on any path, or sign-in."""
+    if not read_only:
+        return False
+    return request.method in UNSAFE_METHODS or request.url.path.startswith(SIGN_IN_PREFIXES)
+
+
 # ------------------------------------------------------------------------------------------------ middleware
 
 
@@ -287,6 +310,17 @@ def install(app: FastAPI, client_ip: Callable[[Request], str | None]) -> None:
                     "origin_key",
                     "This address is not public",
                     f"Open JobLens at {settings.public_base_url}.",
+                )
+            )
+        if read_only_refuses(request, settings.read_only):
+            return apply_headers(
+                _refuse(
+                    request,
+                    503,
+                    "read_only",
+                    "Back in a few minutes",
+                    READ_ONLY_MESSAGE,
+                    {"Retry-After": str(READ_ONLY_RETRY_AFTER_S)},
                 )
             )
         if not csrf_ok(request, settings.public_base_url):
