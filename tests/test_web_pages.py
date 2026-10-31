@@ -381,3 +381,20 @@ def test_profile_fields_saved_through_the_store_api(env):
     assert "Platform Engineer" in page.text
     bad = client.post(f"/p/{pid}", data={"skills": "Python", "total_years": "75", "titles": "X"}, headers=HX)
     assert bad.status_code == 200 and "from 0 to 60" in bad.text
+
+
+def test_home_screen_icons_and_manifest(plain):
+    """QA-31: /apple-touch-icon.png (180x180 PNG) and /manifest.webmanifest are served, and every page links them."""
+    import struct
+
+    r = plain.get("/apple-touch-icon.png")
+    assert r.status_code == 200 and r.headers["content-type"] == "image/png"
+    assert struct.unpack(">II", r.content[16:24]) == (180, 180)
+    m = plain.get("/manifest.webmanifest")
+    assert m.status_code == 200 and m.headers["content-type"].startswith("application/manifest+json")
+    data = m.json()
+    assert data["name"] == "JobLens" and data["start_url"] == "/"
+    for icon in data["icons"]:
+        assert plain.get(icon["src"]).status_code == 200, icon["src"]
+    head = plain.get("/privacy").text.split("</head>", 1)[0]
+    assert 'rel="apple-touch-icon"' in head and 'rel="manifest"' in head

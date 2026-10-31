@@ -295,6 +295,27 @@ def favicon():
     )
 
 
+@router.api_route("/apple-touch-icon.png", methods=["GET", "HEAD"])
+@router.api_route("/apple-touch-icon-precomposed.png", methods=["GET", "HEAD"])
+def apple_touch_icon():
+    """QA-31: iOS asks for this root path for home-screen icons even when the HTML names it."""
+    return FileResponse(
+        STATIC_DIR / "apple-touch-icon.png",
+        media_type="image/png",
+        headers={"Cache-Control": "public, max-age=86400"},
+    )
+
+
+@router.api_route("/manifest.webmanifest", methods=["GET", "HEAD"])
+def web_manifest():
+    """QA-31: install metadata (name, theme colour, icons) for Android home-screen installs."""
+    return FileResponse(
+        STATIC_DIR / "manifest.webmanifest",
+        media_type="application/manifest+json",
+        headers={"Cache-Control": "public, max-age=86400"},
+    )
+
+
 # Public, indexable pages, in sitemap order. Everything per-session (/p/, /saved, /tracker, /delete) is noindex.
 SITEMAP_PATHS = ("/", "/start", "/check", "/connect", "/privacy", "/terms", "/jobs/sample")
 ROBOTS_DISALLOW = ("/demo", "/p/", "/api/")  # /demo creates a guest profile on GET: keep crawlers off it

@@ -2,7 +2,9 @@
 Description=JobLens ingestion timer: workday (daily)
 
 [Timer]
-OnCalendar=*-*-* 03:40:00
+# 00:30Z + the 225-min cap ends by ~04:20Z, before Workday's weekly maintenance (Fri 23:00-Sat 03:00 Pacific =
+# Sat 06:00-10:00Z in PDT, 07:00-11:00Z in PST), which answers every tenant with HTML and broke S10 on 2026-10-31.
+OnCalendar=*-*-* 00:30:00 UTC
 RandomizedDelaySec=300
 Persistent=true
 Unit=joblens-ingest@workday.service

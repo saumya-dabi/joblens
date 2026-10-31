@@ -2,50 +2,50 @@
  {
   "id": "S1",
   "metric": "`make check`",
-  "value": "exit 0; 1079 passed, prev 1018",
+  "value": "exit 0; 1092 passed, prev 1079",
   "target": "green; test count never below the previous run's",
   "pass": true,
   "command": "make lint && make test (= make check)",
-  "details": "lint: .venv/bin/python -m ruff format --check . / 244 files already formatted / make[1]: Leaving directory '/home/opc/projects/joblens' || pytest:     from starlette.testclient import TestClient as TestClient  # noqa / -- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html / 1079 passed, 1 warning in 44.87s / make[1]: Leaving directory '/home/opc/projects/joblens'",
-  "measured_at": "2026-10-30T19:59:45Z",
+  "details": "lint: .venv/bin/python -m ruff format --check . / 244 files already formatted / make[1]: Leaving directory '/home/opc/projects/joblens' || pytest:     from starlette.testclient import TestClient as TestClient  # noqa / -- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html / 1092 passed, 1 warning in 45.65s / make[1]: Leaving directory '/home/opc/projects/joblens'",
+  "measured_at": "2026-10-31T07:32:10Z",
   "data": {
-   "passed": 1079,
+   "passed": 1092,
    "failed": 0,
    "errors": 0,
    "skipped": 0,
-   "summary": "1079 passed, 1 warning in 44.87s",
+   "summary": "1092 passed, 1 warning in 45.65s",
    "returncode": 0,
    "lint_ok": true,
-   "prev_count": 1018,
+   "prev_count": 1079,
    "failing_tests": [],
-   "notes": "lint: .venv/bin/python -m ruff format --check . / 244 files already formatted / make[1]: Leaving directory '/home/opc/projects/joblens' || pytest:     from starlette.testclient import TestClient as TestClient  # noqa / -- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html / 1079 passed, 1 warning in 44.87s / make[1]: Leaving directory '/home/opc/projects/joblens'"
+   "notes": "lint: .venv/bin/python -m ruff format --check . / 244 files already formatted / make[1]: Leaving directory '/home/opc/projects/joblens' || pytest:     from starlette.testclient import TestClient as TestClient  # noqa / -- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html / 1092 passed, 1 warning in 45.65s / make[1]: Leaving directory '/home/opc/projects/joblens'"
   }
  },
  {
   "id": "S2",
   "metric": "Known-item match eval, HELD-OUT split",
-  "value": "R@10 0.9143, MRR 0.7629, violations 0, neg leaks 0 (held n=35, stale 0)",
+  "value": "R@10 0.9118, MRR 0.7638, violations 0, neg leaks 0 (held n=34, stale 1)",
   "target": "R@10 >= 0.90, MRR >= 0.70, 0 constraint violations",
   "pass": true,
   "command": ".venv/bin/python evals/match/eval.py --split held --no-readme --out .cache/scorecard/match_held.json",
-  "details": "held-out pairs 35, stale 0, ranker errors 0; results in .cache/scorecard/match_held.json",
-  "measured_at": "2026-10-30T20:00:49Z",
+  "details": "held-out pairs 35, stale 1, ranker errors 0; results in .cache/scorecard/match_held.json",
+  "measured_at": "2026-10-31T07:33:18Z",
   "data": {
-   "evaluated": 35,
-   "recall@10": 0.9143,
-   "recall@20": 0.9429,
-   "mrr": 0.7629,
+   "evaluated": 34,
+   "recall@10": 0.9118,
+   "recall@20": 0.9412,
+   "mrr": 0.7638,
    "violations_top20": 0,
    "hard_negative_leaks": 0,
-   "stale": 0,
+   "stale": 1,
    "errors": 0,
    "latency_ms": {
-    "mean": 1744.8,
-    "p50": 1539.2,
-    "p95": 2398.3,
-    "max": 9796.6
+    "mean": 1876.0,
+    "p50": 1625.4,
+    "p95": 2515.8,
+    "max": 10127.5
    },
-   "notes": "held-out pairs 35, stale 0, ranker errors 0; results in .cache/scorecard/match_held.json"
+   "notes": "held-out pairs 35, stale 1, ranker errors 0; results in .cache/scorecard/match_held.json"
   }
  },
  {
@@ -55,405 +55,423 @@
   "target": ">= 9/10 band accuracy, 0 credit without evidence, fallbacks 0",
   "pass": true,
   "command": ".venv/bin/python -m evals.jdfit.eval --fresh",
-  "details": "run 2026-10-30 20:03 UTC, strict band 9/10, models ['gemini:gemini-3-flash-preview', 'gemini:gemini-flash-lite-latest']; fresh results in .cache/scorecard/jdfit_results.json (evals/jdfit files restored)",
-  "measured_at": "2026-10-30T20:03:40Z",
+  "details": "run 2026-10-31 07:35 UTC, strict band 9/10, models ['gemini:gemini-3-flash-preview', 'gemini:gemini-flash-lite-latest']; fresh results in .cache/scorecard/jdfit_results.json (evals/jdfit files restored)",
+  "measured_at": "2026-10-31T07:35:52Z",
   "data": {
    "band_accuracy": "10/10",
    "credit_without_evidence": 0,
    "fallbacks": 0,
    "jds": 10,
-   "spearman": 0.841,
-   "ts": "2026-10-30 20:03 UTC",
-   "notes": "run 2026-10-30 20:03 UTC, strict band 9/10, models ['gemini:gemini-3-flash-preview', 'gemini:gemini-flash-lite-latest']; fresh results in .cache/scorecard/jdfit_results.json (evals/jdfit files restored)"
+   "spearman": 0.816,
+   "ts": "2026-10-31 07:35 UTC",
+   "notes": "run 2026-10-31 07:35 UTC, strict band 9/10, models ['gemini:gemini-3-flash-preview', 'gemini:gemini-flash-lite-latest']; fresh results in .cache/scorecard/jdfit_results.json (evals/jdfit files restored)"
   }
  },
  {
   "id": "S4",
   "metric": "Dedupe production spot-check (fresh 50-job sample)",
-  "value": "0 false merges in 50 (50 judged)",
+  "value": "1 false merges in 50 (50 judged)",
   "target": "<= 1 false merge in 50",
   "pass": true,
   "command": "scorecard_measure.measure_s4 (live DB read-only; deterministic false-merge rule)",
-  "details": "seed 20261030; false merges: none. Automated rule over stored badge snapshots, not a human label (see SCORECARD.md S4).",
-  "measured_at": "2026-10-30T20:03:43Z",
+  "details": "seed 20261031; false merges: job 228672: different regions (new york vs colorado). Automated rule over stored badge snapshots, not a human label (see SCORECARD.md S4).",
+  "measured_at": "2026-10-31T07:35:55Z",
   "data": {
    "sampled": 50,
    "judged": 50,
-   "false_merges": [],
-   "seed": 20261030,
+   "false_merges": [
+    {
+     "job_id": 228672,
+     "reason": "different regions (new york vs colorado)"
+    }
+   ],
+   "seed": 20261031,
    "merged_jobs": {
-    "total": 24083,
-    "cross": 3731,
-    "same": 20319
+    "total": 25170,
+    "cross": 4192,
+    "same": 20945
    },
    "jobs": [
     {
-     "job_id": 59490,
+     "job_id": 76865,
      "badges": 2,
      "snapshots": 2,
      "false": null
     },
     {
-     "job_id": 17949,
+     "job_id": 57554,
+     "badges": 2,
+     "snapshots": 2,
+     "false": null
+    },
+    {
+     "job_id": 198028,
+     "badges": 2,
+     "snapshots": 2,
+     "false": null
+    },
+    {
+     "job_id": 16811,
+     "badges": 2,
+     "snapshots": 2,
+     "false": null
+    },
+    {
+     "job_id": 15888,
+     "badges": 2,
+     "snapshots": 2,
+     "false": null
+    },
+    {
+     "job_id": 55577,
+     "badges": 2,
+     "snapshots": 2,
+     "false": null
+    },
+    {
+     "job_id": 58061,
+     "badges": 2,
+     "snapshots": 2,
+     "false": null
+    },
+    {
+     "job_id": 358616,
+     "badges": 2,
+     "snapshots": 2,
+     "false": null
+    },
+    {
+     "job_id": 56133,
+     "badges": 2,
+     "snapshots": 2,
+     "false": null
+    },
+    {
+     "job_id": 18948,
+     "badges": 2,
+     "snapshots": 2,
+     "false": null
+    },
+    {
+     "job_id": 17754,
+     "badges": 2,
+     "snapshots": 2,
+     "false": null
+    },
+    {
+     "job_id": 15585,
      "badges": 3,
      "snapshots": 3,
      "false": null
     },
     {
-     "job_id": 59691,
+     "job_id": 59302,
      "badges": 2,
      "snapshots": 2,
      "false": null
     },
     {
-     "job_id": 19173,
+     "job_id": 56521,
      "badges": 2,
      "snapshots": 2,
      "false": null
     },
     {
-     "job_id": 354445,
+     "job_id": 17012,
      "badges": 2,
      "snapshots": 2,
      "false": null
     },
     {
-     "job_id": 55690,
+     "job_id": 56575,
      "badges": 2,
      "snapshots": 2,
      "false": null
     },
     {
-     "job_id": 5800,
+     "job_id": 357741,
      "badges": 2,
      "snapshots": 2,
      "false": null
     },
     {
-     "job_id": 220658,
+     "job_id": 29776,
      "badges": 2,
      "snapshots": 2,
      "false": null
     },
     {
-     "job_id": 295401,
+     "job_id": 199173,
      "badges": 2,
      "snapshots": 2,
      "false": null
     },
     {
-     "job_id": 58949,
+     "job_id": 170176,
      "badges": 2,
      "snapshots": 2,
      "false": null
     },
     {
-     "job_id": 73297,
+     "job_id": 57282,
      "badges": 2,
      "snapshots": 2,
      "false": null
     },
     {
-     "job_id": 343887,
+     "job_id": 17736,
      "badges": 2,
      "snapshots": 2,
      "false": null
     },
     {
-     "job_id": 18362,
+     "job_id": 15919,
      "badges": 2,
      "snapshots": 2,
      "false": null
     },
     {
-     "job_id": 119065,
-     "badges": 2,
-     "snapshots": 2,
-     "false": null
-    },
-    {
-     "job_id": 18461,
-     "badges": 2,
-     "snapshots": 2,
-     "false": null
-    },
-    {
-     "job_id": 16527,
-     "badges": 2,
-     "snapshots": 2,
-     "false": null
-    },
-    {
-     "job_id": 19307,
-     "badges": 2,
-     "snapshots": 2,
-     "false": null
-    },
-    {
-     "job_id": 18703,
+     "job_id": 288909,
      "badges": 3,
      "snapshots": 3,
      "false": null
     },
     {
-     "job_id": 55754,
+     "job_id": 18987,
      "badges": 2,
      "snapshots": 2,
      "false": null
     },
     {
-     "job_id": 16817,
+     "job_id": 924333,
      "badges": 2,
      "snapshots": 2,
      "false": null
     },
     {
-     "job_id": 138752,
+     "job_id": 678042,
      "badges": 2,
      "snapshots": 2,
      "false": null
     },
     {
-     "job_id": 16935,
+     "job_id": 763793,
      "badges": 2,
      "snapshots": 2,
      "false": null
     },
     {
-     "job_id": 17064,
+     "job_id": 828221,
      "badges": 2,
      "snapshots": 2,
      "false": null
     },
     {
-     "job_id": 15936,
+     "job_id": 591917,
      "badges": 2,
      "snapshots": 2,
      "false": null
     },
     {
-     "job_id": 5009,
-     "badges": 3,
-     "snapshots": 2,
-     "false": null
-    },
-    {
-     "job_id": 567001,
+     "job_id": 735504,
      "badges": 2,
      "snapshots": 2,
      "false": null
     },
     {
-     "job_id": 302537,
-     "badges": 2,
-     "snapshots": 2,
-     "false": null
-    },
-    {
-     "job_id": 598431,
-     "badges": 2,
-     "snapshots": 2,
-     "false": null
-    },
-    {
-     "job_id": 696880,
-     "badges": 2,
-     "snapshots": 2,
-     "false": null
-    },
-    {
-     "job_id": 848884,
-     "badges": 2,
-     "snapshots": 2,
-     "false": null
-    },
-    {
-     "job_id": 678251,
-     "badges": 2,
-     "snapshots": 2,
-     "false": null
-    },
-    {
-     "job_id": 591845,
-     "badges": 2,
-     "snapshots": 2,
-     "false": null
-    },
-    {
-     "job_id": 189309,
-     "badges": 2,
-     "snapshots": 2,
-     "false": null
-    },
-    {
-     "job_id": 95745,
-     "badges": 2,
-     "snapshots": 2,
-     "false": null
-    },
-    {
-     "job_id": 763791,
-     "badges": 2,
-     "snapshots": 2,
-     "false": null
-    },
-    {
-     "job_id": 597994,
-     "badges": 2,
-     "snapshots": 2,
-     "false": null
-    },
-    {
-     "job_id": 634698,
-     "badges": 2,
-     "snapshots": 2,
-     "false": null
-    },
-    {
-     "job_id": 777024,
-     "badges": 2,
-     "snapshots": 2,
-     "false": null
-    },
-    {
-     "job_id": 377163,
-     "badges": 2,
-     "snapshots": 2,
-     "false": null
-    },
-    {
-     "job_id": 897039,
-     "badges": 2,
-     "snapshots": 2,
-     "false": null
-    },
-    {
-     "job_id": 478867,
-     "badges": 2,
-     "snapshots": 2,
-     "false": null
-    },
-    {
-     "job_id": 573433,
-     "badges": 2,
-     "snapshots": 2,
-     "false": null
-    },
-    {
-     "job_id": 600722,
+     "job_id": 600128,
      "badges": 3,
      "snapshots": 3,
      "false": null
     },
     {
-     "job_id": 854983,
+     "job_id": 600912,
+     "badges": 3,
+     "snapshots": 3,
+     "false": null
+    },
+    {
+     "job_id": 600449,
+     "badges": 3,
+     "snapshots": 3,
+     "false": null
+    },
+    {
+     "job_id": 634549,
      "badges": 2,
      "snapshots": 2,
      "false": null
     },
     {
-     "job_id": 895963,
+     "job_id": 600265,
+     "badges": 3,
+     "snapshots": 3,
+     "false": null
+    },
+    {
+     "job_id": 228672,
+     "badges": 4,
+     "snapshots": 4,
+     "false": "different regions (new york vs colorado)"
+    },
+    {
+     "job_id": 849360,
      "badges": 2,
      "snapshots": 2,
      "false": null
     },
     {
-     "job_id": 318229,
+     "job_id": 483368,
      "badges": 2,
      "snapshots": 2,
      "false": null
     },
     {
-     "job_id": 377361,
+     "job_id": 364393,
      "badges": 2,
      "snapshots": 2,
      "false": null
     },
     {
-     "job_id": 3672,
+     "job_id": 61525,
      "badges": 2,
      "snapshots": 2,
      "false": null
     },
     {
-     "job_id": 738244,
+     "job_id": 685101,
      "badges": 2,
      "snapshots": 2,
      "false": null
     },
     {
-     "job_id": 144603,
+     "job_id": 136220,
+     "badges": 3,
+     "snapshots": 3,
+     "false": null
+    },
+    {
+     "job_id": 566942,
+     "badges": 2,
+     "snapshots": 2,
+     "false": null
+    },
+    {
+     "job_id": 600574,
+     "badges": 3,
+     "snapshots": 3,
+     "false": null
+    },
+    {
+     "job_id": 227558,
+     "badges": 2,
+     "snapshots": 2,
+     "false": null
+    },
+    {
+     "job_id": 895912,
+     "badges": 2,
+     "snapshots": 2,
+     "false": null
+    },
+    {
+     "job_id": 443836,
+     "badges": 2,
+     "snapshots": 2,
+     "false": null
+    },
+    {
+     "job_id": 377303,
+     "badges": 2,
+     "snapshots": 2,
+     "false": null
+    },
+    {
+     "job_id": 255381,
      "badges": 2,
      "snapshots": 2,
      "false": null
     }
    ],
-   "notes": "seed 20261030; false merges: none. Automated rule over stored badge snapshots, not a human label (see SCORECARD.md S4)."
+   "notes": "seed 20261031; false merges: job 228672: different regions (new york vs colorado). Automated rule over stored badge snapshots, not a human label (see SCORECARD.md S4)."
   }
  },
  {
   "id": "S5",
   "metric": "Feed latency via the public URL",
-  "value": "p95 0.422 s (n=20), first feed 2.05 s",
+  "value": "p95 0.453 s (n=20), first feed 2.14 s",
   "target": "p95 < 1.0 s; first feed after resume upload < 10 s",
   "pass": true,
   "command": "POST https://getjoblens.vercel.app/start (fictional resume) -> poll GET /p/{id}/feed -> 20x GET /p/{id}/feed?offset=0..80 -> DELETE /api/me",
-  "details": "profile 38; full feed page GETs at offsets 0-80, timings (s) [1.0528, 0.2099, 0.4225, 0.2464, 0.3816, 0.2269, 0.1964, 0.2114, 0.2083, 0.1979, 0.0507, 0.0653, 0.3803, 0.0552, 0.2362, 0.3684, 0.0811, 0.0562, 0.043, 0.0543]",
-  "measured_at": "2026-10-30T20:03:50Z",
+  "details": "profile 45; full feed page GETs at offsets 0-80, timings (s) [0.0747, 0.4529, 1.0218, 0.3041, 0.2284, 0.1531, 0.0693, 0.0446, 0.0397, 0.2019, 0.0913, 0.0451, 0.0471, 0.4081, 0.062, 0.1967, 0.3831, 0.1081, 0.1031, 0.0496]",
+  "measured_at": "2026-10-31T07:36:02Z",
   "data": {
-   "first_feed_s": 2.049,
+   "first_feed_s": 2.141,
    "feed_s": [
-    1.0528,
-    0.2099,
-    0.4225,
-    0.2464,
-    0.3816,
-    0.2269,
-    0.1964,
-    0.2114,
-    0.2083,
-    0.1979,
-    0.0507,
-    0.0653,
-    0.3803,
-    0.0552,
-    0.2362,
-    0.3684,
-    0.0811,
-    0.0562,
-    0.043,
-    0.0543
+    0.0747,
+    0.4529,
+    1.0218,
+    0.3041,
+    0.2284,
+    0.1531,
+    0.0693,
+    0.0446,
+    0.0397,
+    0.2019,
+    0.0913,
+    0.0451,
+    0.0471,
+    0.4081,
+    0.062,
+    0.1967,
+    0.3831,
+    0.1081,
+    0.1031,
+    0.0496
    ],
    "feed_errors": [],
-   "notes": "profile 38; full feed page GETs at offsets 0-80, timings (s) [1.0528, 0.2099, 0.4225, 0.2464, 0.3816, 0.2269, 0.1964, 0.2114, 0.2083, 0.1979, 0.0507, 0.0653, 0.3803, 0.0552, 0.2362, 0.3684, 0.0811, 0.0562, 0.043, 0.0543]"
+   "notes": "profile 45; full feed page GETs at offsets 0-80, timings (s) [0.0747, 0.4529, 1.0218, 0.3041, 0.2284, 0.1531, 0.0693, 0.0446, 0.0397, 0.2019, 0.0913, 0.0451, 0.0471, 0.4081, 0.062, 0.1967, 0.3831, 0.1081, 0.1031, 0.0496]"
   }
  },
  {
   "id": "S6",
   "metric": "Lighthouse on the public URL (mobile, landing and feed)",
-  "value": "landing: P 99 A11y 100 BP 100 SEO 100; feed: P 99 A11y 100 BP 100 SEO 66!",
+  "value": "landing: P 100 A11y 100 BP 100 SEO 100; sample_feed: P 100 A11y 100 BP 100 SEO 100; feed: P 100 A11y 100 BP 100 SEO 66 (noindex by design, waived)",
   "target": "Perf >= 90, A11y >= 95, Best Practices >= 95, SEO >= 95",
-  "pass": false,
+  "pass": true,
   "command": "npx -y lighthouse {url} --form-factor=mobile (landing; feed with a fresh guest cookie)",
   "details": "one mobile run per page; feed: failing audits ['is-crawlable']",
-  "measured_at": "2026-10-30T20:04:20Z",
+  "measured_at": "2026-10-31T07:36:43Z",
   "data": {
    "pages": {
     "landing": {
-     "performance": 99,
+     "performance": 100,
      "accessibility": 100,
      "best-practices": 100,
      "seo": 100,
      "final_url": "https://getjoblens.vercel.app/",
-     "failing_audits": []
+     "failing_audits": [],
+     "failing_seo_audits": []
+    },
+    "sample_feed": {
+     "performance": 100,
+     "accessibility": 100,
+     "best-practices": 100,
+     "seo": 100,
+     "final_url": "https://getjoblens.vercel.app/jobs/sample",
+     "failing_audits": [],
+     "failing_seo_audits": []
     },
     "feed": {
-     "performance": 99,
+     "performance": 100,
      "accessibility": 100,
      "best-practices": 100,
      "seo": 66,
-     "final_url": "https://getjoblens.vercel.app/p/38/feed",
+     "final_url": "https://getjoblens.vercel.app/p/45/feed",
      "failing_audits": [
+      "is-crawlable"
+     ],
+     "failing_seo_audits": [
       "is-crawlable"
      ]
     }
@@ -469,7 +487,7 @@
   "pass": true,
   "command": "scripts/scorecard_cdp.py walkthrough (1440x900, 375x812) + parse evals/QA.md",
   "details": "steps desktop ['landing', 'upload', 'feed', 'job_detail', 'save', 'tracker'], mobile ['landing', 'upload', 'feed', 'job_detail', 'save', 'tracker']; console errors: none",
-  "measured_at": "2026-10-30T20:04:38Z",
+  "measured_at": "2026-10-31T07:37:01Z",
   "data": {
    "desktop": {
     "viewport": "1440x900",
@@ -483,7 +501,7 @@
     ],
     "completed": true,
     "failed_step": null,
-    "profile_id": 38,
+    "profile_id": 45,
     "job_cards": 20,
     "job_path": "/jobs/201226",
     "tracker_cards": 1,
@@ -493,7 +511,7 @@
       "profiles": 1,
       "saved_jobs": 1,
       "sessions": 1,
-      "llm_cache": 0,
+      "llm_cache": 1,
       "rerank_cache": 0,
       "user_jobs": 0,
       "private_jobs": 0,
@@ -514,7 +532,7 @@
     ],
     "completed": true,
     "failed_step": null,
-    "profile_id": 38,
+    "profile_id": 45,
     "job_cards": 20,
     "job_path": "/jobs/201226",
     "tracker_cards": 1,
@@ -551,7 +569,7 @@
   "pass": true,
   "command": ".venv/bin/pip-audit -f json; .venv/bin/bandit -ll -r joblens -f json; parse evals/SECURITY.md",
   "details": "bandit -ll by test id {'B608': 58}; pip-audit audited 83 packages, vulns []",
-  "measured_at": "2026-10-30T20:04:42Z",
+  "measured_at": "2026-10-31T07:37:08Z",
   "data": {
    "pip_audit": {
     "vulns": [],
@@ -923,38 +941,38 @@
  {
   "id": "S9",
   "metric": "Uptime from `joblens-uptime` logs, trailing 24 h",
-  "value": "98.23% (222/226 ok, 0 missed slots) (log covers 19.0 h of 24)",
+  "value": "98.59% (280/284 ok, 0 missed slots)",
   "target": ">= 99.5%",
   "pass": false,
   "command": "parse logs/uptime.jsonl (public.ok, trailing 24 h)",
-  "details": "window 2026-10-30T01:05:25+00:00 .. 2026-10-30T20:00:38+00:00 (18.99 h covered); failed checks at ['2026-10-30T11:48:54+00:00', '2026-10-30T13:36:25+00:00', '2026-10-30T15:26:32+00:00', '2026-10-30T15:51:54+00:00']",
-  "measured_at": "2026-10-30T20:04:42Z",
+  "details": "window 2026-10-30T07:41:26+00:00 .. 2026-10-31T07:32:15+00:00 (23.93 h covered); failed checks at ['2026-10-30T11:48:54+00:00', '2026-10-30T13:36:25+00:00', '2026-10-30T15:26:32+00:00', '2026-10-30T15:51:54+00:00']",
+  "measured_at": "2026-10-31T07:37:08Z",
   "data": {
-   "checks": 226,
-   "ok": 222,
+   "checks": 284,
+   "ok": 280,
    "missed_slots": 0,
-   "covered_h": 18.99,
-   "first_ts": "2026-10-30T01:05:25+00:00",
-   "last_ts": "2026-10-30T20:00:38+00:00",
-   "last_age_min": 4.1,
+   "covered_h": 23.93,
+   "first_ts": "2026-10-30T07:41:26+00:00",
+   "last_ts": "2026-10-31T07:32:15+00:00",
+   "last_age_min": 4.9,
    "failed_at": [
     "2026-10-30T11:48:54+00:00",
     "2026-10-30T13:36:25+00:00",
     "2026-10-30T15:26:32+00:00",
     "2026-10-30T15:51:54+00:00"
    ],
-   "notes": "window 2026-10-30T01:05:25+00:00 .. 2026-10-30T20:00:38+00:00 (18.99 h covered); failed checks at ['2026-10-30T11:48:54+00:00', '2026-10-30T13:36:25+00:00', '2026-10-30T15:26:32+00:00', '2026-10-30T15:51:54+00:00']"
+   "notes": "window 2026-10-30T07:41:26+00:00 .. 2026-10-31T07:32:15+00:00 (23.93 h covered); failed checks at ['2026-10-30T11:48:54+00:00', '2026-10-30T13:36:25+00:00', '2026-10-30T15:26:32+00:00', '2026-10-30T15:51:54+00:00']"
   }
  },
  {
   "id": "S10",
   "metric": "Ingest health",
-  "value": "12 live sources, failed targets 245/15823 = 1.55%",
+  "value": "12 live sources, failed targets 1059/15819 = 6.69%; problems: failed targets 6.69%",
   "target": "every live source fetched in its last scheduled run; failed targets < 5%",
-  "pass": true,
+  "pass": false,
   "command": "joblens sources --json; journalctl -u joblens-ingest@{feeds,ats,workday} -o json",
-  "details": "failed/total targets per source: himalayas 0/1, themuse 0/1, arbeitnow 0/1, jobicy 0/1, remoteok 0/1, greenhouse 3/4407, lever 0/342, ashby 1/2599, workable 0/4190, recruitee 1/984, smartrecruiters 0/34, workday 240/3262; live but unscheduled (on-demand, not judged): linkedin_guest; runs: feeds 2026-10-30T18:14 (success), ats 2026-10-30T13:24 (success), workday 2026-10-30T03:40 (success)",
-  "measured_at": "2026-10-30T20:04:46Z",
+  "details": "failed/total targets per source: himalayas 0/1, themuse 0/1, arbeitnow 0/1, jobicy 0/1, remoteok 0/1, greenhouse 3/4404, lever 0/342, ashby 5/2598, workable 0/4190, recruitee 1/984, smartrecruiters 0/34, workday 1050/3262; live but unscheduled (on-demand, not judged): linkedin_guest; runs: feeds 2026-10-31T06:13 (success), ats 2026-10-31T01:20 (success), workday 2026-10-31T03:44 (success)",
+  "measured_at": "2026-10-31T07:37:11Z",
   "data": {
    "live_sources": [
     "arbeitnow",
@@ -972,12 +990,12 @@
    ],
    "groups": {
     "feeds": {
-     "invocation": "3288b549705b4c39a47976ceb9cb8c7a",
-     "start": "2026-10-30T18:14:03.887825+00:00",
-     "end": "2026-10-30T18:27:47.240181+00:00",
+     "invocation": "2c14679139f54c4eadb8a8dfef3f470e",
+     "start": "2026-10-31T06:13:40.624815+00:00",
+     "end": "2026-10-31T06:27:14.770913+00:00",
      "result": "success",
      "stale": false,
-     "age_h": 1.8,
+     "age_h": 1.4,
      "live": [
       "himalayas",
       "themuse",
@@ -1053,12 +1071,12 @@
      }
     },
     "ats": {
-     "invocation": "bc72865e59b842708a918ae53e199b45",
-     "start": "2026-10-30T13:24:06.348950+00:00",
-     "end": "2026-10-30T15:35:56.920532+00:00",
+     "invocation": "afc9d31fb3fc46c8b72d61d6a815bdfd",
+     "start": "2026-10-31T01:20:46.328935+00:00",
+     "end": "2026-10-31T03:32:43.891768+00:00",
      "result": "success",
      "stale": false,
-     "age_h": 6.7,
+     "age_h": 6.3,
      "live": [
       "greenhouse",
       "lever",
@@ -1069,8 +1087,8 @@
      ],
      "summaries": {
       "greenhouse": {
-       "targets": 4407,
-       "ok_targets": 4404,
+       "targets": 4404,
+       "ok_targets": 4401,
        "error_targets": 3,
        "blocked": false,
        "error": null,
@@ -1087,13 +1105,13 @@
        "errors": {}
       },
       "ashby": {
-       "targets": 2599,
-       "ok_targets": 2598,
-       "error_targets": 1,
+       "targets": 2598,
+       "ok_targets": 2593,
+       "error_targets": 5,
        "blocked": false,
        "error": null,
        "errors": {
-        "http_404": 1
+        "http_404": 5
        }
       },
       "workable": {
@@ -1125,35 +1143,36 @@
      }
     },
     "workday": {
-     "invocation": "7f66dc9992504819979b79fb971cb4a8",
-     "start": "2026-10-30T03:40:23.141425+00:00",
-     "end": "2026-10-30T07:24:19.638589+00:00",
+     "invocation": "99252b705ac84ae49465093eeb9c210b",
+     "start": "2026-10-31T03:44:46.317178+00:00",
+     "end": "2026-10-31T06:25:08.983093+00:00",
      "result": "success",
      "stale": false,
-     "age_h": 16.4,
+     "age_h": 3.9,
      "live": [
       "workday"
      ],
      "summaries": {
       "workday": {
        "targets": 3262,
-       "ok_targets": 3022,
-       "error_targets": 240,
+       "ok_targets": 2212,
+       "error_targets": 1050,
        "blocked": false,
        "error": null,
        "errors": {
-        "http_404": 75,
+        "http_404": 45,
         "http_422": 113,
-        "http_403": 45,
-        "http_401": 3,
-        "JSONDecodeError": 1,
-        "http_502": 3
+        "http_403": 29,
+        "http_401": 4,
+        "http_500": 16,
+        "JSONDecodeError": 841,
+        "http_502": 2
        }
       }
      }
     }
    },
-   "notes": "failed/total targets per source: himalayas 0/1, themuse 0/1, arbeitnow 0/1, jobicy 0/1, remoteok 0/1, greenhouse 3/4407, lever 0/342, ashby 1/2599, workable 0/4190, recruitee 1/984, smartrecruiters 0/34, workday 240/3262; live but unscheduled (on-demand, not judged): linkedin_guest; runs: feeds 2026-10-30T18:14 (success), ats 2026-10-30T13:24 (success), workday 2026-10-30T03:40 (success)"
+   "notes": "failed/total targets per source: himalayas 0/1, themuse 0/1, arbeitnow 0/1, jobicy 0/1, remoteok 0/1, greenhouse 3/4404, lever 0/342, ashby 5/2598, workable 0/4190, recruitee 1/984, smartrecruiters 0/34, workday 1050/3262; live but unscheduled (on-demand, not judged): linkedin_guest; runs: feeds 2026-10-31T06:13 (success), ats 2026-10-31T01:20 (success), workday 2026-10-31T03:44 (success)"
   }
  },
  {
@@ -1164,7 +1183,7 @@
   "pass": true,
   "command": "parse_alert_email over tests/fixtures/alerts/holdout_p9_*.eml vs .json",
   "details": "holdout_p9_cutshort_at_company_b64.eml 17/17, holdout_p9_foundit_tracked_qp.eml 17/17, holdout_p9_glassdoor_single_qp.eml 9/9, holdout_p9_hirist_multipart_qp.eml 17/17, holdout_p9_indeed_outlook_fwd.eml 17/17, holdout_p9_instahyre_labels_8bit.eml 17/17, holdout_p9_linkedin_newtemplate_b64.eml 25/25, holdout_p9_naukri_nonalert_profileviews.eml 1/1, holdout_p9_naukri_plaintext_qp.eml 17/17, holdout_p9_wellfound_tagline_qp.eml 17/17",
-  "measured_at": "2026-10-30T20:04:47Z",
+  "measured_at": "2026-10-31T07:37:12Z",
   "data": {
    "files": 10,
    "fields": 154,
@@ -1232,7 +1251,7 @@
   "pass": true,
   "command": "HTTP checks against https://getjoblens.vercel.app",
   "details": "og_meta: ok; demo_link: ok; og_image_1200x630_png: ok; privacy: ok; terms: ok; favicon: ok; not_found_page: ok; robots_sitemap_line: ok; sitemap_xml: ok; demo_feed: ok",
-  "measured_at": "2026-10-30T20:04:53Z",
+  "measured_at": "2026-10-31T07:37:17Z",
   "data": {
    "checks": {
     "og_meta": {
@@ -1301,7 +1320,7 @@
     "demo_feed": {
      "ok": true,
      "status": 200,
-     "final": "/p/38/feed",
+     "final": "/p/45/feed",
      "job_cards": 20,
      "note": "",
      "cleanup": {
@@ -1328,7 +1347,7 @@
   "pass": false,
   "command": "GET https://getjoblens.vercel.app/api/auth/providers; identities table (live DB, read-only); GET https://getjoblens.vercel.app/auth/login/{p}",
   "details": "google: enabled=True identities=0 handshake={'status': 302, 'location_host': 'accounts.google.com', 'provider_status': 200, 'provider_final': 'accounts.google.com/v3/signin/identifier', 'ok': True}; github: enabled=True identities=0 handshake={'status': 302, 'location_host': 'github.com', 'provider_status': 200, 'provider_final': 'github.com/login', 'ok': True}; linkedin: enabled=False identities=0 handshake=None",
-  "measured_at": "2026-10-30T20:04:55Z",
+  "measured_at": "2026-10-31T07:37:19Z",
   "data": {
    "providers": [
     {

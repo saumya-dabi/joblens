@@ -1,7 +1,7 @@
 # Sources
 
 Every connector lives in `joblens/ingest/sources/`. Timer groups are in `joblens/cli.py` (`GROUPS`) and
-`deploy/systemd/`: **ats** every 6 h, **workday** daily, **feeds** every 2 h (the feeds run ends with `joblens expire`,
+`deploy/systemd/`: **ats** every 6 h, **workday** daily at 00:30Z (kept clear of Workday's weekly maintenance, Fri 23:00-Sat 03:00 Pacific, when every tenant answers with HTML), **feeds** every 2 h (the feeds run ends with `joblens expire`,
 then `joblens retain`).
 LinkedIn guest runs only on demand (`joblens fanout`, on a user's titles and locations). ToS notes come from spike S1
 (`spikes/001-source-reachability/README.md`). Health: `joblens sources`; acceptance metrics: `joblens stats`.
