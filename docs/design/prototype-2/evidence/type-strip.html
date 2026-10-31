@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Type test: the zero in prose and pay</title>
+<style>
+/* Fallback is Courier on purpose: if a face fails to load, the row turns visibly typewriter. */
+@font-face { font-family: "T-Next"; src: url("../fonts/atkinson-next.woff2") format("woff2"); font-weight: 200 800; }
+@font-face { font-family: "T-Mono"; src: url("../fonts/atkinson-mono.woff2") format("woff2"); font-weight: 200 800; }
+@font-face { font-family: "T-Public"; src: url("../fonts/public-sans.woff2") format("woff2"); font-weight: 100 900; }
+/* IBM Plex Sans has Reserved Font Name "Plex"; its subset lives outside the repo, loaded only for this test. */
+@font-face { font-family: "T-Plex"; src: url("file:///home/opc/.hermes/cache/scratch/jl-d3/plex-sans.woff2") format("woff2"); font-weight: 100 700; }
+* { box-sizing: border-box; }
+body { margin: 0; padding: 40px 48px 48px; background: #fff; color: #14171c; font: 400 15px/1.45 "T-Next", "Courier New", monospace; }
+h1 { font: 700 26px/1.2 "T-Next", "Courier New", monospace; letter-spacing: -0.015em; margin: 0 0 4px; }
+p.lede { margin: 0 0 28px; color: #3f4652; max-width: 80ch; }
+.row { display: grid; grid-template-columns: 220px 1fr; gap: 6px 28px; padding: 22px 0; border-top: 1px solid #e3e6ea; }
+.name { font-weight: 700; font-size: 15px; }
+.name small { display: block; font-weight: 400; color: #5b6370; font-size: 13px; margin-top: 2px; }
+.s-display { font-size: 34px; font-weight: 700; letter-spacing: -0.015em; line-height: 1.15; }
+.s-body { font-size: 17px; line-height: 1.5; }
+.s-card { font-size: 14px; color: #3f4652; }
+.s-glyph { font-size: 44px; line-height: 1.1; letter-spacing: 0.06em; }
+.f-next { font-family: "T-Next", "Courier New", monospace; }
+.f-plex { font-family: "T-Plex", "Courier New", monospace; }
+.f-public { font-family: "T-Public", "Courier New", monospace; }
+.f-mono { font-family: "T-Mono", "Courier New", monospace; }
+.ss01 { font-feature-settings: "ss01"; }
+.tnum { font-variant-numeric: tabular-nums; }
+.note { color: #5b6370; font-size: 13px; }
+</style>
+</head>
+<body>
+<h1>Which zero reads cleanly in prose and pay?</h1>
+<p class="lede">Same strings in each candidate, at display (34 px / 700), body (17 px / 400) and card meta (14 px). The last
+row is Atkinson Hyperlegible Mono, which stays for line IDs and scores in every option. Fallback is Courier: a row in
+Courier means its font failed to load.</p>
+
+<div class="row f-next">
+  <div class="name">Atkinson Hyperlegible Next<small>brief default · OFL 1.1 · slashed zero only</small></div>
+  <div>
+    <div class="s-display">₹10–15 LPA · 10 yrs · 2025</div>
+    <div class="s-body">₹10–15 LPA · 10 yrs · 2025 · 100 points · Posted 10 h ago. Your top 10 were read against 100 lines.</div>
+    <div class="s-card tnum">Bengaluru · ₹10–15 LPA · 10 h ago · about 100 applicants · USD 160–190k · €70–80k</div>
+    <div class="s-glyph">0 O o 8 B Il1 |</div>
+  </div>
+</div>
+
+<div class="row f-plex">
+  <div class="name">IBM Plex Sans<small>OFL 1.1 (RFN “Plex”) · plain zero</small></div>
+  <div>
+    <div class="s-display">₹10–15 LPA · 10 yrs · 2025</div>
+    <div class="s-body">₹10–15 LPA · 10 yrs · 2025 · 100 points · Posted 10 h ago. Your top 10 were read against 100 lines.</div>
+    <div class="s-card tnum">Bengaluru · ₹10–15 LPA · 10 h ago · about 100 applicants · USD 160–190k · €70–80k</div>
+    <div class="s-glyph">0 O o 8 B Il1 |</div>
+  </div>
+</div>
+
+<div class="row f-public">
+  <div class="name">Public Sans<small>chosen text face · OFL 1.1 · USWDS · plain zero, tailed l</small></div>
+  <div>
+    <div class="s-display">₹10–15 LPA · 10 yrs · 2025</div>
+    <div class="s-body">₹10–15 LPA · 10 yrs · 2025 · 100 points · Posted 10 h ago. Your top 10 were read against 100 lines.</div>
+    <div class="s-card tnum">Bengaluru · ₹10–15 LPA · 10 h ago · about 100 applicants · USD 160–190k · €70–80k</div>
+    <div class="s-glyph">0 O o 8 B Il1 |</div>
+  </div>
+</div>
+
+<div class="row f-mono">
+  <div class="name">Atkinson Hyperlegible Mono<small>data only · no ₹ glyph</small></div>
+  <div>
+    <div class="s-display">[L4] 69 · cap 69 · 10 h</div>
+    <div class="s-body">[L4] [L10] 81 checked · 74 estimate · 607 jobs · 10 of 10 read · 2 left today</div>
+    <div class="s-glyph">0 O o 8 B Il1 |</div>
+  </div>
+</div>
+</body>
+</html>
