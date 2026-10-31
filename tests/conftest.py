@@ -30,6 +30,9 @@ def _no_ambient_origin_key(monkeypatch):
     # Same for the cutover's read-only mode (JOBLENS_READ_ONLY): a leaked "true" would turn every write into a 503.
     monkeypatch.setenv("JOBLENS_READ_ONLY", "")
     monkeypatch.delenv("JOBLENS_READ_ONLY", raising=False)
+    # And the EC2 secret guard (JOBLENS_REQUIRE_SECRET): a leaked "1" would make every Settings() without a key fail.
+    monkeypatch.setenv("JOBLENS_REQUIRE_SECRET", "")
+    monkeypatch.delenv("JOBLENS_REQUIRE_SECRET", raising=False)
 
 
 @pytest.fixture
