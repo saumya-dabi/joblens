@@ -141,22 +141,75 @@ def test_job_page_shows_the_free_check_meter(env):  # noqa: F811
     assert "Unlimited deep checks" in signed_in and "free deep checks left today" not in signed_in
 
 
+# DESIGN.md v2 front matter: the "Cited" palette, defined once in app.css's first :root block (Plan D, Task D1).
+V2_TOKENS = {
+    "--paper": "#ffffff",
+    "--ground": "#f6f7f9",
+    "--ink": "#14171c",
+    "--ink-2": "#3f4652",
+    "--ink-3": "#5b6370",
+    "--rule": "#e3e6ea",
+    "--rule-strong": "#848d98",
+    "--lens": "#2348c9",
+    "--lens-deep": "#1a3699",
+    "--lens-tint": "#eaeffc",
+    "--strong": "#005766",
+    "--strong-tint": "#e0f0f2",
+    "--partial": "#4a5260",
+    "--partial-tint": "#eef0f3",
+    "--gap": "#bd400d",
+    "--gap-ink": "#8f300a",
+    "--gap-tint": "#fdeee7",
+    "--brand-ink": "#0f1419",
+    "--brand-amber": "#ffb000",
+    "--on-ink": "#f4f6f8",
+    "--on-ink-2": "#b9c0ca",
+}
+ALIAS_START = "/* ---------- transition aliases: removed in Task D11"
+ALIAS_END = "/* ---------- end of transition aliases ---------- */"
+
+
 def test_css_has_no_alias_tokens_has_tab_rules_and_no_external_urls():
+    """v2 contract (Plan D, D1): DESIGN.md v2 tokens in the first :root block; the v1 component variables (--room,
+    --chart, --lit, ...) survive ONLY as transition aliases onto v2 tokens, in one marked block, until Task D11 rebuilds
+    the last v1 component and deletes the block. Outside that block the old names may be used (var()) but never
+    defined, and the old palette's colours (lamp yellow, duochrome red/green, Optician Sans) are gone."""
     css = CSS.read_text()
     assert not re.search(r"https?://", css)
+    root = re.search(r":root\s*{(.*?)}", css, re.S)
+    assert root, "app.css opens with the v2 :root token block"
+    for name, value in V2_TOKENS.items():
+        assert re.search(rf"{name}:\s*{value};", root.group(1), re.I), name
+    assert css.count(ALIAS_START) == 1 and css.count(ALIAS_END) == 1
+    head, rest = css.split(ALIAS_START, 1)
+    aliases, tail = rest.split(ALIAS_END, 1)
+    for legacy in ("--room", "--chart", "--lit", "--duo-red", "--duo-green", "--font-display", "--hl"):
+        assert re.search(rf"{legacy}:\s*var\(--", aliases), legacy  # each alias points at a v2 token
+    for name, value in re.findall(r"(--[\w-]+):\s*([^;]+);", aliases):
+        assert value.startswith("var(--") or value.endswith(("px", "rem", ")")) or value[0].isdigit(), name
+        assert not re.search(r"#[0-9a-f]{3,8}\b", value, re.I), (
+            f"{name}: aliases map onto v2 tokens, no new hex"
+        )
+    outside = head + tail
     for alias in (
         "--card:",
         "--paper-2:",
-        "--rule-strong:",
         "--accent",
         "--mark",
         "--font-body",
         "--radius",
         "--shadow:",
+        "--room:",
+        "--chart:",
+        "--lit:",
+        "--duo-red:",
+        "--duo-green:",
     ):
-        assert alias not in css, alias  # the old palette's names are gone; DESIGN.md tokens only
+        assert alias not in outside, alias  # old palette names are never defined outside the alias block
+    for old in ("#ffd23f", "#f05a4f", "#46b873", "#c42b2b", "#17784a", "optician", 'atkinson hyperlegible"'):
+        assert old not in css.lower(), old  # lamp yellow, duochrome, the v1 faces: gone
     assert not re.search(
-        r"var\(--(card|paper-2|rule-strong|accent|mark|font-body|radius|radius-sm|shadow)\)",
+        r"var\(--(card|paper-2|accent|mark|font-body|radius|radius-sm|shadow)\)",
         FIT_CSS.read_text(),
     )
     for s in STAGES:

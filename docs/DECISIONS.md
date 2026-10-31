@@ -330,3 +330,18 @@ U6 option "S6: measure /jobs/sample". `measure_s6` now audits landing, `/jobs/sa
 the sample feed must meet all four targets. The private feed must still meet Perf/A11y/BP, and its SEO is waived only
 when `failing_seo_audits == ["is-crawlable"]`; any other SEO failure still fails the row. Tests in
 `tests/test_scorecard.py` cover the waiver and its limits. Private feeds stay noindex.
+
+## DR-023: Type is Public Sans (text) + Atkinson Hyperlegible Mono (line ids only) (FIXED, 2026-10-31, owner approved)
+**Context.** The "Cited" redesign (DESIGN.md v2) replaces the v1 optician world's Optician Sans + Atkinson
+Hyperlegible. The brief's default text face, Atkinson Hyperlegible Next, has only a slashed zero (glyphs `zero` and
+`zero.tf`, no plain alternate), so pay and ages read "₹1Ø-15 LPA", "1Ø yrs", "1ØØ points" (evidence:
+`docs/design/DIRECTION-2.md` §4 and its type strip).
+
+**Decision.** Text, display and figures in **Public Sans** (OFL 1.1, no Reserved Font Name; plain zero, ₹ present,
+distinct I/l/1; tabular figures for scores, counts, ages and pay). **Atkinson Hyperlegible Mono** for line ids only
+(`[L4]`, `L10`), where a slashed zero is a feature. Two self-hosted woff2 subsets copied from
+`docs/design/prototype-2/fonts/` with their OFL files: `public-sans.woff2` (27.0 KB, variable 100-900) and
+`atkinson-mono.woff2` (19.6 KB), 46.6 KB total, both preloaded and served immutable. Atkinson Hyperlegible Next is
+not shipped (its subset stays in `prototype-2/evidence/fonts/` as evidence). The v1 font files stay on disk, unloaded,
+until Plan D Task D11 deletes them. Owner (Saumya) approved 2026-10-31. Tests:
+`tests/test_static_caching.py::test_fonts_are_immutable_and_preloads_match_css`.

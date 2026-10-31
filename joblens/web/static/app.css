@@ -1,81 +1,105 @@
-/* JobLens web UI. One stylesheet, no build step. World: the optician's exam room (DESIGN.md): a dim room, a lit
-   chart, Snellen-black type, the red/green duochrome test and the cap gauge. Fonts are self-hosted (OFL):
-   Optician Sans (display: chart rows, page titles, score numerals) and Atkinson Hyperlegible (all reading text). */
+/* JobLens web UI. One stylesheet, no build step. World: "Cited" (DESIGN.md v2): a calm, white, exact, type-led page
+   where every point of a score cites the resume line that earned it. Lens blue is the only accent; verdicts are
+   shape + word + colour. Fonts are self-hosted (OFL 1.1, DR-023): Public Sans for all text, display and figures
+   (tabular), Atkinson Hyperlegible Mono for line ids only. */
 
-@font-face { font-family: "Optician Sans"; src: url("fonts/optician-sans.woff2") format("woff2");
-  font-weight: 400; font-style: normal; font-display: swap; }
-@font-face { font-family: "Atkinson Hyperlegible"; src: url("fonts/atkinson-400.woff2") format("woff2");
-  font-weight: 400; font-style: normal; font-display: swap; }
-@font-face { font-family: "Atkinson Hyperlegible"; src: url("fonts/atkinson-400i.woff2") format("woff2");
-  font-weight: 400; font-style: italic; font-display: swap; }
-@font-face { font-family: "Atkinson Hyperlegible"; src: url("fonts/atkinson-700.woff2") format("woff2");
-  font-weight: 700; font-style: normal; font-display: swap; }
+@font-face { font-family: "Public Sans"; src: url("fonts/public-sans.woff2") format("woff2");
+  font-weight: 100 900; font-style: normal; font-display: swap; }
+@font-face { font-family: "Atkinson Hyperlegible Mono"; src: url("fonts/atkinson-mono.woff2") format("woff2");
+  font-weight: 200 800; font-style: normal; font-display: swap; }
 
 :root {
   color-scheme: light;
-  /* exam room: the dark shell (top bar, landing hero and close band, footer) */
-  --room: #101820; --room-2: #18232e; --room-3: #223040; --room-rule: #2b3a49;
-  --room-ink: #f4f6f7; --room-ink-2: #a9b4bf;
-  /* chart: the light working ground (chart) and the lit panel (paper) */
-  --chart: #f2f4f5; --paper: #ffffff; --ink: #0f1419; --ink-2: #39424d; --ink-3: #59636e;
-  --rule: #d3d9de; --rule-2: #a7b0b8;
-  /* verdicts (the duochrome): never decorative */
-  --strong: #17784a; --strong-ink: #11603a; --strong-bg: #ddf1e5; --duo-green: #46b873;
-  --partial: #b07800; --partial-ink: #8a5a00; --partial-bg: #f8ebcc;
-  --gap: #c42b2b; --gap-ink: #9e1f1f; --gap-bg: #fbe4e2; --duo-red: #f05a4f;
-  /* lamp: only "fresh" (posted under 48 h) and the focus halo */
-  --lit: #ffd23f; --lit-bg: #fff4c2;
+  /* DESIGN.md v2 colours: paper and ground, three inks, two rules */
+  --paper: #ffffff; --ground: #f6f7f9;
+  --ink: #14171c; --ink-2: #3f4652; --ink-3: #5b6370;
+  --rule: #e3e6ea; --rule-strong: #848d98;
+  /* lens blue: the one accent (links, focus, the citation token) */
+  --lens: #2348c9; --lens-deep: #1a3699; --lens-tint: #eaeffc; --lens-tint-hover: #dde5fb;
+  /* verdicts: shape + word + colour, never decorative; gap is for verdicts only (never a button) */
+  --strong: #005766; --strong-tint: #e0f0f2;
+  --partial: #4a5260; --partial-tint: #eef0f3;
+  --gap: #bd400d; --gap-ink: #8f300a; --gap-tint: #fdeee7;
+  /* brand: the J-loupe tile and the ink band */
+  --brand-ink: #0f1419; --brand-amber: #ffb000; --on-ink: #f4f6f8; --on-ink-2: #b9c0ca;
 
-  --font-display: "Optician Sans", "Atkinson Hyperlegible", ui-sans-serif, system-ui, sans-serif;
-  --font-text: "Atkinson Hyperlegible", ui-sans-serif, system-ui, sans-serif;
+  --font-text: "Public Sans", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-data: "Atkinson Hyperlegible Mono", ui-monospace, "SFMono-Regular", Menlo, monospace;
 
-  --t-xs: 0.8125rem; --t-sm: 0.9375rem; --t-base: 1.0625rem; --t-md: 1.25rem; --t-lg: 1.5rem;
-  --t-xl: 2rem; --t-2xl: 2.75rem;
   --s1: 4px; --s2: 8px; --s3: 12px; --s4: 16px; --s5: 24px; --s6: 32px; --s7: 48px; --s8: 64px; --s9: 96px;
-  --r-sm: 6px; --r: 10px; --r-lg: 14px;
-  --line: 1.75px;
-  --shadow-card: 0 1px 2px rgb(15 20 25 / 0.06), 0 6px 18px -10px rgb(15 20 25 / 0.22);
-  --shadow-lift: 0 2px 4px rgb(15 20 25 / 0.08), 0 16px 36px -18px rgb(15 20 25 / 0.35);
-  --glow: 0 0 0 1px rgb(255 255 255 / 0.06), 0 40px 90px -40px rgb(0 0 0 / 0.75);
-  --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
-  --wrap: 1200px;
-  --gutter: clamp(1rem, 4vw, 2.5rem);
-
-  /* matched-skill highlight (<mark>): a neutral step between chart and rule, never the lamp */
-  --hl: #e6eaed;
-  /* score breakdown series: an ink ramp, never verdict or lamp colours */
-  --c-title: #0f1419; --c-skills: #39424d; --c-seniority: #59636e; --c-location: #7d8792;
-  --c-freshness: #a7b0b8; --c-salary: #c2c9cf; --c-competition: #d3d9de;
+  --r-token: 4px; --r-sm: 6px; --r-control: 8px; --r-md: 10px; --r-lg: 14px; --r-pill: 999px;
+  --gutter: clamp(16px, 4vw, 40px);
+  --max: 1200px;
+  --shadow-pop: 0 2px 4px rgb(20 23 28 / 0.06), 0 12px 32px -12px rgb(20 23 28 / 0.28);
+  --ease: cubic-bezier(0.16, 1, 0.3, 1);
 }
+
+/* ---------- transition aliases: removed in Task D11 ----------
+   v1 components not yet rebuilt (Plan D waves 2-4) still read these names. Each maps onto a v2 token so the whole site
+   wears the v2 palette and type now; no new colours here. Task D11 deletes this block with the last v1 component. */
+:root {
+  /* the v1 dark shell ("room") becomes the brand-ink band */
+  --room: var(--brand-ink);
+  --room-2: color-mix(in srgb, var(--brand-ink) 88%, var(--on-ink));
+  --room-3: color-mix(in srgb, var(--brand-ink) 80%, var(--on-ink));
+  --room-rule: color-mix(in srgb, var(--brand-ink) 78%, var(--on-ink-2));
+  --room-ink: var(--on-ink); --room-ink-2: var(--on-ink-2);
+  /* the v1 light ground ("chart") and second rule */
+  --chart: var(--ground); --rule-2: var(--rule-strong);
+  /* v1 verdict inks and backgrounds; the v1 red/green swatches take the verdict colours */
+  --strong-ink: var(--strong); --strong-bg: var(--strong-tint); --duo-green: var(--strong);
+  --partial-ink: var(--partial); --partial-bg: var(--partial-tint);
+  --gap-bg: var(--gap-tint); --duo-red: var(--gap);
+  /* the v1 yellow highlight (fresh badge, focus halo) becomes the lens tint */
+  --lit: var(--lens-tint); --lit-bg: var(--lens-tint);
+  /* matched-skill highlight (<mark>) */
+  --hl: var(--partial-tint);
+  /* score breakdown series: an ink ramp, never verdict colours */
+  --c-title: var(--ink); --c-skills: var(--ink-2); --c-seniority: var(--ink-3); --c-location: var(--rule-strong);
+  --c-freshness: color-mix(in srgb, var(--rule-strong) 65%, var(--paper));
+  --c-salary: color-mix(in srgb, var(--rule-strong) 45%, var(--paper));
+  --c-competition: color-mix(in srgb, var(--rule-strong) 28%, var(--paper));
+  /* type: the v1 display face is Public Sans; the v1 scale steps onto DESIGN.md sizes */
+  --font-display: var(--font-text);
+  --t-xs: 0.8125rem; --t-sm: 0.9375rem; --t-base: 1rem; --t-md: 1.125rem; --t-lg: 1.375rem;
+  --t-xl: 2rem; --t-2xl: 2.75rem;
+  /* shape, depth, motion, measure */
+  --r: var(--r-md); --line: 1.75px;
+  --shadow-card: 0 1px 2px rgb(20 23 28 / 0.05); --shadow-lift: var(--shadow-pop); --glow: var(--shadow-pop);
+  --ease-out: var(--ease); --wrap: var(--max);
+}
+/* ---------- end of transition aliases ---------- */
 
 /* ---------- base ---------- */
 *, *::before, *::after { box-sizing: border-box; }
-html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; scrollbar-color: var(--rule-2) transparent; }
-body { margin: 0; background: var(--chart); color: var(--ink); font: 400 var(--t-base)/1.55 var(--font-text);
-  -webkit-font-smoothing: antialiased; -moz-osx-font-smoothing: grayscale; min-height: 100vh;
-  display: flex; flex-direction: column; }
+html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; scrollbar-color: var(--on-ink-2) transparent; }
+body { margin: 0; background: var(--ground); color: var(--ink); font: 400 1rem/1.55 var(--font-text);
+  font-variant-numeric: tabular-nums; -webkit-font-smoothing: antialiased; -moz-osx-font-smoothing: grayscale;
+  caret-color: var(--lens); min-height: 100vh; display: flex; flex-direction: column; }
 main { flex: 1; outline: none; }
-::selection { background: var(--lit); color: var(--ink); }
-input, textarea, select, button { font: inherit; color: inherit; caret-color: var(--ink); }
+::selection { background: var(--lens-tint); color: var(--ink); }
+input, textarea, select, button { font: inherit; color: inherit; caret-color: var(--lens); }
 img, svg { display: block; max-width: 100%; }
 p { margin: 0 0 0.85em; text-wrap: pretty; }
-h1, h2, h3 { margin: 0 0 0.45em; line-height: 1.12; text-wrap: balance; font-weight: 700; }
-a { color: inherit; text-decoration-line: underline; text-decoration-thickness: 1.5px;
-  text-decoration-color: var(--rule-2); text-underline-offset: 0.22em; }
-a:hover { text-decoration-color: currentColor; }
-:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; box-shadow: 0 0 0 5px var(--lit); border-radius: 4px; }
-.room :focus-visible { outline-color: var(--room-ink); }
-.room .chart :focus-visible { outline-color: var(--ink); }
+h1, h2, h3 { margin: 0 0 0.45em; line-height: 1.15; text-wrap: balance; font-weight: 700; letter-spacing: -0.015em; }
+a { color: var(--lens); text-decoration-line: underline; text-decoration-thickness: 1px; text-underline-offset: 0.18em; }
+a:hover { color: var(--lens-deep); text-decoration-thickness: 2px; }
+/* the lens focus ring: 2 px lens blue everywhere; on the ink band it turns on-ink (lens blue fails 3:1 there) */
+:focus-visible { outline: 2px solid var(--lens); outline-offset: 2px; border-radius: 4px; }
+.room :focus-visible { outline-color: var(--on-ink); }
+.room .chart :focus-visible { outline-color: var(--lens); }
 mark { background: var(--hl); color: var(--ink); padding: 0.05em 0.3em; border-radius: 3px; box-decoration-break: clone; -webkit-box-decoration-break: clone; }
-code { font-family: ui-monospace, "SFMono-Regular", Menlo, monospace; font-size: 0.9em; background: var(--chart); padding: 0.1em 0.35em; border-radius: 4px; }
+code { font-family: ui-monospace, "SFMono-Regular", Menlo, monospace; font-size: 0.9em; background: var(--ground); padding: 0.1em 0.35em; border-radius: 4px; }
 q { quotes: "\201C" "\201D"; }
 .num { font-variant-numeric: tabular-nums; }
+/* line ids ([L4], L10) only: the one place the mono face appears */
+.data { font-family: var(--font-data); font-variant-numeric: tabular-nums; }
 .visually-hidden { position: absolute !important; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
 .sprite { position: absolute; width: 0; height: 0; overflow: hidden; }
-.skip { position: absolute; left: 1rem; top: -4rem; z-index: 50; background: var(--lit); color: var(--ink);
+.skip { position: absolute; left: 1rem; top: -4rem; z-index: 50; background: var(--ink); color: var(--paper);
   padding: 0.6rem 1rem; border-radius: var(--r-sm); font-weight: 700; }
 .skip:focus { top: 1rem; }
-.wrap { width: 100%; max-width: var(--wrap); margin-inline: auto; padding-inline: var(--gutter); }
+.wrap { width: 100%; max-width: var(--max); margin-inline: auto; padding-inline: var(--gutter); }
 .narrow { max-width: 760px; }
 .icon { width: 1.15em; height: 1.15em; flex: none; }
 .icon-sm, .icon-xs { width: 0.95em; height: 0.95em; display: inline-block; vertical-align: -0.12em; }
@@ -85,12 +109,12 @@ q { quotes: "\201C" "\201D"; }
 .hint { color: var(--ink-3); font-size: var(--t-sm); }
 .js .js-hide { display: none !important; }
 
-/* ---------- type: the display voice is the eye-chart face; never tracked, never for long text ---------- */
-.display { font-family: var(--font-display); font-weight: 400; letter-spacing: 0; line-height: 1.02; }
-.h1 { font-family: var(--font-display); font-weight: 400; font-size: clamp(1.6rem, 1.1rem + 1.6vw, 2.35rem); line-height: 1.08; }
-.h2 { font-family: var(--font-display); font-weight: 400; font-size: clamp(1.35rem, 1rem + 1.1vw, 1.85rem); line-height: 1.1; }
-.h3 { font-size: var(--t-md); font-weight: 700; }
-.lede, .lead { font-size: var(--t-md); color: var(--ink-2); max-width: 62ch; }
+/* ---------- type: Public Sans throughout; display sizes per DESIGN.md (700, tightened), never all caps ---------- */
+.display { font-family: var(--font-text); font-weight: 700; letter-spacing: -0.03em; line-height: 1.02; }
+.h1 { font-family: var(--font-text); font-weight: 700; font-size: clamp(1.625rem, 1.3rem + 1vw, 2rem); line-height: 1.15; letter-spacing: -0.02em; }
+.h2 { font-family: var(--font-text); font-weight: 700; font-size: 1.375rem; line-height: 1.2; letter-spacing: -0.015em; }
+.h3 { font-size: 1.125rem; font-weight: 700; line-height: 1.3; letter-spacing: -0.01em; }
+.lede, .lead { font-size: 1.125rem; line-height: 1.5; color: var(--ink-2); max-width: 62ch; }
 .fineprint { font-size: var(--t-sm); color: var(--ink-3); }
 
 /* ---------- buttons ---------- */
@@ -399,7 +423,7 @@ q { quotes: "\201C" "\201D"; }
 .job-main, .fit-slot { display: contents; }
 .job-card .score { grid-area: score; }
 .job-title { grid-area: title; font-size: var(--t-md); font-weight: 700; margin: 0 0 2px; line-height: 1.25; }
-.job-title a { text-decoration: none; }
+.job-title a { color: var(--ink); text-decoration: none; }
 .job-title a:hover { text-decoration: underline; text-decoration-color: var(--ink); }
 .job-title a:visited { color: var(--ink-3); }
 .job-co { grid-area: co; margin: 0; color: var(--ink-2); display: flex; flex-wrap: wrap; gap: 4px 10px; align-items: center; }
@@ -618,7 +642,7 @@ progress::-moz-progress-bar { background: var(--ink); border-radius: 999px; }
 .gap-q { font-weight: 700; }
 .breakdown { width: 100%; border-collapse: collapse; margin-top: 1rem; font-size: 0.9375rem; }
 .breakdown th, .breakdown td { text-align: left; padding: 0.6rem 0.5rem; border-bottom: 1px solid var(--chart); vertical-align: top; }
-.breakdown thead th { font-size: 0.8125rem; text-transform: uppercase; color: var(--ink-3); border-bottom: 1.5px solid var(--rule); }
+.breakdown thead th { font-size: 0.8125rem; color: var(--ink-3); border-bottom: 1.5px solid var(--rule); }
 .breakdown tbody th { white-space: nowrap; }
 .breakdown .num { white-space: nowrap; font-variant-numeric: tabular-nums; }
 .breakdown mark { display: inline-block; margin: 0 0.1rem 0.2rem 0; }
