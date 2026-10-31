@@ -93,7 +93,7 @@ def test_landing_has_demo_cta_and_twitter_card(client):
     m = page.meta
     assert m["twitter:card"] == "summary_large_image"
     assert m["twitter:title"] and m["twitter:description"]
-    assert m["twitter:image"] == f"{BASE}/static/og.png" == m["og:image"]
+    assert m["twitter:image"].startswith(f"{BASE}/static/og.png?v=") and m["twitter:image"] == m["og:image"]
     assert m["og:image:width"] == "1200" and m["og:image:height"] == "630"
 
 

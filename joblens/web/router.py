@@ -152,7 +152,9 @@ def render(request: Request, name: str, code: int = 200, **ctx: Any) -> HTMLResp
     base = {
         "settings": settings,
         "canonical": settings.absolute_url(request.url.path),
-        "og_image": settings.absolute_url("/static/og.png"),
+        "og_image": settings.absolute_url(
+            _static_url("og.png")
+        ),  # versioned: edge caches keep unversioned PNGs a day
         "nav_profile_id": nav_profile_id,
         "has_session": bool(sid),
         # QA-26: the top bar's "Sign in" shows for every guest on every page, not only where the meter is

@@ -122,7 +122,7 @@ def test_public_pages_render(plain, path, text):
     assert text in r.text
     # shared layout: viewport, OpenGraph with absolute URLs from PUBLIC_BASE_URL, skip link, vendored assets
     assert '<meta name="viewport"' in r.text
-    assert 'property="og:image" content="https://getjoblens.vercel.app/static/og.png"' in r.text
+    assert 'property="og:image" content="https://getjoblens.vercel.app/static/og.png?v=' in r.text
     assert f'property="og:url" content="https://getjoblens.vercel.app{path}"' in r.text
     assert 'href="#main"' in r.text and "/static/htmx.min.js?v=" in r.text and "/static/app.css?v=" in r.text
 
