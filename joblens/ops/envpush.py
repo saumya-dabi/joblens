@@ -7,15 +7,21 @@ in /srv/joblens/shared/.env (joblens:joblens, 0600), pushed over ssh by joblens-
 
 - Allow-list: the production DEFAULTS of envsync (always the code values; the secrets file is Hermes' general env),
   the keys envsync copies to the Oracle .env (envsync.COPY) and JOBLENS_SECRET_KEY, JOBLENS_ORIGIN_KEY,
-  SUPABASE_DB_URL, SUPABASE_SYNC_PASSWORD. The never-list wins over all of it: SUPABASE_DB_PASSWORD (admin),
+  SUPABASE_DB_URL, SUPABASE_SYNC_PASSWORD, plus USAJOBS_API_KEY, USAJOBS_EMAIL and OMNIROUTE_BASE_URL (the app reads
+  them from the environment, and the joblens user on EC2 has no ~/.hermes/.env to fall back on). Each is pushed only
+  when the secrets file sets it. The never-list wins over all of it: SUPABASE_DB_PASSWORD (admin),
   VERCEL_TOKEN, JOBLENS_VERCEL_PATH_SECRET, GITHUB_TOKEN, TELEGRAM_*, AWS_*. The EC2 file is fully managed: a key
   removed from the secrets file is gone from EC2 after the next push.
 - JOBLENS_SECRET_KEY must be the key Oracle already uses: from the secrets file, else from the Oracle project .env.
   Both set and different, or neither set, refuses (EC2 never gets a generated key: Gmail grants would be lost).
-- sha256 of the rendered file vs `sudo sha256sum` of the remote one (a missing file counts as changed). On change the
-  content goes over ssh stdin (never argv) into a temp file next to the target: length check, chown, chmod 0600,
-  `mv -T` over the target (atomic), sha256 verified; then `systemctl try-restart` joblens-api and joblens-supa one
-  at a time. Exit 5 (unit not installed yet) is "skipped"; any other failure is reported, the push still counts.
+- Every remote file step runs as joblens (`sudo -n -u joblens`), the owner of /srv/joblens: root never acts on a path
+  in a directory the app user controls (a swapped-in symlink would turn a root chown into an escalation). The sha256
+  of the rendered file is compared with the remote file's (a missing file counts as changed). On change the expected
+  sha256 and the content go over ssh stdin (never argv) into a mktemp file next to the target (umask 077): byte count
+  and sha256 checked, chmod 0600, `mv -f -T` over the target (atomic; joblens owns what it writes and the setgid
+  directory gives the group, so no chown), sha256 verified again. Root only runs `systemctl try-restart` for
+  joblens-api and joblens-supa, one at a time. Exit 5 (unit not installed yet) is "skipped"; any other failure is
+  reported, the push still counts.
 - Every run prints one JSON line (journald) and appends it to logs/envpush.jsonl: key names, sha256 prefixes and
   statuses, never a value. Exit code 1 when the push failed.
 
@@ -40,11 +46,21 @@ from joblens.ops.envexec import parse_env, parse_env_text
 LOG = "envpush"
 LOG_MAX_BYTES = 10 * 1024 * 1024
 REMOTE_ENV = "/srv/joblens/shared/.env"
-REMOTE_OWNER = "joblens:joblens"
+# Owns /srv/joblens (deploy/aws/bootstrap.sh): every remote file step runs as this user, never as root.
+REMOTE_USER = "joblens"
 UNITS = ("joblens-api", "joblens-supa")
 NOT_INSTALLED_RC = 5  # `systemctl try-restart` on a unit that does not exist (verified on the EC2 host)
 SECRET_KEY = "JOBLENS_SECRET_KEY"
-EC2_KEYS = (SECRET_KEY, "JOBLENS_ORIGIN_KEY", "SUPABASE_DB_URL", "SUPABASE_SYNC_PASSWORD")
+EC2_KEYS = (
+    SECRET_KEY,
+    "JOBLENS_ORIGIN_KEY",
+    "SUPABASE_DB_URL",
+    "SUPABASE_SYNC_PASSWORD",
+    # Read from the environment only (the usajobs connector, the LLM client's OmniRoute endpoint); not in COPY.
+    "USAJOBS_API_KEY",
+    "USAJOBS_EMAIL",
+    "OMNIROUTE_BASE_URL",
+)
 NEVER = frozenset({"SUPABASE_DB_PASSWORD", "VERCEL_TOKEN", "JOBLENS_VERCEL_PATH_SECRET", "GITHUB_TOKEN"})
 NEVER_PREFIXES = ("TELEGRAM_", "AWS_")
 HEADER = (
@@ -152,31 +168,36 @@ def _ssh_argv(host: str, key_path: Path, command: str) -> list[str]:
     return ["ssh", "-i", str(key_path), *SSH_OPTIONS, "--", host, command]
 
 
-def _sudo_sh(script: str) -> str:
-    return "sudo -n sh -c " + shlex.quote(script)
+def _as_joblens(script: str) -> str:
+    """Run a POSIX sh script (dash on Ubuntu) as joblens. /srv/joblens/shared is joblens's own setgid directory
+    (2770): a root step in there would follow whatever path the app user put there."""
+    return f"sudo -n -u {REMOTE_USER} sh -c " + shlex.quote(script)
 
 
 def _hash_command() -> str:
     dst = shlex.quote(REMOTE_ENV)
-    return _sudo_sh(f"if [ -f {dst} ]; then sha256sum {dst}; else echo missing; fi")
+    return _as_joblens(f"if [ -f {dst} ]; then sha256sum {dst}; else echo missing; fi")
 
 
 def _write_command(size: int) -> str:
-    """POSIX sh run as root: stdin -> temp file in the target's directory -> checks -> rename over the target.
+    """Stdin is the content's sha256 on one line, then the content: into a mktemp file in the target's directory,
+    byte count and sha256 checked, chmod 0600, renamed over the target. Runs as joblens.
 
-    A short read (connection dropped mid-transfer) or a failed chown/chmod leaves the old file in place.
+    A short or corrupted transfer or any failed step leaves the old file in place (the trap removes the temp file).
     """
     dst = shlex.quote(REMOTE_ENV)
-    return _sudo_sh(
+    return _as_joblens(
         "set -eu\n"
         "umask 077\n"
+        "IFS= read -r want\n"
         f"tmp=$(mktemp {dst}.tmp.XXXXXX)\n"
         "trap 'rm -f \"$tmp\"' EXIT\n"
         'cat > "$tmp"\n'
         f'[ "$(stat -c %s "$tmp")" -eq {size} ] || {{ echo "envpush: short write" >&2; exit 3; }}\n'
-        f'chown {REMOTE_OWNER} "$tmp"\n'
+        'got=$(sha256sum < "$tmp")\n'
+        '[ "${got%% *}" = "$want" ] || { echo "envpush: sha256 mismatch" >&2; exit 4; }\n'
         'chmod 0600 "$tmp"\n'
-        f'mv -T "$tmp" {dst}\n'
+        f'mv -f -T "$tmp" {dst}\n'
     )
 
 
@@ -263,7 +284,8 @@ def push(
         previous = _remote_sha(run, host, key_path, "hash")
         if previous == digest:
             return emit(LOG, "in_sync", changed=False, **base)
-        proc = _remote(run, host, key_path, "write", _write_command(len(data)), data)
+        # The expected sha256 rides on stdin ahead of the content: argv and the remote sudo log carry no digest.
+        proc = _remote(run, host, key_path, "write", _write_command(len(data)), f"{digest}\n".encode() + data)
         if proc.returncode != 0:
             raise RemoteError("write", _stderr(proc))
         if _remote_sha(run, host, key_path, "verify") != digest:

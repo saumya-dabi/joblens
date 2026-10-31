@@ -1,9 +1,12 @@
 """joblens.ops.envpush (Plan B, B6): render the EC2 .env from the Oracle secrets file and push it over ssh.
 
-ssh never leaves this machine. FakeEC2 is the injected runner: it runs each remote command with bash in a sandbox
-where /srv/joblens/shared is a tmp dir (envpush.REMOTE_ENV points into it) and `sudo`, `chown` and `systemctl` are
-stubs that log their arguments, so the real remote shell scripts (temp file, chown/chmod, mv, sha256sum,
-try-restart) run here. Secrets files are tmp files; JOBLENS_SECRETS_FILE never points at the real ~/.hermes/.env.
+ssh never leaves this machine. FakeEC2 is the injected runner: it runs each remote command with bash (the ssh user's
+login shell) in a sandbox where /srv/joblens/shared is a tmp dir (envpush.REMOTE_ENV points into it), so the real
+remote shell scripts (mktemp, byte count and sha256 checks, chmod, mv, sha256sum, try-restart) run here, under each
+installed POSIX shell (`sh`, `bash`, and `dash`, Ubuntu's sh, where present). Stubs: `sudo` runs its command as root,
+or as USER with `-u USER`; `systemctl` and the file tools (mktemp, mv, ...) log who ran them with which arguments; a
+root command or file tool naming a path under /srv/joblens is refused (RB5b). Secrets files are tmp files;
+JOBLENS_SECRETS_FILE never points at the real ~/.hermes/.env.
 """
 
 from __future__ import annotations
@@ -12,6 +15,7 @@ import hashlib
 import json
 import os
 import re
+import shutil
 import stat
 import subprocess
 from pathlib import Path
@@ -19,7 +23,7 @@ from pathlib import Path
 import pytest
 
 from joblens.ops import envpush, envsync
-from joblens.ops.envexec import parse_env
+from joblens.ops.envexec import parse_env, parse_env_text
 
 ROOT = Path(__file__).resolve().parents[1]
 HOST = "ubuntu@203.0.113.7"  # TEST-NET-3
@@ -51,6 +55,11 @@ UNMANAGED = {  # in ~/.hermes/.env for Hermes itself, not in envsync.COPY
     "UNRELATED_SETTING": "fictional-unrelated-MUST-NOT-LEAVE",
 }
 FORBIDDEN = {**NEVER, **UNMANAGED}
+EC2_ONLY = {  # RB6b: read from the environment on EC2, where the joblens user has no ~/.hermes/.env to fall back on
+    "USAJOBS_API_KEY": "fictional-usajobs-key-0123",
+    "USAJOBS_EMAIL": "fictional-jobs@example.org",
+    "OMNIROUTE_BASE_URL": "http://127.0.0.1:20128/v1",
+}
 VALUES = [*ALLOWED.values(), *FORBIDDEN.values()]
 PUSHED = {**envsync.DEFAULTS, **ALLOWED}  # what the EC2 env must hold for {**ALLOWED, **FORBIDDEN}
 
@@ -80,30 +89,69 @@ def _without_secret_key(values: dict[str, str]) -> dict[str, str]:
     return {k: v for k, v in values.items() if k != "JOBLENS_SECRET_KEY"}
 
 
-def _log_line(name: str) -> str:
+def _log_line(name: str, prefix: str = "") -> str:
     # One line per call; line breaks inside an argument (the remote scripts) become spaces.
-    return rf'printf "%s\n" "$(printf "%s" "$*" | tr "\n" " ")" >> "$FAKE_DIR/{name}.log"' + "\n"
+    return rf'printf "%s\n" "{prefix}$(printf "%s" "$*" | tr "\n" " ")" >> "$FAKE_DIR/{name}.log"' + "\n"
+
+
+# RB5b: /srv/joblens is joblens's own tree (shared/ is 2770). Root following a path in there is review finding I1 (the
+# app swaps the temp file for a symlink and root's chown hands it /etc/shadow): no root command may name such a path.
+ROOT_TRIPWIRE = (
+    'if [ "$who" = root ]; then case "$*" in */srv/joblens*)\n'
+    '  echo "fake: root touched /srv/joblens" >&2; exit 97;;\nesac; fi\n'
+)
+
+
+def _spy(tool: str, real: bool = True) -> str:
+    """A remote file tool: logs who runs it (set by the stub sudo; else the ssh user) and its arguments, then runs the
+    real tool, or exits with the rc in $FAKE_DIR/fail-<tool>."""
+    return (
+        "who=${FAKE_USER:-ubuntu}\n"
+        + _log_line("files", f"$who {tool} ")
+        + ROOT_TRIPWIRE
+        + f'if [ -f "$FAKE_DIR/fail-{tool}" ]; then read -r rc < "$FAKE_DIR/fail-{tool}"; exit "$rc"; fi\n'
+        + (f'exec /usr/bin/{tool} "$@"\n' if real else "")
+    )
 
 
 STUBS = {
     # A batch job must never wait for a password: like the real one without a tty, this sudo fails without -n.
-    "sudo": _log_line("sudo")
-    + '[ "$1" = "-n" ] || { echo "sudo: a terminal is required to read the password" >&2; exit 1; }\n'
-    + 'shift\nexec "$@"\n',
-    "chown": _log_line("chown") + 'exit "${FAKE_CHOWN_RC:-0}"\n',
+    # `-u USER` runs the command as USER, else as root; FAKE_USER tells the file tools who they run as.
+    "sudo": '[ "$1" = "-n" ] || { echo "sudo: a terminal is required to read the password" >&2; exit 1; }\n'
+    + 'shift\nwho=root\nif [ "$1" = "-u" ]; then who=$2; shift 2; fi\n'
+    + _log_line("sudo", "$who ")
+    + ROOT_TRIPWIRE
+    + 'FAKE_USER=$who\nexport FAKE_USER\nexec "$@"\n',
     "systemctl": _log_line("systemctl")
     + 'if [ -f "$FAKE_DIR/rc-$2" ]; then exit "$(cat "$FAKE_DIR/rc-$2")"; fi\n',
+    **{tool: _spy(tool) for tool in ("mktemp", "stat", "sha256sum", "chmod", "mv", "rm")},
+    # Never needed (joblens writes the file itself, so it owns it); logged if it ever runs.
+    "chown": _spy("chown", real=False),
+    # The `sh` of `sudo ... sh -c SCRIPT`: the shell under test (dash on Ubuntu).
+    "sh": 'exec "${FAKE_SH:-/bin/sh}" "$@"\n',
     # Only for the default-runner test: drop the options and the host, then run the command as sshd would.
     "ssh": _log_line("ssh")
     + 'while [ "$#" -gt 0 ] && [ "$1" != "--" ]; do shift; done\nshift 2\nexec bash -c "$*"\n',
 }
+# The remote scripts must run under dash (Ubuntu's sh) as well as bash: every FakeEC2 test runs under each one here.
+SHELLS = {name: path for name in ("sh", "bash", "dash") if (path := shutil.which(name))}
 
 
 class FakeEC2:
     """The injected ssh runner: runs each remote command with bash here, against a sandboxed /srv/joblens/shared."""
 
     def __init__(
-        self, tmp_path, monkeypatch, *, down=False, truncate=None, chown_rc=0, unit_rc=None, after_write=None
+        self,
+        tmp_path,
+        monkeypatch,
+        *,
+        shell="/bin/sh",
+        down=False,
+        truncate=None,
+        corrupt=False,
+        fail=None,
+        unit_rc=None,
+        after_write=None,
     ):
         self.dir = tmp_path / "ec2"
         self.shared = self.dir / "srv" / "joblens" / "shared"
@@ -117,13 +165,15 @@ class FakeEC2:
             (self.bin / name).chmod(0o755)
         for unit, rc in (unit_rc or {}).items():
             (self.dir / f"rc-{unit}").write_text(f"{rc}\n")
+        for tool, rc in (fail or {}).items():
+            (self.dir / f"fail-{tool}").write_text(f"{rc}\n")
         self.env = {
             "PATH": f"{self.bin}:/usr/bin:/bin",
             "FAKE_DIR": str(self.dir),
-            "FAKE_CHOWN_RC": str(chown_rc),
+            "FAKE_SH": shell,
             "LC_ALL": "C",
         }
-        self.down, self.truncate, self.after_write = down, truncate, after_write
+        self.down, self.truncate, self.corrupt, self.after_write = down, truncate, corrupt, after_write
         self.calls: list[tuple[list[str], bytes | None]] = []
 
     def __call__(self, argv: list[str], stdin: bytes | None = None) -> subprocess.CompletedProcess:
@@ -133,8 +183,10 @@ class FakeEC2:
             return subprocess.CompletedProcess(
                 argv, 255, b"", b"ssh: connect to host 203.0.113.7 port 22: Connection timed out\r\n"
             )
-        # truncate: the connection dropped mid-transfer
+        # truncate: the connection dropped mid-transfer; corrupt: the last byte changed on the way (same length)
         data = b"" if stdin is None else stdin[: self.truncate]
+        if self.corrupt and data:
+            data = data[:-1] + bytes([data[-1] ^ 0x20])
         command = " ".join(argv[argv.index("--") + 2 :])  # what ssh hands to the remote login shell
         proc = subprocess.run(
             ["bash", "-c", command], input=data, capture_output=True, env=self.env, timeout=30, check=False
@@ -151,9 +203,19 @@ class FakeEC2:
         return sorted(p.name for p in self.shared.iterdir())
 
 
-@pytest.fixture
-def ec2(tmp_path, monkeypatch):
-    return lambda **kw: FakeEC2(tmp_path, monkeypatch, **kw)
+@pytest.fixture(params=sorted(SHELLS))
+def ec2(request, tmp_path, monkeypatch):
+    return lambda **kw: FakeEC2(tmp_path, monkeypatch, shell=SHELLS[request.param], **kw)
+
+
+def _sudo_calls(remote: FakeEC2) -> list[tuple[str, str]]:
+    """(who, command) for every sudo on the remote, in order."""
+    return [(who, cmd) for who, cmd in (line.split(" ", 1) for line in remote.log("sudo"))]
+
+
+def _file_ops(remote: FakeEC2) -> list[tuple[str, str, str]]:
+    """(who, tool, arguments) for every file tool run on the remote, in order."""
+    return [(who, tool, args) for who, tool, args in (line.split(" ", 2) for line in remote.log("files"))]
 
 
 def _push(tmp_path, runner, dry_run=False, **files):
@@ -190,9 +252,59 @@ def test_allow_list_excludes_admin_vercel_telegram_aws_keys():
 
 def test_allow_list_is_defaults_plus_envsync_copy_plus_ec2_keys_minus_vercel_token():
     assert "VERCEL_TOKEN" in envsync.COPY  # Oracle's proxy-sync needs it; EC2 never does
-    ec2_keys = {"JOBLENS_SECRET_KEY", "JOBLENS_ORIGIN_KEY", "SUPABASE_DB_URL", "SUPABASE_SYNC_PASSWORD"}
+    ec2_keys = {
+        "JOBLENS_SECRET_KEY",
+        "JOBLENS_ORIGIN_KEY",
+        "SUPABASE_DB_URL",
+        "SUPABASE_SYNC_PASSWORD",
+        *EC2_ONLY,
+    }
     expected = set(envsync.DEFAULTS) | (set(envsync.COPY) - {"VERCEL_TOKEN"}) | ec2_keys
     assert set(envpush.allowed_keys()) == expected
+
+
+def test_allow_list_is_pinned_as_one_explicit_set():
+    # Every key EC2 can get, by name: a key reaching EC2 (say via a new envsync.COPY entry) is a deliberate change here.
+    assert set(envpush.allowed_keys()) == {
+        # envsync.DEFAULTS
+        "PUBLIC_BASE_URL",
+        "JOBLENS_PORT",
+        "JOBLENS_LOG_LEVEL",
+        "JOBLENS_LLM_ENABLED",
+        # envsync.COPY without VERCEL_TOKEN
+        "JOBLENS_GOOGLE_CLIENT_ID",
+        "JOBLENS_GOOGLE_CLIENT_SECRET",
+        "JOBLENS_GITHUB_CLIENT_ID",
+        "JOBLENS_GITHUB_CLIENT_SECRET",
+        "JOBLENS_LINKEDIN_CLIENT_ID",
+        "JOBLENS_LINKEDIN_CLIENT_SECRET",
+        "ADZUNA_APP_ID",
+        "ADZUNA_APP_KEY",
+        "JOOBLE_API_KEY",
+        "GEMINI_API_KEY",
+        "OPENROUTER_API_KEY",
+        "OMNIROUTE_API_KEY",
+        # EC2 only (RB6, RB6b)
+        "JOBLENS_SECRET_KEY",
+        "JOBLENS_ORIGIN_KEY",
+        "SUPABASE_DB_URL",
+        "SUPABASE_SYNC_PASSWORD",
+        "USAJOBS_API_KEY",
+        "USAJOBS_EMAIL",
+        "OMNIROUTE_BASE_URL",
+    }
+
+
+def test_usajobs_and_omniroute_base_url_are_pushed_only_when_in_the_secrets_file(monkeypatch):
+    # EC2's feeds ingest (usajobs connector) and the LLM client read these from the environment only.
+    out = envpush.render_remote_env({**ALLOWED, **EC2_ONLY}, envsync.DEFAULTS)
+    assert parse_env_text(out) == {**PUSHED, **EC2_ONLY}
+    assert not set(EC2_ONLY) & set(envsync.COPY)  # EC2 only: the Oracle project .env does not change
+    # Absent from the secrets file (all three are today): the env renders byte for byte as before RB6b, so the
+    # first push after this change neither rewrites EC2's file nor restarts anything.
+    now = envpush.render_remote_env(ALLOWED, envsync.DEFAULTS)
+    monkeypatch.setattr(envpush, "EC2_KEYS", tuple(k for k in envpush.EC2_KEYS if k not in EC2_ONLY))
+    assert envpush.render_remote_env(ALLOWED, envsync.DEFAULTS) == now
 
 
 def test_never_list_wins_even_if_envsync_starts_copying_a_forbidden_key(monkeypatch):
@@ -328,11 +440,14 @@ def test_first_push_writes_a_0600_joblens_file_and_try_restarts_each_unit(tmp_pa
     assert parse_env(remote.env_file) == PUSHED
     assert parse_env(remote.env_file)["JOBLENS_SECRET_KEY"].encode() == SECRET_KEY.encode()
     assert stat.S_IMODE(remote.env_file.stat().st_mode) == 0o600
-    (chown,) = remote.log("chown")
-    owner, tmp = chown.split()
-    assert owner == "joblens:joblens"
-    # The temp file sits next to the target, so the mv is a rename on one filesystem (atomic).
-    assert Path(tmp).parent == remote.shared and Path(tmp).name.startswith(".env.tmp.")
+    # joblens itself makes the temp file and renames it, so it owns the result (the setgid dir gives the group): no
+    # chown. The temp file sits next to the target, so the mv is a rename on one filesystem (atomic).
+    ops = _file_ops(remote)
+    ((who, template),) = [(who, args) for who, tool, args in ops if tool == "mktemp"]
+    assert who == "joblens"
+    assert Path(template).parent == remote.shared and Path(template).name.startswith(".env.tmp.")
+    assert [who for who, tool, _ in ops if tool == "mv"] == ["joblens"]
+    assert "chown" not in {tool for _, tool, _ in ops}
     assert remote.log("systemctl") == ["try-restart joblens-api", "try-restart joblens-supa"]  # one at a time
     assert res["restart"] == {
         "joblens-api": {"status": "ok", "rc": 0},
@@ -366,7 +481,7 @@ def test_changed_env_replaces_the_file_by_rename_and_restarts(tmp_path, ec2):
 
 
 def test_failed_write_keeps_the_old_file_and_restarts_nothing(tmp_path, ec2):
-    remote = ec2(chown_rc=1)
+    remote = ec2(fail={"mv": 1})
     remote.env_file.write_text("OLD=1\n")
     inode = remote.env_file.stat().st_ino
     res = _push(tmp_path, remote)
@@ -377,11 +492,23 @@ def test_failed_write_keeps_the_old_file_and_restarts_nothing(tmp_path, ec2):
 
 
 def test_truncated_transfer_never_replaces_the_file(tmp_path, ec2):
-    remote = ec2(truncate=40)
+    remote = ec2(truncate=-10)  # the connection dropped 10 bytes before the end
     remote.env_file.write_text("OLD=1\n")
     res = _push(tmp_path, remote)
-    assert res["event"] == "error" and res["step"] == "write"
+    assert res["event"] == "error" and res["step"] == "write" and "short write" in res["error"]
     assert remote.env_file.read_text() == "OLD=1\n"
+    assert remote.files() == [".env"]
+    assert remote.log("systemctl") == []
+
+
+def test_corrupted_transfer_never_replaces_the_file(tmp_path, ec2):
+    # Same length, one byte changed: the byte count passes, the sha256 checked before the mv does not.
+    remote = ec2(corrupt=True)
+    remote.env_file.write_text("OLD=1\n")
+    inode = remote.env_file.stat().st_ino
+    res = _push(tmp_path, remote)
+    assert res["event"] == "error" and res["step"] == "write" and "sha256" in res["error"]
+    assert remote.env_file.read_text() == "OLD=1\n" and remote.env_file.stat().st_ino == inode
     assert remote.files() == [".env"]
     assert remote.log("systemctl") == []
 
@@ -391,6 +518,27 @@ def test_written_file_is_verified_before_any_restart(tmp_path, ec2):
     res = _push(tmp_path, remote)
     assert res["event"] == "error" and res["step"] == "verify"
     assert remote.log("systemctl") == []
+
+
+def test_root_only_try_restarts_and_every_file_step_runs_as_joblens(tmp_path, ec2):
+    # RB5b. Root acting on a path under /srv/joblens (joblens's own, 2770) is the I1 escalation; the fake also refuses
+    # any root command naming one, so every push test here guards it too.
+    remote = ec2()
+    remote.env_file.write_text("OLD=1\n")
+    assert _push(tmp_path, remote)["event"] == "pushed"
+    sudo = _sudo_calls(remote)
+    assert [cmd for who, cmd in sudo if who == "root"] == [
+        "systemctl try-restart joblens-api",
+        "systemctl try-restart joblens-supa",
+    ]
+    hash_write_verify = [cmd for who, cmd in sudo if who == "joblens"]
+    assert len(hash_write_verify) == 3 and len(sudo) == 5
+    assert all(cmd.startswith("sh -c ") and str(remote.shared) in cmd for cmd in hash_write_verify)
+    touched = [(who, tool) for who, tool, args in _file_ops(remote) if str(remote.shared) in args]
+    assert {tool for _, tool in touched} >= {"sha256sum", "mktemp", "stat", "chmod", "mv"}
+    assert {who for who, _ in touched} == {"joblens"}
+    (write,) = [argv[-1] for argv, stdin in remote.calls if stdin]  # the one call that carries the content
+    assert write.startswith("sudo -n -u joblens sh -c ")
 
 
 def test_unit_not_installed_yet_is_skipped_not_an_error(tmp_path, ec2):
@@ -477,8 +625,8 @@ def test_push_rotates_its_own_log(tmp_path, ec2, monkeypatch):
 def test_default_runner_sends_the_content_through_ssh_stdin(tmp_path, ec2, monkeypatch):
     remote = ec2()  # the sandbox and stubs only: an `ssh` stub on PATH replaces the real ssh
     monkeypatch.setenv("PATH", f"{remote.bin}:{os.environ['PATH']}")
-    monkeypatch.setenv("FAKE_DIR", remote.env["FAKE_DIR"])
-    monkeypatch.setenv("FAKE_CHOWN_RC", "0")
+    for name in ("FAKE_DIR", "FAKE_SH"):
+        monkeypatch.setenv(name, remote.env[name])
     s, p = _files(tmp_path)
     res = envpush.push(HOST, tmp_path / "id_fake", secrets_file=s, project_env=p)
     assert res["event"] == "pushed"
