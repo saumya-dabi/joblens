@@ -94,6 +94,26 @@ def env(tmp_path, monkeypatch):
         ("/tracker", "Your tracker starts with your resume"),
     ],
 )
+def test_guest_sees_sign_in_on_every_page(plain, path, text):
+    """QA-26: the top bar offers "Sign in" to every guest on every page, not only on the landing or meter pages."""
+    r = plain.get(path)
+    assert r.status_code == 200
+    topbar = r.text.split("<header", 1)[1].split("</header>", 1)[0]
+    assert 'href="/connect#signin"' in topbar, path
+
+
+@pytest.mark.parametrize(
+    ("path", "text"),
+    [
+        ("/", "Every"),
+        ("/start", "Upload your resume"),
+        ("/connect", "Gmail job alerts"),
+        ("/privacy", "Your resume file: never."),
+        ("/delete", "Delete my data"),
+        ("/saved", "Upload a resume to save jobs"),
+        ("/tracker", "Your tracker starts with your resume"),
+    ],
+)
 def test_public_pages_render(plain, path, text):
     r = plain.get(path)
     assert r.status_code == 200

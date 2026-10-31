@@ -59,16 +59,19 @@
   <div class="wrap topbar-inner">
     <a class="brand" href="/" aria-label="JobLens home">{{ brand_mark() }}<span class="brand-word" aria-hidden="true">JobLens</span></a>
     <nav class="topnav" aria-label="Main"><ul>{{ nav_links() }}</ul></nav>
+    {#- QA-26: every guest sees "Sign in" on every page; a signed-in user never does. render() passes signed_in; the
+       fallback (meter or landing) only covers a render without it. -#}
+    {%- set guest = (not signed_in) if signed_in is defined else ((meter.is_guest) if meter else (page == "home" and not has_session)) %}
     <div class="topbar-right">
       {%- if meter and meter.is_guest and meter.remaining is not none %}
       <p class="meter"><span class="meter-dots" aria-hidden="true">{% for i in range(GUEST_DAILY_LIMIT) %}<i{% if i < GUEST_DAILY_LIMIT - meter.remaining %} class="used"{% endif %}></i>{% endfor %}</span><span><b>{{ meter.remaining }} of {{ GUEST_DAILY_LIMIT }}</b> <span class="meter-label">free deep checks left today</span></span></p>
-      <a class="btn btn-quiet btn-sm" href="/connect#signin">Sign in</a>
       {%- elif meter and not meter.is_guest %}
       <p class="meter"><span>Unlimited deep checks</span></p>
-      {%- elif page == "home" and not has_session %}
-      <a class="btn btn-quiet btn-sm" href="/connect#signin">Sign in</a>
       {%- elif not nav_profile_id and page not in ("home", "start") %}
       <a class="btn btn-quiet btn-sm" href="/start">Upload resume</a>
+      {%- endif %}
+      {%- if guest %}
+      <a class="btn btn-quiet btn-sm" href="/connect#signin">Sign in</a>
       {%- endif %}
     </div>
   </div>

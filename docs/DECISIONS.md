@@ -318,3 +318,15 @@ call. USAJobs stays as a keyed (free) source. NEEDS_USER items U1/U2 are closed 
    with the sign-in buttons (Google, GitHub, LinkedIn).
 6. Evaluated and verified in `tests/test_ai_trial.py` (12/12 passing).
 
+
+## DR-017: S6 feed SEO is judged on the public sample feed (FIXED, 2026-10-31, owner decision U6)
+**Context.** Private feeds (`/p/{id}/feed`) send `x-robots-tag: none` on purpose: they hold a person's resume-derived
+ranking and must never be indexed. Lighthouse's `is-crawlable` audit then caps their SEO score at 66, so S6 could not
+pass without making private pages indexable. Run 11 built `/jobs/sample`, a public feed for a fictional persona that is
+indexable, in the sitemap, and scores 100 on all four categories.
+
+**Decision.** On Saumya's instruction to continue and conclude the remaining work (2026-10-31), the operator applied
+U6 option "S6: measure /jobs/sample". `measure_s6` now audits landing, `/jobs/sample` and a private feed. Landing and
+the sample feed must meet all four targets. The private feed must still meet Perf/A11y/BP, and its SEO is waived only
+when `failing_seo_audits == ["is-crawlable"]`; any other SEO failure still fails the row. Tests in
+`tests/test_scorecard.py` cover the waiver and its limits. Private feeds stay noindex.

@@ -215,14 +215,30 @@ LH_TARGETS = {"performance": 90, "accessibility": 95, "best-practices": 95, "seo
 LH_SHORT = {"performance": "P", "accessibility": "A11y", "best-practices": "BP", "seo": "SEO"}
 
 
+# Owner decision U6 (2026-10-31, DECISIONS.md): private feeds send `x-robots-tag: none` on purpose. Their SEO
+# score is waived only when `is-crawlable` is the sole failing SEO audit; feed SEO is judged on /jobs/sample.
+NOINDEX_ONLY = ["is-crawlable"]
+
+
 def judge_s6(m: Measurement) -> Verdict:
-    """Lighthouse mobile, landing and feed: Perf >= 90, A11y >= 95, BP >= 95, SEO >= 95."""
+    """Lighthouse mobile: landing and public sample feed all four >= target; private feed Perf/A11y/BP >= target
+    and SEO >= target unless its only SEO failure is the deliberate noindex (`is-crawlable`)."""
     if e := _err(m):
         return False, f"not measured: {e}"
     pages = m.get("pages") or {}
     ok = True
     parts = []
-    for page in ("landing", "feed"):
+    feed = pages.get("feed")
+    if isinstance(feed, dict) and not feed.get("error"):
+        seo = feed.get("seo")
+        # waive only the deliberate noindex: any other failing SEO audit still fails the row
+        if (
+            isinstance(seo, int | float)
+            and seo < LH_TARGETS["seo"]
+            and feed.get("failing_seo_audits") == NOINDEX_ONLY
+        ):
+            pages = {**pages, "feed": {**feed, "seo": LH_TARGETS["seo"], "_seo_waived": seo}}
+    for page in ("landing", "sample_feed", "feed"):
         sc = pages.get(page)
         if not isinstance(sc, dict) or sc.get("error"):
             ok = False
@@ -236,6 +252,8 @@ def judge_s6(m: Measurement) -> Verdict:
                 bits.append(f"{LH_SHORT[cat]} {v}!")
             else:
                 bits.append(f"{LH_SHORT[cat]} {v}")
+        if page == "feed" and sc.get("_seo_waived") is not None:
+            bits[-1] = f"SEO {sc['_seo_waived']} (noindex by design, waived)"
         parts.append(f"{page}: " + " ".join(bits))
     return ok, "; ".join(parts)
 

@@ -138,13 +138,42 @@ CASES = {
         ],
     ),
     "S6": (
-        {"pages": {"landing": LH_GOOD, "feed": LH_GOOD}},
+        {"pages": {"landing": LH_GOOD, "sample_feed": LH_GOOD, "feed": LH_GOOD}},
         [
-            {"pages": {"landing": {**LH_GOOD, "seo": 66}, "feed": LH_GOOD}},
-            {"pages": {"landing": LH_GOOD, "feed": {**LH_GOOD, "performance": 89}}},
-            {"pages": {"landing": LH_GOOD, "feed": {"error": "lighthouse exit 1"}}},
-            {"pages": {"landing": LH_GOOD}},
-            {"pages": {"landing": LH_GOOD, "feed": {**LH_GOOD, "accessibility": None}}},
+            {"pages": {"landing": {**LH_GOOD, "seo": 66}, "sample_feed": LH_GOOD, "feed": LH_GOOD}},
+            {"pages": {"landing": LH_GOOD, "sample_feed": LH_GOOD, "feed": {**LH_GOOD, "performance": 89}}},
+            {"pages": {"landing": LH_GOOD, "sample_feed": LH_GOOD, "feed": {"error": "lighthouse exit 1"}}},
+            {"pages": {"landing": LH_GOOD, "sample_feed": LH_GOOD}},
+            {
+                "pages": {
+                    "landing": LH_GOOD,
+                    "sample_feed": LH_GOOD,
+                    "feed": {**LH_GOOD, "accessibility": None},
+                }
+            },
+            # the public sample feed must itself be indexable and score >= target
+            {"pages": {"landing": LH_GOOD, "feed": LH_GOOD}},
+            {"pages": {"landing": LH_GOOD, "sample_feed": {**LH_GOOD, "seo": 66}, "feed": LH_GOOD}},
+            # private-feed SEO waiver covers only the deliberate noindex, nothing else
+            {
+                "pages": {
+                    "landing": LH_GOOD,
+                    "sample_feed": LH_GOOD,
+                    "feed": {
+                        **LH_GOOD,
+                        "seo": 58,
+                        "failing_seo_audits": ["is-crawlable", "meta-description"],
+                    },
+                }
+            },
+            {
+                "pages": {
+                    "landing": LH_GOOD,
+                    "sample_feed": LH_GOOD,
+                    "feed": {**LH_GOOD, "seo": 66, "failing_seo_audits": ["meta-description"]},
+                }
+            },
+            {"pages": {"landing": LH_GOOD, "sample_feed": LH_GOOD, "feed": {**LH_GOOD, "seo": 66}}},
         ],
     ),
     "S7": (
@@ -261,6 +290,16 @@ def test_judge_crash_is_a_fail():
 
 
 # ------------------------------------------------------------------------------------------------ parsers
+
+
+def test_s6_private_feed_noindex_waiver():
+    """U6: a private feed whose only SEO failure is the deliberate noindex passes; the sample feed carries SEO."""
+    ok, why = sc.judge_s6(
+        {"pages": {"landing": LH_GOOD, "sample_feed": LH_GOOD,
+                   "feed": {**LH_GOOD, "seo": 66, "failing_seo_audits": ["is-crawlable"]}}}
+    )  # fmt: skip
+    assert ok, why
+    assert "waived" in why
 
 
 def test_parse_findings_contract():

@@ -137,6 +137,14 @@ def _is_demo_profile(request: Request, profile_id: int | None) -> bool:
     return bool(row) and row[0] == web_demo.demo_sha256()
 
 
+def _session_user_id(request: Request, sid: str | None) -> int | None:
+    """The signed-in user behind a live session id, or None for a guest (one primary-key lookup, only with a session)."""
+    if not sid:
+        return None
+    row = _db(request).execute("SELECT user_id FROM sessions WHERE id = ?", (sid,)).fetchone()
+    return int(row[0]) if row and row[0] is not None else None
+
+
 def render(request: Request, name: str, code: int = 200, **ctx: Any) -> HTMLResponse:
     settings = request.app.state.settings
     sid = ctx.pop("_sid", None) or _sid(request)
@@ -147,6 +155,8 @@ def render(request: Request, name: str, code: int = 200, **ctx: Any) -> HTMLResp
         "og_image": settings.absolute_url("/static/og.png"),
         "nav_profile_id": nav_profile_id,
         "has_session": bool(sid),
+        # QA-26: the top bar's "Sign in" shows for every guest on every page, not only where the meter is
+        "signed_in": _session_user_id(request, sid) is not None,
         "path": request.url.path,
         "htmx": is_htmx(request),
         "demo_profile": bool(sid) and _is_demo_profile(request, nav_profile_id),

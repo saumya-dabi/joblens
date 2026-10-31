@@ -463,6 +463,15 @@ def lighthouse(url: str, out: Path, headers: dict | None = None) -> dict:
         and a["score"] < 1
     ]
     sc["failing_audits"] = sorted(set(fails))[:15]
+    sc["failing_seo_audits"] = sorted(
+        {
+            ref["id"]
+            for ref in d["categories"]["seo"]["auditRefs"]
+            if ref.get("weight")
+            and (a := d["audits"].get(ref["id"], {})).get("score") is not None
+            and a["score"] < 1
+        }
+    )
     return sc
 
 
@@ -471,6 +480,10 @@ def measure_s6(base: str, prev: dict) -> dict:
     pages: dict[str, Any] = {}
     _log("lighthouse landing ...")
     pages["landing"] = lighthouse(base + "/", WORK / "lh_landing.json")
+    # Owner decision U6 (2026-10-31): private feeds stay noindex on purpose, so feed SEO is judged on the public,
+    # indexable sample feed; the private feed is still judged on Perf/A11y/BP (see judge_s6).
+    _log("lighthouse public sample feed ...")
+    pages["sample_feed"] = lighthouse(base + "/jobs/sample", WORK / "lh_sample_feed.json")
     g = Guest(base)
     try:
         pid = g.upload()

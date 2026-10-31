@@ -166,7 +166,7 @@ whether a row passes. Each run ends with a fresh scorecard run by a subagent tha
 | S3 | JD Fit eval (`--fresh`) | >= 9/10 band accuracy, 0 credit without evidence, fallbacks 0 |
 | S4 | Dedupe production spot-check (fresh 50-job sample) | <= 1 false merge in 50 |
 | S5 | Feed latency via the public URL | p95 < 1.0 s; first feed after resume upload < 10 s |
-| S6 | Lighthouse on the public URL (mobile, landing and feed) | Perf >= 90, A11y >= 95, Best Practices >= 95, SEO >= 95 |
+| S6 | Lighthouse on the public URL (mobile: landing, public sample feed `/jobs/sample`, private feed) | Perf >= 90, A11y >= 95, Best Practices >= 95, SEO >= 95; the private feed's SEO is waived only when `is-crawlable` (deliberate noindex) is its sole failing SEO audit (DR-017) |
 | S7 | Browser QA (desktop + mobile, guest flow upload/feed/detail/save/track) | 0 console errors, 0 open high/medium findings in `evals/QA.md` |
 | S8 | Security review (OWASP checklist, `pip-audit`, `bandit -ll`, auth/cookie/SSRF tests) | 0 open high/medium findings in `evals/SECURITY.md` |
 | S9 | Uptime from `joblens-uptime` logs, trailing 24 h | >= 99.5% |
