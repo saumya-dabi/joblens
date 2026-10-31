@@ -1,0 +1,14 @@
+[Unit]
+Description=JobLens uptime check: public and local /healthz; restarts the API after 3 local failures
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+# root: it restarts joblens-api after 3 failed local checks (no polkit on the EC2 image)
+User=root
+WorkingDirectory=/srv/joblens/current
+Environment=PYTHONUNBUFFERED=1
+ExecStart=/srv/joblens/current/.venv/bin/python -m joblens.ops.envexec /srv/joblens/shared/.env -- /srv/joblens/current/.venv/bin/python -m joblens.ops.uptime
+MemoryMax=200M
+TimeoutStartSec=4min

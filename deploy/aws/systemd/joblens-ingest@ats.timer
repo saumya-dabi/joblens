@@ -1,0 +1,11 @@
+[Unit]
+Description=JobLens ingestion timer: company career pages (every 6 hours)
+
+[Timer]
+OnCalendar=*-*-* 01/6:20:00 UTC
+RandomizedDelaySec=300
+Persistent=true
+Unit=joblens-ingest@ats.service
+
+[Install]
+WantedBy=timers.target

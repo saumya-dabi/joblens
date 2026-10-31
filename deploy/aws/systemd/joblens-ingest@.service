@@ -1,0 +1,25 @@
+[Unit]
+Description=JobLens ingestion: %i source group
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+User=joblens
+Group=joblens
+WorkingDirectory=/srv/joblens/current
+Environment=JOBLENS_LOG_LEVEL=WARNING
+Environment=PYTHONUNBUFFERED=1
+Environment=MALLOC_ARENA_MAX=2
+Environment=MALLOC_MMAP_THRESHOLD_=131072
+Environment=MALLOC_TRIM_THRESHOLD_=262144
+ExecStart=/srv/joblens/current/.venv/bin/python -m joblens.ops.envexec /srv/joblens/shared/.env -- /srv/joblens/current/.venv/bin/joblens ingest-group %i --workers 6 --max-minutes 225
+Nice=10
+CPUWeight=20
+IOSchedulingClass=idle
+NoNewPrivileges=true
+PrivateTmp=true
+MemoryHigh=1200M
+MemoryMax=1536M
+MemorySwapMax=768M
+TimeoutStartSec=4h
