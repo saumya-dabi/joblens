@@ -18,32 +18,40 @@
     <a class="btn btn-quiet" href="#">Sign in</a>
   </div>
 </div></header>
-<div class="demo-strip"><div class="wrap"><span><b>Demo</b> with a fictional resume: Alex Rivera, product manager. It expires in 24 hours.</span><a href="landing.html">Upload yours</a></div></div>
+<div class="demo-strip"><div class="wrap"><span><b>Demo</b><span class="long"> with a fictional resume: Alex Rivera, product manager. It expires in 24 hours.</span><span class="short"> · fictional resume, Alex Rivera</span></span><a href="landing.html">Upload yours</a></div></div>
 <main id="main" class="page"><div class="wrap">
   <div class="page-head"><h1>Your ranked jobs</h1><a class="edit" href="#">Edit profile and preferences</a></div>
   <div class="feed-grid">
-    <details class="filters" open>
-      <summary>Filters <span style="color:var(--ink-3);font-weight:500">2 active</span></summary>
-      <div class="fbody" style="display:grid;gap:22px">
+    <details class="filters filters-m">
+      <summary>Filters <span class="n-active">2 active</span></summary>
+      <div class="fbody">
         <fieldset class="fgroup"><legend>Posted within</legend><div class="chips"><button class="chip" aria-pressed="false">48 h</button><button class="chip" aria-pressed="true">7 days</button><button class="chip" aria-pressed="false">30 days</button><button class="chip" aria-pressed="false">Any</button></div></fieldset>
         <fieldset class="fgroup"><legend>Workplace</legend><div class="chips"><button class="chip" aria-pressed="true">Remote</button><button class="chip" aria-pressed="true">Hybrid</button><button class="chip" aria-pressed="false">On-site</button></div></fieldset>
         <fieldset class="fgroup"><legend>Score</legend><div class="chips"><button class="chip" aria-pressed="false">70 and up</button><button class="chip" aria-pressed="false">50 and up</button><button class="chip" aria-pressed="true">All</button></div></fieldset>
         <fieldset class="fgroup"><legend>Show</legend><label class="check"><span class="box"></span>Hide capped jobs</label><label class="check"><span class="box on"></span>Include your jobs</label><label class="check"><span class="box"></span>Checked only</label></fieldset>
       </div>
     </details>
+    <aside class="filters filters-side" aria-label="Filters">
+      <div class="fbody">
+        <fieldset class="fgroup"><legend>Posted within</legend><div class="chips"><button class="chip" aria-pressed="false">48 h</button><button class="chip" aria-pressed="true">7 days</button><button class="chip" aria-pressed="false">30 days</button><button class="chip" aria-pressed="false">Any</button></div></fieldset>
+        <fieldset class="fgroup"><legend>Workplace</legend><div class="chips"><button class="chip" aria-pressed="true">Remote</button><button class="chip" aria-pressed="true">Hybrid</button><button class="chip" aria-pressed="false">On-site</button></div></fieldset>
+        <fieldset class="fgroup"><legend>Score</legend><div class="chips"><button class="chip" aria-pressed="false">70 and up</button><button class="chip" aria-pressed="false">50 and up</button><button class="chip" aria-pressed="true">All</button></div></fieldset>
+        <fieldset class="fgroup"><legend>Show</legend><label class="check"><span class="box"></span>Hide capped jobs</label><label class="check"><span class="box on"></span>Include your jobs</label><label class="check"><span class="box"></span>Checked only</label></fieldset>
+      </div>
+    </aside>
     <div>
       <div class="results-head">
         <p class="count"><b>607</b> jobs match, best fit first.</p>
-        <p class="explain">Each job has one score. An <b>estimate</b> adds up seven signals: title, skills, level, place, freshness, pay and competition. <b>Checked</b> means the deep check read the posting requirement by requirement: every credited line is cited, like <span class="tok-wrap"><a class="tok" href="#L4" aria-describedby="pop-L4">[L4]</a><span class="pop" role="tooltip" id="pop-L4"><span class="src">Line 4 of your resume · Brightline Health, 2021–2025</span><q>Wrote the SQL behind the weekly self-serve funnel dashboard used by 6 teams.</q></span></span>, and a missing must-have caps the score on the same bar.</p>
+        <p class="explain">Each job has one score. An <b>estimate</b> adds up seven signals from the posting and your profile. <b>Checked</b> means the deep check read the posting requirement by requirement: every credited line is cited, like <span class="nw"><span class="tok-wrap"><a class="tok" href="#L4" aria-describedby="pop-L4">[L4]</a><span class="pop" role="tooltip" id="pop-L4"><span class="src">Line 4 of your resume · Brightline Health, 2021–2025</span><q>Wrote the SQL behind the weekly self-serve funnel dashboard used by 6 teams.</q></span></span>,</span> and a missing must-have caps the score on the same bar.</p>
       </div>
       <section class="deepbar" aria-labelledby="deep-h">
         <div>
-          <h2 id="deep-h">Deep check</h2> <p style="display:inline">Your top 10 were read against your resume, requirement by requirement.</p>
-          <p class="tally"><span><b>6</b> scored 70 or more</span><span><b>3</b> scored 50 to 69</span><span><b>1</b> under 50</span><span><b>2</b> capped by a missing must-have</span></p>
+          <h2 id="deep-h">Deep check</h2> <p style="display:inline"><b>4 of your top 10</b> are checked.</p>
+          <p class="tally">Checking the other 6 uses 1 of the 2 left today. Signed-in checks are unlimited.</p>
         </div>
         <div class="act">
           <span class="meter" aria-label="2 of 3 free deep checks left today"><span class="dots" aria-hidden="true"><i></i><i></i><i class="used"></i></span><span aria-hidden="true">2 left today</span></span>
-          <button class="btn btn-secondary" type="button">Deep check the next 10</button>
+          <button class="btn btn-secondary" type="button">Deep check top 10</button>
         </div>
       </section>
       <ol class="jobs" aria-label="Ranked jobs">
@@ -51,27 +59,27 @@
   <div class="score"><span class="num">81</span><span class="state checked">checked</span><div class="bar" aria-hidden="true"><span class="fill" style="width:81%"></span></div><span class="vh">Score 81 out of 100, checked.</span></div>
   <div class="head"><h3 class="title"><a href="report.html">Senior Product Manager, Growth</a></h3><div class="co">Northwind Freight · Pune · Hybrid</div><div class="meta"><span class="age">19 h ago</span><span class="">About 20 applicants</span><span class="">₹38–45 LPA</span><span class="src">via Lever</span></div></div>
   <button class="icon-btn action" type="button" aria-pressed="false" aria-label="Save Senior Product Manager, Growth"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6.5 3.5h11v17l-5.5-4-5.5 4z"/></svg></button>
-  <p class="line"><span class="v v-strong"><svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="8" fill="currentColor"/><path d="M4.5 8.3l2.3 2.3 4.7-4.9" fill="none" stroke="#fff" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></svg>Strong</span> <span class="req">SQL for self-serve analysis</span><span class="sep">·</span><q>Wrote the SQL behind the weekly self-serve funnel dashboard used by 6 teams.</q> <span class="tok-wrap"><a class="tok" href="#L4" aria-describedby="pop-L4">[L4]</a><span class="pop" role="tooltip" id="pop-L4"><span class="src">Line 4 of your resume · Brightline Health, 2021–2025</span><q>Wrote the SQL behind the weekly self-serve funnel dashboard used by 6 teams.</q></span></span></p><p class="line ok">All 4 must-haves backed by your resume.</p>
+  <p class="line"><span class="v v-strong"><svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="8" fill="currentColor"/><path d="M4.5 8.3l2.3 2.3 4.7-4.9" fill="none" stroke="#fff" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></svg>Strong</span> <span class="req">SQL for self-serve analysis</span><span class="sep">·</span><q>Wrote the SQL behind the weekly self-serve funnel dashboard used by 6 teams.</q>&nbsp;<span class="tok-wrap"><a class="tok" href="#L4" aria-describedby="pop-L4">[L4]</a><span class="pop" role="tooltip" id="pop-L4"><span class="src">Line 4 of your resume · Brightline Health, 2021–2025</span><q>Wrote the SQL behind the weekly self-serve funnel dashboard used by 6 teams.</q></span></span></p><p class="line ok">All 4 must-haves backed by your resume.</p>
 </li><li class="job ">
   <div class="score"><span class="num">74</span><span class="state">estimate</span><div class="bar estimate" aria-hidden="true"><span class="fill" style="width:74%"></span></div><span class="vh">Score 74 out of 100, estimate.</span></div>
   <div class="head"><h3 class="title"><a href="report.html">Product Manager, Activation</a></h3><div class="co">Engine Software · Remote, US time zones</div><div class="meta"><span class="age">6 days ago</span><span class="">Applicants not shared</span><span class="">USD 150–175k</span><span class="src">via Ashby</span></div></div>
   <button class="icon-btn action" type="button" aria-pressed="false" aria-label="Save Product Manager, Activation"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6.5 3.5h11v17l-5.5-4-5.5 4z"/></svg></button>
-  <p class="line est">Closest overlap: your activation funnels and their “own activation and retention metrics”. Not deep-checked yet.</p>
+  <p class="line est">Closest overlap: your activation funnels and their “own activation and retention metrics”.</p>
 </li><li class="job ">
   <div class="score"><span class="num">71</span><span class="state">estimate</span><div class="bar estimate" aria-hidden="true"><span class="fill" style="width:71%"></span></div><span class="vh">Score 71 out of 100, estimate. A private job you brought in.</span></div>
   <div class="head"><h3 class="title"><a href="report.html">Product Manager, Clinician Tools</a> <span class="tag yours"><svg viewBox="0 0 16 16" aria-hidden="true"><rect x="3.5" y="7" width="9" height="6.5" rx="1.5"/><path d="M5.5 7V5.5a2.5 2.5 0 0 1 5 0V7"/></svg>Your job · only you see it</span></h3><div class="co">Mediqo Gesundheitsplattformen GmbH · Berlin · Hybrid</div><div class="meta"><span class="age">4 days ago</span><span class="">€75–85k</span><span class="">From your Gmail alert</span></div></div>
   <button class="icon-btn action" type="button" aria-pressed="false" aria-label="Save Product Manager, Clinician Tools"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6.5 3.5h11v17l-5.5-4-5.5 4z"/></svg></button>
-  <p class="line est">Closest overlap: your clinic-booking work and their “scheduling tools for clinicians”. Not deep-checked yet.</p>
+  <p class="line est">Closest overlap: your clinic-booking work and their “scheduling tools for clinicians”.</p>
 </li><li class="job ">
-  <div class="score"><span class="num">69</span><span class="state checked">checked · capped</span><div class="bar" aria-hidden="true"><span class="capzone" style="left:69%"></span><span class="fill" style="width:69%"></span><span class="cap" style="left:69%"></span></div><span class="vh">Score 69 out of 100, checked, capped at 69.</span></div>
+  <div class="score"><span class="num">69</span><span class="state checked">checked<span class="dot"> · </span><span class="capped">capped</span></span><div class="bar" aria-hidden="true"><span class="capzone" style="left:69%"></span><span class="fill" style="width:69%"></span><span class="cap" style="left:69%"></span></div><span class="vh">Score 69 out of 100, checked, capped at 69.</span></div>
   <div class="head"><h3 class="title"><a href="report.html">Senior Product Manager, Payments</a></h3><div class="co">Kestrel Pay · Bengaluru · Hybrid</div><div class="meta"><span class="age">3 days ago</span><span class="">Applicants not shared</span><span class="">₹40–52 LPA</span><span class="src">via Greenhouse</span></div></div>
   <button class="icon-btn action" type="button" aria-pressed="false" aria-label="Save Senior Product Manager, Payments"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6.5 3.5h11v17l-5.5-4-5.5 4z"/></svg></button>
-  <p class="line"><span class="v v-strong"><svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="8" fill="currentColor"/><path d="M4.5 8.3l2.3 2.3 4.7-4.9" fill="none" stroke="#fff" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></svg>Strong</span> <span class="req">A/B experiments end to end</span><span class="sep">·</span><q>Designed and read 23 A/B tests on onboarding; 4 shipped and lifted activation 9%.</q> <span class="tok-wrap"><a class="tok" href="#L7" aria-describedby="pop-L7">[L7]</a><span class="pop" role="tooltip" id="pop-L7"><span class="src">Line 7 of your resume · Brightline Health, 2021–2025</span><q>Designed and read 23 A/B tests on onboarding; 4 shipped and lifted activation 9%.</q></span></span></p><p class="line cap"><span class="v v-gap"><svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="7" fill="none" stroke="currentColor" stroke-width="2"/><path d="M5.6 5.6l4.8 4.8M10.4 5.6l-4.8 4.8" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/></svg>Gap</span> Capped at 69: PCI DSS compliance has no line in your resume.</p>
+  <p class="line"><span class="v v-strong"><svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="8" fill="currentColor"/><path d="M4.5 8.3l2.3 2.3 4.7-4.9" fill="none" stroke="#fff" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></svg>Strong</span> <span class="req">A/B experiments end to end</span><span class="sep">·</span><q>Designed and read 23 A/B tests on onboarding; 4 shipped and lifted activation 9%.</q>&nbsp;<span class="tok-wrap"><a class="tok" href="#L7" aria-describedby="pop-L7">[L7]</a><span class="pop" role="tooltip" id="pop-L7"><span class="src">Line 7 of your resume · Brightline Health, 2021–2025</span><q>Designed and read 23 A/B tests on onboarding; 4 shipped and lifted activation 9%.</q></span></span></p><p class="line cap"><span class="v v-gap"><svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="7" fill="none" stroke="currentColor" stroke-width="2"/><path d="M5.6 5.6l4.8 4.8M10.4 5.6l-4.8 4.8" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/></svg>Gap</span> Capped at 69: PCI DSS compliance has no line in your resume.</p>
 </li><li class="job ">
   <div class="score"><span class="num">68</span><span class="state">estimate</span><div class="bar estimate" aria-hidden="true"><span class="fill" style="width:68%"></span></div><span class="vh">Score 68 out of 100, estimate. Posted 2 hours ago.</span></div>
   <div class="head"><h3 class="title"><a href="report.html">Product Manager, Marketplace</a></h3><div class="co">Hanbit Commerce · Seoul · On-site</div><div class="meta"><span class="age fresh">2 h ago</span><span class="">About 8 applicants</span><span class="">Pay not stated</span><span class="src">via Workable</span></div></div>
   <button class="icon-btn action" type="button" aria-pressed="false" aria-label="Save Product Manager, Marketplace"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6.5 3.5h11v17l-5.5-4-5.5 4z"/></svg></button>
-  <p class="line est">Closest overlap: your two-sided booking app and their “supply and demand matching”. Not deep-checked yet.</p>
+  <p class="line est">Closest overlap: your two-sided booking app and their “supply and demand matching”.</p>
 </li><li class="job closed">
   <div class="score"><span class="num">77</span><span class="state checked">checked</span><div class="bar" aria-hidden="true"><span class="fill" style="width:77%"></span></div><span class="vh">Score 77 out of 100, checked. Posting closed.</span></div>
   <div class="head"><h3 class="title"><a href="report.html">Lead Product Manager, Fleet Platform</a></h3><div class="co">Ferrovia Logística Integrada S.A. · São Paulo · Remote</div><div class="meta"><span class="age">Closed 2 days ago</span><span class="">BRL 28–34k a month</span><span class="src">via SmartRecruiters</span></div></div>
