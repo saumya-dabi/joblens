@@ -1,6 +1,8 @@
 """Plan A, task A2 (DR-020): a signed-in user's data belongs to the user, not to one session, so two devices signed
 in at once both keep the profile, the feed and the fit reports; a re-upload on one device replaces the profile for
-both; sign-out on one device leaves the other alone. Guests keep session ownership.
+both; sign-out on one device leaves the other alone. Guests keep session ownership. One profile per user: a guest's
+upload brought in at sign-in replaces the user's profile like a re-upload (R11), and a replaced resume takes the fit
+reports made from it (R12).
 
 One TestClient plays every device by swapping the jl_sid cookie. Providers are faked (tests.test_auth); the LLM is
 off, so fit reports finish at once as 'fallback'. All people, resumes and jobs are fictional.
@@ -8,6 +10,7 @@ off, so fit reports finish at once as 'fallback'. All people, resumes and jobs a
 
 from __future__ import annotations
 
+import json
 from datetime import UTC, datetime, timedelta
 
 from fastapi.testclient import TestClient
@@ -47,10 +50,26 @@ def device_sign_in(c: TestClient, token: str | None, provider: str = "google") -
     return token
 
 
-def make_report(c: TestClient) -> str:
-    r = c.post("/check", data={"jd_text": JD, "resume": "sample"}, follow_redirects=False)
+def make_report(c: TestClient, resume: str = "sample") -> str:
+    """A /check report with the fictional sample resume (no profile) or, resume='profile', with the newest profile
+    the session owns (the report's profile_id)."""
+    r = c.post("/check", data={"jd_text": JD, "resume": resume}, follow_redirects=False)
     assert r.status_code == 303, r.text[:500]
     return r.headers["location"].rsplit("/", 1)[1]
+
+
+def report_ids(conn) -> set[str]:
+    return {r[0] for r in conn.execute("SELECT id FROM fit_reports")}
+
+
+def report_profile(conn, rid: str) -> int | None:
+    return conn.execute("SELECT profile_id FROM fit_reports WHERE id = ?", (rid,)).fetchone()[0]
+
+
+def user_profiles(conn) -> list[int]:
+    """The one test user's profile ids."""
+    uid = conn.execute("SELECT user_id FROM identities").fetchone()[0]
+    return [r[0] for r in conn.execute("SELECT id FROM profiles WHERE user_id = ? ORDER BY id", (uid,))]
 
 
 def two_devices(c: TestClient) -> tuple[str, str, int]:
@@ -263,3 +282,101 @@ def test_delete_user_removes_fit_reports(tmp_path, monkeypatch, fake):  # noqa: 
         assert r.status_code == 200, r.text
         assert r.json()["deleted"]["fit_reports"] == 2
         assert conn.execute("SELECT COUNT(*) FROM fit_reports").fetchone()[0] == 0
+
+
+# ------------------------------------------------------------------------------------- fix round 1 (R11, R12)
+
+
+def test_reupload_drops_the_reports_of_the_replaced_resume(tmp_path, monkeypatch, fake):  # noqa: F811
+    """R12: a report cites lines ([L4]) of the resume it was made with, so a re-upload on any device deletes the
+    user's reports made from the replaced profile (fit_reports.profile_id ON DELETE CASCADE). Reports not tied to
+    that profile stay: the user's sample-resume report and another session's profile-based report."""
+    make_env(monkeypatch)
+    with make_client(tmp_path) as c:
+        conn = db(c)
+        tok_a, tok_b, pid = two_devices(c)
+        use(c, tok_a)
+        from_profile = make_report(c, "profile")
+        from_sample = make_report(c, "sample")
+        assert (report_profile(conn, from_profile), report_profile(conn, from_sample)) == (pid, None)
+        use(c, None)  # a bystander guest with its own profile-based report
+        upload(c)
+        bystander = make_report(c, "profile")
+        use(c, tok_b)
+        upload(c)  # the re-upload, on the other device
+        assert report_ids(conn) == {from_sample, bystander}
+        for tok in (tok_a, tok_b):
+            use(c, tok)
+            assert c.get(f"/fit/{from_profile}").status_code == 404
+            assert c.get(f"/fit/{from_sample}").status_code == 200
+
+
+def test_guest_upload_replaces_the_users_profile_at_sign_in(tmp_path, monkeypatch, fake):  # noqa: F811
+    """R11: a guest's upload brought in at sign-in is the newest upload, so it wins like a signed-in re-upload: the
+    user's older profile goes, with its caches and the reports made from it, and every device of the user gets the
+    guest's profile. The guest's own report moves with its profile."""
+    make_env(monkeypatch)
+    with make_client(tmp_path) as c:
+        conn = db(c)
+        tok_a = device_sign_in(c, None)
+        use(c, tok_a)
+        old_pid = upload(c)
+        old_report = make_report(c, "profile")
+        assert report_profile(conn, old_report) == old_pid
+        # the old profile's cached LLM parse (personal data) goes with it, as on a re-upload (_drop_profile_cache)
+        key = "fictional-old-parse-key"
+        conn.execute(
+            "UPDATE profiles SET llm_meta_json = ? WHERE id = ?", (json.dumps({"cache_key": key}), old_pid)
+        )
+        conn.execute(
+            "INSERT INTO llm_cache(key, model, response, kind) VALUES (?, 'fake-model', '{}', 'profile')",
+            (key,),
+        )
+        # device B: a guest uploads, makes a report from that upload, then signs in to the account
+        use(c, None)
+        gpid = upload(c)
+        guest_report = make_report(c, "profile")
+        tok_b = device_sign_in(c, c.cookies.get("jl_sid"))
+        assert user_profiles(conn) == [gpid]
+        assert conn.execute("SELECT COUNT(*) FROM profiles WHERE id = ?", (old_pid,)).fetchone()[0] == 0
+        assert report_ids(conn) == {guest_report}
+        assert report_profile(conn, guest_report) == gpid
+        assert conn.execute("SELECT COUNT(*) FROM llm_cache WHERE key = ?", (key,)).fetchone()[0] == 0
+        for tok in (tok_a, tok_b):
+            assert profile_store.latest_profile_id(conn, token_hash(tok)) == gpid
+            assert feed_ok(c, tok, gpid) == (200, 200)
+            assert feed_ok(c, tok, old_pid) == (404, 404)
+            use(c, tok)
+            assert c.get(f"/fit/{old_report}").status_code == 404
+            assert c.get(f"/fit/{guest_report}").status_code == 200
+
+
+def test_guest_without_upload_leaves_the_users_profile_at_sign_in(tmp_path, monkeypatch, fake):  # noqa: F811
+    """R11: a guest session that brings no profile (here it only made a sample-resume report) leaves the user's
+    profile and the reports made from it unchanged at sign-in."""
+    make_env(monkeypatch)
+    with make_client(tmp_path) as c:
+        conn = db(c)
+        tok_a = device_sign_in(c, None)
+        use(c, tok_a)
+        pid = upload(c)
+        report = make_report(c, "profile")
+        cols = "id, uid, user_id, resume_sha256, resume_text, profile_json, preferences_json, updated_at"
+
+        def snapshot() -> tuple[tuple, tuple]:
+            profile = conn.execute(f"SELECT {cols} FROM profiles WHERE id = ?", (pid,)).fetchone()
+            rep = conn.execute("SELECT * FROM fit_reports WHERE id = ?", (report,)).fetchone()
+            return tuple(profile), tuple(rep)
+
+        before = snapshot()
+        use(c, None)  # device B: a guest session without an upload
+        guest_report = make_report(c, "sample")
+        tok_b = device_sign_in(c, c.cookies.get("jl_sid"))
+        assert user_profiles(conn) == [pid]
+        assert snapshot() == before
+        assert report_ids(conn) == {report, guest_report}
+        for tok in (tok_a, tok_b):
+            assert profile_store.latest_profile_id(conn, token_hash(tok)) == pid
+            assert feed_ok(c, tok, pid) == (200, 200)
+            use(c, tok)
+            assert c.get(f"/fit/{report}").status_code == 200

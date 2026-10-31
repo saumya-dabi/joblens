@@ -92,7 +92,7 @@ data moves to the user in the same transaction, then the guest session is delete
 
 | Data | After sign-in |
 |---|---|
-| profiles | `user_id` = user, `session_id` = the new session |
+| profiles | `user_id` = user, `session_id` = the new session. If the guest uploaded a resume, that upload is the newest, so it replaces the user's existing profile as a re-upload would (`profile.store.drop_owned_profiles`): the old profile goes, with its cache rows and the fit reports made from it. A guest without an upload leaves the user's profile alone. |
 | fit_reports | `user_id` = user, `session_id` = the new session (moved before the guest session is deleted) |
 | saved_jobs | `user_id` = user, `session_id` NULL (duplicates of the user's own saves are dropped) |
 | guest-private jobs | `owner_user_id` = user, `owner_session_id` NULL, fingerprint `...:s<sid>` becomes `...:u<uid>`; a copy of a private job the user already has is merged into it (links and saves repointed) |
@@ -107,8 +107,16 @@ whichever device made them. `profile.store.owned_where(session_id)` is the predi
 `user_id` = the session's user) used by the profile, feed, rerank, deep-check, fit-report and status routes
 (`get_profile_row`, `update_preferences`, `update_profile_fields`, `latest_profile_id`, `report.owns`,
 `report.latest_for_job`). So two devices signed in at once both keep the feed, and a re-upload on one device
-replaces the user's profile for every device (`insert_profile` deletes all the user's profiles first). Another user
-or a guest gets 404.
+replaces the user's profile for every device (`insert_profile` deletes all the user's profiles first, through
+`drop_owned_profiles`). Another user or a guest gets 404. One profile per user also holds at sign-in: a guest's
+upload replaces the user's profile (table above).
+
+A replaced profile takes its fit reports with it (R12). A report cites lines (`[L4]`) of the resume it was made
+with, so when a re-upload on any device, or a guest's upload brought in at sign-in, replaces the profile, the reports
+made from it (`resume_source` 'profile', including the /demo profile; `fit_reports.profile_id` is ON DELETE CASCADE)
+are deleted, on every device. Reports made with the fictional sample resume (`resume_source` 'sample', no profile)
+are tied to no profile and are kept until delete-my-data. Only the job description can be pasted (`/check`); the
+resume is the profile or the sample.
 
 Sign-out deletes that session only and detaches its profiles and fit reports (`session_id` NULL); they stay the
 user's, so the user's other devices keep them, and the next sign-in on any device reaches them again.
@@ -143,12 +151,12 @@ HKDF-SHA256 from `JOBLENS_SECRET_KEY`. Nothing secret is logged.
 ## Delete my data
 
 `DELETE /api/me` with a signed-in session: revokes the Google grant at `oauth2.googleapis.com/revoke` (best effort,
-10 s), then deletes the user's profiles (with resume text and their LLM/rerank cache rows), saved jobs, private jobs,
-user_jobs, paired browsers (pairing tokens), sync_runs, oauth_grants, sessions, identities and the `users` row. The
-P6 rows are deleted explicitly by `profile.store.delete_p6_data` (links first, so the counts are exact) rather than
-left to the FK cascades. Guests get the same P6 deletion from `profile.store.delete_session_data`. The response
-counts `user_jobs` (jobs brought in), `private_jobs`, `paired_browsers` (unrevoked extension tokens; pending codes
-are deleted but not counted) and `sync_runs`; `/delete` shows these counts before and after.
+10 s), then deletes the user's fit reports, profiles (with resume text and their LLM/rerank cache rows), saved jobs,
+private jobs, user_jobs, paired browsers (pairing tokens), sync_runs, oauth_grants, sessions, identities and the
+`users` row. The P6 rows are deleted explicitly by `profile.store.delete_p6_data` (links first, so the counts are
+exact) rather than left to the FK cascades. Guests get the same P6 deletion from `profile.store.delete_session_data`.
+The response counts `user_jobs` (jobs brought in), `private_jobs`, `paired_browsers` (unrevoked extension tokens;
+pending codes are deleted but not counted) and `sync_runs`; `/delete` shows these counts before and after.
 Public jobs are untouched. Another account used in the same browser is not affected.
 
 ## Dependency

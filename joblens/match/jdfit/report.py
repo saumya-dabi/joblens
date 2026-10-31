@@ -16,9 +16,14 @@ Lifecycle (no request waits for the LLM; the page polls, DR-013 pattern):
 
 Storage: table fit_reports (migrations 0012, 0013). A guest report is owned by its session (the 24 h guest purge and
 delete-my-data remove it with the session; purge_old drops guest reports after KEEP_DAYS). A report made while
-signed in carries user_id (DR-020): every device of the user sees it (owns, latest_for_job), it survives sign-out
-(session_id becomes NULL) and goes only with the user's delete-my-data. Deleting a report's profile deletes the
-report. The table's trigger drops the llm_cache rows the run wrote (keys recorded like rerank_jobs does).
+signed in carries user_id (DR-020): every device of the user sees it (owns, latest_for_job) and it survives sign-out
+(session_id becomes NULL). A report made from a profile (resume_source 'profile', profile_id set; the /demo profile
+too) cites lines ([L4]) of that profile's resume, so it is deleted with the profile (profile_id ON DELETE CASCADE,
+R12): when a new upload replaces the profile (a re-upload on any of the user's devices, or a guest's upload brought
+in at sign-in: profile.store.drop_owned_profiles), and by delete-my-data or the 24 h guest purge. A report made with
+the fictional sample resume (resume_source 'sample', profile_id NULL) is tied to no profile: a signed-in user's is
+kept until their delete-my-data. Only the job description can be pasted; the resume is the profile or the sample.
+The table's trigger drops the llm_cache rows the run wrote (keys recorded like rerank_jobs does).
 """
 
 from __future__ import annotations

@@ -4,12 +4,13 @@ Sessions: the cookie `jl_sid` carries a random 256-bit token; the sessions table
 id, so a database leak doesn't hand out live sessions. Guest sessions expire 24 h after creation (no sliding
 renewal), and the retention purge deletes them with their profiles and saved jobs.
 
-Profiles: one per guest session, or per signed-in user across all their devices (a new upload replaces the
-previous one; ownership: owned_where, DR-020). Rows hold the file's sha256, the parsed
-profile JSON and (DR-013) the extracted resume text for the Stage 3 rerank, never the file. The text is not kept when
-the user opted out of the LLM. Deleting a profile (re-upload, delete-my-data, the 24 h purge) also deletes its rerank
-status, its match_cache rerank rows (unless another live profile has the same text) and the llm_cache 'profile' rows
-its parse and reranks wrote.
+Profiles: one per guest session, or per signed-in user across all their devices (a new upload replaces the previous
+one, and so does a guest's upload brought in at sign-in: drop_owned_profiles; ownership: owned_where, DR-020). Rows
+hold the file's sha256, the parsed profile JSON and (DR-013) the extracted resume text for the Stage 3 rerank, never
+the file. The text is not kept when the user opted out of the LLM. Deleting a profile (re-upload, the guest upgrade
+at sign-in, delete-my-data, the 24 h purge) also deletes its rerank status, its match_cache rerank rows (unless
+another live profile has the same text), the llm_cache 'profile' rows its parse and reranks wrote, and the fit
+reports made from it (fit_reports.profile_id ON DELETE CASCADE).
 """
 
 from __future__ import annotations
@@ -83,6 +84,20 @@ def latest_profile_id(conn: sqlite3.Connection, session_id: str) -> int | None:
     return int(row[0]) if row else None
 
 
+def drop_owned_profiles(conn: sqlite3.Connection, session_id: str, keep_shas: set[str] | None = None) -> None:
+    """Delete every profile the session owns (owned_where: a guest's, or all of a signed-in user's) because a newer
+    upload replaces it: a re-upload (insert_profile) or a guest's upload brought in at sign-in (auth.store, R11).
+    Their cache rows go first (_drop_profile_cache; `keep_shas`: resume-text hashes the newcomer still needs), and
+    the fit reports made from them go with them (fit_reports.profile_id ON DELETE CASCADE, R12: their citations
+    point at lines of the replaced resume). Call inside the replacing transaction."""
+    where, args = owned_where(session_id)
+    old = [r[0] for r in conn.execute(f"SELECT id FROM profiles WHERE {where}", args)]
+    _drop_profile_cache(conn, old, keep_shas=keep_shas)
+    if old:
+        marks = ",".join("?" * len(old))
+        conn.execute(f"DELETE FROM profiles WHERE id IN ({marks})", old)
+
+
 def insert_profile(
     conn: sqlite3.Connection,
     session_id: str,
@@ -94,17 +109,13 @@ def insert_profile(
     use_llm: bool = True,
 ) -> int:
     """Store a new profile for the session, replacing (and purging) the previous ones it owns: a guest's, or for a
-    signed-in session every profile of the user (DR-020: one current profile on every device). `resume_text` is
-    kept only when the user allows the LLM (DR-013); without it the rerank serves Stage 2 fallbacks."""
+    signed-in session every profile of the user (drop_owned_profiles; DR-020: one current profile on every device).
+    `resume_text` is kept only when the user allows the LLM (DR-013); without it the rerank serves Stage 2
+    fallbacks."""
     text = resume_text if (use_llm and resume_text and resume_text.strip()) else None
     tsha = text_sha256(text) if text else None
-    where, args = owned_where(session_id)
     with transaction(conn):
-        old = [r[0] for r in conn.execute(f"SELECT id FROM profiles WHERE {where}", args)]
-        _drop_profile_cache(conn, old, keep_shas={tsha} if tsha else set())
-        if old:
-            marks = ",".join("?" * len(old))
-            conn.execute(f"DELETE FROM profiles WHERE id IN ({marks})", old)
+        drop_owned_profiles(conn, session_id, keep_shas={tsha} if tsha else set())
         # user_id: a signed-in session's profile belongs to the user (P6), so the guest purge leaves it alone.
         cur = conn.execute(
             "INSERT INTO profiles(session_id, user_id, resume_sha256, profile_json, preferences_json, parser,"

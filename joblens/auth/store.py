@@ -5,7 +5,10 @@ NEW session (no session fixation) with user_id set and a 30-day expiry; the gues
 after its data has moved to the user:
   * profiles      -> user_id = <user>, session_id = <new session>. A signed-in session owns every profile of
                      its user (profile.store.owned_where, DR-020), so all devices signed in at once share it;
-                     session_id is bookkeeping (sign-out detaches it, the next sign-in re-attaches);
+                     session_id is bookkeeping (sign-out detaches it, the next sign-in re-attaches). One profile
+                     per user: a guest's profile first replaces the user's, like a re-upload
+                     (profile.store.drop_owned_profiles, which takes the fit reports made from the replaced ones
+                     too); a guest without an upload leaves the user's profile alone;
   * fit_reports   -> user_id = <user>, session_id = <new session> (sign-out detaches them, session_id NULL; every
                      device of the user sees them, match.jdfit.report.owns);
   * saved_jobs    -> user_id = <user>, session_id NULL (the tracker keys signed-in rows by user only);
@@ -29,6 +32,7 @@ from joblens.db import transaction
 from joblens.profile.store import (
     _drop_profile_cache,
     delete_p6_data,
+    drop_owned_profiles,
     now_utc,
     session_for_token,
     token_hash,
@@ -74,6 +78,11 @@ def find_or_create_user(conn: sqlite3.Connection, ident: Identity) -> tuple[int,
 
 def _move_guest_data(conn: sqlite3.Connection, guest_sid: str, uid: int, new_sid: str) -> dict[str, int]:
     moved: dict[str, int] = {}
+    # One profile per user (DR-020, R11): a guest's upload is the newest one, so like a re-upload it first replaces
+    # every profile of the user (new_sid already belongs to the user), with their caches and the fit reports made
+    # from them. A guest without an upload leaves the user's profiles alone.
+    if conn.execute("SELECT 1 FROM profiles WHERE session_id = ? LIMIT 1", (guest_sid,)).fetchone():
+        drop_owned_profiles(conn, new_sid)
     moved["profiles"] = conn.execute(
         "UPDATE profiles SET user_id = ?, session_id = ? WHERE session_id = ?", (uid, new_sid, guest_sid)
     ).rowcount
