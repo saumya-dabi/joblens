@@ -124,10 +124,7 @@ def _owner(request: Request):
 
 def _is_demo_profile(request: Request, profile_id: int | None) -> bool:
     """True when the profile was cloned from the fictional sample resume (joblens/web/demo.py)."""
-    if not profile_id:
-        return False
-    row = _db(request).execute("SELECT resume_sha256 FROM profiles WHERE id = ?", (profile_id,)).fetchone()
-    return bool(row) and row[0] == web_demo.demo_sha256()
+    return web_demo.is_demo_profile(_db(request), profile_id)
 
 
 def _session_user_id(request: Request, sid: str | None) -> int | None:

@@ -2,7 +2,8 @@
 in at once both keep the profile, the feed and the fit reports; a re-upload on one device replaces the profile for
 both; sign-out on one device leaves the other alone. Guests keep session ownership. One profile per user: a guest's
 upload brought in at sign-in replaces the user's profile like a re-upload (R11), and a replaced resume takes the fit
-reports made from it (R12).
+reports made from it (R12). The /demo sample is not an upload and never the user's data: it stays with the guest
+session at sign-in (R11b).
 
 One TestClient plays every device by swapping the jl_sid cookie. Providers are faked (tests.test_auth); the LLM is
 off, so fit reports finish at once as 'fallback'. All people, resumes and jobs are fictional.
@@ -11,8 +12,10 @@ off, so fit reports finish at once as 'fallback'. All people, resumes and jobs a
 from __future__ import annotations
 
 import json
+import logging
 from datetime import UTC, datetime, timedelta
 
+import pytest
 from fastapi.testclient import TestClient
 
 from joblens.ingest.normalize import normalize
@@ -20,6 +23,7 @@ from joblens.ingest.store import ensure_source, upsert_jobs
 from joblens.match.jdfit import report as fit_report
 from joblens.profile import store as profile_store
 from joblens.profile.store import new_guest_session, token_hash
+from joblens.web import demo as web_demo
 from tests.test_auth import _raw, db, fake, make_client, make_env, sign_in  # noqa: F401 (fixture)
 from tests.test_profile_api import RESUME
 
@@ -70,6 +74,38 @@ def user_profiles(conn) -> list[int]:
     """The one test user's profile ids."""
     uid = conn.execute("SELECT user_id FROM identities").fetchone()[0]
     return [r[0] for r in conn.execute("SELECT id FROM profiles WHERE user_id = ? ORDER BY id", (uid,))]
+
+
+def open_demo(c: TestClient) -> int:
+    """GET /demo, the real route: the fictional sample becomes the session's profile. Returns its id."""
+    r = c.get("/demo", follow_redirects=False)
+    assert r.status_code == 303, r.text[:500]
+    pid = int(r.headers["location"].split("/")[2])
+    assert pid in demo_profiles(db(c))
+    return pid
+
+
+def demo_profiles(conn) -> list[int]:
+    """Every profile cloned from the fictional sample (the /demo profile), whoever owns it."""
+    sha = web_demo.demo_sha256()
+    return [r[0] for r in conn.execute("SELECT id FROM profiles WHERE resume_sha256 = ? ORDER BY id", (sha,))]
+
+
+def profile_and_report(conn, pid: int, rid: str) -> tuple[tuple, tuple]:
+    """A profile row (without session_id, which sign-in re-attaches) and a fit report row, to compare over time."""
+    cols = "id, uid, user_id, resume_sha256, resume_text, profile_json, preferences_json, updated_at"
+    profile = conn.execute(f"SELECT {cols} FROM profiles WHERE id = ?", (pid,)).fetchone()
+    rep = conn.execute("SELECT * FROM fit_reports WHERE id = ?", (rid,)).fetchone()
+    return tuple(profile), tuple(rep)
+
+
+def hops(c: TestClient, r) -> list[int]:
+    """The status codes along the redirect chain that starts with response `r`, followed like a browser."""
+    codes = [r.status_code]
+    while r.is_redirect and len(codes) < 5:
+        r = c.get(r.headers["location"], follow_redirects=False)
+        codes.append(r.status_code)
+    return codes
 
 
 def two_devices(c: TestClient) -> tuple[str, str, int]:
@@ -380,3 +416,122 @@ def test_guest_without_upload_leaves_the_users_profile_at_sign_in(tmp_path, monk
             assert feed_ok(c, tok, pid) == (200, 200)
             use(c, tok)
             assert c.get(f"/fit/{report}").status_code == 200
+
+
+# ------------------------------------------------------------------------------------- fix round 2 (R11b)
+
+
+@pytest.mark.parametrize("link", ["demo feed", "demo report"])
+def test_demo_guest_keeps_the_users_profile_at_sign_in(tmp_path, monkeypatch, fake, link):  # noqa: F811
+    """R11b: the /demo sample is never the user's data. A guest who opened the demo on device B and signs in to an
+    account with a real profile doesn't replace it: the user keeps that profile and the report made from it. The
+    demo profile isn't moved in; it goes with the guest session, and so does the report made from it. A sign-in
+    link on the demo's pages (the deep check on the demo feed, or a report made from the demo) lands on the user's
+    own feed instead of the gone demo."""
+    make_env(monkeypatch)
+    monkeypatch.setattr(web_demo, "limiter", web_demo.CreationLimiter())
+    with make_client(tmp_path) as c:
+        conn = db(c)
+        tok_a = device_sign_in(c, None)
+        use(c, tok_a)
+        pid = upload(c)
+        report = make_report(c, "profile")
+        before = profile_and_report(conn, pid, report)
+        use(c, None)  # device B: a guest opens the demo and makes a report from the demo profile
+        demo_pid = open_demo(c)
+        demo_report = make_report(c, "profile")
+        assert report_profile(conn, demo_report) == demo_pid
+        nxt = f"/p/{demo_pid}/feed" if link == "demo feed" else f"/fit/{demo_report}"
+        r = sign_in(c, "google", nxt)
+        tok_b = c.cookies.get("jl_sid")
+        assert user_profiles(conn) == [pid]
+        assert profile_and_report(conn, pid, report) == before
+        assert demo_profiles(conn) == []  # not moved in: it went with the guest session
+        assert report_ids(conn) == {report}
+        assert r.headers["location"] == f"/p/{pid}/feed"
+        assert hops(c, r) == [303, 200]
+        for tok in (tok_a, tok_b):
+            assert profile_store.latest_profile_id(conn, token_hash(tok)) == pid
+            assert feed_ok(c, tok, pid) == (200, 200)
+            assert feed_ok(c, tok, demo_pid) == (404, 404)
+            use(c, tok)
+            assert c.get(f"/fit/{report}").status_code == 200
+            assert c.get(f"/fit/{demo_report}").status_code == 404
+
+
+@pytest.mark.parametrize(
+    ("link", "lands_on"),
+    [
+        ("/p/{demo}/feed", "/"),  # the deep check's sign-in link on the demo feed: the demo stayed behind
+        ("/fit/{from_demo}", "/"),  # a report made from the demo profile went with it
+        ("/fit/{from_sample}", "/fit/{from_sample}"),  # a sample-resume report moved to the user
+        ("/connect", "/connect"),  # the top bar's "Sign in"
+        ("/check", "/check"),  # the out-of-checks sign-in on /check
+    ],
+)
+def test_demo_only_guest_signs_in_without_a_profile(tmp_path, monkeypatch, caplog, fake, link, lands_on):  # noqa: F811
+    """R11b: a new user whose guest session only held the demo owns no profile after sign-in. Everything else the
+    guest did moves (a saved job, a report made with the sample resume); the demo profile and the report made from
+    it are not moved and go with the guest session. Wherever the guest signed in from, the landing is a normal
+    page."""
+    make_env(monkeypatch)
+    monkeypatch.setattr(web_demo, "limiter", web_demo.CreationLimiter())
+    with make_client(tmp_path) as c:
+        conn = db(c)
+        ensure_source(conn, "greenhouse", "ats")
+        upsert_jobs(conn, [normalize(_raw(source_id="greenhouse", external_id="gh-8"))])
+        job_id = conn.execute("SELECT id FROM jobs").fetchone()[0]
+        use(c, None)
+        demo_pid = open_demo(c)
+        assert c.post(f"/saved/{job_id}", data={"next": "/saved"}, follow_redirects=False).status_code == 303
+        from_sample = make_report(c, "sample")
+        from_demo = make_report(c, "profile")
+        assert report_profile(conn, from_demo) == demo_pid
+        ids = {"demo": demo_pid, "from_demo": from_demo, "from_sample": from_sample}
+        # create_app's setup_logging cleared the root handlers (caplog's too), so listen on the auth logger itself
+        auth_log = logging.getLogger("joblens.auth")
+        auth_log.addHandler(caplog.handler)
+        try:
+            r = sign_in(c, "google", link.format(**ids))
+        finally:
+            auth_log.removeHandler(caplog.handler)
+        moved = next(rec.moved for rec in caplog.records if rec.getMessage() == "signed in")
+        assert (moved["profiles"], moved["saved_jobs"], moved["fit_reports"]) == (0, 1, 1)
+        tok = c.cookies.get("jl_sid")
+        uid = conn.execute("SELECT user_id FROM identities").fetchone()[0]
+        saved = conn.execute(
+            "SELECT user_id, session_id FROM saved_jobs WHERE job_id = ?", (job_id,)
+        ).fetchall()
+        assert [tuple(s) for s in saved] == [(uid, None)]
+        assert user_profiles(conn) == []
+        assert demo_profiles(conn) == []
+        assert profile_store.latest_profile_id(conn, token_hash(tok)) is None
+        assert report_ids(conn) == {from_sample}
+        assert (
+            conn.execute("SELECT user_id FROM fit_reports WHERE id = ?", (from_sample,)).fetchone()[0] == uid
+        )
+        assert r.headers["location"] == lands_on.format(**ids)
+        assert hops(c, r) == [303, 200]
+        assert f'href="/jobs/{job_id}' in c.get("/saved").text
+        assert feed_ok(c, tok, demo_pid) == (404, 404)
+
+
+def test_guest_upload_replaces_a_demo_account_profile_at_sign_in(tmp_path, monkeypatch, fake):  # noqa: F811
+    """R11 is unchanged for a real upload: a guest's upload replaces the user's profile at sign-in even when that
+    profile is the demo (opened on device A while signed in)."""
+    make_env(monkeypatch)
+    with make_client(tmp_path) as c:
+        conn = db(c)
+        tok_a = device_sign_in(c, None)
+        use(c, tok_a)
+        demo_pid = open_demo(c)  # signed in without a profile: the demo becomes the account's profile
+        assert user_profiles(conn) == [demo_pid] == demo_profiles(conn)
+        use(c, None)  # device B: a guest uploads a real resume, then signs in
+        gpid = upload(c)
+        tok_b = device_sign_in(c, c.cookies.get("jl_sid"))
+        assert user_profiles(conn) == [gpid]
+        assert demo_profiles(conn) == []
+        for tok in (tok_a, tok_b):
+            assert profile_store.latest_profile_id(conn, token_hash(tok)) == gpid
+            assert feed_ok(c, tok, gpid) == (200, 200)
+            assert feed_ok(c, tok, demo_pid) == (404, 404)

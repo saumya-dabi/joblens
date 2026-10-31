@@ -6,7 +6,9 @@ GET  /auth/login/{provider}?next=/p  -> 302 to the provider (state + PKCE verifi
                                        404 'coming soon' (JSON or HTML) when the provider's keys are absent.
                                        ?gmail=1 (Google only) also asks for gmail.readonly (offline, prompt=consent).
 GET  /auth/callback/{provider}       -> checks state, exchanges the code (with the PKCE verifier), reads the
-                                       userinfo, signs in (upgrading the guest session) and 303s to `next`.
+                                       userinfo, signs in (upgrading the guest session) and 303s to `next` (a
+                                       profile or fit report page the user can't open, e.g. the guest's /demo
+                                       left behind at sign-in, becomes the user's feed, or / without a profile).
                                        Any failure: a friendly 400 page (or JSON), never a stack trace.
 POST /auth/logout                    -> ends a signed-in session (303 to `next`, or JSON for API clients).
 POST /api/gmail/sync                 -> 202 {run_id, poll}; 401 {error: sign_in}; 403 {error: connect_google}.
@@ -21,6 +23,7 @@ from __future__ import annotations
 import hmac
 import html
 import logging
+import re
 import secrets
 import sqlite3
 from typing import Any
@@ -43,6 +46,7 @@ from joblens.auth.providers import (
 )
 from joblens.config import Settings
 from joblens.db import connect
+from joblens.profile.store import latest_profile_id, owned_where, token_hash
 
 log = logging.getLogger("joblens.auth")
 
@@ -67,6 +71,25 @@ def safe_next(value: str | None, default: str = "/") -> str:
     if parts.scheme or parts.netloc:
         return default
     return value
+
+
+_OWNED_PAGE = re.compile(r"/(?:p/(\d+)|fit/([\w-]+))(?:[/?#]|$)")  # a profile's pages, a fit report's page
+
+
+def _landing(conn: sqlite3.Connection, nxt: str, sid: str) -> str:
+    """Where the callback sends the signed-in session `sid`: `nxt`, unless it is a profile or fit report page the
+    session can't open. That happens when a guest signs in from a page of the /demo profile (the deep check's sign-in
+    link on the demo feed, a report made from the demo): the demo stays with the guest session (R11b). The user then
+    lands on their own feed, or on the home page when they have no profile."""
+    m = _OWNED_PAGE.match(nxt)
+    if m is None:
+        return nxt
+    table, key = ("profiles", m[1]) if m[1] else ("fit_reports", m[2])
+    where, args = owned_where(sid)
+    if conn.execute(f"SELECT 1 FROM {table} WHERE id = ? AND {where}", (key, *args)).fetchone():
+        return nxt
+    pid = latest_profile_id(conn, sid)
+    return f"/p/{pid}/feed" if pid else "/"
 
 
 def _settings(request: Request) -> Settings:
@@ -254,7 +277,7 @@ async def callback(
             "gmail": gmail_stored,
         },
     )
-    response = RedirectResponse(nxt, status_code=303)
+    response = RedirectResponse(_landing(conn, nxt, token_hash(sid_token)), status_code=303)
     _set_session_cookie(response, sid_token)
     _clear_state(response)
     return response

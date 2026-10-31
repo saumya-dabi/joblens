@@ -8,9 +8,12 @@ after its data has moved to the user:
                      session_id is bookkeeping (sign-out detaches it, the next sign-in re-attaches). One profile
                      per user: a guest's profile first replaces the user's, like a re-upload
                      (profile.store.drop_owned_profiles, which takes the fit reports made from the replaced ones
-                     too); a guest without an upload leaves the user's profile alone;
+                     too); a guest without an upload leaves the user's profile alone. A guest's /demo profile is not
+                     an upload and never the user's data (web.demo.is_demo_profile, R11b): it replaces nothing, isn't
+                     moved, and goes with the guest session (its rerank status and the reports made from it too);
   * fit_reports   -> user_id = <user>, session_id = <new session> (sign-out detaches them, session_id NULL; every
-                     device of the user sees them, match.jdfit.report.owns);
+                     device of the user sees them, match.jdfit.report.owns), except those made from the /demo
+                     profile, which stay with it;
   * saved_jobs    -> user_id = <user>, session_id NULL (the tracker keys signed-in rows by user only);
   * private jobs  -> owner_user_id = <user>, owner_session_id NULL, fingerprint suffix :s<sid> -> :u<user>
                      (a duplicate of one of the user's own private jobs is merged into it);
@@ -38,6 +41,7 @@ from joblens.profile.store import (
     token_hash,
     ts,
 )
+from joblens.web.demo import is_demo_profile
 
 USER_TTL = timedelta(days=30)
 
@@ -80,12 +84,18 @@ def _move_guest_data(conn: sqlite3.Connection, guest_sid: str, uid: int, new_sid
     moved: dict[str, int] = {}
     # One profile per user (DR-020, R11): a guest's upload is the newest one, so like a re-upload it first replaces
     # every profile of the user (new_sid already belongs to the user), with their caches and the fit reports made
-    # from them. A guest without an upload leaves the user's profiles alone.
-    if conn.execute("SELECT 1 FROM profiles WHERE session_id = ? LIMIT 1", (guest_sid,)).fetchone():
+    # from them. The /demo sample is not an upload and never the user's data (R11b): a guest's demo profile replaces
+    # nothing and isn't moved; it stays on the guest session and goes with it below. A guest without an upload leaves
+    # the user's profiles alone.
+    guest = [r[0] for r in conn.execute("SELECT id FROM profiles WHERE session_id = ?", (guest_sid,))]
+    uploads = [pid for pid in guest if not is_demo_profile(conn, pid)]
+    moved["profiles"] = 0
+    if uploads:
         drop_owned_profiles(conn, new_sid)
-    moved["profiles"] = conn.execute(
-        "UPDATE profiles SET user_id = ?, session_id = ? WHERE session_id = ?", (uid, new_sid, guest_sid)
-    ).rowcount
+        marks = ",".join("?" * len(uploads))
+        moved["profiles"] = conn.execute(
+            f"UPDATE profiles SET user_id = ?, session_id = ? WHERE id IN ({marks})", (uid, new_sid, *uploads)
+        ).rowcount
     moved["saved_jobs"] = conn.execute(
         "UPDATE OR IGNORE saved_jobs SET user_id = ?, session_id = NULL WHERE session_id = ? AND user_id IS NULL",
         (uid, guest_sid),
@@ -132,10 +142,12 @@ def _move_guest_data(conn: sqlite3.Connection, guest_sid: str, uid: int, new_sid
         "UPDATE pairing_tokens SET user_id = ?, session_id = NULL WHERE session_id = ? AND user_id IS NULL",
         (uid, guest_sid),
     )
-    # before the guest session goes: its delete trigger drops reports that still have no user
+    # before the guest session goes: its delete trigger drops reports that still have no user. The reports made from
+    # a profile that stays on the guest session (the demo, R11b) stay with it and go too.
     moved["fit_reports"] = conn.execute(
-        "UPDATE fit_reports SET user_id = ?, session_id = ? WHERE session_id = ? AND user_id IS NULL",
-        (uid, new_sid, guest_sid),
+        "UPDATE fit_reports SET user_id = ?, session_id = ? WHERE session_id = ? AND user_id IS NULL"
+        " AND (profile_id IS NULL OR profile_id NOT IN (SELECT id FROM profiles WHERE session_id = ?))",
+        (uid, new_sid, guest_sid, guest_sid),
     ).rowcount
     return moved
 

@@ -58,7 +58,7 @@ provider and `"gmail": true` for Google when `JOBLENS_SECRET_KEY` is set.
 |---|---|
 | `GET /api/auth/providers` | `{providers: [{id, name, enabled, gmail}], user: null or {id, display_name, email, google_gmail, providers}}` |
 | `GET /auth/login/{provider}?next=/path` | 302 to the provider; 404 "coming soon" (HTML, or JSON with `Accept: application/json`) when its keys are absent. `?gmail=1` (Google only) also asks for `gmail.readonly` with `access_type=offline`, `prompt=consent`, `include_granted_scopes=true`; default `next` is then `/connect`. |
-| `GET /auth/callback/{provider}` | Checks state, exchanges the code, signs in, upgrades the guest session, 303 to `next`. Failures: a friendly 400 page (JSON `{error, detail}` for API clients). |
+| `GET /auth/callback/{provider}` | Checks state, exchanges the code, signs in, upgrades the guest session, 303 to `next` (or to the user's feed, or `/`, when `next` is a profile or fit report page the user can't open; step 4 below). Failures: a friendly 400 page (JSON `{error, detail}` for API clients). |
 | `POST /auth/logout?next=/` | Ends a signed-in session (303, or `{signed_out}` JSON). A guest session is left alone. |
 | `POST /api/gmail/sync` | 202 `{run_id, poll}`; 401 `{error: "sign_in"}`; 403 `{error: "connect_google"}` without a Gmail grant. |
 | `GET /api/gmail/sync/{run_id}` | `{run_id, status: running/ok/error, items_seen, items_new, error, started_at, finished_at}` |
@@ -82,7 +82,9 @@ Authorization code flow with PKCE (S256) for all three providers, using httpx wi
    to the existing user with that email. GitHub never links by email (it creates its own user; its verified primary
    email is kept only if no other user has it). Otherwise a new `users` row.
 4. `next` must be a same-site relative path (`/...`; not `//host`, `/\host`, a scheme, control characters, or over
-   512 chars); anything else becomes `/`.
+   512 chars); anything else becomes `/`. After sign-in, a `next` that is a profile or fit report page the user
+   can't open (`/p/{id}...`, `/fit/{id}`; e.g. the guest's /demo profile or a report made from it, which stay
+   behind at sign-in) becomes the user's feed, or `/` when the user has no profile (`auth.api._landing`).
 
 ## Sessions and the guest upgrade
 
@@ -92,8 +94,8 @@ data moves to the user in the same transaction, then the guest session is delete
 
 | Data | After sign-in |
 |---|---|
-| profiles | `user_id` = user, `session_id` = the new session. If the guest uploaded a resume, that upload is the newest, so it replaces the user's existing profile as a re-upload would (`profile.store.drop_owned_profiles`): the old profile goes, with its cache rows and the fit reports made from it. A guest without an upload leaves the user's profile alone. |
-| fit_reports | `user_id` = user, `session_id` = the new session (moved before the guest session is deleted) |
+| profiles | `user_id` = user, `session_id` = the new session. If the guest uploaded a resume, that upload is the newest, so it replaces the user's existing profile as a re-upload would (`profile.store.drop_owned_profiles`): the old profile goes, with its cache rows and the fit reports made from it. A guest without an upload leaves the user's profile alone. The /demo profile (the fictional sample, `web.demo.is_demo_profile`) is not an upload and never the user's data (R11b): it replaces nothing, isn't moved, and goes with the guest session. A new user whose guest session only held the demo has no profile after sign-in. |
+| fit_reports | `user_id` = user, `session_id` = the new session (moved before the guest session is deleted), except the reports made from the /demo profile, which go with it |
 | saved_jobs | `user_id` = user, `session_id` NULL (duplicates of the user's own saves are dropped) |
 | guest-private jobs | `owner_user_id` = user, `owner_session_id` NULL, fingerprint `...:s<sid>` becomes `...:u<uid>`; a copy of a private job the user already has is merged into it (links and saves repointed) |
 | user_jobs, sync_runs, pairing_tokens | `user_id` = user, `session_id` NULL |
@@ -109,7 +111,7 @@ whichever device made them. `profile.store.owned_where(session_id)` is the predi
 `report.latest_for_job`). So two devices signed in at once both keep the feed, and a re-upload on one device
 replaces the user's profile for every device (`insert_profile` deletes all the user's profiles first, through
 `drop_owned_profiles`). Another user or a guest gets 404. One profile per user also holds at sign-in: a guest's
-upload replaces the user's profile (table above).
+upload replaces the user's profile (table above), even when that profile is the demo; a guest's demo never does.
 
 A replaced profile takes its fit reports with it (R12). A report cites lines (`[L4]`) of the resume it was made
 with, so when a re-upload on any device, or a guest's upload brought in at sign-in, replaces the profile, the reports
