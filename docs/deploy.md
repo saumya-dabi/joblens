@@ -19,6 +19,10 @@ browser ──HTTPS──> Vercel edge (project `joblens`, prod domains getjoble
 - The Vercel production deployment contains **only `vercel.json`**. A static file at any path (e.g. the old
   placeholder `deploy/vercel/index.html`) would shadow the rewrite. Preview deployments sit behind Vercel
   Authentication, so every deploy targets production.
+- The repo-root `vercel.json` only sets `"git": {"deploymentEnabled": false}`. The project is linked to the GitHub
+  repo, and before this file every push to `main` created a production deployment of the repo tree (no rewrite), which
+  took the alias and served Vercel `NOT_FOUND` on every path until proxy-sync's `public_unhealthy` redeploy about
+  2 minutes later (seen 31 Oct 16:37Z). The API rewrite deploys upload their own inline `vercel.json` and ignore it.
 - The origin sees `Host: <tunnel>.trycloudflare.com`; the app builds every absolute URL from `PUBLIC_BASE_URL`,
   sets `redirect_slashes=False`, sends `Cache-Control: no-store`, and takes the client IP from
   `X-Vercel-Forwarded-For` (DR-002/DR-003, spike S4).
