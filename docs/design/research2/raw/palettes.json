@@ -1,0 +1,208 @@
+{
+ "A Cited (light)": {
+  "colors": {
+   "paper": "#FFFFFF",
+   "ground": "#F6F7F9",
+   "ink": "#14171C",
+   "ink-2": "#3F4652",
+   "ink-3": "#5B6370",
+   "rule": "#E3E6EA",
+   "rule-strong": "#8A939E",
+   "lens": "#2348C9",
+   "lens-tint": "#EAEFFC",
+   "strong": "#005766",
+   "strong-tint": "#E0F0F2",
+   "partial": "#4A5260",
+   "partial-tint": "#EEF0F3",
+   "gap": "#BD400D",
+   "gap-tint": "#FDEEE7"
+  },
+  "contrast": {
+   "ink on paper": 17.96,
+   "ink on ground": 16.76,
+   "ink-2 on paper": 9.51,
+   "ink-2 on ground": 8.87,
+   "ink-3 on paper": 6.06,
+   "ink-3 on ground": 5.66,
+   "lens on paper": 7.39,
+   "lens on ground": 6.89,
+   "lens on lens-tint": 6.42,
+   "paper on lens": 7.39,
+   "paper on ink": 17.96,
+   "strong on paper": 8.22,
+   "strong on strong-tint": 7.01,
+   "partial on paper": 7.87,
+   "partial on partial-tint": 6.9,
+   "gap on paper": 5.38,
+   "gap on gap-tint": 4.76,
+   "rule-strong on paper": 3.11,
+   "strong on gap": 1.53
+  },
+  "verdict_cvd_dE2000": {
+   "strong vs gap": {
+    "contrast": 1.53,
+    "normal": 45.2,
+    "deuteranopia": 42.9,
+    "protanopia": 34.2,
+    "tritanopia": 53.9
+   },
+   "strong vs partial": {
+    "contrast": 1.04,
+    "normal": 15.5,
+    "deuteranopia": 5.2,
+    "protanopia": 2.2,
+    "tritanopia": 12.7
+   },
+   "partial vs gap": {
+    "contrast": 1.46,
+    "normal": 35.0,
+    "deuteranopia": 36.9,
+    "protanopia": 31.7,
+    "tritanopia": 33.9
+   }
+  }
+ },
+ "B Ledger (dark operate)": {
+  "colors": {
+   "bg": "#0E1014",
+   "surface": "#161A20",
+   "raised": "#1E242C",
+   "rule": "#2B323C",
+   "text": "#ECEFF3",
+   "text-2": "#AEB6C1",
+   "text-3": "#8D97A4",
+   "signal": "#8FA8FF",
+   "strong": "#6CCFE0",
+   "partial": "#AEB6C1",
+   "gap": "#FF9466"
+  },
+  "contrast": {
+   "text on bg": 16.51,
+   "text on surface": 15.14,
+   "text-2 on surface": 8.53,
+   "text-3 on surface": 5.9,
+   "text-3 on raised": 5.28,
+   "signal on surface": 7.66,
+   "strong on surface": 9.68,
+   "partial on surface": 8.53,
+   "gap on surface": 8.05,
+   "bg on signal": 8.35
+  },
+  "verdict_cvd_dE2000": {
+   "strong vs gap": {
+    "contrast": 1.2,
+    "normal": 45.2,
+    "deuteranopia": 39.7,
+    "protanopia": 33.9,
+    "tritanopia": 60.2
+   },
+   "strong vs partial": {
+    "contrast": 1.13,
+    "normal": 18.7,
+    "deuteranopia": 8.7,
+    "protanopia": 6.8,
+    "tritanopia": 19.9
+   },
+   "partial vs gap": {
+    "contrast": 1.06,
+    "normal": 30.2,
+    "deuteranopia": 29.9,
+    "protanopia": 27.2,
+    "tritanopia": 25.7
+   }
+  }
+ },
+ "C Focus (light, one committed colour)": {
+  "colors": {
+   "paper": "#FFFFFF",
+   "ground": "#F4F5F7",
+   "ink": "#0F1115",
+   "ink-2": "#424955",
+   "ink-3": "#5D6572",
+   "focus": "#2F2BD9",
+   "focus-deep": "#1D1A8F",
+   "focus-tint": "#ECEBFD",
+   "strong": "#005F6B",
+   "partial": "#4D5562",
+   "gap": "#C4440E"
+  },
+  "contrast": {
+   "ink on paper": 18.9,
+   "ink-2 on ground": 8.31,
+   "ink-3 on ground": 5.39,
+   "focus on paper": 8.51,
+   "paper on focus": 8.51,
+   "paper on focus-deep": 13.15,
+   "focus on focus-tint": 7.24,
+   "strong on paper": 7.37,
+   "partial on paper": 7.52,
+   "gap on paper": 5.02
+  },
+  "verdict_cvd_dE2000": {
+   "strong vs gap": {
+    "contrast": 1.47,
+    "normal": 46.3,
+    "deuteranopia": 42.3,
+    "protanopia": 33.3,
+    "tritanopia": 55.2
+   },
+   "strong vs partial": {
+    "contrast": 1.02,
+    "normal": 16.6,
+    "deuteranopia": 4.6,
+    "protanopia": 2.5,
+    "tritanopia": 13.7
+   },
+   "partial vs gap": {
+    "contrast": 1.5,
+    "normal": 35.2,
+    "deuteranopia": 37.1,
+    "protanopia": 31.6,
+    "tritanopia": 33.6
+   }
+  }
+ },
+ "current DESIGN.md (eye test)": {
+  "colors": {
+   "strong": "#17784a",
+   "partial": "#b07800",
+   "gap": "#c42b2b",
+   "paper": "#ffffff",
+   "duo-red": "#f05a4f",
+   "duo-green": "#46b873",
+   "lamp": "#ffd23f",
+   "ink": "#0f1419"
+  },
+  "contrast": {
+   "strong on paper": 5.49,
+   "partial on paper": 3.8,
+   "gap on paper": 5.63,
+   "ink on duo-red": 5.54,
+   "ink on duo-green": 7.37,
+   "ink on lamp": 12.82
+  },
+  "verdict_cvd_dE2000": {
+   "strong vs gap": {
+    "contrast": 1.03,
+    "normal": 62.1,
+    "deuteranopia": 13.4,
+    "protanopia": 10.2,
+    "tritanopia": 59.6
+   },
+   "strong vs partial": {
+    "contrast": 1.45,
+    "normal": 38.0,
+    "deuteranopia": 21.6,
+    "protanopia": 13.2,
+    "tritanopia": 49.6
+   },
+   "partial vs gap": {
+    "contrast": 1.48,
+    "normal": 32.5,
+    "deuteranopia": 9.5,
+    "protanopia": 19.0,
+    "tritanopia": 14.8
+   }
+  }
+ }
+}
