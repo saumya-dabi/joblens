@@ -1,7 +1,7 @@
 PY ?= .venv/bin/python
 PORT ?= 8710
 
-.PHONY: venv check lint test fmt migrate run ext-test scorecard
+.PHONY: venv check lint test fmt migrate run ext-test ext-zip scorecard
 
 venv:
 	/usr/bin/python3.12 -m venv .venv
@@ -33,6 +33,12 @@ run:
 ext-test:
 	@test -d extension/node_modules/linkedom || npm ci --prefix extension --no-audit --no-fund
 	node --test extension/test/*.test.js
+
+# The browser-extension download that /connect links: joblens/web/static/extension/joblens-extension-<version>.zip,
+# a deterministic zip of the allow-listed extension files. Rebuild and commit it after any change under extension/:
+# tests/test_private_repo.py fails `make check` while the committed zip differs from a fresh build.
+ext-zip:
+	$(PY) scripts/build_extension_zip.py
 
 # P9 judge: measure scorecard rows S1-S13 (~15-25 min, hits the public URL) and write evals/SCORECARD.md +
 # evals/scorecard.json. `make scorecard ROWS=S1,S12` re-measures some rows; BASE_URL overrides the public URL.
