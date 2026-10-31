@@ -238,7 +238,15 @@ def landing(request: Request):
     return render(request, "landing.html", stats=stats, page="home")
 
 
-EXTENSION_DOCS_URL = "https://github.com/saumya-dabi/joblens/tree/main/extension"
+# The browser extension downloads as static/extension/joblens-extension-<version>.zip, built from extension/ by
+# scripts/build_extension_zip.py (`make ext-zip`); /connect shows the manifest's version and links that zip.
+EXTENSION_MANIFEST = HERE.parents[1] / "extension" / "manifest.json"
+
+
+def _extension_download() -> tuple[str, str]:
+    """(version, versioned /static URL of the zip) for the browser extension, read from extension/manifest.json."""
+    version = json.loads(EXTENSION_MANIFEST.read_text(encoding="utf-8"))["version"]
+    return version, _static_url(f"extension/joblens-extension-{version}.zip")
 
 
 @router.get("/connect", response_class=HTMLResponse)
@@ -254,13 +262,15 @@ def connect_page(request: Request):
             mine = userjobs_api.my_jobs(_db(request), owner, limit=100)
         except Exception:  # pragma: no cover - the page still renders; the browser refreshes the list
             log.exception("my_jobs failed")
+    extension_version, extension_zip_url = _extension_download()
     return render(
         request,
         "connect.html",
         _sid=sid,
         page="connect",
         connect_profile_id=_latest_profile_id(request, sid),
-        extension_docs_url=EXTENSION_DOCS_URL,
+        extension_version=extension_version,
+        extension_zip_url=extension_zip_url,
         my_jobs=mine,
     )
 
