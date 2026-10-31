@@ -10,7 +10,7 @@ from contextlib import asynccontextmanager
 from fastapi import FastAPI, Request
 from fastapi.responses import JSONResponse
 from starlette.concurrency import run_in_threadpool
-from starlette.datastructures import MutableHeaders
+from starlette.datastructures import Headers, MutableHeaders
 from starlette.requests import HTTPConnection
 from starlette.types import ASGIApp, Message, Receive, Scope, Send
 
@@ -81,7 +81,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         app.include_router(r)
 
     # Sliding signed-in sessions and last seen (Plan A, task A3). Added before the security middleware, so it runs
-    # inside it: a request refused with 403 or 429 never touches a session.
+    # inside it: a request refused with 403 or 429 never touches a session (test_refused_request_never_touches_a_session).
     app.state.touch_throttle = auth_store.TouchThrottle()
     app.add_middleware(SessionTouch)
 
@@ -137,6 +137,8 @@ class SessionTouch:
     (app.state.touch_throttle, keyed by sessions.id) saw it in the last minute: in a worker thread, never on the
     event loop, on a short-lived connection of its own with a 250 ms busy timeout (auth.store.touch_session). A
     renewed session gets the same token back in its cookie with a 30-day Max-Age (auth.api.renew_session_cookie).
+    Only responses no shared cache may store (`touch_allowed`) touch or carry that cookie; static files and icons
+    (`Cache-Control: public`) leave the touch to the next private response.
     Best effort: a failed touch is logged and the response goes out unchanged.
 
     Not @app.middleware("http"): it runs inside joblens.auth.security's BodyLimit, whose 413 for an oversized
@@ -155,7 +157,14 @@ class SessionTouch:
         state = scope["app"].state
 
         async def send_touched(message: Message) -> None:
-            if message["type"] == "http.response.start" and state.touch_throttle.due(sid):
+            if (
+                message["type"] == "http.response.start"
+                # never on a response a shared cache may store (static files, icons): the renewal cookie is the
+                # session's bearer token. Checked before the throttle, so the slot and the renewal wait for the
+                # next private response (review A3-I1).
+                and touch_allowed(_cache_control(message))
+                and state.touch_throttle.due(sid)
+            ):
                 try:
                     touched = await run_in_threadpool(
                         auth_store.touch_session, state.settings.db_path, state.db, sid
@@ -169,6 +178,23 @@ class SessionTouch:
             await send(message)
 
         await self.app(scope, receive, send_touched)
+
+
+def touch_allowed(cache_control: str | None) -> bool:
+    """May a response with this Cache-Control touch the session (and carry its renewed cookie)? Only when no shared
+    cache may store it: the header is absent (a dynamic response; the app's middleware adds no-store later) or has
+    a `no-store` or an unqualified `private` directive. Anything else (public, s-maxage, a bare max-age, no-cache,
+    `private="field"`) may be shared, so the touch waits for the next private response (ruling RA3-I1)."""
+    if cache_control is None:
+        return True
+    directives = {d.strip().lower() for d in cache_control.split(",")}
+    return "no-store" in directives or "private" in directives
+
+
+def _cache_control(message: Message) -> str | None:
+    """The http.response.start message's Cache-Control (repeated headers joined), None when it has none."""
+    values = Headers(raw=message.get("headers", [])).getlist("cache-control")
+    return ", ".join(values) if values else None
 
 
 def client_ip(request: Request) -> str | None:

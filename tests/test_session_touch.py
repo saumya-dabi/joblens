@@ -15,6 +15,7 @@ jl_sid cookie) with faked providers (tests.test_auth). All people, resumes and a
 from __future__ import annotations
 
 import logging
+import re
 import sqlite3
 import threading
 import time
@@ -23,7 +24,8 @@ from datetime import UTC, datetime, timedelta
 import pytest
 from starlette.responses import Response
 
-from joblens.auth import store
+from joblens import main as app_main
+from joblens.auth import security, store
 from joblens.auth.api import renew_session_cookie
 from joblens.auth.providers import Identity
 from joblens.db import connect, migrate
@@ -328,6 +330,83 @@ def test_renewal_keeps_a_cookie_the_response_set():
     renew_session_cookie(other.headers, "renewed-token")
     [cookie] = [v for v in other.headers.getlist("set-cookie") if v.startswith("jl_sid=")]
     assert cookie.startswith("jl_sid=renewed-token;") and "Max-Age=2592000" in cookie
+
+
+@pytest.mark.parametrize("path", ["/static/app.css?v=1", "/favicon.ico", "/manifest.webmanifest"])
+def test_renewal_never_rides_a_cacheable_response(tmp_path, monkeypatch, fake, path):  # noqa: F811
+    """Review A3-I1: a response a shared cache may store (`Cache-Control: public`, static files and icons) never
+    carries the renewed session cookie, and it spends neither the throttle slot nor the DB renewal: the next dynamic
+    response renews. Breaks if renewal rides an asset (a shared cache would replay the 30-day bearer cookie to every
+    later visitor of that URL), or the skipped touch still renews or uses up the minute."""
+    make_env(monkeypatch)
+    with make_client(tmp_path) as c:
+        conn = db(c)
+        token = device_sign_in(c, None)
+        sid = token_hash(token)
+        soon = expire_soon(conn, sid)
+        r = c.get(path)
+        assert r.status_code == 200 and "public" in r.headers["cache-control"]
+        assert session_cookies(r) == []
+        assert expires_at(conn, sid) == soon
+        r = c.get("/api/auth/providers")  # within the same minute: the asset did not use the throttle slot
+        assert r.status_code == 200 and r.headers["cache-control"] == "no-store"
+        [cookie] = session_cookies(r)
+        assert cookie.startswith(f"jl_sid={token};") and "Max-Age=2592000" in cookie
+        assert expires_at(conn, sid) > ts(datetime.now(UTC) + timedelta(days=29))
+
+
+@pytest.mark.parametrize(
+    "cache_control,allowed",
+    [
+        (None, True),  # a dynamic response: the app's middleware adds no-store after SessionTouch
+        ("no-store", True),
+        ("private", True),
+        ("private, max-age=60", True),
+        ("No-Store, max-age=0", True),
+        ("public, max-age=31536000, immutable", False),
+        ("public, max-age=86400", False),
+        ("max-age=60", False),
+        ("s-maxage=60", False),
+        ("no-cache", False),
+        ('private="set-cookie", max-age=60', False),  # qualified private: the rest may still be shared
+        ("", False),
+    ],
+)
+def test_touch_allowed_only_on_private_responses(cache_control, allowed):
+    """Ruling RA3-I1, the strict rule: the session may be touched (and its cookie re-set) only on a response whose
+    Cache-Control is absent or says no-store or private. Breaks if a shareable policy (public, s-maxage, a bare
+    max-age, no-cache) lets the bearer cookie through."""
+    assert app_main.touch_allowed(cache_control) is allowed
+
+
+def test_refused_request_never_touches_a_session(tmp_path, monkeypatch, fake):  # noqa: F811
+    """Review A3-M6: SessionTouch runs inside the security middleware, so a request refused with 403 (CSRF) or 429
+    (rate limit) never touches a session: no renewal cookie, expires_at unchanged, throttle slot unspent. Breaks if a
+    middleware reorder puts SessionTouch outside the security checks."""
+    make_env(monkeypatch)
+    with make_client(tmp_path) as c:
+        conn = db(c)
+        clock = FakeClock()
+        c.app.state.touch_throttle = store.TouchThrottle(clock=clock)
+        token = device_sign_in(c, None)
+        sid = token_hash(token)
+        soon = expire_soon(conn, sid)
+        r = c.post("/auth/logout", headers={"Origin": "https://evil.example", "accept": "application/json"})
+        assert r.status_code == 403 and r.json()["error"] == "csrf"
+        assert session_cookies(r) == [] and expires_at(conn, sid) == soon
+        lim = security.Limit("a3-test", frozenset({"GET"}), re.compile(r"^/api/auth/providers$"), 1, 3600.0)
+        monkeypatch.setattr(security, "LIMITS", (lim,))
+        ip = {"X-Vercel-Forwarded-For": "203.0.113.30"}
+        assert (
+            c.app.state.rate_limiter.hit(lim, ip["X-Vercel-Forwarded-For"]) is None
+        )  # the bucket is now full
+        r = c.get("/api/auth/providers", headers=ip)
+        assert r.status_code == 429 and r.json()["error"] == "rate_limited"
+        assert session_cookies(r) == [] and expires_at(conn, sid) == soon
+        # the same minute, an accepted request: renews (neither refusal touched the session or spent the slot)
+        r = c.get("/api/auth/providers", headers={"X-Vercel-Forwarded-For": "203.0.113.31"})
+        assert r.status_code == 200 and len(session_cookies(r)) == 1
+        assert expires_at(conn, sid) > ts(datetime.now(UTC) + timedelta(days=29))
 
 
 def test_touch_tolerates_locked_db(tmp_path, monkeypatch, caplog, fake):  # noqa: F811
