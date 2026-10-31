@@ -26,6 +26,10 @@ Signed-in sessions slide (Plan A, task A3): touch() renews a session with under 
 notes the visit in users.last_seen_at / prev_seen_at (prev_seen, for "new since your last visit"). The app's
 SessionTouch middleware (joblens.main) calls it at most once a minute per session (TouchThrottle), off the event
 loop, on a connection of its own (touch_session), and re-sets the same cookie on renewal. Guests keep a fixed 24 h.
+
+Linked sign-in methods (Plan A, task A4, DR-021): link_identity attaches another provider identity to a signed-in
+user (never one that belongs to someone else: IdentityTaken), unlink_identity removes a provider's identities but
+never the last way in (LastIdentity). Neither touches sessions or data.
 """
 
 from __future__ import annotations
@@ -100,6 +104,81 @@ def find_or_create_user(conn: sqlite3.Connection, ident: Identity) -> tuple[int,
         (ident.provider, ident.subject, uid),
     )
     return uid, created
+
+
+# ------------------------------------------------------------------------------------ linked sign-in methods
+
+
+class IdentityTaken(Exception):
+    """The identity (provider account) already belongs to another JobLens user."""
+
+    def __init__(self, provider: str) -> None:
+        super().__init__(provider)
+        self.provider = provider
+
+
+class LastIdentity(Exception):
+    """Removing the provider would leave the user without a way to sign in."""
+
+    def __init__(self, provider: str) -> None:
+        super().__init__(provider)
+        self.provider = provider
+
+
+def link_identity(conn: sqlite3.Connection, uid: int, ident: Identity) -> str:
+    """Attach a sign-in method to the signed-in user `uid` (DR-021): "linked", or "already" when it is the user's
+    already. Raises IdentityTaken when the identity belongs to another user (it is never moved). A verified
+    Google/LinkedIn email fills users.email when the user has none and no other user has it. A user may hold more
+    than one identity of a provider (R13). Sessions and data are untouched."""
+    with transaction(conn):
+        row = conn.execute(
+            "SELECT user_id FROM identities WHERE provider = ? AND subject = ?",
+            (ident.provider, ident.subject),
+        ).fetchone()
+        if row:
+            if int(row[0]) == uid:
+                return "already"
+            raise IdentityTaken(ident.provider)
+        conn.execute(
+            "INSERT INTO identities(provider, subject, user_id) VALUES (?, ?, ?)",
+            (ident.provider, ident.subject, uid),
+        )
+        if ident.email and ident.email_verified and ident.provider in EMAIL_LINKING:
+            conn.execute(
+                "UPDATE users SET email = ? WHERE id = ? AND email IS NULL"
+                " AND NOT EXISTS (SELECT 1 FROM users WHERE email = ?)",
+                (ident.email, uid, ident.email),
+            )
+        if ident.name:
+            conn.execute(
+                "UPDATE users SET display_name = COALESCE(display_name, ?) WHERE id = ?", (ident.name, uid)
+            )
+    return "linked"
+
+
+def unlink_identity(conn: sqlite3.Connection, uid: int, provider: str) -> bool:
+    """Remove every identity of `provider` from the user (R13). False when the user has none. Raises LastIdentity
+    when none would remain. Unlinking Google also deletes the user's Gmail grant (POST /auth/unlink/google reads the
+    grant's token first and revokes it at Google afterwards, best effort, as POST /api/gmail/disconnect does).
+    Sessions stay signed in."""
+    with transaction(conn):
+        counts = dict(
+            conn.execute(
+                "SELECT provider = ?, COUNT(*) FROM identities WHERE user_id = ? GROUP BY provider = ?",
+                (provider, uid, provider),
+            ).fetchall()
+        )
+        if not counts.get(1):
+            return False
+        if not counts.get(0):
+            raise LastIdentity(provider)
+        conn.execute("DELETE FROM identities WHERE user_id = ? AND provider = ?", (uid, provider))
+        if provider == "google":
+            conn.execute("DELETE FROM oauth_grants WHERE user_id = ? AND provider = 'google'", (uid,))
+    return True
+
+
+# ------------------------------------------------------------------------------------ sign-in
 
 
 def _move_guest_data(conn: sqlite3.Connection, guest_sid: str, uid: int, new_sid: str) -> dict[str, int]:
