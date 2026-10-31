@@ -57,8 +57,18 @@
       <div class="connect-name">{{ icon("puzzle", cls="icon-lg") }}<h2 class="h3">Browser extension</h2><span class="status-pill" data-pill="pairing" hidden></span></div>
       <div class="connect-body">
         <p><strong>What it does:</strong> a <em>Sync</em> button that captures the job cards you are already looking at on LinkedIn, Naukri, Indeed, Wellfound or Instahyre, in your own logged-in browser, and sends them to your feed. It pairs with a one-time code, never with a password.</p>
-        <p><strong>Honest limits:</strong> it only sees pages you open, it never browses on its own, and for now you load it by hand (developer mode). <a href="{{ extension_docs_url }}" rel="noopener" target="_blank">Install instructions {{ icon("external", cls="icon-xs") }}<span class="visually-hidden"> (opens in a new tab)</span></a></p>
+        <p><strong>Honest limits:</strong> it only sees pages you open, it never browses on its own, and for now you load it by hand (developer mode).</p>
         <div class="connect-tool">
+          <div class="connect-actions"><a class="btn btn-secondary" href="{{ extension_zip_url }}" download>Download the extension (v{{ extension_version }}, zip)</a></div>
+          <details>
+            <summary><strong>How to install</strong></summary>
+            <ol class="next-list">
+              <li>Download the zip and unzip it.</li>
+              <li>Open <code>chrome://extensions</code> in Chrome 110 or later, or in another Chromium browser such as Edge or Brave, and turn on <strong>Developer mode</strong>.</li>
+              <li>Click <strong>Load unpacked</strong> and pick the unzipped <code>joblens-extension-{{ extension_version }}</code> folder, the one with <code>manifest.json</code> inside.</li>
+              <li>Use <strong>Get a pairing code</strong> below and enter the code in the extension's popup.</li>
+            </ol>
+          </details>
           <div class="connect-actions"><button class="btn btn-primary" type="button" id="pair-btn">Get a pairing code</button></div>
           <div class="connect-result" id="pair-result" role="status" aria-live="polite"></div>
           <div id="devices" hidden>

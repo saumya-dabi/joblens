@@ -5,16 +5,27 @@ Naukri, Indeed, Wellfound or Instahyre in your own browser, it lets you send the
 your JobLens feed with one click. JobLens never sees your platform password or cookies, and never logs in anywhere
 as you (DR-001).
 
-Code: `extension/` (no build step, no remote code). Server side: `joblens/pairing/` (API and store).
+Code: `extension/` (no build step, no remote code). Server side: `joblens/pairing/` (API and store). Download:
+`joblens/web/static/extension/joblens-extension-<version>.zip`, linked from **Connect** (see Install).
 
 ## Install (unpacked)
 
-1. Get the code: clone https://github.com/saumya-dabi/joblens, or download it as a ZIP and unzip it.
-2. Open `chrome://extensions` in Chrome (or Edge or Brave), and turn on **Developer mode** (top right).
-3. Click **Load unpacked** and choose the `extension/` folder.
+1. On JobLens, open **Connect**, go to **Browser extension** and click **Download the extension** (a zip named
+   `joblens-extension-<version>.zip`). Unzip it.
+2. Open `chrome://extensions` in Chrome 110 or later (or Edge, Brave or another Chromium browser), and turn on
+   **Developer mode** (top right).
+3. Click **Load unpacked** and choose the unzipped `joblens-extension-<version>` folder (the one with `manifest.json`
+   inside).
 4. Optional: pin "JobLens Sync" from the puzzle-piece menu.
 
 The extension needs no `npm install`. `extension/package.json` only holds the test dependency.
+
+The zip is built by `make ext-zip` (`scripts/build_extension_zip.py`): an allow-list of the files the extension runs
+(`manifest.json`, `background.js`, `popup.html`, `popup.js`, `popup.css`, `lib/*.js`, `parsers/*.js`, `icons/*.png`)
+under one `joblens-extension-<version>/` folder, with byte-identical output for the same files. It takes the version
+from `extension/manifest.json`, deletes older zips so one version is served, and refuses to ship a file that links
+the private repo. The zip is committed: after any change under `extension/`, run `make ext-zip` and commit the new
+zip, or `tests/test_private_repo.py` fails `make check`.
 
 ## Pair
 
@@ -138,3 +149,6 @@ Two simplifications:
   the privacy guardrails (no cookies, passwords, clicks or polling).
 - `tests/test_pairing_api.py` covers the pairing API: codes, throttle, bearer auth, revocation, caps, guest expiry,
   CORS and ownership.
+- `tests/test_private_repo.py` checks the download: the committed zip equals a fresh build byte for byte, ships
+  exactly the allow-list under `joblens-extension-<version>/`, matches the manifest version, and is served from
+  `/connect`.
