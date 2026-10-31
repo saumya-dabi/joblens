@@ -71,9 +71,11 @@ else rm -f /etc/apt/apt.conf.d/52joblens-unattended.new; fi
 if [ "$(timedatectl show -p Timezone --value)" != "UTC" ]; then timedatectl set-timezone UTC; changed+=("tz UTC"); fi
 systemctl is-active --quiet chrony || { systemctl enable --now chrony; changed+=("chrony"); }
 
-# 7. Let the deploy user restart only the JobLens units without a password
+# 7. Let the deploy user restart only the JobLens units without a password, and the app user (joblens-uptime.service,
+#    User=joblens) restart exactly the API after 3 failed local health checks: nothing else for joblens.
 cat > /etc/sudoers.d/90-joblens.new <<'EOF'
 ubuntu ALL=(root) NOPASSWD: /usr/bin/systemctl restart joblens-*, /usr/bin/systemctl start joblens-*, /usr/bin/systemctl stop joblens-*, /usr/bin/systemctl daemon-reload, /usr/bin/systemctl enable joblens-*, /usr/bin/systemctl disable joblens-*
+joblens ALL=(root) NOPASSWD: /usr/bin/systemctl restart joblens-api, /usr/bin/systemctl restart joblens-api.service
 EOF
 chmod 440 /etc/sudoers.d/90-joblens.new
 if visudo -cqf /etc/sudoers.d/90-joblens.new; then

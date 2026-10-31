@@ -5,8 +5,11 @@ Wants=network-online.target
 
 [Service]
 Type=oneshot
-# root: it restarts joblens-api after 3 failed local checks (no polkit on the EC2 image)
-User=root
+# Not root: the code under /srv/joblens/current is the app user's. After 3 failed local checks it restarts
+# joblens-api through `sudo -n systemctl restart joblens-api.service`, the one command deploy/aws/bootstrap.sh's
+# sudoers lets joblens run (no polkit on the EC2 image). No NoNewPrivileges here: it would block that sudo.
+User=joblens
+Group=joblens
 WorkingDirectory=/srv/joblens/current
 Environment=PYTHONUNBUFFERED=1
 ExecStart=/srv/joblens/current/.venv/bin/python -m joblens.ops.envexec /srv/joblens/shared/.env -- /srv/joblens/current/.venv/bin/python -m joblens.ops.uptime

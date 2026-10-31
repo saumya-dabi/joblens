@@ -76,6 +76,27 @@ def current_version(conn: sqlite3.Connection) -> int:
     return int(row[0])
 
 
+def pending_migrations(db_path: Path | str) -> tuple[int, list[int]]:
+    """(current version, versions not yet applied) without writing anything: no database file is created, no
+    schema_migrations table, no WAL checkpoint (read-only connection). `joblens migrate --dry-run` (the deploy's
+    backup decision) uses it."""
+    available = [num for num, _, _ in available_migrations()]
+    path = Path(db_path)
+    if not path.exists():
+        return 0, available
+    conn = connect_readonly(path)
+    try:
+        has_table = conn.execute(
+            "SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'schema_migrations'"
+        ).fetchone()
+        done = (
+            {int(r[0]) for r in conn.execute("SELECT version FROM schema_migrations")} if has_table else set()
+        )
+    finally:
+        conn.close()
+    return max(done, default=0), [num for num in available if num not in done]
+
+
 def migrate(conn: sqlite3.Connection) -> list[int]:
     """Apply every migration newer than the current version, each in its own transaction. Safe when several
     processes start at once: the version is re-read after taking the write lock."""
