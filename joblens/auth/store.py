@@ -21,14 +21,27 @@ after its data has moved to the user:
 Delete-my-data for a signed-in user deletes the fit reports, profiles (with their caches), saved jobs and the users
 row, which cascades to identities, oauth_grants and sessions (user_jobs, private jobs, pairing tokens and sync_runs
 are deleted explicitly first, profile.store.delete_p6_data, so their counts are exact).
+
+Signed-in sessions slide (Plan A, task A3): touch() renews a session with under 15 days left to 30 days from now and
+notes the visit in users.last_seen_at / prev_seen_at (prev_seen, for "new since your last visit"). The app's
+SessionTouch middleware (joblens.main) calls it at most once a minute per session (TouchThrottle), off the event
+loop, on a connection of its own (touch_session), and re-sets the same cookie on renewal. Guests keep a fixed 24 h.
 """
 
 from __future__ import annotations
 
+import logging
 import secrets
 import sqlite3
+import threading
+import time
+from collections import OrderedDict
+from collections.abc import Callable
+from dataclasses import dataclass
 from datetime import datetime, timedelta
+from pathlib import Path
 from typing import Any
+from urllib.parse import quote
 
 from joblens.auth.providers import EMAIL_LINKING, Identity
 from joblens.db import transaction
@@ -43,7 +56,16 @@ from joblens.profile.store import (
 )
 from joblens.web.demo import is_demo_profile
 
+log = logging.getLogger("joblens.auth")
+
 USER_TTL = timedelta(days=30)
+# Sliding sessions and last seen (touch)
+RENEW_BELOW = timedelta(days=15)  # a signed-in session with less than this left is renewed to now + USER_TTL
+SEEN_EVERY = timedelta(hours=1)  # users.last_seen_at is written at most this often per user
+NEW_VISIT_AFTER = timedelta(hours=6)  # a longer gap since last_seen_at is a new visit (prev_seen_at moves)
+TOUCH_EVERY_S = 60.0  # the middleware touches a session at most this often (TouchThrottle)
+TOUCH_THROTTLE_MAX = 10_000  # sessions the throttle remembers at most; past it the oldest go first
+TOUCH_BUSY_TIMEOUT_MS = 250  # touch_session's connection gives up on a held write lock after this
 
 
 def find_or_create_user(conn: sqlite3.Connection, ident: Identity) -> tuple[int, bool]:
@@ -216,6 +238,155 @@ def session_user(conn: sqlite3.Connection, token: str | None) -> int | None:
         return None
     row = conn.execute("SELECT user_id FROM sessions WHERE id = ?", (sid,)).fetchone()
     return int(row[0]) if row and row[0] is not None else None
+
+
+# ------------------------------------------------------------------------------------ sliding sessions, last seen
+
+
+@dataclass(frozen=True)
+class Touch:
+    """What touch() did. user_id: the session's signed-in user (None: a guest, unknown or expired session). renewed:
+    the session now expires 30 days from now (the middleware re-sets the cookie). new_visit: the user came back after
+    more than 6 hours, so the previous last_seen_at moved to prev_seen_at."""
+
+    user_id: int | None
+    renewed: bool
+    new_visit: bool
+
+
+def _is_lock_error(exc: sqlite3.OperationalError) -> bool:
+    code = getattr(exc, "sqlite_errorcode", None)
+    return code is not None and code & 0xFF in (sqlite3.SQLITE_BUSY, sqlite3.SQLITE_LOCKED)
+
+
+def touch(conn: sqlite3.Connection, session_id: str, now: datetime | None = None) -> Touch:
+    """Keep a returning signed-in user signed in and note the visit.
+
+    A signed-in session with less than RENEW_BELOW (15 days) left is renewed to now + USER_TTL (30 days).
+    users.last_seen_at is written at most once per SEEN_EVERY (an hour) per user, whichever device; when the previous
+    value is more than NEW_VISIT_AFTER (6 hours) old it first moves to prev_seen_at (a new visit, see prev_seen). A
+    guest session (fixed 24 h, DR-008) and an unknown or expired one cost one read and are never written; an expired
+    session is never revived.
+
+    One read decides. Only a due write takes the write lock (BEGIN IMMEDIATE), and its conditions make a concurrent
+    touch of the same session or user a no-op. A lock or busy error skips the touch with a debug log; how long it
+    waits first is the connection's busy timeout (the middleware passes touch_session's: 250 ms). Other errors
+    raise."""
+    now = now or now_utc()
+    now_s, renew_before, hour_ago = ts(now), ts(now + RENEW_BELOW), ts(now - SEEN_EVERY)
+    uid: int | None = None
+    try:
+        row = conn.execute(
+            "SELECT s.user_id, s.expires_at, u.last_seen_at FROM sessions s LEFT JOIN users u ON u.id = s.user_id"
+            " WHERE s.id = ? AND s.expires_at > ?",
+            (session_id, now_s),
+        ).fetchone()
+        if row is None or row[0] is None:
+            return Touch(user_id=None, renewed=False, new_visit=False)
+        uid, expires, last = int(row[0]), row[1], row[2]
+        renew = expires < renew_before
+        see = last is None or last <= hour_ago
+        renewed = new_visit = False
+        if renew or see:
+            with transaction(conn):
+                if renew:
+                    renewed = (
+                        conn.execute(
+                            "UPDATE sessions SET expires_at = ? WHERE id = ? AND user_id IS NOT NULL"
+                            " AND expires_at > ? AND expires_at < ?",
+                            (ts(now + USER_TTL), session_id, now_s, renew_before),
+                        ).rowcount
+                        == 1
+                    )
+                if see:
+                    # SET expressions read the row as it was, so prev_seen_at gets the old last_seen_at
+                    gap = ts(now - NEW_VISIT_AFTER)
+                    seen = conn.execute(
+                        "UPDATE users SET"
+                        " prev_seen_at = CASE WHEN last_seen_at < ? THEN last_seen_at ELSE prev_seen_at END,"
+                        " last_seen_at = ? WHERE id = ? AND (last_seen_at IS NULL OR last_seen_at <= ?)",
+                        (gap, now_s, uid, hour_ago),
+                    ).rowcount
+                    new_visit = seen == 1 and last is not None and last < gap
+        return Touch(user_id=uid, renewed=renewed, new_visit=new_visit)
+    except sqlite3.OperationalError as exc:
+        if not _is_lock_error(exc):
+            raise
+        log.debug("session touch skipped", extra={"user_id": uid, "error": str(exc)})
+        return Touch(user_id=uid, renewed=False, new_visit=False)
+
+
+def prev_seen(conn: sqlite3.Connection, uid: int) -> str | None:
+    """Roughly when the user's previous visit ended (users.prev_seen_at, a ts() string: the last_seen_at a return
+    after more than 6 hours moved aside), for "new since your last visit" (Plan C). None until the user comes back
+    for a second visit, and for an unknown user."""
+    row = conn.execute("SELECT prev_seen_at FROM users WHERE id = ?", (uid,)).fetchone()
+    return row[0] if row else None
+
+
+class TouchThrottle:
+    """The SessionTouch middleware's in-process throttle: a session is touched at most once per `every_s` seconds,
+    so a page and its assets cost one touch, not one read each.
+
+    Keyed by sessions.id (the token's sha256), never the cookie token. Guests and unknown ids are remembered too, so
+    a guest costs at most one read a minute and never a write. Bounded: entries older than the window are pruned on
+    every miss, and past `max_entries` the oldest go first (an evicted session costs one extra read, nothing more).
+    A lock guards it, so request threads can share it."""
+
+    def __init__(
+        self,
+        every_s: float = TOUCH_EVERY_S,
+        max_entries: int = TOUCH_THROTTLE_MAX,
+        clock: Callable[[], float] = time.monotonic,
+    ) -> None:
+        self.every_s = every_s
+        self.max_entries = max_entries
+        self.clock = clock
+        self._lock = threading.Lock()
+        # session id -> clock() of its last touch, oldest first
+        self._last: OrderedDict[str, float] = OrderedDict()
+
+    def due(self, session_id: str) -> bool:
+        """True when the session wasn't touched in the last `every_s` seconds; it then counts as touched now."""
+        with self._lock:
+            now = self.clock()
+            last = self._last.get(session_id)
+            if last is not None and now - last < self.every_s:
+                return False
+            self._last[session_id] = now
+            self._last.move_to_end(session_id)
+            while self._last:
+                oldest = next(iter(self._last.values()))
+                if len(self._last) <= self.max_entries and now - oldest < self.every_s:
+                    break
+                self._last.popitem(last=False)
+            return True
+
+    def __len__(self) -> int:
+        with self._lock:
+            return len(self._last)
+
+
+def touch_session(db_path: Path | str, shared: sqlite3.Connection, session_id: str) -> Touch:
+    """touch() for the SessionTouch middleware (joblens.main), which runs it in a worker thread.
+
+    Not on the shared app.state.db: SQLite holds that handle's mutex through a write's busy wait (30 s) behind
+    ingest's write lock, which would stall every request (QA-05). Instead a short-lived connection of its own with a
+    TOUCH_BUSY_TIMEOUT_MS busy timeout, so a held write lock skips the touch quickly. A ":memory:" database can't be
+    opened twice: it uses `shared`, which no other process can lock."""
+    if str(db_path) == ":memory:":
+        return touch(shared, session_id)
+    conn = sqlite3.connect(
+        f"file:{quote(str(Path(db_path).resolve()))}?mode=rw",  # never creates a database
+        uri=True,
+        timeout=TOUCH_BUSY_TIMEOUT_MS / 1000,
+        isolation_level=None,
+    )
+    try:
+        conn.execute(f"PRAGMA busy_timeout={TOUCH_BUSY_TIMEOUT_MS}")
+        return touch(conn, session_id)
+    finally:
+        conn.close()
 
 
 def user_info(conn: sqlite3.Connection, uid: int) -> dict[str, Any] | None:

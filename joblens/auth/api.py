@@ -32,6 +32,7 @@ from urllib.parse import urlsplit
 from fastapi import APIRouter, Request
 from fastapi.responses import HTMLResponse, JSONResponse, RedirectResponse, Response
 from starlette.concurrency import run_in_threadpool
+from starlette.datastructures import MutableHeaders
 
 from joblens.auth import crypto, gmail, store, tokens
 from joblens.auth.providers import (
@@ -131,6 +132,8 @@ def _coming_soon(request: Request, what: str) -> Response:
 
 
 def _set_session_cookie(response: Response, token: str) -> None:
+    """The signed-in session cookie, Max-Age USER_TTL (30 days): set at sign-in, re-set on renewal
+    (renew_session_cookie)."""
     response.set_cookie(
         COOKIE,
         token,
@@ -140,6 +143,20 @@ def _set_session_cookie(response: Response, token: str) -> None:
         httponly=True,
         samesite="lax",
     )
+
+
+def renew_session_cookie(headers: MutableHeaders, token: str) -> None:
+    """A session that store.touch renewed keeps its token: add the same cookie (_set_session_cookie) to a response's
+    headers again, so its Max-Age starts again at 30 days and the browser keeps it as long as the server keeps the
+    session (no new token, no new session row). `headers`: a Response's, or an ASGI http.response.start message's
+    (MutableHeaders(scope=message), joblens.main.SessionTouch). A response that already sets or clears jl_sid
+    (sign-in, sign-out, a new guest session) keeps its own cookie."""
+    if any(v.startswith(f"{COOKIE}=") for v in headers.getlist("set-cookie")):
+        return
+    renewed = Response()
+    _set_session_cookie(renewed, token)
+    for value in renewed.headers.getlist("set-cookie"):
+        headers.append("set-cookie", value)
 
 
 def _clear_state(response: Response) -> None:
