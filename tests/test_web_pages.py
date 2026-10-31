@@ -5,6 +5,7 @@ from __future__ import annotations
 
 import json
 import re
+from pathlib import Path
 
 import pytest
 from fastapi.testclient import TestClient
@@ -21,6 +22,7 @@ from joblens.profile.models import Preferences, Profile
 from joblens.web import stats as web_stats
 from tests.test_match_retrieve import FakeEmbedder, make_db
 
+ROOT = Path(__file__).resolve().parents[1]
 RESUME = b"""FICTIONAL - synthetic test resume. Not a real person.
 Robin Example
 Austin, TX, USA | robin.example@example.com
@@ -299,10 +301,21 @@ def test_connect_page_renders_every_tool_while_apis_are_stubs(plain):
     r = plain.get("/connect")
     assert r.status_code == 200
     for text in ("Paste a job link", 'id="paste-form"', "Import a job-alert email", 'id="alert-form"',
-                 "Get a pairing code", "Unpair all", "https://github.com/saumya-dabi/joblens/tree/main/extension",
-                 "Sign in and Gmail job alerts", "Sync Gmail alerts", "coming soon", "Your jobs",
-                 "Nothing yet. Paste a link"):  # fmt: skip
+                 "Get a pairing code", "Unpair all", "Sign in and Gmail job alerts", "Sync Gmail alerts",
+                 "coming soon", "Your jobs", "Nothing yet. Paste a link"):  # fmt: skip
         assert text in r.text, text
+    # the extension downloads from JobLens itself (a versioned /static zip) and installs from steps on the page
+    version = json.loads((ROOT / "extension" / "manifest.json").read_text(encoding="utf-8"))["version"]
+    link = re.search(
+        r'<a\b([^>]*\bhref="/static/extension/joblens-extension-[^"]*"[^>]*)>(.*?)</a>', r.text, re.S
+    )
+    assert link, "a link to the extension zip"
+    assert f'href="/static/extension/joblens-extension-{version}.zip?v=' in link.group(1)
+    assert re.search(r"\sdownload\b", link.group(1)), "the zip link has the download attribute"
+    assert f"Download the extension (v{version}, zip)" in link.group(2)
+    for step in ("<code>chrome://extensions</code>", "Developer mode", "Load unpacked",
+                 f"<code>joblens-extension-{version}</code>", "Get a pairing code"):  # fmt: skip
+        assert step in r.text, step
     # accessible labels for every input; live regions for every result
     for field in ("paste-url", "alert-file", "alert-raw"):
         assert f'<label for="{field}">' in r.text
