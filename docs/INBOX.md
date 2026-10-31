@@ -77,3 +77,15 @@ it `[handled run N]`.
 
 - 2026-10-31T07:50Z [Saumya, via operator] [handled close-out]: "Continue the remaining works and conclude". Applied U6 option "S6: measure /jobs/sample" (DR-017), finished run 12's QA-26 fix, QA-31, PH gallery 2, workday timer, resplit; STATUS DONE.
 - 2026-10-31T09:50Z: logo pick: 3 (J-loupe) [Saumya, Telegram] + "also update the favicon too". [handled by operator: favicon, header mark, app icons, og.png, deploy/brand logo/thumb/banner switched to J-loupe with lamp #ffb000 dot on ink tiles; the accent itself is still settled with the redesign]
+- 2026-10-31T15:15Z [Saumya, via portfolio session]: "there is another session running on joblens work tell them to update this to make it proper". [handled continuation 2026-10-31T16:50Z: main 0327152 live (/terms -> linkedin.com/company/getjoblens, no open-source text; /connect serves joblens-extension-0.1.0.zip + install steps; no public page links the repo); cherry-picked to plan-a/plan-b, merged into redesign; PH + LinkedIn page swept clean 16:15Z]
+  Context ("this"): Saumya made github.com/saumya-dabi/joblens PRIVATE today (visitors get 404) and doesn't want the code shared yet.
+  The portfolio has already dropped every repo link and open-source claim. Two live JobLens pages still assume a public repo:
+  1. /terms (joblens/web/templates/terms.html:33): "JobLens is open source. Questions, corrections and security reports go to the
+     project's issue tracker" -> github.com/saumya-dabi/joblens/issues (404). Drop the open-source claim and give a contact that works
+     and does not name Saumya (his no-visible-link rule); if JobLens has no contact of its own yet, ask him on Telegram.
+  2. /connect: the extension's "Install instructions" link -> github.com/saumya-dabi/joblens/tree/main/extension (404), so nobody can
+     install the extension now. Serve it from the app instead (e.g. a versioned zip of extension/ without node_modules, with the
+     developer-mode steps on the page) or another route Saumya approves.
+  The same terms.html line is in the plan-a, plan-b and redesign worktrees: fix it there too, or make sure the merge carries the fix,
+  so the redesign doesn't bring it back. Then sweep templates/static/docs/brand copy, the PH listing and the LinkedIn page for
+  "open source", "MIT" or repo links, and verify on the live site that no public page links github.com/saumya-dabi/joblens.
