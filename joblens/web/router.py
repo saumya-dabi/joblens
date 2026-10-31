@@ -100,14 +100,7 @@ def _sid(request: Request) -> str | None:
 
 
 def _latest_profile_id(request: Request, sid: str | None) -> int | None:
-    if not sid:
-        return None
-    row = (
-        _db(request)
-        .execute("SELECT id FROM profiles WHERE session_id = ? ORDER BY id DESC LIMIT 1", (sid,))
-        .fetchone()
-    )
-    return int(row[0]) if row else None
+    return profile_store.latest_profile_id(_db(request), sid) if sid else None
 
 
 def _tracker():

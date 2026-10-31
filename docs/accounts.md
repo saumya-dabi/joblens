@@ -92,17 +92,26 @@ data moves to the user in the same transaction, then the guest session is delete
 
 | Data | After sign-in |
 |---|---|
-| profiles | `user_id` = user, `session_id` = the new session (profile/feed/rerank APIs are keyed by session) |
+| profiles | `user_id` = user, `session_id` = the new session |
+| fit_reports | `user_id` = user, `session_id` = the new session (moved before the guest session is deleted) |
 | saved_jobs | `user_id` = user, `session_id` NULL (duplicates of the user's own saves are dropped) |
 | guest-private jobs | `owner_user_id` = user, `owner_session_id` NULL, fingerprint `...:s<sid>` becomes `...:u<uid>`; a copy of a private job the user already has is merged into it (links and saves repointed) |
 | user_jobs, sync_runs, pairing_tokens | `user_id` = user, `session_id` NULL |
 
-Signed-in data is never touched by the 24 h guest purge (it only deletes `user_id IS NULL` rows). A profile uploaded
-while signed in gets `user_id` from its session (`profile.store.insert_profile`).
+Signed-in data is never touched by the 24 h guest purge (it only deletes `user_id IS NULL` rows), nor by the 7-day
+fit-report purge (`match.jdfit.report.purge_old` deletes guest reports only). A profile uploaded while signed in
+gets `user_id` from its session (`profile.store.insert_profile`); so does a fit report (`report.create(user_id=...)`).
 
-Sign-out deletes the session and detaches its profiles (`session_id` NULL); the next sign-in, on any device,
-re-attaches all of the user's profiles to the new session. Known v1 limit: the profile follows the latest sign-in,
-so a second device that is signed in at the same time loses the profile until it signs in again.
+Ownership (DR-020): a guest owns rows by session; a signed-in session owns every profile and fit report of its user,
+whichever device made them. `profile.store.owned_where(session_id)` is the predicate (`session_id = <sid>` or
+`user_id` = the session's user) used by the profile, feed, rerank, deep-check, fit-report and status routes
+(`get_profile_row`, `update_preferences`, `update_profile_fields`, `latest_profile_id`, `report.owns`,
+`report.latest_for_job`). So two devices signed in at once both keep the feed, and a re-upload on one device
+replaces the user's profile for every device (`insert_profile` deletes all the user's profiles first). Another user
+or a guest gets 404.
+
+Sign-out deletes that session only and detaches its profiles and fit reports (`session_id` NULL); they stay the
+user's, so the user's other devices keep them, and the next sign-in on any device reaches them again.
 
 ## Gmail alert sync
 

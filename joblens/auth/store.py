@@ -3,16 +3,18 @@
 Sessions (DR-008): the jl_sid cookie carries a random token; sessions.id = sha256(token). A sign-in always mints a
 NEW session (no session fixation) with user_id set and a 30-day expiry; the guest session it replaces is deleted
 after its data has moved to the user:
-  * profiles      -> user_id = <user>, session_id = <new session> (the profile, feed and rerank APIs are keyed by
-                     the session; on sign-out the profile is detached, session_id NULL, and the next sign-in
-                     re-attaches every profile of the user to the new session);
+  * profiles      -> user_id = <user>, session_id = <new session>. A signed-in session owns every profile of
+                     its user (profile.store.owned_where, DR-020), so all devices signed in at once share it;
+                     session_id is bookkeeping (sign-out detaches it, the next sign-in re-attaches);
+  * fit_reports   -> user_id = <user>, session_id = <new session> (sign-out detaches them, session_id NULL; every
+                     device of the user sees them, match.jdfit.report.owns);
   * saved_jobs    -> user_id = <user>, session_id NULL (the tracker keys signed-in rows by user only);
   * private jobs  -> owner_user_id = <user>, owner_session_id NULL, fingerprint suffix :s<sid> -> :u<user>
                      (a duplicate of one of the user's own private jobs is merged into it);
   * user_jobs, sync_runs, pairing_tokens -> user_id = <user>, session_id NULL.
-Delete-my-data for a signed-in user deletes the profiles (with their caches), saved jobs and the users row, which
-cascades to identities, oauth_grants and sessions (user_jobs, private jobs, pairing tokens and sync_runs are deleted
-explicitly first, profile.store.delete_p6_data, so their counts are exact).
+Delete-my-data for a signed-in user deletes the fit reports, profiles (with their caches), saved jobs and the users
+row, which cascades to identities, oauth_grants and sessions (user_jobs, private jobs, pairing tokens and sync_runs
+are deleted explicitly first, profile.store.delete_p6_data, so their counts are exact).
 """
 
 from __future__ import annotations
@@ -121,6 +123,11 @@ def _move_guest_data(conn: sqlite3.Connection, guest_sid: str, uid: int, new_sid
         "UPDATE pairing_tokens SET user_id = ?, session_id = NULL WHERE session_id = ? AND user_id IS NULL",
         (uid, guest_sid),
     )
+    # before the guest session goes: its delete trigger drops reports that still have no user
+    moved["fit_reports"] = conn.execute(
+        "UPDATE fit_reports SET user_id = ?, session_id = ? WHERE session_id = ? AND user_id IS NULL",
+        (uid, new_sid, guest_sid),
+    ).rowcount
     return moved
 
 
@@ -150,7 +157,9 @@ def sign_in(
                     (old_sid,),
                 )
             conn.execute("DELETE FROM sessions WHERE id = ?", (old_sid,))
-        # The user's profiles follow their latest sign-in (the profile APIs are keyed by session).
+        # Ownership is by user (profile.store.owned_where, DR-020), so this is only bookkeeping: it keeps the
+        # user's profiles attached to a live session, so deleting the user's dead sessions below (profiles cascade
+        # with their session) can't take a profile with it.
         conn.execute("UPDATE profiles SET session_id = ? WHERE user_id = ?", (sid, uid))
         conn.execute(
             "DELETE FROM sessions WHERE user_id = ? AND expires_at <= ?", (uid, ts(now))
@@ -159,8 +168,9 @@ def sign_in(
 
 
 def sign_out(conn: sqlite3.Connection, token: str | None) -> bool:
-    """End a signed-in session; its profiles stay with the user (detached). A guest session is left alone (the
-    guest's data is only reachable through it; delete-my-data removes it). True when a session ended."""
+    """End a signed-in session; its profiles and fit reports stay with the user (detached, session_id NULL), so the
+    user's other devices keep them. A guest session is left alone (the guest's data is only reachable through it;
+    delete-my-data removes it). True when a session ended."""
     sid = session_for_token(conn, token)
     if sid is None:
         return False
@@ -170,6 +180,9 @@ def sign_out(conn: sqlite3.Connection, token: str | None) -> bool:
             return False
         conn.execute(
             "UPDATE profiles SET session_id = NULL WHERE session_id = ? AND user_id IS NOT NULL", (sid,)
+        )
+        conn.execute(
+            "UPDATE fit_reports SET session_id = NULL WHERE session_id = ? AND user_id IS NOT NULL", (sid,)
         )
         conn.execute("DELETE FROM sessions WHERE id = ?", (sid,))
     return True
@@ -213,6 +226,11 @@ def delete_user_data(conn: sqlite3.Connection, uid: int) -> dict[str, int]:
                 (uid, uid),
             )
         ]
+        # fit reports first, so the count is exact (the profile and users cascades would take them too)
+        fit_reports = conn.execute(
+            "DELETE FROM fit_reports WHERE user_id = ? OR session_id IN (SELECT id FROM sessions WHERE user_id = ?)",
+            (uid, uid),
+        ).rowcount
         cache, rerank = _drop_profile_cache(conn, pids)
         marks = ",".join("?" * len(pids))
         profiles = conn.execute(f"DELETE FROM profiles WHERE id IN ({marks})", pids).rowcount if pids else 0
@@ -234,6 +252,7 @@ def delete_user_data(conn: sqlite3.Connection, uid: int) -> dict[str, int]:
         "user_jobs": p6["user_jobs"],
         "paired_browsers": p6["paired_browsers"],
         "sync_runs": p6["sync_runs"],
+        "fit_reports": fit_reports,
         "oauth_grants": grants,
         "identities": identities,
         "users": users,
