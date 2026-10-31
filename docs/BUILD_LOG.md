@@ -524,3 +524,39 @@ and docs/screenshots/redesign/ exist. (A cookie-less `curl -L /demo` returns 401
 
 **Blockers**
 - None. NEEDS_USER U6 (non-blocking): reply "S6: measure /jobs/sample" or "S6: indexable pages only".
+
+
+## Close-out (operator, 2026-10-31 ~07:50Z) — run 12 finalized
+
+Run 12 started 20:25Z and stopped at 21:29Z on an Anthropic 429, leaving the QA-26 change uncommitted. Saumya asked to
+"continue the remaining works and conclude"; the operator finished it in one session.
+
+**Shipped (live, HEAD after this entry)**
+- QA-26: "Sign in" in the top bar for every guest on every page (`router.render` passes `signed_in`); test covers 7 pages;
+  live: /, /privacy, /saved, /tracker, /connect, /jobs/sample, /check all show it.
+- U6 / S6: owner option "S6: measure /jobs/sample" applied (DR-017). S6 audits landing, /jobs/sample and a private feed;
+  the private feed keeps Perf/A11y/BP targets and its SEO is waived only when `is-crawlable` is the sole SEO failure.
+  Private feeds stay noindex. Judge tests cover the waiver and its limits.
+- QA-31: /apple-touch-icon.png (180 px), /manifest.webmanifest, /static/icon-192.png, linked from base.html (all 200 live).
+- PH gallery 2 recaptured after 00:00Z: meter shows "3 of 3 free deep checks left today" (deploy/brand/README.md updated).
+- Dedupe residue: `joblens resplit` split 74 jobs (61 different location, 13 different region, ...); dry run after: 0.
+  S4 re-measured: 0 false merges in 50.
+- S10 root cause: the daily workday run started 03:44Z and ran into Workday's weekly maintenance (Fri 23:00-Sat 03:00
+  Pacific = 06:00-10:00Z), 06:04-06:25Z: 841 JSONDecodeError (HTML maintenance pages). Timer moved to 00:30Z UTC (with
+  the 225-min cap it ends by ~04:20Z); one-off re-run scheduled 10:20Z today (`joblens-workday-rerun.timer`).
+- Stray QA-05 repro server (scratch/qa05/serve.py, up 16 h) killed.
+
+**Scorecard (judge, 07:37Z, then S4 re-run 07:42Z): 10/13**
+S1 1092 passed | S2 R@10 0.912, MRR 0.764 | S3 10/10 | S4 0/50 | S5 p95 0.45 s, first 2.14 s | S6 PASS (all 100; private
+feed SEO 66 waived) | S7 0 console errors | S8 0 open | S9 98.59% FAIL (time) | S10 6.69% FAIL (maintenance run) | S11 100% |
+S12 10/10 | S13 FAIL (0 real sign-ins).
+
+**Left**
+- S13: one real sign-in by Saumya (Google or GitHub) at https://getjoblens.vercel.app/connect.
+- S9: last failure 2026-10-30T15:51Z leaves the 24 h window ~15:52Z today (>= 99.5% from ~15:27Z if no new failures).
+- S10: green after the 10:20Z workday re-run if failed targets < 5%.
+- A one-shot verification job re-runs the full scorecard at 16:00Z and reports to Telegram.
+- Backlog: S2 DEV-split robustness; ingest-time dedupe still lets different-location jobs merge (resplit fixes them after
+  the fact); app.css size.
+
+Status set to DONE on Saumya's instruction to conclude; builder jobs paused (not deleted), launch gate 2aa67f50afc3 kept.

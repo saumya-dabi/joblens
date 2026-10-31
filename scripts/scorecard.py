@@ -508,9 +508,9 @@ ROWS: dict[str, Row] = {
         ),
         Row(
             "S6",
-            "Lighthouse on the public URL (mobile, landing and feed)",
-            "Perf >= 90, A11y >= 95, Best Practices >= 95, SEO >= 95",
-            "npx -y lighthouse {url} --form-factor=mobile (landing; feed with a fresh guest cookie)",
+            "Lighthouse on the public URL (mobile: landing, public sample feed, private feed)",
+            "Perf >= 90, A11y >= 95, Best Practices >= 95, SEO >= 95 (private feed SEO: noindex-only waiver, DR-017)",
+            "npx -y lighthouse {url} --form-factor=mobile (landing; /jobs/sample; feed with a fresh guest cookie)",
             judge_s6,
             600,
         ),

@@ -1,6 +1,6 @@
 # JobLens scorecard (P9)
 
-Generated 2026-10-31T07:37:19Z by `scripts/scorecard.py` against https://getjoblens.vercel.app, git HEAD `0978e43 (+uncommitted changes)`.
+Generated 2026-10-31T07:42:31Z by `scripts/scorecard.py` against https://getjoblens.vercel.app, git HEAD `871ee61`.
 **10/13 rows pass.** Targets are fixed by docs/PLAN.md P9; `evals/scorecard.json` has the raw measurements.
 
 | # | Metric | Target | Value | Pass | Measured at |
@@ -8,7 +8,7 @@ Generated 2026-10-31T07:37:19Z by `scripts/scorecard.py` against https://getjobl
 | S1 | `make check` | green; test count never below the previous run's | exit 0; 1092 passed, prev 1079 | PASS | 2026-10-31T07:32:10Z |
 | S2 | Known-item match eval, HELD-OUT split | R@10 >= 0.90, MRR >= 0.70, 0 constraint violations | R@10 0.9118, MRR 0.7638, violations 0, neg leaks 0 (held n=34, stale 1) | PASS | 2026-10-31T07:33:18Z |
 | S3 | JD Fit eval (`--fresh`) | >= 9/10 band accuracy, 0 credit without evidence, fallbacks 0 | band 10/10, credit w/o evidence 0, fallbacks 0 | PASS | 2026-10-31T07:35:52Z |
-| S4 | Dedupe production spot-check (fresh 50-job sample) | <= 1 false merge in 50 | 1 false merges in 50 (50 judged) | PASS | 2026-10-31T07:35:55Z |
+| S4 | Dedupe production spot-check (fresh 50-job sample) | <= 1 false merge in 50 | 0 false merges in 50 (50 judged) | PASS | 2026-10-31T07:42:31Z |
 | S5 | Feed latency via the public URL | p95 < 1.0 s; first feed after resume upload < 10 s | p95 0.453 s (n=20), first feed 2.14 s | PASS | 2026-10-31T07:36:02Z |
 | S6 | Lighthouse on the public URL (mobile, landing and feed) | Perf >= 90, A11y >= 95, Best Practices >= 95, SEO >= 95 | landing: P 100 A11y 100 BP 100 SEO 100; sample_feed: P 100 A11y 100 BP 100 SEO 100; feed: P 100 A11y 100 BP 100 SEO 66 (noindex by design, waived) | PASS | 2026-10-31T07:36:43Z |
 | S7 | Browser QA (desktop + mobile, guest flow upload/feed/detail/save/track) | 0 console errors, 0 open high/medium findings in `evals/QA.md` | desktop: flow ok, 0 console errors; mobile: flow ok, 0 console errors; QA.md 0 open high/medium of 33 | PASS | 2026-10-31T07:37:01Z |
@@ -24,7 +24,7 @@ Generated 2026-10-31T07:37:19Z by `scripts/scorecard.py` against https://getjobl
 - **S1** `make lint && make test (= make check)`: lint: .venv/bin/python -m ruff format --check . / 244 files already formatted / make[1]: Leaving directory '/home/opc/projects/joblens' \|\| pytest:     from starlette.testclient import TestClient as TestClient  # noqa / -- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html / 1092 passed, 1 warning in 45.65s / make[1]: Leaving directory '/home/opc/projects/joblens'
 - **S2** `.venv/bin/python evals/match/eval.py --split held --no-readme --out .cache/scorecard/match_held.json`: held-out pairs 35, stale 1, ranker errors 0; results in .cache/scorecard/match_held.json
 - **S3** `.venv/bin/python -m evals.jdfit.eval --fresh`: run 2026-10-31 07:35 UTC, strict band 9/10, models ['gemini:gemini-3-flash-preview', 'gemini:gemini-flash-lite-latest']; fresh results in .cache/scorecard/jdfit_results.json (evals/jdfit files restored)
-- **S4** `scorecard_measure.measure_s4 (live DB read-only; deterministic false-merge rule)`: seed 20261031; false merges: job 228672: different regions (new york vs colorado). Automated rule over stored badge snapshots, not a human label (see SCORECARD.md S4).
+- **S4** `scorecard_measure.measure_s4 (live DB read-only; deterministic false-merge rule)`: seed 20261031; false merges: none. Automated rule over stored badge snapshots, not a human label (see SCORECARD.md S4).
 - **S5** `POST https://getjoblens.vercel.app/start (fictional resume) -> poll GET /p/{id}/feed -> 20x GET /p/{id}/feed?offset=0..80 -> DELETE /api/me`: profile 45; full feed page GETs at offsets 0-80, timings (s) [0.0747, 0.4529, 1.0218, 0.3041, 0.2284, 0.1531, 0.0693, 0.0446, 0.0397, 0.2019, 0.0913, 0.0451, 0.0471, 0.4081, 0.062, 0.1967, 0.3831, 0.1081, 0.1031, 0.0496]
 - **S6** `npx -y lighthouse {url} --form-factor=mobile (landing; feed with a fresh guest cookie)`: one mobile run per page; feed: failing audits ['is-crawlable']
 - **S7** `scripts/scorecard_cdp.py walkthrough (1440x900, 375x812) + parse evals/QA.md`: steps desktop ['landing', 'upload', 'feed', 'job_detail', 'save', 'tracker'], mobile ['landing', 'upload', 'feed', 'job_detail', 'save', 'tracker']; console errors: none

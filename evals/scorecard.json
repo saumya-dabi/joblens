@@ -70,26 +70,21 @@
  {
   "id": "S4",
   "metric": "Dedupe production spot-check (fresh 50-job sample)",
-  "value": "1 false merges in 50 (50 judged)",
+  "value": "0 false merges in 50 (50 judged)",
   "target": "<= 1 false merge in 50",
   "pass": true,
   "command": "scorecard_measure.measure_s4 (live DB read-only; deterministic false-merge rule)",
-  "details": "seed 20261031; false merges: job 228672: different regions (new york vs colorado). Automated rule over stored badge snapshots, not a human label (see SCORECARD.md S4).",
-  "measured_at": "2026-10-31T07:35:55Z",
+  "details": "seed 20261031; false merges: none. Automated rule over stored badge snapshots, not a human label (see SCORECARD.md S4).",
+  "measured_at": "2026-10-31T07:42:31Z",
   "data": {
    "sampled": 50,
    "judged": 50,
-   "false_merges": [
-    {
-     "job_id": 228672,
-     "reason": "different regions (new york vs colorado)"
-    }
-   ],
+   "false_merges": [],
    "seed": 20261031,
    "merged_jobs": {
-    "total": 25170,
-    "cross": 4192,
-    "same": 20945
+    "total": 25103,
+    "cross": 4135,
+    "same": 20935
    },
    "jobs": [
     {
@@ -105,7 +100,7 @@
      "false": null
     },
     {
-     "job_id": 198028,
+     "job_id": 198647,
      "badges": 2,
      "snapshots": 2,
      "false": null
@@ -135,7 +130,7 @@
      "false": null
     },
     {
-     "job_id": 358616,
+     "job_id": 364302,
      "badges": 2,
      "snapshots": 2,
      "false": null
@@ -189,7 +184,7 @@
      "false": null
     },
     {
-     "job_id": 357741,
+     "job_id": 363888,
      "badges": 2,
      "snapshots": 2,
      "false": null
@@ -201,13 +196,13 @@
      "false": null
     },
     {
-     "job_id": 199173,
+     "job_id": 199986,
      "badges": 2,
      "snapshots": 2,
      "false": null
     },
     {
-     "job_id": 170176,
+     "job_id": 170261,
      "badges": 2,
      "snapshots": 2,
      "false": null
@@ -231,9 +226,9 @@
      "false": null
     },
     {
-     "job_id": 288909,
-     "badges": 3,
-     "snapshots": 3,
+     "job_id": 297842,
+     "badges": 2,
+     "snapshots": 2,
      "false": null
     },
     {
@@ -243,157 +238,157 @@
      "false": null
     },
     {
-     "job_id": 924333,
+     "job_id": 924345,
      "badges": 2,
      "snapshots": 2,
      "false": null
     },
     {
-     "job_id": 678042,
+     "job_id": 678048,
      "badges": 2,
      "snapshots": 2,
      "false": null
     },
     {
-     "job_id": 763793,
+     "job_id": 763799,
      "badges": 2,
      "snapshots": 2,
      "false": null
     },
     {
-     "job_id": 828221,
+     "job_id": 828231,
      "badges": 2,
      "snapshots": 2,
      "false": null
     },
     {
-     "job_id": 591917,
+     "job_id": 591923,
      "badges": 2,
      "snapshots": 2,
      "false": null
     },
     {
-     "job_id": 735504,
-     "badges": 2,
-     "snapshots": 2,
+     "job_id": 735531,
+     "badges": 5,
+     "snapshots": 5,
      "false": null
     },
     {
-     "job_id": 600128,
+     "job_id": 600134,
      "badges": 3,
      "snapshots": 3,
      "false": null
     },
     {
-     "job_id": 600912,
+     "job_id": 600918,
      "badges": 3,
      "snapshots": 3,
      "false": null
     },
     {
-     "job_id": 600449,
+     "job_id": 600455,
      "badges": 3,
      "snapshots": 3,
      "false": null
     },
     {
-     "job_id": 634549,
+     "job_id": 634555,
      "badges": 2,
      "snapshots": 2,
      "false": null
     },
     {
-     "job_id": 600265,
+     "job_id": 600271,
      "badges": 3,
      "snapshots": 3,
      "false": null
     },
     {
-     "job_id": 228672,
+     "job_id": 229360,
+     "badges": 3,
+     "snapshots": 3,
+     "false": null
+    },
+    {
+     "job_id": 849388,
+     "badges": 2,
+     "snapshots": 2,
+     "false": null
+    },
+    {
+     "job_id": 483376,
+     "badges": 2,
+     "snapshots": 2,
+     "false": null
+    },
+    {
+     "job_id": 364476,
+     "badges": 2,
+     "snapshots": 2,
+     "false": null
+    },
+    {
+     "job_id": 61910,
+     "badges": 2,
+     "snapshots": 2,
+     "false": null
+    },
+    {
+     "job_id": 685145,
+     "badges": 2,
+     "snapshots": 2,
+     "false": null
+    },
+    {
+     "job_id": 136798,
      "badges": 4,
      "snapshots": 4,
-     "false": "different regions (new york vs colorado)"
+     "false": null
     },
     {
-     "job_id": 849360,
+     "job_id": 566948,
      "badges": 2,
      "snapshots": 2,
      "false": null
     },
     {
-     "job_id": 483368,
-     "badges": 2,
-     "snapshots": 2,
-     "false": null
-    },
-    {
-     "job_id": 364393,
-     "badges": 2,
-     "snapshots": 2,
-     "false": null
-    },
-    {
-     "job_id": 61525,
-     "badges": 2,
-     "snapshots": 2,
-     "false": null
-    },
-    {
-     "job_id": 685101,
-     "badges": 2,
-     "snapshots": 2,
-     "false": null
-    },
-    {
-     "job_id": 136220,
+     "job_id": 600580,
      "badges": 3,
      "snapshots": 3,
      "false": null
     },
     {
-     "job_id": 566942,
+     "job_id": 227570,
      "badges": 2,
      "snapshots": 2,
      "false": null
     },
     {
-     "job_id": 600574,
-     "badges": 3,
-     "snapshots": 3,
-     "false": null
-    },
-    {
-     "job_id": 227558,
+     "job_id": 895922,
      "badges": 2,
      "snapshots": 2,
      "false": null
     },
     {
-     "job_id": 895912,
+     "job_id": 443843,
      "badges": 2,
      "snapshots": 2,
      "false": null
     },
     {
-     "job_id": 443836,
+     "job_id": 377312,
      "badges": 2,
      "snapshots": 2,
      "false": null
     },
     {
-     "job_id": 377303,
-     "badges": 2,
-     "snapshots": 2,
-     "false": null
-    },
-    {
-     "job_id": 255381,
+     "job_id": 255623,
      "badges": 2,
      "snapshots": 2,
      "false": null
     }
    ],
-   "notes": "seed 20261031; false merges: job 228672: different regions (new york vs colorado). Automated rule over stored badge snapshots, not a human label (see SCORECARD.md S4)."
+   "notes": "seed 20261031; false merges: none. Automated rule over stored badge snapshots, not a human label (see SCORECARD.md S4)."
   }
  },
  {
