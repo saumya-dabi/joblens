@@ -19,8 +19,8 @@ after its data has moved to the user:
                      (a duplicate of one of the user's own private jobs is merged into it);
   * user_jobs, sync_runs, pairing_tokens -> user_id = <user>, session_id NULL.
 Delete-my-data for a signed-in user deletes the fit reports, profiles (with their caches), saved jobs and the users
-row, which cascades to identities, oauth_grants and sessions (user_jobs, private jobs, pairing tokens and sync_runs
-are deleted explicitly first, profile.store.delete_p6_data, so their counts are exact).
+row, which cascades to identities, identity_unlinks, oauth_grants and sessions (user_jobs, private jobs, pairing
+tokens and sync_runs are deleted explicitly first, profile.store.delete_p6_data, so their counts are exact).
 
 Signed-in sessions slide (Plan A, task A3): touch() renews a session with under 15 days left to 30 days from now and
 notes the visit in users.last_seen_at / prev_seen_at (prev_seen, for "new since your last visit"). The app's
@@ -29,7 +29,10 @@ loop, on a connection of its own (touch_session), and re-sets the same cookie on
 
 Linked sign-in methods (Plan A, task A4, DR-021): link_identity attaches another provider identity to a signed-in
 user (never one that belongs to someone else: IdentityTaken), unlink_identity removes a provider's identities but
-never the last way in (LastIdentity). Neither touches sessions or data.
+never the last way in (LastIdentity). Neither touches sessions or data. An unlinked method stays unlinked (RA4-I1):
+unlink_identity leaves a tombstone per removed identity (identity_unlinks, migration 0014), and a sign-in with a
+tombstoned identity is refused (UnlinkedIdentity) instead of email-linking back to the same user; only the owner
+linking it again (link_identity) clears the tombstone, and deleting the user drops them.
 """
 
 from __future__ import annotations
@@ -73,8 +76,9 @@ TOUCH_BUSY_TIMEOUT_MS = 250  # touch_session's connection gives up on a held wri
 
 
 def find_or_create_user(conn: sqlite3.Connection, ident: Identity) -> tuple[int, bool]:
-    """(user id, created). Known identity -> its user. Else a verified Google/LinkedIn email links to the user with
-    that email. Else a new user. Call inside a transaction."""
+    """(user id, created). Known identity -> its user. An identity its owner unlinked (a tombstone in
+    identity_unlinks) -> UnlinkedIdentity: no email linking, no new user. Else a verified Google/LinkedIn email links
+    to the user with that email. Else a new user. Call inside a transaction."""
     row = conn.execute(
         "SELECT user_id FROM identities WHERE provider = ? AND subject = ?", (ident.provider, ident.subject)
     ).fetchone()
@@ -85,6 +89,10 @@ def find_or_create_user(conn: sqlite3.Connection, ident: Identity) -> tuple[int,
                 "UPDATE users SET display_name = COALESCE(display_name, ?) WHERE id = ?", (ident.name, uid)
             )
         return uid, False
+    if conn.execute(
+        "SELECT 1 FROM identity_unlinks WHERE provider = ? AND subject = ?", (ident.provider, ident.subject)
+    ).fetchone():
+        raise UnlinkedIdentity(ident.provider)
     uid = None
     if ident.email and ident.email_verified and ident.provider in EMAIL_LINKING:
         row = conn.execute("SELECT id FROM users WHERE email = ? AND id <> 0", (ident.email,)).fetchone()
@@ -117,6 +125,14 @@ class IdentityTaken(Exception):
         self.provider = provider
 
 
+class UnlinkedIdentity(Exception):
+    """The identity was unlinked by its owner (identity_unlinks): it can't sign in until the owner links it again."""
+
+    def __init__(self, provider: str) -> None:
+        super().__init__(provider)
+        self.provider = provider
+
+
 class LastIdentity(Exception):
     """Removing the provider would leave the user without a way to sign in."""
 
@@ -129,7 +145,8 @@ def link_identity(conn: sqlite3.Connection, uid: int, ident: Identity) -> str:
     """Attach a sign-in method to the signed-in user `uid` (DR-021): "linked", or "already" when it is the user's
     already. Raises IdentityTaken when the identity belongs to another user (it is never moved). A verified
     Google/LinkedIn email fills users.email when the user has none and no other user has it. A user may hold more
-    than one identity of a provider (R13). Sessions and data are untouched."""
+    than one identity of a provider (R13). Linking clears the identity's unlink tombstone, so it signs in again.
+    Sessions and data are untouched."""
     with transaction(conn):
         row = conn.execute(
             "SELECT user_id FROM identities WHERE provider = ? AND subject = ?",
@@ -142,6 +159,9 @@ def link_identity(conn: sqlite3.Connection, uid: int, ident: Identity) -> str:
         conn.execute(
             "INSERT INTO identities(provider, subject, user_id) VALUES (?, ?, ?)",
             (ident.provider, ident.subject, uid),
+        )
+        conn.execute(
+            "DELETE FROM identity_unlinks WHERE provider = ? AND subject = ?", (ident.provider, ident.subject)
         )
         if ident.email and ident.email_verified and ident.provider in EMAIL_LINKING:
             conn.execute(
@@ -158,9 +178,10 @@ def link_identity(conn: sqlite3.Connection, uid: int, ident: Identity) -> str:
 
 def unlink_identity(conn: sqlite3.Connection, uid: int, provider: str) -> bool:
     """Remove every identity of `provider` from the user (R13). False when the user has none. Raises LastIdentity
-    when none would remain. Unlinking Google also deletes the user's Gmail grant (POST /auth/unlink/google reads the
-    grant's token first and revokes it at Google afterwards, best effort, as POST /api/gmail/disconnect does).
-    Sessions stay signed in."""
+    when none would remain. Each removed identity leaves a tombstone (identity_unlinks), so a later sign-in with it
+    is refused (UnlinkedIdentity) instead of email-linking back to this user. Unlinking Google also deletes the
+    user's Gmail grant (POST /auth/unlink/google reads the grant's token first and revokes it at Google afterwards,
+    best effort, as POST /api/gmail/disconnect does). Sessions stay signed in."""
     with transaction(conn):
         counts = dict(
             conn.execute(
@@ -172,6 +193,11 @@ def unlink_identity(conn: sqlite3.Connection, uid: int, provider: str) -> bool:
             return False
         if not counts.get(0):
             raise LastIdentity(provider)
+        conn.execute(
+            "INSERT OR REPLACE INTO identity_unlinks(provider, subject, user_id, unlinked_at)"
+            " SELECT provider, subject, user_id, ? FROM identities WHERE user_id = ? AND provider = ?",
+            (ts(now_utc()), uid, provider),
+        )
         conn.execute("DELETE FROM identities WHERE user_id = ? AND provider = ?", (uid, provider))
         if provider == "google":
             conn.execute("DELETE FROM oauth_grants WHERE user_id = ? AND provider = 'google'", (uid,))

@@ -9,12 +9,14 @@ GET  /auth/callback/{provider}       -> checks state, exchanges the code (with t
                                        userinfo, signs in (upgrading the guest session) and 303s to `next` (a
                                        profile or fit report page the user can't open, e.g. the guest's /demo
                                        left behind at sign-in, becomes the user's feed, or / without a profile).
-                                       Any failure: a friendly 400 page (or JSON), never a stack trace.
+                                       Any failure: a friendly 400 page (or JSON), never a stack trace. A sign-in
+                                       method its owner unlinked is refused: 409, no session (RA4-I1).
 POST /auth/logout                    -> ends a signed-in session (303 to `next`, or JSON for API clients).
 GET  /auth/login/{provider}?link=1   -> link mode (DR-021): a signed-in user adds a sign-in method (a guest gets a
                                        303 to /connect). The signed state carries the uid ("l"); the callback checks
                                        the session still belongs to it, links the identity, keeps the session and
                                        303s to `next` (default /account). An identity of another user: 409.
+                                       Link mode never asks for Gmail (?gmail=1 is ignored; Gmail is its own grant).
 POST /auth/unlink/{provider}         -> removes a sign-in method (all of the user's identities of that provider),
                                        never the last one (409); Google also ends the Gmail grant. 303 /account or
                                        JSON {unlinked, google_revoked, providers}.
@@ -225,11 +227,12 @@ def login(
     creds = credentials(settings, p.id)
     if creds is None:
         return _coming_soon(request, f"Sign in with {p.name}")
-    want_gmail = _truthy(gmail)
+    linking = _truthy(link)
+    want_gmail = _truthy(gmail) and not linking  # link mode never asks for Gmail (RA4-X): it is its own grant
     if want_gmail and (p.id != "google" or not tokens.grant_storage_available(settings)):
         return _coming_soon(request, "Gmail job-alert sync")
     link_uid: int | None = None
-    if _truthy(link):  # link mode (DR-021): only a signed-in user can add a sign-in method
+    if linking:  # link mode (DR-021): only a signed-in user can add a sign-in method
         link_uid = store.session_user(request.app.state.db, request.cookies.get(COOKIE))
         if link_uid is None:
             return RedirectResponse("/connect", status_code=303)
@@ -260,12 +263,10 @@ def _exchange_and_identify(provider_id: str, creds: tuple[str, str], code: str, 
     return token_resp, fetch_identity(p, token_resp)
 
 
-def _finish_link(
-    request: Request, provider_id: str, uid: int, ident: Identity, token_resp: dict[str, Any], nxt: str
-) -> Response:
+def _finish_link(request: Request, provider_id: str, uid: int, ident: Identity, nxt: str) -> Response:
     """The callback's link mode (DR-021): attach the identity to the signed-in user `uid` and keep the current
-    session (no new session, no cookie, no guest data moved). A Google link that granted gmail.readonly also stores
-    the Gmail grant. Logs carry the provider and uid only, never a token or code (R16)."""
+    session (no new session, no cookie, no guest data moved). It never stores a Gmail grant: link mode doesn't ask
+    for one (RA4-X). Logs carry the provider and uid only, never a token or code (R16)."""
     p = PROVIDERS[provider_id]
     conn = request.app.state.db
     try:
@@ -282,12 +283,7 @@ def _finish_link(
         )
         _clear_state(resp)
         return resp
-    gmail_stored = False
-    if p.id == "google" and GMAIL_SCOPE in str(token_resp.get("scope") or "").split():
-        gmail_stored = tokens.store_google_grant(conn, _settings(request), uid, token_resp)
-    log.info(
-        "identity linked", extra={"provider": p.id, "user_id": uid, "result": result, "gmail": gmail_stored}
-    )
+    log.info("identity linked", extra={"provider": p.id, "user_id": uid, "result": result})
     response = RedirectResponse(nxt, status_code=303)
     _clear_state(response)
     return response
@@ -349,8 +345,24 @@ async def callback(
         return fail("provider_error", f"Something went wrong talking to {p.name}. Try again.", nxt)
     conn = request.app.state.db
     if link_uid is not None:  # link mode: never signs in, never mints a session, never moves guest data
-        return _finish_link(request, p.id, link_uid, ident, token_resp, nxt)
-    uid, sid_token, info = store.sign_in(conn, ident, request.cookies.get(COOKIE))
+        del token_resp
+        return _finish_link(request, p.id, link_uid, ident, nxt)
+    try:
+        uid, sid_token, info = store.sign_in(conn, ident, request.cookies.get(COOKIE))
+    except store.UnlinkedIdentity:  # its owner removed it (RA4-I1): no email linking, no user, no session
+        del token_resp
+        log.info("sign-in refused", extra={"provider": p.id, "reason": "unlinked"})
+        resp = _error(
+            request,
+            409,
+            "identity_unlinked",
+            f"This {p.name} account was removed",
+            f"This {p.name} account was removed from a JobLens account. Sign in another way, then link it again"
+            " from your account.",
+            ("/connect", "Sign in another way"),
+        )
+        _clear_state(resp)
+        return resp
     gmail_stored = False
     if p.id == "google" and GMAIL_SCOPE in str(token_resp.get("scope") or "").split():
         gmail_stored = tokens.store_google_grant(conn, settings, uid, token_resp)

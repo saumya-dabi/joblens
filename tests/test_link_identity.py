@@ -20,8 +20,9 @@ from fastapi.testclient import TestClient
 
 from joblens.auth import store
 from joblens.auth.providers import GMAIL_SCOPE, Identity
+from joblens.db import transaction
 from joblens.profile.store import new_guest_session, token_hash
-from tests.test_auth import db, fake, make_client, make_env, sign_in  # noqa: F401 (fixture)
+from tests.test_auth import db, fake, login, make_client, make_env, sign_in  # noqa: F401 (fixture)
 
 JSON = {"accept": "application/json"}
 
@@ -324,26 +325,28 @@ def test_unlink_google_drops_gmail_grant(tmp_path, monkeypatch, fake, caplog):  
         assert "fake-" not in caplog.text and all("fake-" not in str(vars(rec)) for rec in caplog.records)
 
 
-def test_link_with_gmail_stores_grant_and_logs_no_tokens(tmp_path, monkeypatch, fake, caplog):  # noqa: F811
+def test_link_mode_never_asks_for_gmail(tmp_path, monkeypatch, fake):  # noqa: F811
+    """RA4-X: Gmail is its own grant (/auth/login/google?gmail=1). Link mode ignores ?gmail=1: no gmail.readonly,
+    no offline access, and nothing a Google link returns is stored as a grant."""
     make_env(monkeypatch)
     with make_client(tmp_path) as c:
         conn = db(c)
         sign_in(c, "github")
         uid = uid_of(conn, "github")
-        fake.google_scope = f"openid email {GMAIL_SCOPE}"
         r = c.get("/auth/login/google", params={"link": "1", "gmail": "1"}, follow_redirects=False)
         assert r.status_code == 302
-        state = _state(r)
-        with auth_logs(caplog):
-            r = c.get(
-                "/auth/callback/google", params={"code": "fake-code", "state": state}, follow_redirects=False
-            )
+        query = parse_qs(urlsplit(r.headers["location"]).query)
+        assert GMAIL_SCOPE not in query["scope"][0] and "access_type" not in query
+        assert query["prompt"] == [
+            "select_account"
+        ]  # the plain sign-in prompt, not consent for offline access
+        fake.google_scope = f"openid email {GMAIL_SCOPE}"  # even a token answer that carries the scope
+        r = c.get(
+            "/auth/callback/google", params={"code": "fake-code", "state": _state(r)}, follow_redirects=False
+        )
         assert r.status_code == 303 and r.headers["location"] == "/account"
         assert uid_of(conn, "google") == uid
-        assert conn.execute("SELECT COUNT(*) FROM oauth_grants WHERE user_id = ?", (uid,)).fetchone()[0] == 1
-        lines = [rec for rec in caplog.records if rec.getMessage() == "identity linked"]
-        assert lines and lines[-1].provider == "google" and lines[-1].user_id == uid
-        assert all("fake-" not in str(vars(rec)) for rec in caplog.records)
+        assert conn.execute("SELECT COUNT(*) FROM oauth_grants WHERE user_id = ?", (uid,)).fetchone()[0] == 0
 
 
 def test_link_never_moves_guest_data_or_mints_a_session(tmp_path, monkeypatch, fake):  # noqa: F811
@@ -372,3 +375,139 @@ def test_linked_identity_signs_into_same_user(tmp_path, monkeypatch, fake):  # n
         assert r.status_code == 303 and r.headers["location"] == "/feed"
         assert store.session_user(conn, c.cookies.get("jl_sid")) == uid
         assert conn.execute("SELECT COUNT(*) FROM users WHERE id > 0").fetchone()[0] == 1
+
+
+# ------------------------------------------------------------------------------------ unlinked stays unlinked (RA4-I1)
+
+UNLINKED_GOOGLE = (
+    "This Google account was removed from a JobLens account. Sign in another way, then link it again from your"
+    " account."
+)
+
+
+def plain_sign_in(c: TestClient, provider: str, headers: dict | None = None):
+    """A normal sign-in (no link mode), optionally asking for JSON."""
+    q = login(c, provider)
+    return c.get(
+        f"/auth/callback/{provider}",
+        params={"code": "fake-code", "state": q["state"]},
+        headers=headers or {},
+        follow_redirects=False,
+    )
+
+
+def n_unlinks(conn) -> int:
+    return conn.execute("SELECT COUNT(*) FROM identity_unlinks").fetchone()[0]
+
+
+def test_unlinked_google_does_not_sign_back_in(tmp_path, monkeypatch, fake):  # noqa: F811
+    make_env(monkeypatch)
+    with make_client(tmp_path) as c:
+        conn = db(c)
+        assert sign_in(c, "google").status_code == 303  # users.email = the Google email
+        uid = uid_of(conn, "google")
+        assert link(c, "github").status_code == 303
+        r = c.post("/auth/unlink/google", headers=JSON)
+        assert r.status_code == 200 and r.json()["unlinked"] is True
+        row = conn.execute("SELECT provider, subject, user_id, unlinked_at FROM identity_unlinks").fetchone()
+        assert tuple(row)[:3] == ("google", "g-100", uid) and row[3]
+        c.post("/auth/logout", headers=JSON)
+        # a guest in this browser tries Google again: refused, no email linking, no new user, no session
+        token, guest_sid = new_guest_session(conn)
+        c.cookies.set("jl_sid", token, domain="testserver.local")
+        sessions = {r[0] for r in conn.execute("SELECT id FROM sessions")}
+        r = plain_sign_in(c, "google", headers=JSON)
+        assert r.status_code == 409
+        assert r.json() == {"error": "identity_unlinked", "detail": UNLINKED_GOOGLE}
+        assert "jl_sid=" not in ",".join(r.headers.get_list("set-cookie"))
+        assert c.cookies.get("jl_sid") == token and store.session_user(conn, token) is None
+        assert {
+            r[0] for r in conn.execute("SELECT id FROM sessions")
+        } == sessions  # the guest session is untouched
+        assert conn.execute("SELECT COUNT(*) FROM users WHERE id > 0").fetchone()[0] == 1
+        assert [r[0] for r in conn.execute("SELECT provider FROM identities WHERE user_id = ?", (uid,))] == [
+            "github"
+        ]
+        assert conn.execute("SELECT COUNT(*) FROM identities WHERE provider = 'google'").fetchone()[0] == 0
+        # the HTML error page says the same
+        r = plain_sign_in(c, "google")
+        assert r.status_code == 409 and "Traceback" not in r.text
+        assert "This Google account was removed from a JobLens account." in r.text
+        assert "fake-access" not in r.text and "fake-code" not in r.text
+        # store level: no user, no session
+        ident = Identity("google", "g-100", "asha.fictional@example.org", True, "Asha Test")
+        with pytest.raises(store.UnlinkedIdentity):
+            store.sign_in(conn, ident, None)
+        assert conn.execute("SELECT COUNT(*) FROM users WHERE id > 0").fetchone()[0] == 1
+        assert {r[0] for r in conn.execute("SELECT id FROM sessions")} == sessions
+        # the linked GitHub still signs in
+        assert sign_in(c, "github").status_code == 303
+        assert store.session_user(conn, c.cookies.get("jl_sid")) == uid
+
+
+def test_relinking_clears_the_unlink_tombstone(tmp_path, monkeypatch, fake):  # noqa: F811
+    make_env(monkeypatch)
+    with make_client(tmp_path) as c:
+        conn = db(c)
+        sign_in(c, "google")
+        uid = uid_of(conn, "google")
+        assert link(c, "github").status_code == 303
+        assert c.post("/auth/unlink/google", headers=JSON).json()["unlinked"] is True
+        assert n_unlinks(conn) == 1
+        # the signed-in owner links Google again: the tombstone goes
+        r = link(c, "google")
+        assert r.status_code == 303 and r.headers["location"] == "/account"
+        assert uid_of(conn, "google") == uid and n_unlinks(conn) == 0
+        c.post("/auth/logout", headers=JSON)
+        r = plain_sign_in(c, "google")
+        assert r.status_code == 303
+        assert store.session_user(conn, c.cookies.get("jl_sid")) == uid
+        assert conn.execute("SELECT COUNT(*) FROM users WHERE id > 0").fetchone()[0] == 1
+
+
+def test_unlinked_identity_never_auto_links_by_email(tmp_path, monkeypatch, fake):  # noqa: F811
+    make_env(monkeypatch)
+    with make_client(tmp_path) as c:
+        conn = db(c)
+        sign_in(c, "google")  # users.email = asha.fictional@example.org, LinkedIn's verified email too
+        uid = uid_of(conn, "google")
+        assert link(c, "linkedin").status_code == 303
+        assert c.post("/auth/unlink/linkedin", headers=JSON).json()["unlinked"] is True
+        assert [tuple(r) for r in conn.execute("SELECT provider, subject FROM identity_unlinks")] == [
+            ("linkedin", "li-200")
+        ]
+        c.post("/auth/logout", headers=JSON)
+        r = plain_sign_in(c, "linkedin", headers=JSON)
+        assert r.status_code == 409
+        assert r.json() == {
+            "error": "identity_unlinked",
+            "detail": "This LinkedIn account was removed from a JobLens account. Sign in another way, then link it"
+            " again from your account.",
+        }
+        assert c.cookies.get("jl_sid") is None
+        assert conn.execute("SELECT COUNT(*) FROM identities WHERE provider = 'linkedin'").fetchone()[0] == 0
+        assert conn.execute("SELECT COUNT(*) FROM users WHERE id > 0").fetchone()[0] == 1
+        # find_or_create_user refuses before the EMAIL_LINKING email match
+        ident = Identity("linkedin", "li-200", "asha.fictional@example.org", True, "Asha T")
+        with transaction(conn), pytest.raises(store.UnlinkedIdentity):
+            store.find_or_create_user(conn, ident)
+        assert conn.execute("SELECT COUNT(*) FROM identities WHERE user_id = ?", (uid,)).fetchone()[0] == 1
+
+
+def test_account_delete_drops_unlink_tombstones(tmp_path, monkeypatch, fake):  # noqa: F811
+    make_env(monkeypatch)
+    with make_client(tmp_path) as c:
+        conn = db(c)
+        sign_in(c, "google")
+        uid = uid_of(conn, "google")
+        assert link(c, "github").status_code == 303
+        assert c.post("/auth/unlink/google", headers=JSON).json()["unlinked"] is True
+        assert n_unlinks(conn) == 1
+        r = c.delete("/api/me")
+        assert r.status_code == 200, r.text
+        assert conn.execute("SELECT COUNT(*) FROM users WHERE id = ?", (uid,)).fetchone()[0] == 0
+        assert n_unlinks(conn) == 0  # the users-row cascade
+        # the Google account is free again: it signs up as a new user
+        assert plain_sign_in(c, "google").status_code == 303
+        assert store.session_user(conn, c.cookies.get("jl_sid")) == uid_of(conn, "google")
+        assert conn.execute("SELECT COUNT(*) FROM identities").fetchone()[0] == 1
