@@ -27,9 +27,7 @@ OUT = Path.home() / ".hermes/cache/scratch/joblens-r2/refs"
 RAW = ROOT / "docs/design/research2/raw"
 OUT.mkdir(parents=True, exist_ok=True)
 
-UA = (
-    "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/141.0.0.0 Safari/537.36"
-)
+UA = "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/141.0.0.0 Safari/537.36"
 
 TARGETS = {
     # competitors
@@ -132,7 +130,13 @@ def main(names: list[str]) -> None:
         try:
             page = Page(br.port)
             page.call("Network.setUserAgentOverride", userAgent=UA, acceptLanguage="en-US,en;q=0.9")
-            page.call("Emulation.setDeviceMetricsOverride", width=1440, height=900, deviceScaleFactor=1, mobile=False)
+            page.call(
+                "Emulation.setDeviceMetricsOverride",
+                width=1440,
+                height=900,
+                deviceScaleFactor=1,
+                mobile=False,
+            )
             try:
                 page.call("Page.navigate", url=url)
                 page.wait("document.readyState === 'complete'", 40)
@@ -163,8 +167,12 @@ def main(names: list[str]) -> None:
             facts[name] = {"error": str(e)[:300], "requested": url}
         finally:
             br.close()
-        print(name, f"{time.time() - t:.0f}s", (facts[name].get("title") or facts[name].get("error") or "")[:80],
-              flush=True)
+        print(
+            name,
+            f"{time.time() - t:.0f}s",
+            (facts[name].get("title") or facts[name].get("error") or "")[:80],
+            flush=True,
+        )
         path.write_text(json.dumps(facts, indent=1))
 
 

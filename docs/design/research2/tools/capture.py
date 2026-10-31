@@ -74,9 +74,7 @@ def run(w: int) -> None:
     metrics: dict[str, dict] = {}
     try:
         page = Page(br.port)
-        page.call(
-            "Emulation.setDeviceMetricsOverride", width=w, height=h, deviceScaleFactor=1, mobile=mobile
-        )
+        page.call("Emulation.setDeviceMetricsOverride", width=w, height=h, deviceScaleFactor=1, mobile=mobile)
         if mobile:
             page.call("Emulation.setTouchEmulationEnabled", enabled=True)
 

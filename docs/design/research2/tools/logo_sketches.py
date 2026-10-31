@@ -56,9 +56,9 @@ def page() -> str:
         for ground, ink in (("#ffffff", "#111"), ("#dfe3e8", "#111"), ("#202124", "#eee")):
             cells.append(
                 f"<div style='background:{ground};color:{ink};padding:10px 14px;display:flex;align-items:center;gap:14px'>"
-                f"<span style='width:64px;height:64px;display:inline-block'>{svg.replace('<svg ', '<svg width=\"64\" height=\"64\" ')}</span>"
-                f"<span style='width:32px;height:32px;display:inline-block'>{svg.replace('<svg ', '<svg width=\"32\" height=\"32\" ')}</span>"
-                f"<span style='width:16px;height:16px;display:inline-block'>{svg.replace('<svg ', '<svg width=\"16\" height=\"16\" ')}</span>"
+                f"<span style='width:64px;height:64px;display:inline-block'>{svg.replace('<svg ', '<svg width="64" height="64" ')}</span>"
+                f"<span style='width:32px;height:32px;display:inline-block'>{svg.replace('<svg ', '<svg width="32" height="32" ')}</span>"
+                f"<span style='width:16px;height:16px;display:inline-block'>{svg.replace('<svg ', '<svg width="16" height="16" ')}</span>"
                 f"<span style='font:13px system-ui'>Tab title</span></div>"
             )
         rows.append(
