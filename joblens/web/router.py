@@ -14,6 +14,7 @@ import logging
 import os
 import re
 import sqlite3
+from contextvars import ContextVar
 from pathlib import Path
 from typing import Any
 
@@ -77,6 +78,26 @@ def _static_url(path: str) -> str:
 
 
 templates.env.globals["static"] = _static_url
+
+# Citation-token popover ids (DESIGN.md v2): unique per page, so a line cited twice gets pop-L4 then pop-L4-2. One
+# registry per render; render() starts a fresh one (a ContextVar keeps concurrent requests apart).
+_POP_IDS: ContextVar[dict[str, int] | None] = ContextVar("joblens_pop_ids", default=None)
+
+
+def reset_pop_ids() -> None:
+    _POP_IDS.set({})
+
+
+def pop_id(line_id: str) -> str:
+    seen = _POP_IDS.get()
+    if seen is None:
+        seen = {}
+        _POP_IDS.set(seen)
+    n = seen[line_id] = seen.get(line_id, 0) + 1
+    return f"pop-{line_id}" if n == 1 else f"pop-{line_id}-{n}"
+
+
+templates.env.globals["pop_id"] = pop_id
 
 
 # ------------------------------------------------------------------------------------------------ helpers
@@ -147,6 +168,7 @@ def _session_user_id(request: Request, sid: str | None) -> int | None:
 
 def render(request: Request, name: str, code: int = 200, **ctx: Any) -> HTMLResponse:
     settings = request.app.state.settings
+    reset_pop_ids()
     sid = ctx.pop("_sid", None) or _sid(request)
     nav_profile_id = ctx.get("profile_id") or _latest_profile_id(request, sid)
     base = {

@@ -502,5 +502,5 @@ def test_report_page_shows_the_free_check_meter(env):
     client, _, _ = make_client(FakeTailorGemini())
     rid = report_id(client.post("/check", data={"jd_text": JD, "resume": "profile"}, follow_redirects=False))
     html = poll_report(client, f"/fit/{rid}")
-    bar = html.split('<header class="topbar room">', 1)[1].split("</header>", 1)[0]
-    assert '<p class="meter">' in bar and "<b>2 of 3</b>" in bar  # the report just used one of the three
+    bar = html.split('<header class="topbar">', 1)[1].split("</header>", 1)[0]
+    assert '<p class="meter">' in bar and "2 of 3 free deep checks left today" in bar  # the report used one

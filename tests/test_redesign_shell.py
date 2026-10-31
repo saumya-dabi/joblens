@@ -72,7 +72,9 @@ def test_landing_renders_the_chart_hero(client):
     assert 'action="/start"' in page and 'enctype="multipart/form-data"' in page and 'name="file"' in page
     assert 'class="lens" aria-hidden="true"' in page
     assert f"capped at {CAP_ONE_GAP}" in page and f"capped at {CAP_MULTI_GAP}" in page
-    assert 'class="topbar room"' in page and 'aria-label="Main (compact)"' in page
+    assert (
+        '<header class="topbar">' in page and '<details class="menu-m">' in page
+    )  # v2 paper bar (Plan D, D2)
     assert '<meta name="theme-color" content="#0f1419">' in page
 
 

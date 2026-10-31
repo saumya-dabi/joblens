@@ -606,32 +606,63 @@
     refreshDevices();
   }
 
-  /* ---------- compact subnav (phones): show which ends have more links, keep the current page in view ---------- */
-  function enhanceSubnav() {
-    var nav = document.querySelector(".subnav");
-    var ul = nav && nav.querySelector("ul");
-    if (!ul) return;
-    function update() {
-      var max = ul.scrollWidth - ul.clientWidth;
-      var more = [];
-      if (max > 1 && ul.scrollLeft > 1) more.push("start");
-      if (max > 1 && ul.scrollLeft < max - 1) more.push("end");
-      if (more.join(" ") !== (nav.getAttribute("data-more") || "")) nav.setAttribute("data-more", more.join(" "));
-    }
-    var cur = ul.querySelector('[aria-current="page"]');
-    if (cur) {
-      var box = ul.getBoundingClientRect(), r = cur.getBoundingClientRect();
-      if (r.right > box.right - 72 || r.left < box.left) ul.scrollLeft += r.left - box.left - (box.width - r.width) / 2;
-    }
-    ul.addEventListener("scroll", update, { passive: true });
-    window.addEventListener("resize", update);
-    if (document.fonts) document.fonts.ready.then(update);
-    update();
+  /* ---------- menus and citation popovers (DESIGN.md v2) ----------
+     Both work without this file: the Menu and account menu are <details>, the popover opens on :hover/:focus-within.
+     Here: Esc closes an open menu (focus back on its summary) or dismisses a popover (WCAG 1.4.13); a click outside
+     closes a menu; a popover flips below its token when there is no room above and shifts to stay in the viewport. */
+  var MENUS = "details.menu-m[open], details.acct[open]";
+  function closeMenus(except) {
+    Array.prototype.forEach.call(document.querySelectorAll(MENUS), function (d) {
+      if (d === except) return;
+      var hadFocus = d.contains(document.activeElement);
+      d.open = false;
+      if (hadFocus) { var s = d.querySelector("summary"); if (s) s.focus(); }
+    });
   }
+  function placePopover(wrap) {
+    var pop = wrap.querySelector(".pop");
+    if (!pop) return;
+    wrap.classList.remove("pop-below");
+    pop.style.removeProperty("--pop-dx");
+    var r = pop.getBoundingClientRect();
+    if (!r.width) return; // not open
+    var margin = 8, vw = window.innerWidth || document.documentElement.clientWidth;
+    var bar = document.querySelector(".topbar"), barBottom = bar ? Math.max(bar.getBoundingClientRect().bottom, 0) : 0;
+    if (r.top < barBottom + margin) { wrap.classList.add("pop-below"); r = pop.getBoundingClientRect(); }
+    var dx = 0;
+    if (r.left < margin) dx = margin - r.left;
+    else if (r.right > vw - margin) dx = vw - margin - r.right;
+    if (dx) pop.style.setProperty("--pop-dx", Math.round(dx) + "px");
+  }
+  function onPopoverEnter(e) {
+    var wrap = e.target && e.target.closest ? e.target.closest(".tok-wrap") : null;
+    if (!wrap) return;
+    wrap.classList.remove("is-dismissed");
+    window.requestAnimationFrame(function () { placePopover(wrap); });
+  }
+  function onPopoverLeave(e) {
+    var wrap = e.target && e.target.closest ? e.target.closest(".tok-wrap") : null;
+    if (wrap && !(e.relatedTarget && wrap.contains(e.relatedTarget))) wrap.classList.remove("is-dismissed");
+  }
+  document.addEventListener("mouseover", onPopoverEnter);
+  document.addEventListener("focusin", onPopoverEnter);
+  document.addEventListener("mouseout", onPopoverLeave);
+  document.addEventListener("focusout", onPopoverLeave);
+  document.addEventListener("keydown", function (e) {
+    if (e.key !== "Escape") return;
+    if (document.querySelector(MENUS)) { closeMenus(null); return; }
+    var focused = document.activeElement && document.activeElement.closest ? document.activeElement.closest(".tok-wrap") : null;
+    var open = Array.prototype.slice.call(document.querySelectorAll(".tok-wrap:hover"));
+    if (focused) open.push(focused);
+    open.forEach(function (w) { w.classList.add("is-dismissed"); });
+  });
+  document.addEventListener("click", function (e) {
+    var inside = e.target && e.target.closest ? e.target.closest("details.menu-m, details.acct") : null;
+    closeMenus(inside);
+  });
 
   function init(root) { enhanceChips(root); openWideDetails(root); }
   document.addEventListener("DOMContentLoaded", function () {
-    enhanceSubnav();
     enhanceUpload();
     enhanceHeroUpload();
     enhanceConnect();

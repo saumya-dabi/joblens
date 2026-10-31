@@ -126,19 +126,23 @@ def test_job_page_shows_the_free_check_meter(env):  # noqa: F811
     client, pid = env
     job_id = _first_job_id(client, pid)
     html = client.get(f"/jobs/{job_id}?p={pid}").text
-    bar = html.split('<header class="topbar room">', 1)[1].split("</header>", 1)[0]
-    assert '<p class="meter">' in bar and f"<b>{GUEST_DAILY_LIMIT} of {GUEST_DAILY_LIMIT}</b>" in bar
+    bar = html.split('<header class="topbar">', 1)[1].split("</header>", 1)[0]
+    assert '<p class="meter">' in bar  # v2 meter (Plan D, D2): one label, filled dot = a check left
+    assert f"{GUEST_DAILY_LIMIT} of {GUEST_DAILY_LIMIT} free deep checks left today" in bar
     assert f"{GUEST_DAILY_LIMIT} of {GUEST_DAILY_LIMIT} left." in _main(html)  # the side panel counts too
 
     conn = client.app.state.db
     sid = auth_store.session_for_token(conn, client.cookies.get("jl_sid"))
     record_guest_trial(conn, "deep_check", sid, "testclient")
-    assert f"<b>{GUEST_DAILY_LIMIT - 1} of {GUEST_DAILY_LIMIT}</b>" in client.get(f"/jobs/{job_id}").text
+    assert (
+        f"{GUEST_DAILY_LIMIT - 1} of {GUEST_DAILY_LIMIT} free deep checks left today"
+        in client.get(f"/jobs/{job_id}").text
+    )
 
     conn.execute("INSERT OR IGNORE INTO users(id, email) VALUES (42, 'fictional@example.com')")
     conn.execute("UPDATE sessions SET user_id = 42 WHERE id = ?", (sid,))
     signed_in = client.get(f"/jobs/{job_id}").text
-    assert "Unlimited deep checks" in signed_in and "free deep checks left today" not in signed_in
+    assert 'class="meter"' not in signed_in and "free deep checks left today" not in signed_in  # v2: no meter
 
 
 # DESIGN.md v2 front matter: the "Cited" palette, defined once in app.css's first :root block (Plan D, Task D1).
