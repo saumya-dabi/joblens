@@ -72,10 +72,9 @@ def aws(*args: str, input_json: dict | None = None) -> dict:
     cmd = ["aws", "--profile", "joblens", "--output", "json", *args]
     tmp = None
     if input_json is not None:
-        tmp = tempfile.NamedTemporaryFile("w", suffix=".json", delete=False)
-        json.dump(input_json, tmp)
-        tmp.close()
-        os.chmod(tmp.name, 0o600)
+        with tempfile.NamedTemporaryFile("w", suffix=".json", delete=False) as tmp:
+            os.chmod(tmp.name, 0o600)
+            json.dump(input_json, tmp)
         cmd = [c.replace("@JSON@", f"file://{tmp.name}") for c in cmd]
     try:
         r = subprocess.run(cmd, capture_output=True, text=True)
@@ -94,18 +93,38 @@ def ensure_function(secret: str) -> str:
         path = f.name
     os.chmod(path, 0o600)
     try:
-        cfg = json.dumps({"Comment": "JobLens gate: strip /_o/<secret>, else 403", "Runtime": "cloudfront-js-2.0"})
+        cfg = json.dumps(
+            {"Comment": "JobLens gate: strip /_o/<secret>, else 403", "Runtime": "cloudfront-js-2.0"}
+        )
         try:
             desc = aws("cloudfront", "describe-function", "--name", FUNCTION_NAME, "--stage", "DEVELOPMENT")
             etag = desc["ETag"]
-            up = aws("cloudfront", "update-function", "--name", FUNCTION_NAME, "--if-match", etag,
-                     "--function-config", cfg, "--function-code", f"fileb://{path}")
+            up = aws(
+                "cloudfront",
+                "update-function",
+                "--name",
+                FUNCTION_NAME,
+                "--if-match",
+                etag,
+                "--function-config",
+                cfg,
+                "--function-code",
+                f"fileb://{path}",
+            )
             etag = up["ETag"]
         except SystemExit as e:
             if "NoSuchFunctionExists" not in str(e):
                 raise
-            cr = aws("cloudfront", "create-function", "--name", FUNCTION_NAME, "--function-config", cfg,
-                     "--function-code", f"fileb://{path}")
+            cr = aws(
+                "cloudfront",
+                "create-function",
+                "--name",
+                FUNCTION_NAME,
+                "--function-config",
+                cfg,
+                "--function-code",
+                f"fileb://{path}",
+            )
             etag = cr["ETag"]
     finally:
         os.unlink(path)
@@ -115,7 +134,7 @@ def ensure_function(secret: str) -> str:
 
 def find_distribution() -> dict | None:
     lst = aws("cloudfront", "list-distributions")
-    for d in (lst.get("DistributionList", {}).get("Items") or []):
+    for d in lst.get("DistributionList", {}).get("Items") or []:
         if d.get("Comment") == COMMENT:
             return d
     return None
@@ -123,8 +142,11 @@ def find_distribution() -> dict | None:
 
 def distribution_config(res: dict[str, str], origin_key: str, fn_arn: str) -> dict:
     fa = {"Quantity": 1, "Items": [{"FunctionARN": fn_arn, "EventType": "viewer-request"}]}
-    all_methods = {"Quantity": 7, "Items": ["GET", "HEAD", "OPTIONS", "PUT", "POST", "PATCH", "DELETE"],
-                   "CachedMethods": {"Quantity": 2, "Items": ["GET", "HEAD"]}}
+    all_methods = {
+        "Quantity": 7,
+        "Items": ["GET", "HEAD", "OPTIONS", "PUT", "POST", "PATCH", "DELETE"],
+        "CachedMethods": {"Quantity": 2, "Items": ["GET", "HEAD"]},
+    }
     base_behaviour = {
         "TargetOriginId": "ec2-vpc",
         "ViewerProtocolPolicy": "redirect-to-https",
@@ -137,9 +159,15 @@ def distribution_config(res: dict[str, str], origin_key: str, fn_arn: str) -> di
         "TrustedSigners": {"Enabled": False, "Quantity": 0},
         "TrustedKeyGroups": {"Enabled": False, "Quantity": 0},
     }
-    default = dict(base_behaviour, CachePolicyId=CACHING_DISABLED, OriginRequestPolicyId=ALL_VIEWER_EXCEPT_HOST)
-    static = dict(base_behaviour, PathPattern="/static/*", CachePolicyId=CACHING_OPTIMIZED,
-                  OriginRequestPolicyId=ALL_VIEWER_EXCEPT_HOST)
+    default = dict(
+        base_behaviour, CachePolicyId=CACHING_DISABLED, OriginRequestPolicyId=ALL_VIEWER_EXCEPT_HOST
+    )
+    static = dict(
+        base_behaviour,
+        PathPattern="/static/*",
+        CachePolicyId=CACHING_OPTIMIZED,
+        OriginRequestPolicyId=ALL_VIEWER_EXCEPT_HOST,
+    )
     return {
         "CallerReference": f"joblens-prod-{int(time.time())}",
         "Comment": COMMENT,
@@ -147,17 +175,27 @@ def distribution_config(res: dict[str, str], origin_key: str, fn_arn: str) -> di
         "PriceClass": "PriceClass_200",
         "HttpVersion": "http2and3",
         "IsIPV6Enabled": True,
-        "Origins": {"Quantity": 1, "Items": [{
-            "Id": "ec2-vpc",
-            "DomainName": res["PRIVATE_DNS"],
-            "OriginPath": "",
-            "CustomHeaders": {"Quantity": 1, "Items": [{"HeaderName": "X-JobLens-Origin-Key",
-                                                        "HeaderValue": origin_key}]},
-            "VpcOriginConfig": {"VpcOriginId": res["VPC_ORIGIN_ID"], "OriginReadTimeout": 60,
-                                "OriginKeepaliveTimeout": 5},
-            "ConnectionAttempts": 3,
-            "ConnectionTimeout": 10,
-        }]},
+        "Origins": {
+            "Quantity": 1,
+            "Items": [
+                {
+                    "Id": "ec2-vpc",
+                    "DomainName": res["PRIVATE_DNS"],
+                    "OriginPath": "",
+                    "CustomHeaders": {
+                        "Quantity": 1,
+                        "Items": [{"HeaderName": "X-JobLens-Origin-Key", "HeaderValue": origin_key}],
+                    },
+                    "VpcOriginConfig": {
+                        "VpcOriginId": res["VPC_ORIGIN_ID"],
+                        "OriginReadTimeout": 60,
+                        "OriginKeepaliveTimeout": 5,
+                    },
+                    "ConnectionAttempts": 3,
+                    "ConnectionTimeout": 10,
+                }
+            ],
+        },
         "DefaultCacheBehavior": default,
         "CacheBehaviors": {"Quantity": 1, "Items": [static]},
         "ViewerCertificate": {"CloudFrontDefaultCertificate": True, "MinimumProtocolVersion": "TLSv1.2_2021"},
@@ -169,21 +207,37 @@ def main(argv: list[str]) -> int:
     res = resources()
     if "--status" in argv:
         d = find_distribution()
-        print(json.dumps({"function": FUNCTION_NAME, "distribution": d and {
-            "id": d["Id"], "domain": d["DomainName"], "status": d["Status"]}}, indent=1))
+        print(
+            json.dumps(
+                {
+                    "function": FUNCTION_NAME,
+                    "distribution": d and {"id": d["Id"], "domain": d["DomainName"], "status": d["Status"]},
+                },
+                indent=1,
+            )
+        )
         return 0
     sec = env_secrets()
     origin_key, path_secret = sec.get("JOBLENS_ORIGIN_KEY", ""), sec.get("JOBLENS_VERCEL_PATH_SECRET", "")
     if len(origin_key) < 32 or len(path_secret) < 24:
-        raise SystemExit("JOBLENS_ORIGIN_KEY / JOBLENS_VERCEL_PATH_SECRET missing or too short in ~/.hermes/.env")
+        raise SystemExit(
+            "JOBLENS_ORIGIN_KEY / JOBLENS_VERCEL_PATH_SECRET missing or too short in ~/.hermes/.env"
+        )
     fn_arn = ensure_function(path_secret)
     print("function published:", FUNCTION_NAME)
     d = find_distribution()
     if d is None:
         cfg = distribution_config(res, origin_key, fn_arn)
-        out = aws("cloudfront", "create-distribution-with-tags", "--distribution-config-with-tags", "@JSON@",
-                  input_json={"DistributionConfig": cfg,
-                              "Tags": {"Items": [{"Key": "Project", "Value": "joblens"}]}})
+        out = aws(
+            "cloudfront",
+            "create-distribution-with-tags",
+            "--distribution-config-with-tags",
+            "@JSON@",
+            input_json={
+                "DistributionConfig": cfg,
+                "Tags": {"Items": [{"Key": "Project", "Value": "joblens"}]},
+            },
+        )
         d = out["Distribution"]
         print("distribution created")
     set_resource("CF_DISTRIBUTION_ID", d["Id"])
