@@ -1246,13 +1246,13 @@
   "pass": true,
   "command": "HTTP checks against https://getjoblens.vercel.app",
   "details": "og_meta: ok; demo_link: ok; og_image_1200x630_png: ok; privacy: ok; terms: ok; favicon: ok; not_found_page: ok; robots_sitemap_line: ok; sitemap_xml: ok; demo_feed: ok",
-  "measured_at": "2026-10-31T07:37:17Z",
+  "measured_at": "2026-10-31T09:53:57Z",
   "data": {
    "checks": {
     "og_meta": {
      "ok": true,
      "missing": [],
-     "og:image": "https://getjoblens.vercel.app/static/og.png",
+     "og:image": "https://getjoblens.vercel.app/static/og.png?v=1793439888",
      "twitter:card": "summary_large_image"
     },
     "demo_link": {
@@ -1263,7 +1263,7 @@
     },
     "og_image_1200x630_png": {
      "ok": true,
-     "url": "https://getjoblens.vercel.app/static/og.png",
+     "url": "https://getjoblens.vercel.app/static/og.png?v=1793439888",
      "status": 200,
      "png_size": [
       1200,
@@ -1315,7 +1315,7 @@
     "demo_feed": {
      "ok": true,
      "status": 200,
-     "final": "/p/45/feed",
+     "final": "/p/48/feed",
      "job_cards": 20,
      "note": "",
      "cleanup": {

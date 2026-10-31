@@ -560,3 +560,18 @@ S12 10/10 | S13 FAIL (0 real sign-ins).
   the fact); app.css size.
 
 Status set to DONE on Saumya's instruction to conclude; builder jobs paused (not deleted), launch gate 2aa67f50afc3 kept.
+
+## Operator session, 2026-10-31 (after close-out): AWS, Supabase user copy, returning users, LinkedIn, redesign
+
+Saumya asked for: pending status, a Supabase-backed store so users can come back properly, a move from the Oracle VM
+to AWS, LinkedIn sign-in, an end-to-end redesign after deep research, and a new logo without red/green.
+
+- Spec approved: `docs/superpowers/specs/2026-10-31-joblens-aws-supabase-redesign-design.md` (builder check settled).
+- Plans: `docs/superpowers/plans/2026-10-31-plan-a-accounts-supabase.md` (A1..A10),
+  `docs/superpowers/plans/2026-10-31-plan-b-aws-production.md` (B1..B12). Work happens on branches `plan-a`,
+  `plan-b`, `redesign` (worktrees outside the live checkout), merged to main only after review and tests.
+- Logo: Saumya picked J-loupe (finalist 3 of `docs/design/logo-2/`); live since b178a69.
+- Research: `docs/design/RESEARCH-2.md` (71 sources; live-site heuristic 24/40; recommends direction A "Cited").
+- AWS: dedicated t4g.large in ap-south-1 provisioned and bootstrapped; daily EBS snapshots (keep 7), recovery alarms,
+  $45 budget; CloudFront VPC origin being created. Cutover target 4 Nov 08:00Z; the public URL does not change.
+- Checkpoint at ~10:15Z: all branches pushed.
