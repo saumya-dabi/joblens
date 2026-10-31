@@ -216,3 +216,15 @@ def test_css_has_no_alias_tokens_has_tab_rules_and_no_external_urls():
         assert f'.tracker:has(input[value="{s}"]:checked) .col:not(.col-{s})' in css, s
     for gone in (".empty-state", ".error-code", ".hero-actions", ".page-head-row", ".count-pill"):
         assert gone not in css, gone
+
+
+def test_link_states_never_override_component_colours():
+    """v2 contract (Plan D, D1 fix, RD6): the global link states are written `a:where(:hover)` (specificity 0,0,1) so
+    every component class (.btn-primary, .btn-saved, .brand, ...) keeps its own text colour on hover. A bare
+    `a:hover` (0,1,1) beats single-class rules and turned anchor buttons lens-deep on ink (~1.3:1)."""
+    css = re.sub(r"/\*.*?\*/", "", CSS.read_text(), flags=re.S)
+    selectors = [s.strip() for prelude in re.findall(r"([^{}]+){", css) for s in prelude.split(",")]
+    bare = [s for s in selectors if re.fullmatch(r"a(:(hover|visited|active|link|focus|focus-visible))+", s)]
+    assert not bare, f"bare link-state rules outrank component classes: {bare}"
+    hover = re.search(r"(?:^|})\s*a:where\(:hover\)\s*{([^}]*)}", css)
+    assert hover and "var(--lens-deep)" in hover.group(1), "links still darken to lens-deep on hover"

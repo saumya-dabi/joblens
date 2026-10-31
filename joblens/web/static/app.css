@@ -83,7 +83,8 @@ img, svg { display: block; max-width: 100%; }
 p { margin: 0 0 0.85em; text-wrap: pretty; }
 h1, h2, h3 { margin: 0 0 0.45em; line-height: 1.15; text-wrap: balance; font-weight: 700; letter-spacing: -0.015em; }
 a { color: var(--lens); text-decoration-line: underline; text-decoration-thickness: 1px; text-underline-offset: 0.18em; }
-a:hover { color: var(--lens-deep); text-decoration-thickness: 2px; }
+/* :where() keeps this at (0,0,1), so component classes (.btn-primary, .brand, ...) keep their own colours on hover */
+a:where(:hover) { color: var(--lens-deep); text-decoration-thickness: 2px; }
 /* the lens focus ring: 2 px lens blue everywhere; on the ink band it turns on-ink (lens blue fails 3:1 there) */
 :focus-visible { outline: 2px solid var(--lens); outline-offset: 2px; border-radius: 4px; }
 .room :focus-visible { outline-color: var(--on-ink); }
