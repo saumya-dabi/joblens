@@ -11,7 +11,7 @@
   --ink-2: #3f4652;
   --ink-3: #5b6370;
   --rule: #e3e6ea;
-  --rule-strong: #8a939e;
+  --rule-strong: #848d98;
   --lens: #2348c9;
   --lens-deep: #1a3699;
   --lens-tint: #eaeffc;
@@ -68,6 +68,15 @@ p { text-wrap: pretty; margin: 0; }
 .nav a:hover { color: var(--ink); background: var(--ground); }
 .nav a[aria-current="page"] { color: var(--ink); background: var(--ground); box-shadow: inset 0 -2px 0 var(--ink); border-radius: var(--r-sm) var(--r-sm) 0 0; }
 .topbar .right { margin-left: auto; display: flex; align-items: center; gap: var(--s4); }
+/* Small-screen navigation: a disclosure, no script needed. */
+.menu-m { display: none; position: relative; }
+.menu-m summary { list-style: none; }
+.menu-m summary::-webkit-details-marker { display: none; }
+.menu-m .icon-btn svg { stroke-linecap: round; }
+.menu-sheet { position: absolute; right: 0; top: calc(100% + 8px); z-index: 20; display: grid; min-width: 210px; padding: 6px;
+  background: var(--paper); border: 1px solid var(--rule); border-radius: var(--r-md); box-shadow: var(--shadow-pop); }
+.menu-sheet a { color: var(--ink); text-decoration: none; font-weight: 600; min-height: 44px; padding: 0 12px; display: flex; align-items: center; border-radius: var(--r-sm); }
+.menu-sheet a:hover, .menu-sheet a[aria-current="page"] { background: var(--ground); }
 
 /* Free deep-check meter: filled dot = a check still available. */
 .meter { display: inline-flex; align-items: center; gap: 8px; font-size: .875rem; color: var(--ink-2); white-space: nowrap; }
@@ -195,7 +204,8 @@ sup.fn { margin-left: 3px; }
 .ev-head { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; }
 
 section.band { padding: clamp(56px, 7vw, 104px) 0; border-top: 1px solid var(--rule); }
-section.band.tint { background: var(--ground); }
+/* Landing uses two grounds only: paper for every band, ink for the close band and footer. */
+section.band.tint { background: var(--paper); }
 .band h2 { font-size: clamp(1.75rem, 1.2rem + 1.8vw, 2.75rem); line-height: 1.08; letter-spacing: -.025em; font-weight: 700; max-width: 22ch; }
 .band .intro { font-size: 1.125rem; color: var(--ink-2); max-width: 60ch; margin-top: 14px; }
 
@@ -446,6 +456,7 @@ body.landing .footer :focus-visible { outline-color: #fff; }
 }
 @media (max-width: 860px) {
   .nav { display: none; }
+  .menu-m { display: block; }
   .hero h1 { grid-column: 1 / -1; }
   .hero-side { grid-column: 1 / -1; }
   .feed-grid { grid-template-columns: minmax(0, 1fr); gap: 12px; }
@@ -464,6 +475,7 @@ body.landing .footer :focus-visible { outline-color: #fff; }
   .lockup svg { width: 26px; height: 26px; }
   .topbar .meter .txt-long { display: none; }
   .topbar .btn-quiet { padding: 0 10px; }
+  .topbar .right { gap: 10px; }
   .hero { padding-top: 28px; }
   .hero-grid { row-gap: 20px; }
   .hero h1 { font-size: 2.375rem; letter-spacing: -.028em; }
