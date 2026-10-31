@@ -42,6 +42,9 @@ class Settings(BaseSettings):
         default=None, validation_alias="JOBLENS_LINKEDIN_CLIENT_SECRET"
     )
     secret_key: SecretStr | None = Field(default=None, validation_alias="JOBLENS_SECRET_KEY")
+    # AWS origin lock: CloudFront adds X-JobLens-Origin-Key to every request it forwards. When set, the app refuses
+    # requests without it except from loopback (joblens.auth.security). Unset or blank = no lock.
+    origin_key: SecretStr | None = Field(default=None, validation_alias="JOBLENS_ORIGIN_KEY")
 
     @field_validator("public_base_url")
     @classmethod

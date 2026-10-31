@@ -3,6 +3,13 @@
 One middleware, installed by `joblens.main.create_app` inside the request-logging middleware (so 403/429 answers are
 logged and get `Cache-Control: no-store` too).
 
+Origin lock (AWS: Vercel rewrite -> CloudFront -> EC2), checked first. CloudFront adds the secret header
+X-JobLens-Origin-Key to every request it forwards. When JOBLENS_ORIGIN_KEY is set, a request whose header does not
+match (constant-time compare) gets 403 `origin_key`, unless its socket peer is 127.0.0.1 or ::1 (health checks, local
+tools). Loopback is the socket peer, never client_ip(): X-Vercel-Forwarded-For is a header any caller can set (and
+uvicorn rewrites the peer from X-Forwarded-For only for --forwarded-allow-ips peers, so never allow '*' there).
+Neither the key nor the presented header is logged or echoed. Unset or blank: no lock.
+
 Security headers (every response):
 - Content-Security-Policy: scripts, fonts, images, XHR and frames only from this origin. There are no inline scripts
   or on*= handlers in the templates (tests/test_security_web.py checks it). `style-src` keeps 'unsafe-inline'
@@ -29,6 +36,7 @@ see LIMITS. 429 with Retry-After; JSON for /api/*, the site's error page otherwi
 
 from __future__ import annotations
 
+import hmac
 import re
 import threading
 import time
@@ -39,6 +47,7 @@ from urllib.parse import urlsplit
 
 from fastapi import FastAPI, HTTPException, Request
 from fastapi.responses import JSONResponse, Response
+from pydantic import SecretStr
 
 UNSAFE_METHODS = frozenset({"POST", "PUT", "PATCH", "DELETE"})
 CSRF_EXEMPT_PREFIXES = ("/api/ext/",)
@@ -220,6 +229,26 @@ class BodyLimit:
         return await self.app(scope, capped_receive, send)
 
 
+# ------------------------------------------------------------------------------------------------ origin lock
+
+
+ORIGIN_KEY_HEADER = "x-joblens-origin-key"
+LOOPBACK_PEERS = frozenset({"127.0.0.1", "::1"})
+
+
+def origin_ok(request: Request, origin_key: SecretStr | None) -> bool:
+    """False when an origin key is set and the request neither carries it nor comes from a loopback socket peer."""
+    expected = origin_key.get_secret_value().strip() if origin_key else ""
+    if not expected:
+        return True
+    # The socket peer, never client_ip(): X-Vercel-Forwarded-For is a header any caller can send.
+    if request.client is not None and request.client.host in LOOPBACK_PEERS:
+        return True
+    presented = request.headers.get(ORIGIN_KEY_HEADER, "")
+    # As bytes: compare_digest raises on non-ASCII str, and header values arrive latin-1 decoded.
+    return hmac.compare_digest(presented.encode(), expected.encode())
+
+
 # ------------------------------------------------------------------------------------------------ middleware
 
 
@@ -250,6 +279,16 @@ def install(app: FastAPI, client_ip: Callable[[Request], str | None]) -> None:
     @app.middleware("http")
     async def security(request: Request, call_next):
         settings = request.app.state.settings
+        if not origin_ok(request, settings.origin_key):
+            return apply_headers(
+                _refuse(
+                    request,
+                    403,
+                    "origin_key",
+                    "This address is not public",
+                    f"Open JobLens at {settings.public_base_url}.",
+                )
+            )
         if not csrf_ok(request, settings.public_base_url):
             return apply_headers(
                 _refuse(
