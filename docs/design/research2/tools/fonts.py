@@ -42,7 +42,12 @@ CANDIDATES = {
     "Bricolage Grotesque": "ofl/bricolagegrotesque/BricolageGrotesque[opsz,wdth,wght].ttf",
 }
 
-UNICODES = list(range(0x20, 0x7F)) + list(range(0xA0, 0x100)) + list(range(0x2000, 0x2070)) + [0x20B9, 0x20AC, 0x2192, 0x2190]
+UNICODES = (
+    list(range(0x20, 0x7F))
+    + list(range(0xA0, 0x100))
+    + list(range(0x2000, 0x2070))
+    + [0x20B9, 0x20AC, 0x2192, 0x2190]
+)
 
 
 def features(f: TTFont) -> list[str]:
@@ -86,7 +91,11 @@ def main() -> None:
                 p.write_bytes(r.content)
             f = TTFont(p)
             cmap = f.getBestCmap()
-            axes = {a.axisTag: [a.minValue, a.defaultValue, a.maxValue] for a in f["fvar"].axes} if "fvar" in f else {}
+            axes = (
+                {a.axisTag: [a.minValue, a.defaultValue, a.maxValue] for a in f["fvar"].axes}
+                if "fvar" in f
+                else {}
+            )
             info = {
                 "source": "https://github.com/google/fonts/tree/main/" + str(Path(rel).parent),
                 "licence_dir": rel.split("/")[0],
@@ -94,7 +103,11 @@ def main() -> None:
                 "glyphs": len(f.getGlyphOrder()),
                 "rupee_U+20B9": 0x20B9 in cmap,
                 "zero_glyph": cmap.get(0x30),
-                "features": [t for t in features(f) if t in ("tnum", "zero", "ss01", "ss02", "case", "cv01", "cv11", "salt")],
+                "features": [
+                    t
+                    for t in features(f)
+                    if t in ("tnum", "zero", "ss01", "ss02", "case", "cv01", "cv11", "salt")
+                ],
                 "woff2_latin_subset_default_bytes": woff2_size(p),
                 "woff2_latin_subset_wght400_bytes": woff2_size(p, 400) if "wght" in axes else None,
             }

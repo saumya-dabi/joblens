@@ -22,7 +22,9 @@ def save_under_budget(im: Image.Image, dest: Path) -> tuple[int, tuple[int, int]
     im = im.convert("RGB")
     scale = 1.0
     while True:
-        cur = im if scale == 1.0 else im.resize((int(im.width * scale), int(im.height * scale)), Image.LANCZOS)
+        cur = (
+            im if scale == 1.0 else im.resize((int(im.width * scale), int(im.height * scale)), Image.LANCZOS)
+        )
         for q in (80, 70, 60, 50, 42):
             buf = io.BytesIO()
             cur.save(buf, "WEBP", quality=q, method=6)
@@ -48,7 +50,9 @@ def main() -> None:
         line = f"{p.stem}.webp {dims[0]}x{dims[1]} {size // 1024} KB"
         if fold and im.height > fold and not p.stem.endswith(("-fold", "-logo")):
             h = 844 if p.stem.endswith("-390") else fold
-            size2, dims2 = save_under_budget(im.crop((0, 0, im.width, min(h, im.height))), dest / f"{p.stem}-fold.webp")
+            size2, dims2 = save_under_budget(
+                im.crop((0, 0, im.width, min(h, im.height))), dest / f"{p.stem}-fold.webp"
+            )
             line += f" | fold {dims2[0]}x{dims2[1]} {size2 // 1024} KB"
         print(line)
 

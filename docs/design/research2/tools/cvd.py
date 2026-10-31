@@ -123,7 +123,7 @@ def render() -> None:
     html = SCR / "favicon.html"
     html.write_text(
         "<html><body style='margin:0;background:#fff'>"
-        f"<div style='width:512px;height:512px'>{svg.replace('<svg ', '<svg width=\"512\" height=\"512\" ')}</div>"
+        f"<div style='width:512px;height:512px'>{svg.replace('<svg ', '<svg width="512" height="512" ')}</div>"
         "</body></html>"
     )
     subprocess.run(
@@ -173,7 +173,11 @@ PAIRS = {
 
 
 def report() -> None:
-    cvd_sheet(SCR / "favicon-512.png", R2 / "logo/current-mark-cvd.png", "Current JobLens favicon: normal vision and simulated CVD (Machado 2009, severity 1.0)")
+    cvd_sheet(
+        SCR / "favicon-512.png",
+        R2 / "logo/current-mark-cvd.png",
+        "Current JobLens favicon: normal vision and simulated CVD (Machado 2009, severity 1.0)",
+    )
     res = {k: pair_metrics(*v) for k, v in PAIRS.items()}
     extra = json.loads(sys.argv[2]) if len(sys.argv) > 2 else {}
     for k, v in extra.items():
