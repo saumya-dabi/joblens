@@ -518,21 +518,26 @@ sup.fn { margin-left: 3px; }
 .results-head .explain { font-size: 0.9375rem; color: var(--ink-2); max-width: 78ch; margin: 0; line-height: 1.5; }
 .results-head .explain b { color: var(--ink); }
 
-.deepbar { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: var(--s4); align-items: center;
-  background: var(--paper); border: 1px solid var(--rule); border-radius: var(--r); padding: var(--s4) var(--s5);
-  margin-bottom: var(--s4); }
-.deepbar p { margin: 0; color: var(--ink-2); max-width: 70ch; }
-.deepbar .deep-h { font-size: var(--t-base); margin: 0 0 2px; }
-.deepbar .counts { display: flex; flex-wrap: wrap; gap: 4px var(--s4); margin-top: 6px; font-size: var(--t-sm); }
-.deepbar .counts b { font-family: var(--font-display); font-weight: 400; font-size: var(--t-md); margin-right: 4px; color: var(--ink); font-variant-numeric: tabular-nums; }
-.deepbar .band-strong { color: var(--strong-ink); } .deepbar .band-partial { color: var(--partial-ink); } .deepbar .band-gap { color: var(--gap-ink); }
-.deepbar progress { margin-top: 8px; max-width: 28rem; }
+.deepbar { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 10px 24px; align-items: center;
+  background: var(--paper); border: 1px solid var(--rule); border-radius: var(--r-md); padding: 14px 18px;
+  margin-bottom: 16px; }
+.deepbar h2, .deepbar .deep-h { font-size: 0.9375rem; font-weight: 700; display: inline; margin: 0 6px 0 0; color: var(--ink); }
+.deepbar h2 .sep, .deepbar .deep-h .sep { color: var(--ink-3); margin: 0 4px; font-weight: 400; }
+.deepbar p { margin: 0; font-size: 0.9375rem; color: var(--ink-2); max-width: 70ch; }
+.deepbar .deep-copy { min-width: 0; }
+.deepbar .tally { display: flex; flex-wrap: wrap; gap: 4px 16px; margin-top: 6px; font-size: 0.875rem; color: var(--ink-2); }
+.deepbar .tally b { font-family: var(--font-display); font-weight: 700; color: var(--ink); font-variant-numeric: tabular-nums; }
+.deepbar .tally-capped { color: var(--gap-ink); }
+.deepbar .act { display: flex; align-items: center; gap: 14px; flex-shrink: 0; }
+.deepbar .deep-action { display: flex; align-items: center; margin: 0; }
+.deepbar progress { margin-top: 8px; width: 100%; max-width: 28rem; height: 6px; border-radius: 999px; overflow: hidden; appearance: none; -webkit-appearance: none; border: none; background: var(--rule); }
+.deepbar progress::-webkit-progress-bar { background: var(--rule); border-radius: 999px; }
+.deepbar progress::-webkit-progress-value { background: var(--lens); border-radius: 999px; }
+.deepbar progress::-moz-progress-bar { background: var(--lens); border-radius: 999px; }
+.deepbar .deep-live { display: grid; gap: 4px; }
 .deepbar .trial-auth-buttons { display: flex; flex-wrap: wrap; gap: var(--s2); margin: var(--s3) 0 var(--s2); }
-.deep-action { display: grid; justify-items: end; gap: 4px; }
-.trial-remaining { font-size: var(--t-xs); color: var(--ink-3); }
-.lensmark { width: 40px; height: 40px; color: var(--ink); }
-.deep-limit { align-items: start; }
-.deep-running .lensmark, .deep-queued .lensmark { opacity: 0.6; }
+.deepbar.deep-limit { align-items: start; }
+.deepbar .hint { margin-top: 6px; font-size: 0.8125rem; color: var(--ink-3); }
 
 .jobs { list-style: none; margin: 0; padding: 0; background: var(--paper); border: 1px solid var(--rule); border-radius: var(--r-md); }
 .job { display: grid; grid-template-columns: 84px minmax(0, 1fr) 40px; gap: 6px 22px; padding: 20px 22px; border-top: 1px solid var(--rule); background: var(--paper); }
@@ -571,12 +576,6 @@ sup.fn { margin-left: 3px; }
 
 .job-list { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--s3); }
 .job .job-card, .job-card { display: contents; }
-  grid-template-areas: "score title actions" "score co actions" "score meta actions" "score also actions"
-    "score ev actions" "score must actions" "score note actions" "score . actions";
-  grid-template-rows: auto auto auto auto auto auto auto 1fr;
-  background: var(--paper); border: 1px solid var(--rule); border-radius: var(--r); padding: var(--s5);
-  box-shadow: var(--shadow-card); transition-property: box-shadow, border-color; transition-duration: 200ms; }
-.job-card:hover { box-shadow: var(--shadow-lift); border-color: var(--rule-2); }
 .job-main, .fit-slot { display: contents; }
 .job-card .score { grid-area: score; }
 .job-title { grid-area: title; font-size: var(--t-md); font-weight: 700; margin: 0 0 2px; line-height: 1.25; }
@@ -1075,7 +1074,9 @@ progress::-moz-progress-bar { background: var(--ink); border-radius: 999px; }
   .job-card { display: contents; }
   .gauge { width: 64px; height: 38px; }
   .score .score-num { font-size: 1.45rem; margin-top: -19px; }
-  .deepbar { grid-template-columns: minmax(0, 1fr); padding: var(--s3) var(--s4); }
+  .deepbar { grid-template-columns: minmax(0, 1fr); padding: 14px; }
+  .deepbar .act { justify-content: space-between; width: 100%; }
+  .deepbar .tally { font-size: 0.8125rem; }
   .deepbar .lensmark { display: none; }
   .deep-action { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s2) var(--s3); }
   .deep-action .btn { min-height: 44px; }

@@ -223,6 +223,7 @@ def test_phone_cards_measure_under_240px_and_first_title_visible_at_390x844(env)
     client, pid = env
     feed_html = client.get(f"/p/{pid}/feed").text
     static_dir = Path("joblens/web/static").resolve()
+    static_dir.mkdir(parents=True, exist_ok=True)
     test_file = static_dir / f"tmp_feed_test_{pid}.html"
     test_html = feed_html.replace("/static/", "")
     test_file.write_text(test_html)
@@ -262,3 +263,167 @@ def test_phone_cards_measure_under_240px_and_first_title_visible_at_390x844(env)
     finally:
         if test_file.exists():
             test_file.unlink()
+
+
+def test_deep_check_bar_default_state_guest():
+    """Initial state: 'Deep check · N of your top 10 are checked.'
+
+    + cost line before action ('Checking the other K uses 1 of the 2 left today. Signed-in checks are unlimited.')
+    + meter + button 'Deep check top 10'.
+    """
+    tpl = templates.env.get_template("partials/deep_check.html")
+    deep = {
+        "status": "none",
+        "n_done": 0,
+        "n_total": 10,
+        "fits": {},
+        "counts": {},
+        "trial": {"is_guest": True, "allowed": True, "remaining": 2},
+    }
+    html = tpl.render(deep=deep, profile_id=1, ids="1,2,3,4,5,6,7,8,9,10", use_llm=True, message=None)
+    assert "Deep check · 0 of your top 10 are checked." in html
+    assert "Checking the other 10 uses 1 of the 2 left today. Signed-in checks are unlimited." in html
+    assert "2 of 3 free deep checks left today" in html
+    assert "2 left" in html
+    assert "Deep check top 10" in html
+    assert "btn btn-secondary" in html
+
+
+def test_deep_check_bar_default_state_partially_checked():
+    """When some jobs are already checked, N and K reflect the counts."""
+    tpl = templates.env.get_template("partials/deep_check.html")
+    fits = {1: {"score": 85}, 2: {"score": 75}, 3: {"score": 65}, 4: {"score": 55}}
+    deep = {
+        "status": "none",
+        "n_done": 4,
+        "n_total": 10,
+        "fits": fits,
+        "counts": {},
+        "trial": {"is_guest": True, "allowed": True, "remaining": 2},
+    }
+    html = tpl.render(deep=deep, profile_id=1, ids="1,2,3,4,5,6,7,8,9,10", use_llm=True, message=None)
+    assert "Deep check · 4 of your top 10 are checked." in html
+    assert "Checking the other 6 uses 1 of the 2 left today. Signed-in checks are unlimited." in html
+    assert "Deep check top 10" in html
+
+
+def test_deep_check_bar_default_state_signed_in():
+    """Signed-in users see 'Signed-in checks are unlimited.' and no meter."""
+    tpl = templates.env.get_template("partials/deep_check.html")
+    deep = {
+        "status": "none",
+        "n_done": 0,
+        "n_total": 10,
+        "fits": {},
+        "counts": {},
+        "trial": {"is_guest": False, "allowed": True, "remaining": None},
+    }
+    html = tpl.render(deep=deep, profile_id=1, ids="1,2,3,4,5,6,7,8,9,10", use_llm=True, message=None)
+    assert "Deep check · 0 of your top 10 are checked." in html
+    assert "Signed-in checks are unlimited." in html
+    assert "Checking the other" not in html
+    assert 'class="meter"' not in html
+    assert "Deep check top 10" in html
+
+
+def test_deep_check_bar_running_state_in_polite_live_region():
+    """Running state: progress inside a polite live region (aria-live='polite', role='status').
+
+    Button indicates checking in progress with aria-busy.
+    """
+    tpl = templates.env.get_template("partials/deep_check.html")
+    deep = {
+        "status": "running",
+        "n_done": 3,
+        "n_total": 6,
+        "fits": {1: {"score": 80}, 2: {"score": 70}, 3: {"score": 60}},
+        "counts": {},
+        "trial": {"is_guest": True, "allowed": True, "remaining": 1},
+    }
+    html = tpl.render(deep=deep, profile_id=1, ids="1,2,3,4,5,6", use_llm=True, message=None)
+    assert 'aria-live="polite"' in html
+    assert 'role="status"' in html
+    assert "3 of 6" in html
+    assert "checked" in html
+    assert "<progress" in html
+    assert 'aria-label="Deep check progress"' in html
+    assert 'aria-busy="true"' in html
+    assert "Checking 6 jobs" in html
+    assert 'class="spinner"' in html
+
+
+def test_deep_check_bar_done_state_score_range_tallies_and_capped():
+    """Done state: tallies by score range (80+, 60-79, <60) and capped count
+
+    replaces old High/Medium/Low bands.
+    """
+    tpl = templates.env.get_template("partials/deep_check.html")
+    fits = {
+        1: {"score": 85, "capped": False},
+        2: {"score": 74, "capped": True},
+        3: {"score": 52, "capped": False},
+    }
+    deep = {
+        "status": "done",
+        "n_done": 3,
+        "n_total": 3,
+        "fits": fits,
+        "counts": {"r80": 1, "r60": 1, "r_low": 1, "capped": 1, "fallback": 0},
+    }
+    html = tpl.render(deep=deep, profile_id=1, ids="1,2,3", use_llm=True, message=None)
+    assert "Checked 3 jobs" in html
+    assert "80+" in html
+    assert "60-79" in html
+    assert "<60" in html or "&lt;60" in html
+    assert "capped" in html
+    # Old bands removed
+    assert "band-strong" not in html
+    assert "band-partial" not in html
+    assert "band-gap" not in html
+    assert "Run the deep check again" in html
+
+
+def test_deep_check_bar_limit_state():
+    """Limit state (0 left today): notice per DESIGN.md with sign-in CTA and hollow dots meter."""
+    tpl = templates.env.get_template("partials/deep_check.html")
+    deep = {
+        "status": "none",
+        "n_done": 0,
+        "n_total": 10,
+        "fits": {},
+        "counts": {},
+        "trial": {
+            "is_guest": True,
+            "allowed": False,
+            "remaining": 0,
+            "providers": [{"id": "google", "name": "Google"}, {"id": "github", "name": "GitHub"}],
+        },
+    }
+    html = tpl.render(deep=deep, profile_id=1, ids="1,2,3,4,5,6,7,8,9,10", use_llm=True, message=None)
+    assert "You've used today's 3 free deep checks." in html
+    assert "They reset at 00:00 UTC." in html
+    assert "Sign in free for unlimited checks." in html
+    assert "Estimates keep working." in html
+    assert "/auth/login/google" in html
+    assert "/auth/login/github" in html
+    assert "0 of 3 free deep checks left today" in html
+    assert "0 left" in html
+    # No action button to start check
+    assert "Deep check top 10" not in html
+
+
+def test_deep_check_bar_ai_unavailable_state():
+    """AI unavailable: error / fallback state per DESIGN.md."""
+    tpl = templates.env.get_template("partials/deep_check.html")
+    deep = {
+        "status": "error",
+        "n_done": 0,
+        "n_total": 10,
+        "fits": {},
+        "counts": {},
+        "error": None,
+    }
+    html = tpl.render(deep=deep, profile_id=1, ids="1,2,3,4,5,6,7,8,9,10", use_llm=True, message=None)
+    assert "The deep check couldn't finish: the AI service is busy." in html
+    assert "Your estimate is unchanged and this check wasn't counted." in html
+    assert "Try again" in html

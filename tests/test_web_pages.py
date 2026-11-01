@@ -379,10 +379,10 @@ def test_fallback_reason_shows_on_each_card(env):
         (pid, json.dumps(ids), json.dumps(results)),
     )
     page = client.get(f"/p/{pid}/feed").text
-    assert "AI quota exhausted or the AI provider is down, showing match score" in page
-    assert "AI ran out of time, showing match score" in page
-    assert "This posting has no description to read, showing match score" in page
-    assert "3 jobs fell back to the match score; each of those cards says why." in page
+    assert "AI quota exhausted or the AI provider is down, showing the estimate" in page
+    assert "AI ran out of time, showing the estimate" in page
+    assert "This posting has no description to read, showing the estimate" in page
+    assert "3 jobs fell back to the estimate; each of those cards says why." in page
 
 
 def test_profile_fields_saved_through_the_store_api(env):

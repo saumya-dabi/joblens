@@ -1,48 +1,83 @@
-{% from "_macros.html" import icon, brand_mark %}
-{%- set st = deep.status -%}
+{% from "_macros.html" import icon, brand_mark, meter %}
+{%- set st = deep.status if deep and deep.status else "none" -%}
 {%- set active = st in ("queued", "running") -%}
 {%- set fq = filter_query if filter_query is defined else "" -%}
-{%- set trial = deep.trial if deep.trial is defined else None -%}
+{%- set trial = deep.trial if deep and deep.trial is defined else None -%}
 {%- set limited = trial and trial.is_guest and not trial.allowed and not active -%}
+{%- set fits = deep.fits if deep and deep.fits else {} -%}
+{%- set n_done = deep.n_done if deep and deep.n_done is defined else 0 -%}
+{%- set n_total = deep.n_total if deep and deep.n_total is defined else 10 -%}
+{%- set n_checked = fits|length -%}
+{%- set n_other = [n_total - n_checked, 0]|max -%}
+{%- set counts = deep.counts if deep and deep.counts is defined else {} -%}
+{%- set s80 = counts.r80 if counts.r80 is defined else (fits.values() | selectattr("score", "defined") | selectattr("score", "ge", 80) | list | length) -%}
+{%- set s60 = counts.r60 if counts.r60 is defined else (fits.values() | selectattr("score", "defined") | selectattr("score", "ge", 60) | rejectattr("score", "ge", 80) | list | length) -%}
+{%- set slow = counts.r_low if counts.r_low is defined else (fits.values() | selectattr("score", "defined") | selectattr("score", "lt", 60) | list | length) -%}
+{%- set scapped = counts.capped if counts.capped is defined else (fits.values() | selectattr("capped", "defined") | selectattr("capped") | list | length) -%}
 <section id="deep-check" class="deepbar deep deep-{{ st }}{% if limited %} deep-limit{% endif %}" aria-labelledby="deep-h"
   {% if active %}hx-get="/p/{{ profile_id }}/deep-check?ids={{ ids }}{% if fq %}&amp;{{ fq }}{% endif %}" hx-trigger="every 2s" hx-swap="outerHTML"{% endif %}>
-  {{ brand_mark("lensmark") }}
   <div class="deep-copy">
-    <h2 id="deep-h" class="deep-h">Deep check</h2>
     {% if limited %}
-      <p role="status">You've used today's 3 free AI checks. Your ranked feed, match scores, saved jobs and tracker all keep working. Sign in (free) for unlimited deep checks, or come back after midnight UTC.</p>
-      {% if trial.providers %}
-      <div class="trial-auth-buttons">
-        {% for p in trial.providers %}<a class="btn btn-secondary btn-sm" href="/auth/login/{{ p.id }}?next=/p/{{ profile_id }}/feed">Sign in with {{ p.name }}</a>{% endfor %}
+      <div class="deep-limit-content" role="status">
+        <h2 id="deep-h" class="deep-h">Deep check</h2>
+        <p>You've used today's {{ GUEST_DAILY_LIMIT|default(3) }} free deep checks. They reset at 00:00 UTC. Sign in free for unlimited checks. Estimates keep working.</p>
+        {% if trial.providers %}
+        <div class="trial-auth-buttons">
+          {% for p in trial.providers %}<a class="btn btn-secondary btn-sm" href="/auth/login/{{ p.id }}?next=/p/{{ profile_id }}/feed">Sign in with {{ p.name }}</a>{% endfor %}
+        </div>
+        {% endif %}
+        <p class="hint">We never ask for a job-board password.</p>
       </div>
-      {% endif %}
-      <p class="hint">We never ask for a job-board password.</p>
     {% elif active %}
-      <p role="status">Reading your top {{ deep.n_total }} against your resume&hellip; <strong>{{ deep.n_done }} of {{ deep.n_total }}</strong> done. Results land on the cards as they finish.</p>
-      <progress max="{{ deep.n_total or 10 }}" value="{{ deep.n_done }}" aria-label="Deep check progress">{{ deep.n_done }} of {{ deep.n_total }}</progress>
-    {% elif st in ("done", "partial", "fallback") %}
-      <div role="status">
-        <p>Checked {{ deep.fits|length }} jobs{% if st == "done" %}, each read requirement by requirement against your resume{% endif %}.
-        {% if st == "fallback" %}{% if not use_llm %}The AI step is off for this upload, so these bands use the match score without resume citations.{% else %}The AI step was unavailable, so these bands use the match score without resume citations; each card says why.{% endif %}{% elif st == "partial" %}{{ deep.counts.fallback }} {{ "job" if deep.counts.fallback == 1 else "jobs" }} fell back to the match score; each of those cards says why.{% endif %}</p>
-        <p class="counts"><span class="band-strong"><b>{{ deep.counts.High }}</b> high</span> <span class="band-partial"><b>{{ deep.counts.Medium }}</b> medium</span> <span class="band-gap"><b>{{ deep.counts.Low }}</b> low</span>{% if deep.counts.capped %} <span><b>{{ deep.counts.capped }}</b> capped by a missing must-have</span>{% endif %}</p>
+      <div class="deep-live" aria-live="polite" role="status">
+        <h2 id="deep-h" class="deep-h">Deep check</h2>
+        <p><strong>{{ n_done }} of {{ n_total }}</strong> checked. Reading your top {{ n_total }} against your resume&hellip; Results land on the cards as they finish.</p>
+        <progress max="{{ n_total or 10 }}" value="{{ n_done }}" aria-label="Deep check progress">{{ n_done }} of {{ n_total }}</progress>
       </div>
-    {% elif st == "error" %}
-      <p role="status">The last deep check stopped early{% if deep.error %} ({{ deep.error }}){% endif %}. Run it again; finished results are kept.</p>
+    {% elif st in ("done", "partial") %}
+      <div role="status">
+        <h2 id="deep-h" class="deep-h">Deep check</h2>
+        <p>Checked {{ n_checked }} jobs{% if st == "done" %}, each read requirement by requirement against your resume{% endif %}.{% if st == "partial" %} {{ counts.fallback }} {{ "job" if counts.fallback == 1 else "jobs" }} fell back to the estimate; each of those cards says why.{% endif %}</p>
+        <p class="tally"><span class="tally-80"><b>{{ s80 }}</b> 80+</span> <span class="tally-60"><b>{{ s60 }}</b> 60-79</span> <span class="tally-low"><b>{{ slow }}</b> &lt;60</span>{% if scapped %} <span class="tally-capped"><b>{{ scapped }}</b> capped</span>{% endif %}</p>
+      </div>
+    {% elif st == "fallback" and not use_llm %}
+      <div role="status">
+        <h2 id="deep-h" class="deep-h">Deep check</h2>
+        <p>Checked {{ n_checked }} jobs. The AI step is off for this upload, so these bands use the match score without resume citations.</p>
+        <p class="tally"><span class="tally-80"><b>{{ s80 }}</b> 80+</span> <span class="tally-60"><b>{{ s60 }}</b> 60-79</span> <span class="tally-low"><b>{{ slow }}</b> &lt;60</span>{% if scapped %} <span class="tally-capped"><b>{{ scapped }}</b> capped</span>{% endif %}</p>
+      </div>
+    {% elif st == "error" or (st == "fallback" and use_llm) %}
+      <div role="status">
+        <h2 id="deep-h" class="deep-h">Deep check</h2>
+        <p>The deep check couldn't finish: the AI service is busy. Your estimate is unchanged and this check wasn't counted.</p>
+        {% if n_checked %}
+        <p class="tally"><span class="tally-80"><b>{{ s80 }}</b> 80+</span> <span class="tally-60"><b>{{ s60 }}</b> 60-79</span> <span class="tally-low"><b>{{ slow }}</b> &lt;60</span>{% if scapped %} <span class="tally-capped"><b>{{ scapped }}</b> capped</span>{% endif %}</p>
+        {% endif %}
+      </div>
     {% else %}
-      <p>Read your top 10 jobs{% if fq %} with these filters{% endif %} against your resume, quoting the line behind each verdict. {% if use_llm %}Takes about a minute; your resume text goes to the free AI provider{% else %}Takes a few seconds: the AI step is off for this upload, so you get first-pass bands without citations{% endif %}.</p>
+      <div>
+        <h2 id="deep-h" class="deep-h">Deep check · {{ n_checked }} of your top {{ n_total }} are checked.</h2>
+        <p class="tally">{% if trial and trial.is_guest and trial.remaining is not none %}Checking the other {{ n_other }} uses 1 of the {{ trial.remaining }} left today. Signed-in checks are unlimited.{% else %}Signed-in checks are unlimited.{% endif %}</p>
+        {% if fq %}<p class="hint">Read your top 10 jobs with these filters against your resume.</p>{% endif %}
+        {% if not use_llm %}<p class="hint">Takes a few seconds: the AI step is off for this upload, so you get first-pass bands without citations.</p>{% endif %}
+      </div>
     {% endif %}
     {% if message %}<p class="inline-error" role="alert">{{ message }}</p>{% endif %}
   </div>
-  {% if not active and not limited %}
-  <form class="deep-action" method="post" action="/p/{{ profile_id }}/deep-check{% if fq %}?{{ fq }}{% endif %}" hx-post="/p/{{ profile_id }}/deep-check?ids={{ ids }}{% if fq %}&amp;{{ fq }}{% endif %}" hx-target="#deep-check" hx-swap="outerHTML">
-    <button class="btn {{ 'btn-quiet btn-sm' if st in ('done', 'partial', 'fallback') else 'btn-primary' }}" type="submit">{{ "Run the deep check again" if st != "none" else "Deep check top 10" }}{% if fq %}<span class="visually-hidden"> of the filtered list</span>{% endif %}</button>
+  <div class="act">
     {% if trial and trial.is_guest and trial.remaining is not none %}
-      <span class="trial-remaining">({{ trial.remaining }} free check{{ 's' if trial.remaining != 1 else '' }} left today)</span>
+      {{ meter(trial.remaining, GUEST_DAILY_LIMIT|default(3)) }}
     {% endif %}
-  </form>
-  {% elif active %}
-  <span class="spinner" aria-hidden="true"></span>
-  {% endif %}
+    {% if not active and not limited %}
+    <form class="deep-action" method="post" action="/p/{{ profile_id }}/deep-check{% if fq %}?{{ fq }}{% endif %}" hx-post="/p/{{ profile_id }}/deep-check?ids={{ ids }}{% if fq %}&amp;{{ fq }}{% endif %}" hx-target="#deep-check" hx-swap="outerHTML">
+      {%- set btn_label = "Deep check top 10" if st == "none" else ("Try again" if (st == "error" or (st == "fallback" and use_llm)) else "Run the deep check again") -%}
+      <button class="btn btn-secondary{{ ' btn-sm' if st != 'none' else '' }}" type="submit">{{ btn_label }}{% if fq %}<span class="visually-hidden"> of the filtered list</span>{% endif %}</button>
+    </form>
+    {% elif active %}
+    <button class="btn btn-secondary" type="button" aria-busy="true" disabled>Checking {{ n_total }} jobs&hellip;</button>
+    <span class="spinner" aria-hidden="true"></span>
+    {% endif %}
+  </div>
 </section>
 {% if oob_ids is defined %}{% for jid in oob_ids %}
 <div class="fit-slot" id="fit-{{ jid }}" hx-swap-oob="true">{% with fit = deep.fits[jid] %}{% include "partials/fit_badge.html" %}{% endwith %}</div>

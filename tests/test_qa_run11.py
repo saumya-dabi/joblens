@@ -109,7 +109,11 @@ def test_job_page_without_a_deep_check_offers_this_jobs_check_first(env):
     assert "Run the deep check from your feed" not in ev
     first_btn = re.search(r'<a class="btn btn-primary" href="([^"]+)"', ev)
     assert first_btn and first_btn.group(1) == "/jobs/1/fit"  # the card's "Deep check" lands on a real check
-    assert f'href="/p/{pid}/feed#deep-check"' in ev and "free AI checks" not in ev
+    assert (
+        f'href="/p/{pid}/feed#deep-check"' in ev
+        and "free deep checks" not in ev
+        and "free AI checks" not in ev
+    )
     _spend_free_checks(client)
     ev = client.get("/jobs/1", params={"p": pid}).text.split('id="evidence"', 1)[1].split("</section>", 1)[0]
     assert "You've used today's 3 free AI checks" in ev and "midnight UTC" in ev

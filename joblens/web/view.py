@@ -214,7 +214,7 @@ def workplace_label(workplace: str | None) -> str:
 def fallback_reason(note: str | None) -> str:
     """The card line for a deep-check fallback: why, then what is shown instead."""
     why = FALLBACK_REASONS.get((note or "").strip().lower(), "no AI read")
-    return f"{why[:1].upper()}{why[1:]}, showing match score"
+    return f"{why[:1].upper()}{why[1:]}, showing the estimate"
 
 
 _REVOKED_RX = re.compile(r"^credit revoked \((no overlap|no valid id)\):\s*", re.I)

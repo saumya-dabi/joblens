@@ -168,7 +168,7 @@ def test_guest_deep_check_limit_and_fallback(env):
     # Initial feed page shows 3 free checks left today
     page = client.get(f"/p/{pid}/feed")
     assert page.status_code == 200
-    assert "(3 free checks left today)" in page.text
+    assert "3 of 3 free deep checks left today" in page.text
 
     # Run check 1
     r = client.post(f"/api/feed/{pid}/rerank")
@@ -177,7 +177,7 @@ def test_guest_deep_check_limit_and_fallback(env):
     assert res["status"] == "done"
 
     page = client.get(f"/p/{pid}/feed")
-    assert "(2 free checks left today)" in page.text
+    assert "2 of 3 free deep checks left today" in page.text
 
     # Run check 2
     r = client.post(f"/api/feed/{pid}/rerank")
@@ -186,7 +186,7 @@ def test_guest_deep_check_limit_and_fallback(env):
     assert res["status"] == "done"
 
     page = client.get(f"/p/{pid}/feed")
-    assert "(1 free check left today)" in page.text
+    assert "1 of 3 free deep checks left today" in page.text
 
     # Run check 3
     r = client.post(f"/api/feed/{pid}/rerank")
@@ -196,7 +196,7 @@ def test_guest_deep_check_limit_and_fallback(env):
 
     # Guest exhausted: check 4
     page = client.get(f"/p/{pid}/feed")
-    assert "You've used today's 3 free AI checks." in page.text
+    assert "You've used today's 3 free deep checks." in page.text
     assert "/auth/login/google" in page.text
     assert "/auth/login/github" in page.text
     assert "/auth/login/linkedin" not in page.text  # disabled provider: no dead button
@@ -228,8 +228,8 @@ def test_signed_in_bypasses_guest_trial_limit(env):
 
     # Feed page should not show guest limit warning
     page = client.get(f"/p/{pid}/feed")
-    assert "You've used today's 3 free AI checks." not in page.text
-    assert "free check" not in page.text
+    assert "You've used today's 3 free deep checks." not in page.text
+    assert "free deep checks left today" not in page.text
 
     # POST rerank succeeds normally with LLM
     r = client.post(f"/api/feed/{pid}/rerank")
