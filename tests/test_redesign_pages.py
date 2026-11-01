@@ -126,40 +126,109 @@ def test_job_page_shows_the_free_check_meter(env):  # noqa: F811
     client, pid = env
     job_id = _first_job_id(client, pid)
     html = client.get(f"/jobs/{job_id}?p={pid}").text
-    bar = html.split('<header class="topbar room">', 1)[1].split("</header>", 1)[0]
-    assert '<p class="meter">' in bar and f"<b>{GUEST_DAILY_LIMIT} of {GUEST_DAILY_LIMIT}</b>" in bar
+    bar = html.split('<header class="topbar">', 1)[1].split("</header>", 1)[0]
+    assert '<p class="meter">' in bar  # v2 meter (Plan D, D2): one label, filled dot = a check left
+    assert f"{GUEST_DAILY_LIMIT} of {GUEST_DAILY_LIMIT} free deep checks left today" in bar
     assert f"{GUEST_DAILY_LIMIT} of {GUEST_DAILY_LIMIT} left." in _main(html)  # the side panel counts too
 
     conn = client.app.state.db
     sid = auth_store.session_for_token(conn, client.cookies.get("jl_sid"))
     record_guest_trial(conn, "deep_check", sid, "testclient")
-    assert f"<b>{GUEST_DAILY_LIMIT - 1} of {GUEST_DAILY_LIMIT}</b>" in client.get(f"/jobs/{job_id}").text
+    assert (
+        f"{GUEST_DAILY_LIMIT - 1} of {GUEST_DAILY_LIMIT} free deep checks left today"
+        in client.get(f"/jobs/{job_id}").text
+    )
 
     conn.execute("INSERT OR IGNORE INTO users(id, email) VALUES (42, 'fictional@example.com')")
     conn.execute("UPDATE sessions SET user_id = 42 WHERE id = ?", (sid,))
     signed_in = client.get(f"/jobs/{job_id}").text
-    assert "Unlimited deep checks" in signed_in and "free deep checks left today" not in signed_in
+    assert 'class="meter"' not in signed_in and "free deep checks left today" not in signed_in  # v2: no meter
+
+
+# DESIGN.md v2 front matter: the "Cited" palette, defined once in app.css's first :root block (Plan D, Task D1).
+V2_TOKENS = {
+    "--paper": "#ffffff",
+    "--ground": "#f6f7f9",
+    "--ink": "#14171c",
+    "--ink-2": "#3f4652",
+    "--ink-3": "#5b6370",
+    "--rule": "#e3e6ea",
+    "--rule-strong": "#848d98",
+    "--lens": "#2348c9",
+    "--lens-deep": "#1a3699",
+    "--lens-tint": "#eaeffc",
+    "--strong": "#005766",
+    "--strong-tint": "#e0f0f2",
+    "--partial": "#4a5260",
+    "--partial-tint": "#eef0f3",
+    "--gap": "#bd400d",
+    "--gap-ink": "#8f300a",
+    "--gap-tint": "#fdeee7",
+    "--brand-ink": "#0f1419",
+    "--brand-amber": "#ffb000",
+    "--on-ink": "#f4f6f8",
+    "--on-ink-2": "#b9c0ca",
+}
+ALIAS_START = "/* ---------- transition aliases: removed in Task D11"
+ALIAS_END = "/* ---------- end of transition aliases ---------- */"
 
 
 def test_css_has_no_alias_tokens_has_tab_rules_and_no_external_urls():
+    """v2 contract (Plan D, D1): DESIGN.md v2 tokens in the first :root block; the v1 component variables (--room,
+    --chart, --lit, ...) survive ONLY as transition aliases onto v2 tokens, in one marked block, until Task D11 rebuilds
+    the last v1 component and deletes the block. Outside that block the old names may be used (var()) but never
+    defined, and the old palette's colours (lamp yellow, duochrome red/green, Optician Sans) are gone."""
     css = CSS.read_text()
     assert not re.search(r"https?://", css)
+    root = re.search(r":root\s*{(.*?)}", css, re.S)
+    assert root, "app.css opens with the v2 :root token block"
+    for name, value in V2_TOKENS.items():
+        assert re.search(rf"{name}:\s*{value};", root.group(1), re.I), name
+    assert css.count(ALIAS_START) == 1 and css.count(ALIAS_END) == 1
+    head, rest = css.split(ALIAS_START, 1)
+    aliases, tail = rest.split(ALIAS_END, 1)
+    for legacy in ("--room", "--chart", "--lit", "--duo-red", "--duo-green", "--font-display", "--hl"):
+        assert re.search(rf"{legacy}:\s*var\(--", aliases), legacy  # each alias points at a v2 token
+    for name, value in re.findall(r"(--[\w-]+):\s*([^;]+);", aliases):
+        assert value.startswith("var(--") or value.endswith(("px", "rem", ")")) or value[0].isdigit(), name
+        assert not re.search(r"#[0-9a-f]{3,8}\b", value, re.I), (
+            f"{name}: aliases map onto v2 tokens, no new hex"
+        )
+    outside = head + tail
     for alias in (
         "--card:",
         "--paper-2:",
-        "--rule-strong:",
         "--accent",
         "--mark",
         "--font-body",
         "--radius",
         "--shadow:",
+        "--room:",
+        "--chart:",
+        "--lit:",
+        "--duo-red:",
+        "--duo-green:",
     ):
-        assert alias not in css, alias  # the old palette's names are gone; DESIGN.md tokens only
+        assert alias not in outside, alias  # old palette names are never defined outside the alias block
+    for old in ("#ffd23f", "#f05a4f", "#46b873", "#c42b2b", "#17784a", "optician", 'atkinson hyperlegible"'):
+        assert old not in css.lower(), old  # lamp yellow, duochrome, the v1 faces: gone
     assert not re.search(
-        r"var\(--(card|paper-2|rule-strong|accent|mark|font-body|radius|radius-sm|shadow)\)",
+        r"var\(--(card|paper-2|accent|mark|font-body|radius|radius-sm|shadow)\)",
         FIT_CSS.read_text(),
     )
     for s in STAGES:
         assert f'.tracker:has(input[value="{s}"]:checked) .col:not(.col-{s})' in css, s
     for gone in (".empty-state", ".error-code", ".hero-actions", ".page-head-row", ".count-pill"):
         assert gone not in css, gone
+
+
+def test_link_states_never_override_component_colours():
+    """v2 contract (Plan D, D1 fix, RD6): the global link states are written `a:where(:hover)` (specificity 0,0,1) so
+    every component class (.btn-primary, .btn-saved, .brand, ...) keeps its own text colour on hover. A bare
+    `a:hover` (0,1,1) beats single-class rules and turned anchor buttons lens-deep on ink (~1.3:1)."""
+    css = re.sub(r"/\*.*?\*/", "", CSS.read_text(), flags=re.S)
+    selectors = [s.strip() for prelude in re.findall(r"([^{}]+){", css) for s in prelude.split(",")]
+    bare = [s for s in selectors if re.fullmatch(r"a(:(hover|visited|active|link|focus|focus-visible))+", s)]
+    assert not bare, f"bare link-state rules outrank component classes: {bare}"
+    hover = re.search(r"(?:^|})\s*a:where\(:hover\)\s*{([^}]*)}", css)
+    assert hover and "var(--lens-deep)" in hover.group(1), "links still darken to lens-deep on hover"

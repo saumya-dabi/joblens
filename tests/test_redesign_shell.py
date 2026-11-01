@@ -1,4 +1,4 @@
-"""Redesign (optician chart): the landing hero, the cap gauge macro, the feed card's fit block and the brand assets.
+"""Redesign: the v2 landing (Plan D, D3), the cap gauge macro, the feed card's fit block and the brand assets.
 Fictional data only."""
 
 from __future__ import annotations
@@ -7,6 +7,7 @@ import re
 from pathlib import Path
 
 from joblens.match.jdfit.engine import CAP_MULTI_GAP, CAP_ONE_GAP
+from joblens.trial import GUEST_DAILY_LIMIT
 from joblens.web.router import templates
 
 STATIC = Path(__file__).resolve().parents[1] / "joblens" / "web" / "static"
@@ -65,20 +66,120 @@ def test_fit_block_quotes_the_credited_line_and_names_the_cap():
     assert '<span class="chip">Jira</span>' in first_pass
 
 
-def test_landing_renders_the_chart_hero(client):
+STATS_A = {  # fictional index sizes
+    "open_jobs": 712408,
+    "week_jobs": 201377,
+    "countries": 234,
+    "sources": ["ashby", "greenhouse", "lever"],
+    "updated_at": None,
+}
+STATS_B = {
+    "open_jobs": 9031,
+    "week_jobs": 1288,
+    "countries": 57,
+    "sources": ["greenhouse"],
+    "updated_at": None,
+}
+
+
+def _section(page: str, marker: str) -> str:
+    return page.split(marker, 1)[1].split("</section>", 1)[0]
+
+
+def test_landing_is_the_cited_hero_with_an_annotated_fictional_specimen(client):
+    """v2 contract (Plan D, D3, DR-024): one visible sentence-case headline, the intro, both actions (the real upload
+    form and the sample link) and the fine print; the hero object is a fictional, labelled example result built from the
+    D2 macros: a checked score with the cap tick on the same bar, a cited line with an [L4] token (link + popover) and a
+    gap. Then the six sections of the prototype, ink close band, no v1 chart/lens/room."""
     page = client.get("/").text
-    assert '<section class="hero room"' in page and 'class="chart-rows" aria-hidden="true"' in page
-    assert re.search(r'<h1 id="hero-h" class="visually-hidden">Every job board, one lens\.', page)
+    assert re.search(r'<h1 id="hero-h">Every job board, ranked by the lines in your resume\.</h1>', page)
     assert 'action="/start"' in page and 'enctype="multipart/form-data"' in page and 'name="file"' in page
-    assert 'class="lens" aria-hidden="true"' in page
-    assert f"capped at {CAP_ONE_GAP}" in page and f"capped at {CAP_MULTI_GAP}" in page
-    assert 'class="topbar room"' in page and 'aria-label="Main (compact)"' in page
-    assert '<meta name="theme-color" content="#101820">' in page
+    assert "data-autosubmit" in page and "Upload your resume" in page and "Try with a sample resume" in page
+    assert "No account needed. PDF, DOCX or TXT up to 5 MB. Guest data is deleted after 24 hours." in page
+    spec = page.split('<div class="specimen" id="specimen" role="group"', 1)[1].split("</ol>", 1)[0]
+    assert 'aria-label="Example result, annotated. Fictional resume, fictional job."' in spec
+    assert "Example result. Fictional resume (Alex Rivera, product manager), fictional job." in spec
+    assert re.search(r'<a class="tok" href="#specimen" aria-describedby="pop-L4">\[L4\]</a>', spec)
+    assert '<span class="pop" role="tooltip" id="pop-L4">' in spec
+    assert (
+        'class="sbar-cap" style="left: 69%"' in spec and "cap 69" in spec
+    )  # the cap tick on the score's bar
+    assert "Score 69 out of 100, checked, capped at 69." in spec
+    assert '<span class="v v-strong">' in spec and '<span class="v v-gap">' in spec
+    assert f"<b>Capped at {CAP_ONE_GAP}.</b> No line in your resume supports this must-have." in spec
+    assert (
+        spec.count('class="note n') == 4 and spec.count("<li>") == 4
+    )  # margin notes + the phone footnote list
+    clearer = _section(page, 'aria-labelledby="clearer-h"')
+    assert (
+        "Which is clearer, 1 or 2?" in clearer
+        and "Illustration of the usual pattern, not a real product." in clearer
+    )
+    assert clearer.count('class="tok"') == 2 and '<span class="v v-partial">' in clearer
+    how = _section(page, '<section class="band" id="how"')
+    assert "How the 100 points split" in how and how.count('<th scope="row">') == 7
+    assert f"caps the score at {CAP_ONE_GAP}" in how and f"cap it at {CAP_MULTI_GAP}" in how
+    promises = _section(page, 'aria-labelledby="priv-h"')
+    assert promises.count("<li>") == 6 and 'href="/delete"' in promises and 'href="/privacy"' in promises
+    close = _section(page, '<section class="close"')
+    assert "See your ranked jobs in under a minute." in close and 'href="/demo"' in close
+    assert f"{GUEST_DAILY_LIMIT} free deep checks a day" in close
+    for gone in (
+        "chart-rows",
+        'class="lens"',
+        'class="hero room"',
+        'visually-hidden">Every job board',
+        "duo-red",
+        "slip",
+    ):
+        assert gone not in page, gone
+    assert '<header class="topbar">' in page and '<details class="menu-m">' in page  # v2 paper bar (D2)
+    assert '<meta name="theme-color" content="#0f1419">' in page
+    assert not re.search(r"<script(?![^>]*\bsrc=)[^>]*>", page) and not re.search(r"\son[a-z]+=", page)
 
 
-def test_brand_favicon_is_the_duochrome_lens():
+def test_landing_privacy_line_says_only_what_the_privacy_page_says(client):
+    """RD17: the trial counters keep the client IP for 7 days, so the landing may not claim the counts carry no personal
+    data; the promise line restates what /privacy says (no third-party analytics or ad pixels; never sold or shared)."""
+    promises = _section(client.get("/").text, 'aria-labelledby="priv-h"')
+    assert "carry no personal data" not in promises
+    assert "No third-party analytics or ad pixels, and your data is never sold or shared." in promises
+    privacy = client.get("/privacy").text
+    assert "Sell or share your data" in privacy and "third-party analytics, ad pixels" in privacy
+
+
+def test_landing_counts_come_from_the_stats_context(client, monkeypatch):
+    """RD12: the sources band shows the index's own numbers, never copy: two stats dicts, two sets of numbers; the
+    sync phrase appears only when the context has a sync time; no stats at all says so."""
+    from datetime import UTC, datetime, timedelta
+
+    from joblens.web import stats as web_stats
+
+    synced = (datetime.now(UTC) - timedelta(hours=3)).strftime("%Y-%m-%dT%H:%M:%SZ")
+    monkeypatch.setattr(
+        web_stats, "index_stats", lambda conn, key="default": {**STATS_A, "updated_at": synced}
+    )
+    a = _section(client.get("/").text, 'aria-labelledby="src-h"')
+    assert "712,408" in a and "201,377" in a and "234" in a and "Synced 3 h ago" in a
+    assert re.search(r'<span class="big">3</span><span class="lbl">live sources</span>', a)
+    assert "Ashby, Greenhouse, Lever" in a
+    monkeypatch.setattr(web_stats, "index_stats", lambda conn, key="default": STATS_B)
+    b = _section(client.get("/").text, 'aria-labelledby="src-h"')
+    assert "9,031" in b and "1,288" in b and '<span class="big">57</span>' in b and "712,408" not in b
+    assert re.search(r'<span class="big">1</span><span class="lbl">live source</span>', b)
+    assert "Synced" not in b  # no sync time in the context: the phrase is omitted, not invented
+    monkeypatch.setattr(web_stats, "index_stats", lambda conn, key="default": None)
+    none = _section(client.get("/").text, 'aria-labelledby="src-h"')
+    assert "Index counts are unavailable right now." in none and 'class="counts"' not in none
+
+
+def test_brand_favicon_is_the_j_loupe():
+    """Logo 3 (J-loupe, picked 2026-10-31): ink tile, white J, lamp evidence dot; red and green never appear."""
     svg = (STATIC / "favicon.svg").read_text()
-    assert "#f05a4f" in svg and "#46b873" in svg and "#101820" in svg
+    assert "#0f1419" in svg and "#ffb000" in svg and 'stroke="#fff"' in svg
+    assert "#f05a4f" not in svg and "#46b873" not in svg
+    macros = (STATIC.parent / "templates" / "_macros.html").read_text()
+    assert "#f05a4f" not in macros and "#46b873" not in macros
     assert (STATIC / "fonts" / "optician-sans.woff2").stat().st_size < 20_000
     assert (STATIC / "fonts" / "OPTICIAN-SANS-LICENSE.md").exists()
 

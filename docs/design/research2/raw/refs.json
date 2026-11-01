@@ -1,0 +1,2438 @@
+{
+ "jobright": {
+  "url": "https://jobright.ai/",
+  "title": "Jobright: Your AI Job Search Copilot",
+  "height": 9032,
+  "bodyBg": "rgb(255, 255, 255)",
+  "htmlBg": "rgb(255, 255, 255)",
+  "fonts": [
+   [
+    "inter",
+    7383
+   ],
+   [
+    "Titillium Web",
+    429
+   ]
+  ],
+  "textColors": [
+   [
+    "rgb(0, 0, 0)",
+    4402
+   ],
+   [
+    "rgb(255, 255, 255)",
+    2962
+   ],
+   [
+    "rgba(255, 255, 255, 0.9)",
+    446
+   ],
+   [
+    "rgba(0, 0, 0, 0)",
+    2
+   ]
+  ],
+  "backgrounds": [
+   [
+    "rgb(255, 255, 255)",
+    13182990
+   ],
+   [
+    "rgb(236, 255, 224)",
+    1497675
+   ],
+   [
+    "rgb(239, 251, 232)",
+    397488
+   ],
+   [
+    "rgb(0, 0, 0)",
+    321896
+   ],
+   [
+    "rgb(10, 10, 10)",
+    205200
+   ],
+   [
+    "rgba(255, 255, 255, 0)",
+    108300
+   ]
+  ],
+  "h1": {
+   "text": "No More Solo Job Hunting\nDo it with AI",
+   "font": "\"Titillium Web\", \"Titillium Web Fallback\"",
+   "size": "38px",
+   "weight": "600",
+   "transform": "none",
+   "tracking": "normal",
+   "lineHeight": "46px",
+   "color": "rgb(0, 0, 0)"
+  },
+  "buttons": [
+   {
+    "text": "SIGN IN",
+    "bg": "rgba(0, 10, 20, 0.04)",
+    "color": "rgb(0, 0, 0)",
+    "radius": "22px",
+    "font": "inter",
+    "weight": "500",
+    "size": "14px"
+   },
+   {
+    "text": "JOIN NOW",
+    "bg": "rgb(0, 0, 0)",
+    "color": "rgb(255, 255, 255)",
+    "radius": "22px",
+    "font": "inter",
+    "weight": "700",
+    "size": "14px"
+   },
+   {
+    "text": "TRY FOR FREE",
+    "bg": "rgb(0, 0, 0)",
+    "color": "rgb(255, 255, 255)",
+    "radius": "28px",
+    "font": "\"Titillium Web\"",
+    "weight": "700",
+    "size": "24px"
+   }
+  ],
+  "logo": {
+   "tag": "A",
+   "alt": "Jobright home",
+   "src": "",
+   "x": 72.5,
+   "y": 20,
+   "w": 252,
+   "h": 36
+  },
+  "icons": [
+   {
+    "rel": "icon",
+    "href": "https://jobright.ai/favicon.ico",
+    "sizes": "any"
+   }
+  ],
+  "themeColor": null,
+  "bodyText": "Job seekers\nEmployers\nFeatures\nAI Agent\nResume AI\nSIGN IN\nJOIN NOW\nNo More Solo Job Hunting\nDo it with AI\nGet matched jobs, autofill applications, tailored resume, and recommended insider connections in less than 1 min!\nTRY FOR FREE\nREAL RESULTS, NOT JUST PROMISES\n3,000,000\ntrusted users\n3x\ninterviews landed\n80%\ntime saved on job search\nNo.1 Choice\nfor 80% of job seekers after their first use\nACCESS THE LARGEST JOB HUB!\nTotal Jobs\n8,000,000+\nToday's New Jobs\n400,000+\nIntuitive \u00b7 just now\nSenior Software Engineer - UI Software Architecture & Display Systems\nBooz Allen Hamilton \u00b7 1 minute ago\nApplication Developer, Senior\nXylem \u00b7 2 minutes ago\nSr. Product Lifecycle Excellence Manager\nEverwise Credit Union \u00b7 3 minutes ago\nCulture + Engagement Manager\nBlue Cross Blue Shield of Arizona \u00b7 3 minutes ago\nAgile Product Owner \u2013 EDW\nGeneral Dynamics Information Technology \u00b7 4 minutes ago\nICAM Software Engineer - SailPoint/Radiant Logic\nRent The Runway \u00b7 5 minutes ago\nHuman Resource Generalist - Fulfillment\nThe National Academies of Sciences, Engineering, and Medicine \u00b7 7 minutes ago\nResearch Associate - Science And Engineering Education And Workforce\nSusquehanna International Group \u00b7 8 minutes ago\nC# Algo Developer| Options Market Making | Experienced Hire\nLevi Strauss & Co. \u00b7 8 minutes ago\nMerchant, Global Men\u2019s Tops\nFannie Mae \u00b7 8 minutes ago\nSenior Director Of Modeling And Analytics, Platforms/Products\nMicron Technology \u00b7 9 minutes ago\nAI Ops Solution Intake & Feasibility Analyst\nMad",
+  "requested": "https://jobright.ai/"
+ },
+ "teal": {
+  "url": "https://www.tealhq.com/",
+  "title": "Resume & Job Search Tools: Land Interviews 6x Faster",
+  "height": 9781,
+  "bodyBg": "rgb(255, 255, 255)",
+  "htmlBg": "rgba(0, 0, 0, 0)",
+  "fonts": [
+   [
+    "Roobert",
+    5856
+   ]
+  ],
+  "textColors": [
+   [
+    "rgb(51, 51, 51)",
+    3365
+   ],
+   [
+    "rgb(255, 255, 255)",
+    1219
+   ],
+   [
+    "rgb(0, 0, 0)",
+    537
+   ],
+   [
+    "rgb(0, 81, 73)",
+    255
+   ],
+   [
+    "rgb(90, 111, 236)",
+    200
+   ],
+   [
+    "oklab(0.999994 0.0000455677 0.0000200868 / 0.6)",
+    138
+   ]
+  ],
+  "backgrounds": [
+   [
+    "rgb(90, 111, 236)",
+    1905903.9521484375
+   ],
+   [
+    "rgb(255, 255, 255)",
+    1202849.8784179688
+   ],
+   [
+    "rgb(245, 181, 1)",
+    45725.698486328125
+   ],
+   [
+    "rgb(241, 242, 242)",
+    36864
+   ],
+   [
+    "rgb(247, 247, 247)",
+    33985.32421875
+   ],
+   [
+    "rgb(52, 64, 84)",
+    0
+   ]
+  ],
+  "h1": {
+   "text": "Build Your Resume.\nLand 6X more Interviews.",
+   "font": "Roobert, sans-serif",
+   "size": "64px",
+   "weight": "600",
+   "transform": "none",
+   "tracking": "-2px",
+   "lineHeight": "64px",
+   "color": "rgb(51, 51, 51)"
+  },
+  "buttons": [
+   {
+    "text": "Sign up",
+    "bg": "rgb(245, 181, 1)",
+    "color": "rgb(45, 45, 45)",
+    "radius": "3.35544e+07px",
+    "font": "Roobert",
+    "weight": "500",
+    "size": "15px"
+   },
+   {
+    "text": "Log in",
+    "bg": "rgb(255, 255, 255)",
+    "color": "rgb(45, 45, 45)",
+    "radius": "3.35544e+07px",
+    "font": "Roobert",
+    "weight": "500",
+    "size": "15px"
+   },
+   {
+    "text": "Sign Up! - It's 100% Free!",
+    "bg": "rgb(245, 181, 1)",
+    "color": "rgb(0, 0, 0)",
+    "radius": "100px",
+    "font": "Roobert",
+    "weight": "600",
+    "size": "20px"
+   }
+  ],
+  "logo": {
+   "tag": "IMG",
+   "alt": "Teal",
+   "src": "/images/teal-logo.svg?v=2",
+   "x": 96.5,
+   "y": 17,
+   "w": 132,
+   "h": 32
+  },
+  "icons": [
+   {
+    "rel": "shortcut icon",
+    "href": "https://imagedelivery.net/EneR9MSHVX-rSdBwAY2uLA/astro-migrated/webflow/62974e314b5eb9517ab13691-favicon-e9e47b6e/hero",
+    "sizes": ""
+   },
+   {
+    "rel": "apple-touch-icon",
+    "href": "https://imagedelivery.net/EneR9MSHVX-rSdBwAY2uLA/astro-migrated/webflow/64b5bdf99a666bb0da0b1908-teal-webclip-575ba9e6/hero",
+    "sizes": ""
+   }
+  ],
+  "themeColor": null,
+  "bodyText": "AI Resume Builder\nJob Tracker\nTools\nResources\nSign up\nLog in\nBuild Your Resume.\nLand 6X more Interviews.\nCreate a professional ATS-friendly resume in minutes with Teal. Create unlimited customized resumes for every job you apply for.\nSign Up! - It's 100% Free!\nAI\u00a0Resumes\nJob Tracker\nMatching Mode\nAI\u00a0Resumes\n\nJob Tracker\n\nJob Insights\nBookmark Jobs\nResume Creator\nQuickly tailor your resume for each job with AI\nUse the right keywords from job descriptions to highlight your qualifications on your resume. Get recommendations to improve your resume and land more interviews.\nBuild a Resume with AI\nJob Tracker\nOne place to organize and manage your job search\nA fast and easy way to keep track of all your job opportunities in one place.\u2028Bookmark jobs from any job board using Teal\u2019s Chrome extension to save you time and keep you on track.\n\nStart Organizing Now\nJob Insights\nCompanies have recruiters, and you have Teal\nSave time by automating parts of your job search with insights and recommendations. Never miss an opportunity by planning and tracking your job search all in one place.\n\nStart Getting Insights\nBookmark Jobs\nSave Jobs From over 40 Popular Job Boards\nThe free Chrome extension is designed to run an efficient job search so you can land a job faster. Get recommendations to improve your resume and land more interviews.\n\nBookmark Jobs Now\nHow it Works\nCreate a free Teal Account & Set Up Goals\nGet tailored support in your chosen area, from actionable guidance to curated tools, so ",
+  "requested": "https://www.tealhq.com/"
+ },
+ "simplify": {
+  "url": "https://simplify.jobs/",
+  "title": "Simplify | AI Job Search Platform",
+  "height": 10953,
+  "bodyBg": "rgba(0, 0, 0, 0)",
+  "htmlBg": "rgba(0, 0, 0, 0)",
+  "fonts": [
+   [
+    "CircularXX",
+    5499
+   ],
+   [
+    "DM Serif Display",
+    1117
+   ]
+  ],
+  "textColors": [
+   [
+    "rgb(38, 49, 55)",
+    1702
+   ],
+   [
+    "rgba(11, 27, 36, 0.6)",
+    1188
+   ],
+   [
+    "rgb(255, 255, 255)",
+    816
+   ],
+   [
+    "rgb(27, 35, 44)",
+    648
+   ],
+   [
+    "rgba(255, 255, 255, 0.92)",
+    612
+   ],
+   [
+    "rgb(107, 114, 127)",
+    433
+   ]
+  ],
+  "backgrounds": [
+   [
+    "rgb(255, 255, 255)",
+    2595391.4912370713
+   ],
+   [
+    "rgb(31, 36, 40)",
+    734698.828125
+   ],
+   [
+    "rgb(248, 250, 252)",
+    559536.3271884546
+   ],
+   [
+    "rgb(130, 222, 239)",
+    474814.9836450219
+   ],
+   [
+    "rgb(9, 59, 71)",
+    62700
+   ],
+   [
+    "rgb(62, 192, 221)",
+    8816.319743473083
+   ]
+  ],
+  "h1": {
+   "text": "Get hired 3x faster with\nyour AI job search partner.",
+   "font": "\"DM Serif Display\", \"DM Serif Display Fallback\", serif",
+   "size": "84px",
+   "weight": "500",
+   "transform": "none",
+   "tracking": "-0.84px",
+   "lineHeight": "89.04px",
+   "color": "rgb(27, 35, 44)"
+  },
+  "buttons": [
+   {
+    "text": "Simplify is now available on web and mob",
+    "bg": "rgb(9, 59, 71)",
+    "color": "rgb(255, 255, 255)",
+    "radius": "0px",
+    "font": "CircularXX",
+    "weight": "500",
+    "size": "13px"
+   },
+   {
+    "text": "Join now",
+    "bg": "rgb(11, 88, 104)",
+    "color": "rgb(250, 254, 255)",
+    "radius": "9999px",
+    "font": "CircularXX",
+    "weight": "400",
+    "size": "14px"
+   }
+  ],
+  "logo": {
+   "tag": "A",
+   "alt": "Home",
+   "src": "",
+   "x": 123.5,
+   "y": 65,
+   "w": 127.75,
+   "h": 44
+  },
+  "icons": [],
+  "themeColor": null,
+  "bodyText": "Simplify is now available on web and mobile.\nTry it now\nCopilot\nJob Tracker\nResume Builder\nTalent Scout\nEmployers\nBlog\nLog in\nJoin now\nGet hired 3x faster with\nyour AI job search partner.\n\nSimplify proactively matches better-fit roles, customize your resume, and applies for you.\n\nTry for free\n4.9/5\n\u00b7\nTrusted by 2M+ job seekers\n90% of your job\nsearch automated\nwith one profile.\n\n5+ hours\n\nSaved on job applications each week\n\n3\u00d7\n\nHigher interview rate with applications tailored by Simplify\n\n2M+\n\nPeople have joined Simplify to find their next job\n\n24 opportunities matched\nSoftware Engineer\n$180k \u2013 $300k \u2022 Remote\nAI tailor your resume\n95\n8 keywords added\nAI tailored\nCopilot is autofilling this job for you\n10/18 fields completed\n8 fields left\nAuto Apply\nOn\n25 jobs in your queue, waiting to apply\nFresh roles, added hourly\nNEW JOBS ADDED TODAY\n\u2014\nSoftware Engineering\n\u2014 roles added today\nProduct & Design\n\u2014 roles added today\nData & Analytics\n\u2014 roles added today\nMarketing\n\u2014 roles added today\nSales\n\u2014 roles added today\nFinance & Strategy\n\u2014 roles added today\nOperations\n\u2014 roles added today\nExplore all jobs\n\u2014 fresh roles\nacross every function\nJob searching is busywork.\nYour Simplify agent takes it on.\nLet Autopilot apply to jobs for you\n\nAutopilot tailors your resume, generates cover letters, fills out application forms, and submits applications for you\u2014so you can apply to 50 jobs with just 5 minutes of your time.\n\nUnlock Autopilot\nSoftware Engineer\nFigma\nPreparing your application\nTailoring",
+  "requested": "https://simplify.jobs/"
+ },
+ "huntr": {
+  "url": "https://huntr.co/",
+  "title": "Huntr: Job Application Tracker, AI Resume Builder, Tailored Resumes and More",
+  "height": 11892,
+  "bodyBg": "rgb(251, 251, 255)",
+  "htmlBg": "rgba(0, 0, 0, 0)",
+  "fonts": [
+   [
+    "Lato",
+    10143
+   ]
+  ],
+  "textColors": [
+   [
+    "rgba(25, 4, 69, 0.8)",
+    5840
+   ],
+   [
+    "rgba(25, 4, 69, 0.7)",
+    2507
+   ],
+   [
+    "rgb(25, 4, 69)",
+    1535
+   ],
+   [
+    "rgba(25, 4, 69, 0.9)",
+    229
+   ],
+   [
+    "rgb(255, 255, 255)",
+    32
+   ]
+  ],
+  "backgrounds": [
+   [
+    "rgb(251, 251, 255)",
+    1199850
+   ],
+   [
+    "rgb(255, 255, 255)",
+    638000
+   ],
+   [
+    "rgba(106, 79, 235, 0.3)",
+    107727.75
+   ],
+   [
+    "rgb(61, 255, 179)",
+    11093.858020137995
+   ],
+   [
+    "rgb(106, 79, 235)",
+    9553.546875
+   ],
+   [
+    "rgb(78, 165, 255)",
+    8122.795430163154
+   ]
+  ],
+  "h1": {
+   "text": "Less Hassle,\n\nMore Interviews",
+   "font": "Lato, sans-serif",
+   "size": "50px",
+   "weight": "700",
+   "transform": "none",
+   "tracking": "-1.5px",
+   "lineHeight": "normal",
+   "color": "rgb(25, 4, 69)"
+  },
+  "buttons": [
+   {
+    "text": "Sign up for free",
+    "bg": "rgb(106, 79, 235)",
+    "color": "rgb(255, 255, 255)",
+    "radius": "8px",
+    "font": "Lato",
+    "weight": "700",
+    "size": "14px"
+   },
+   {
+    "text": "Sign Up for Free",
+    "bg": "rgb(106, 79, 235)",
+    "color": "rgb(255, 255, 255)",
+    "radius": "8px",
+    "font": "Lato",
+    "weight": "700",
+    "size": "16px"
+   },
+   {
+    "text": "Job Tracker",
+    "bg": "rgb(251, 250, 255)",
+    "color": "rgb(0, 0, 0)",
+    "radius": "8px",
+    "font": "Lato",
+    "weight": "400",
+    "size": "16px"
+   }
+  ],
+  "logo": {
+   "tag": "A",
+   "alt": "",
+   "src": "",
+   "x": 137.5,
+   "y": 21,
+   "w": 107,
+   "h": 28
+  },
+  "icons": [
+   {
+    "rel": "icon",
+    "href": "https://huntr.co/images/icons/favicon-16.png",
+    "sizes": "16x16"
+   },
+   {
+    "rel": "icon",
+    "href": "https://huntr.co/images/icons/favicon-32.png",
+    "sizes": "32x32"
+   },
+   {
+    "rel": "icon",
+    "href": "https://huntr.co/images/icons/favicon-57.png",
+    "sizes": "57x57"
+   },
+   {
+    "rel": "icon",
+    "href": "https://huntr.co/images/icons/favicon-76.png",
+    "sizes": "76x76"
+   },
+   {
+    "rel": "icon",
+    "href": "https://huntr.co/images/icons/favicon-96.png",
+    "sizes": "96x96"
+   },
+   {
+    "rel": "icon",
+    "href": "https://huntr.co/images/icons/favicon-128.png",
+    "sizes": "128x128"
+   },
+   {
+    "rel": "icon",
+    "href": "https://huntr.co/images/icons/favicon-192.png",
+    "sizes": "192x192"
+   },
+   {
+    "rel": "icon",
+    "href": "https://huntr.co/images/icons/favicon-228.png",
+    "sizes": "228x228"
+   },
+   {
+    "rel": "shortcut icon",
+    "href": "https://huntr.co/%E2%80%9C/images/icons/favicon-196.png%22",
+    "sizes": "196x196"
+   },
+   {
+    "rel": "apple-touch-icon",
+    "href": "https://huntr.co/images/icons/favicon-120.png",
+    "sizes": "120x120"
+   },
+   {
+    "rel": "apple-touch-icon",
+    "href": "https://huntr.co/images/icons/favicon-152.png",
+    "sizes": "152x152"
+   },
+   {
+    "rel": "apple-touch-icon",
+    "href": "https://huntr.co/images/icons/favicon-180.png",
+    "sizes": "180x180"
+   },
+   {
+    "rel": "shortcut icon",
+    "href": "https://huntr.co/favicon.ico",
+    "sizes": "16x16"
+   }
+  ],
+  "themeColor": null,
+  "bodyText": "Job Tracker\nAI Resume Builder\nResume Tailor\nAll Features\nPricing\nFor Organizations\nLog in\nSign up for free\n\u00a0\n\nLess Hassle,\n\nMore Interviews\n\nHuntr helps you organize your job search, create tailored resumes and cover letters in seconds and fill out application forms in one click.\nSign Up for Free\n\nJob Tracker\n\nAI Resume Builder\n\nJob Tailored Resume\n\nAutofill Applications\n\nResume Checker\n\nAI Cover Letters\n\nContact Tracker\n\nBuilt For The Job Search\n\nStop paying for generic CRMs that were not purpose built for the job search.\n\nChrome Job Clipper\n\nSave jobs from thousands of sites, in one click with the Chrome Job Clipper.\n\nInterview Tracker\n\nStore all interview and job details securely in one place.\n\nPrivate Notes\n\nAdd private notes to your interview activities or job card to help store critical information.\n\nMap View\n\nTired of long commutes? See how close to home the companies you\u2019re applying for are.\n\nJoin 500,000+ job seekers who\u2019ve used Huntr to manage their job search and land jobs at 1000s of companies\n\nThe speed and precision of this AI resume builder have been a game-changer for my job search. Within seconds, it tailored my resume, showcasing my skills in a way that was true to my background and resonated with employers. Thanks to this, I've landed more interviews than ever before!\n\n\u2190\n\nAlex Monroy\n\nBrand Director @ Gran Centenario tequila\n\n\u2192\n\nJob Tracker\n\nKeep Your Job Search Organized\n\nNo more messy spreadsheets. Huntr keeps track of every detail about your job opportun",
+  "requested": "https://huntr.co/"
+ },
+ "careerflow": {
+  "url": "https://www.careerflow.ai/",
+  "title": "Careerflow - Your Career Copilot | Powerful AI Job Search Tools",
+  "height": 13082,
+  "bodyBg": "rgb(255, 255, 255)",
+  "htmlBg": "rgba(0, 0, 0, 0)",
+  "fonts": [
+   [
+    "Inter",
+    8831
+   ],
+   [
+    "Onest",
+    2430
+   ],
+   [
+    "Rubik",
+    174
+   ]
+  ],
+  "textColors": [
+   [
+    "rgb(52, 64, 84)",
+    4318
+   ],
+   [
+    "rgb(29, 41, 57)",
+    2700
+   ],
+   [
+    "rgb(16, 24, 40)",
+    1410
+   ],
+   [
+    "rgb(71, 84, 103)",
+    836
+   ],
+   [
+    "rgb(255, 255, 255)",
+    727
+   ],
+   [
+    "rgb(252, 252, 253)",
+    436
+   ]
+  ],
+  "backgrounds": [
+   [
+    "rgb(255, 255, 255)",
+    2963956.375
+   ],
+   [
+    "rgb(239, 248, 255)",
+    934800
+   ],
+   [
+    "rgb(193, 225, 255)",
+    588800
+   ],
+   [
+    "rgb(21, 112, 239)",
+    19741.4375
+   ],
+   [
+    "rgb(66, 133, 244)",
+    2304
+   ],
+   [
+    "rgb(221, 221, 221)",
+    0
+   ]
+  ],
+  "h1": {
+   "text": "Land your dream job.\nWithout the stress.",
+   "font": "Onest, sans-serif",
+   "size": "64px",
+   "weight": "700",
+   "transform": "none",
+   "tracking": "-2.56px",
+   "lineHeight": "70.4px",
+   "color": "rgb(16, 24, 40)"
+  },
+  "buttons": [
+   {
+    "text": "SIGN UP",
+    "bg": "rgb(21, 112, 239)",
+    "color": "rgb(255, 255, 255)",
+    "radius": "12px",
+    "font": "Onest",
+    "weight": "700",
+    "size": "16px"
+   },
+   {
+    "text": "SIGN UP FOR FREE",
+    "bg": "rgb(21, 112, 239)",
+    "color": "rgb(255, 255, 255)",
+    "radius": "12px",
+    "font": "Onest",
+    "weight": "700",
+    "size": "16px"
+   }
+  ],
+  "logo": {
+   "tag": "A",
+   "alt": "home",
+   "src": "",
+   "x": 80.5,
+   "y": 14,
+   "w": 211.640625,
+   "h": 56
+  },
+  "icons": [
+   {
+    "rel": "shortcut icon",
+    "href": "https://cdn.prod.website-files.com/635c591378332f38be25d45f/63a119076b62803e0d98c739_Careerflow%20logo%2032x32.png",
+    "sizes": ""
+   },
+   {
+    "rel": "apple-touch-icon",
+    "href": "https://cdn.prod.website-files.com/635c591378332f38be25d45f/63a118d9ae0225649edea6da_CareerflowB%20256x256.png",
+    "sizes": ""
+   }
+  ],
+  "themeColor": null,
+  "bodyText": "Careerflow.ai\nAI Resume Builder\nFeatures\nServices\nFor Orgs\n\nResources\nHuman Data\nLOG IN\nSIGN UP\nTRUSTED BY OVER 1.2 MILLION JOB SEEKERS!\nLand your dream job.\nWithout the stress.\nAI Resume Builder\nAutomated Job Tracking\nOptimize your LinkedIn Profile\nAnd Much More...\nSIGN UP FOR FREE\n\"I got recruiters from Amazon, Wise, and other companies\nreaching out to me already!!\"\n\nTrusted by job seekers who've landed at top companies\nOur users have secured positions at industry-leading companies such as\nSay goodbye to job search frustration\nFrom constant rejections to landing your dream job, discover\nthe difference Careerflow can make\nBEFORE CAREERFLOW\nStruggling to navigate the job\nmarket without the right tools\nAFTER CAREERFLOW\nEasily navigate the job market\nwith AI-powered tools\nRejection\nNon-compliant resumes lead to rejections\nTime Wasted\nJob searching is a time-consuming task\nFragmented Tools\nSwitching between multiple tools is stressful\nNo More Rejections\nInstantly create ATS-friendly resumes\nSave Time\nCareerflow's AI tools simplify your job search\nAll in One Solution\nManage your entire job search in one platform\nReal Results for Job Seekers Like You\nMore interviews, offers, and a faster path to your next role\n1M+\nJob Seekers Served\n60%\nFaster time to interviews\n2x\nMore Job Offers\nSIGN UP FOR FREE\nFEATURES\nSimplify Every Step of Your Job Search with Careerflow\nAI RESUME BUILDER\nInstantly build a job-ready resume with AI\nUse AI to make your resume ATS-friendly, boost your score, an",
+  "requested": "https://www.careerflow.ai/"
+ },
+ "wttj": {
+  "url": "https://www.welcometothejungle.com/en",
+  "title": "ERROR: The request could not be satisfied",
+  "height": 900,
+  "bodyBg": "rgba(0, 0, 0, 0)",
+  "htmlBg": "rgba(0, 0, 0, 0)",
+  "fonts": [
+   [
+    "Times New Roman",
+    402
+   ],
+   [
+    "monospace",
+    105
+   ]
+  ],
+  "textColors": [
+   [
+    "rgb(0, 0, 0)",
+    507
+   ]
+  ],
+  "backgrounds": [
+   [
+    "rgb(128, 128, 128)",
+    2848
+   ]
+  ],
+  "h1": {
+   "text": "403 ERROR",
+   "font": "\"Times New Roman\"",
+   "size": "32px",
+   "weight": "700",
+   "transform": "none",
+   "tracking": "normal",
+   "lineHeight": "normal",
+   "color": "rgb(0, 0, 0)"
+  },
+  "buttons": [],
+  "logo": null,
+  "icons": [],
+  "themeColor": null,
+  "bodyText": "403 ERROR\nThe request could not be satisfied.\nRequest blocked. We can't connect to the server for this app or website at this time. There might be too much traffic or a configuration error. Try again later, or contact the app or website owner.\nIf you provide content to customers through CloudFront, you can find steps to troubleshoot and help prevent this error by reviewing the CloudFront documentation.\n\nGenerated by cloudfront (CloudFront)\nRequest ID: UY9xf3DublgSO07pCFhmGmz5-OEOCHA0wHIkXno4Wlr8GbjR4AETwQ==\n",
+  "requested": "https://www.welcometothejungle.com/en"
+ },
+ "wellfound": {
+  "url": "https://wellfound.com/",
+  "title": "Startup Jobs & AI Recruiting Platform | Wellfound",
+  "height": 6718,
+  "bodyBg": "rgba(0, 0, 0, 0)",
+  "htmlBg": "rgba(0, 0, 0, 0)",
+  "fonts": [
+   [
+    "Graphik",
+    5928
+   ],
+   [
+    "Aeonik Fono",
+    568
+   ]
+  ],
+  "textColors": [
+   [
+    "rgb(83, 83, 83)",
+    2087
+   ],
+   [
+    "rgba(255, 255, 255, 0.68)",
+    1229
+   ],
+   [
+    "rgb(5, 19, 22)",
+    928
+   ],
+   [
+    "rgba(255, 255, 255, 0.7)",
+    587
+   ],
+   [
+    "rgb(250, 250, 250)",
+    473
+   ],
+   [
+    "rgb(249, 168, 212)",
+    164
+   ]
+  ],
+  "backgrounds": [
+   [
+    "rgb(255, 255, 255)",
+    9937759.650810342
+   ],
+   [
+    "rgb(5, 19, 22)",
+    942888.96875
+   ],
+   [
+    "rgb(250, 250, 250)",
+    540812.65625
+   ],
+   [
+    "rgb(253, 242, 248)",
+    271365.6015625
+   ],
+   [
+    "color(srgb 1 1 1 / 0.92)",
+    109725
+   ],
+   [
+    "rgba(255, 255, 255, 0.06)",
+    64769
+   ]
+  ],
+  "h1": {
+   "text": "Where great companies meet great people.",
+   "font": "Graphik, ui-sans-serif, system-ui, -apple-system, \"Segoe UI\", Roboto, sans-serif",
+   "size": "88px",
+   "weight": "500",
+   "transform": "none",
+   "tracking": "-3.52px",
+   "lineHeight": "86.24px",
+   "color": "rgb(5, 19, 22)"
+  },
+  "buttons": [],
+  "logo": {
+   "tag": "A",
+   "alt": "Wellfound",
+   "src": "",
+   "x": 128.5,
+   "y": 27,
+   "w": 169.125,
+   "h": 22
+  },
+  "icons": [
+   {
+    "rel": "icon",
+    "href": "https://reach.wellfound.com/assets/favicon-e42a577e2f467509d228c4411d236f4e8b3085565860374f06710f3fffab4808.ico",
+    "sizes": ""
+   }
+  ],
+  "themeColor": null,
+  "bodyText": "For companies\nFor job seekers\nBlog\nLog in\nSign up\nInterview booked\n\u00b7 just now\nChime\n\u00b7 38 applicants\n+3 replies\n\u00b7 this morning\nWhere great companies meet great people.\n\nThe AI recruiting platform for startups. Post jobs free, deploy AI sourcing agents, or hire with a dedicated recruiter.\n\nFOR COMPANIES\nFind your next hire.\n\nPost jobs free, deploy AI sourcing agents, or hand it to an Autopilot recruiter.\n\nStart hiring \u2192\nREACH AGENT \u00b7 WORKING NOW\nPriya Shah Sr Eng @ Notion \u00b7 7 YOE\nREPLIED\nMarcus Bennett Staff @ Stripe \u00b7 9 YOE\nPITCHED\nFOR CANDIDATES\nFind your next job.\n\nApply directly to founders and hiring managers at 27,000+ startups building what's next.\n\nBrowse jobs \u2192\nMATCHED TO YOU \u00b7 TODAY\nSenior Backend Engineer Chime \u00b7 NYC \u00b7 $180\u2013240K\nNEW\nFounding Product Designer Lovable \u00b7 Remote \u00b7 $150\u2013190K\nNEW\nThe teams building what's next hire on Wellfound.\nCognition\nOklo\nCognition\nOklo\n\n+ 27,000 MORE STARTUPS HIRING ON WELLFOUND TODAY\n\nFOR COMPANIES\n\nBuild the team that defines what's next.\n\nThe team you hire is the company you become. Wellfound is where startup people come to be found, and where AI finds the ones who fit your roles.\n\nFind your next hire \u2192\nSchedule a demo\n01\nWELLFOUND JOBS\nPost once. Reach startup talent.\n\nPost free and get in front of 10M candidates who joined Wellfound because they want startup opportunities.\n\n02\nWELLFOUND REACH\nFind the candidates other searches miss.\n\nSearch 500M+ profiles, uncover adjacent experience, and run personalized outreach from your inbo",
+  "requested": "https://wellfound.com/"
+ },
+ "linkedin-jobs": {
+  "url": "https://www.linkedin.com/jobs/search?keywords=Product%20Manager&location=India&position=1&pageNum=0",
+  "title": "Product Manager Jobs in India (5,000+ Open Roles) | LinkedIn",
+  "height": 8840,
+  "bodyBg": "rgba(0, 0, 0, 0)",
+  "htmlBg": "rgba(0, 0, 0, 0)",
+  "fonts": [
+   [
+    "-apple-system",
+    10702
+   ]
+  ],
+  "textColors": [
+   [
+    "rgba(0, 0, 0, 0.9)",
+    6028
+   ],
+   [
+    "rgba(0, 0, 0, 0.6)",
+    2571
+   ],
+   [
+    "rgb(10, 102, 194)",
+    1796
+   ],
+   [
+    "rgb(102, 102, 102)",
+    135
+   ],
+   [
+    "rgba(0, 0, 0, 0.75)",
+    82
+   ],
+   [
+    "rgb(0, 0, 0)",
+    45
+   ]
+  ],
+  "backgrounds": [
+   [
+    "rgba(0, 0, 0, 0.6)",
+    7776000
+   ],
+   [
+    "rgb(255, 255, 255)",
+    1547938.1875
+   ],
+   [
+    "rgb(243, 242, 240)",
+    187200
+   ],
+   [
+    "rgb(230, 247, 255)",
+    67024.125
+   ],
+   [
+    "rgb(237, 243, 248)",
+    27805.625
+   ],
+   [
+    "rgb(10, 102, 194)",
+    22174.5
+   ]
+  ],
+  "h1": {
+   "text": "5,000+ Product Manager Jobs in India",
+   "font": "-apple-system, system-ui, BlinkMacSystemFont, \"Segoe UI\", Roboto, \"Helvetica Neue\", \"Fira Sans\", Ubuntu, Oxygen, \"Oxygen Sans\", Cantarell, \"Droid Sans\", \"Apple Color Emoji\", \"Segoe UI Emoji\", \"Segoe UI Emoji\", \"Segoe UI Symbol\", \"Lucida Grande\", Helvetica, Arial, sans-serif",
+   "size": "16px",
+   "weight": "400",
+   "transform": "none",
+   "tracking": "normal",
+   "lineHeight": "24px",
+   "color": "rgba(0, 0, 0, 0.6)"
+  },
+  "buttons": [
+   {
+    "text": "Skip to main content",
+    "bg": "rgb(10, 102, 194)",
+    "color": "rgb(255, 255, 255)",
+    "radius": "24px",
+    "font": "-apple-system",
+    "weight": "600",
+    "size": "16px"
+   },
+   {
+    "text": "Join now",
+    "bg": "rgb(10, 102, 194)",
+    "color": "rgb(255, 255, 255)",
+    "radius": "24px",
+    "font": "-apple-system",
+    "weight": "600",
+    "size": "16px"
+   },
+   {
+    "text": "Apply",
+    "bg": "rgb(10, 102, 194)",
+    "color": "rgb(255, 255, 255)",
+    "radius": "24px",
+    "font": "-apple-system",
+    "weight": "600",
+    "size": "16px"
+   },
+   {
+    "text": "Am I a good fit for this job?",
+    "bg": "rgb(244, 242, 238)",
+    "color": "rgb(0, 0, 0)",
+    "radius": "12px 12px 0px",
+    "font": "-apple-system",
+    "weight": "400",
+    "size": "13.3333px"
+   }
+  ],
+  "logo": {
+   "tag": "svg",
+   "alt": "",
+   "src": "",
+   "x": 0,
+   "y": 0,
+   "w": 0,
+   "h": 0
+  },
+  "icons": [
+   {
+    "rel": "icon",
+    "href": "https://static.licdn.com/aero-v1/sc/h/al2o9zrvru7aqj8e1x2rzsrca",
+    "sizes": ""
+   }
+  ],
+  "themeColor": null,
+  "bodyText": "Skip to main content\nLinkedIn\nJobs\nClear text\nClear text\nSign in\nJoin now\nDate posted\nCompany\nEasy Apply\nUnder 10 applicants\nWhere are the filters?\nGet notified when a new job is posted.\nSet alert\n5,000+ Product Manager Jobs in India\nProduct Manager (B2C)\nProduct Manager (B2C)\nFareportal\nGurugram, Haryana, India\n2 weeks ago\nProduct Manager, Platform\nProduct Manager, Platform\nZyris AI\nBengaluru East, Karnataka, India\n2 months ago\nSenior Product Manager, Insurance\nSenior Product Manager, Insurance\nPhonePe\nBengaluru, Karnataka, India\n2 weeks ago\nProduct Manager II - Cloud Infrastructure\nProduct Manager II - Cloud Infrastructure\nAppian\nChennai, Tamil Nadu, India\nBe an early applicant\n2 weeks ago\nSr. Product Manager - Tech, Purchase Experience, Amazon Books\nSr. Product Manager - Tech, Purchase Experience, Amazon Books\nAmazon\nChennai, Tamil Nadu, India\n4 days ago\nProduct Manager, AI\nProduct Manager, AI\nCin7\nPune Division, Maharashtra, India\n1 week ago\nSenior Product Manager - Managed Security Services\nSenior Product Manager - Managed Security Services\nArctic Wolf\nBengaluru, Karnataka, India\nBe an early applicant\n2 days ago\nPrincipal Product Manager (Gateway, Prisma AIRS) - NetSec\nPrincipal Product Manager (Gateway, Prisma AIRS) - NetSec\nPalo Alto Networks\nBengaluru East, Karnataka, India\n2 weeks ago\nProduct Manager, Google Pay\nProduct Manager, Google Pay\nGoogle\nBengaluru, Karnataka, India\n1 week ago\nProduct Manager, Google Pay\nProduct Manager, Google Pay\nGoogle\nHyderabad, Telangana",
+  "requested": "https://www.linkedin.com/jobs/search?keywords=Product%20Manager&location=India"
+ },
+ "indeed": {
+  "url": "https://www.indeed.com/",
+  "title": "Just a moment...",
+  "height": 900,
+  "bodyBg": "rgba(0, 0, 0, 0)",
+  "htmlBg": "rgba(0, 0, 0, 0)",
+  "fonts": [
+   [
+    "Noto Sans",
+    232
+   ]
+  ],
+  "textColors": [
+   [
+    "rgb(45, 45, 45)",
+    170
+   ],
+   [
+    "rgb(37, 87, 167)",
+    50
+   ],
+   [
+    "rgb(255, 255, 255)",
+    12
+   ]
+  ],
+  "backgrounds": [
+   [
+    "rgb(37, 87, 167)",
+    7287.65625
+   ]
+  ],
+  "h1": {
+   "text": "Additional Verification Required",
+   "font": "\"Noto Sans\", system-ui, -apple-system, BlinkMacSystemFont, \"Helvetica Neue\", Arial, sans-serif",
+   "size": "24px",
+   "weight": "700",
+   "transform": "none",
+   "tracking": "normal",
+   "lineHeight": "30px",
+   "color": "rgb(45, 45, 45)"
+  },
+  "buttons": [
+   {
+    "text": "Return home\n\u00a0 \u2192",
+    "bg": "rgb(37, 87, 167)",
+    "color": "rgb(255, 255, 255)",
+    "radius": "8px",
+    "font": "\"Noto Sans\"",
+    "weight": "700",
+    "size": "16px"
+   }
+  ],
+  "logo": {
+   "tag": "IMG",
+   "alt": "Indeed logo",
+   "src": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSI3NSIgaGVpZ2h0PSIyMCIgZmlsbD0ibm9uZSIgYXJpYS1oaWRkZW49InRydWUiIHZpZXdCb3g9IjAgMCA3NSAyMCI+PHBhdGggZmlsbD0iIzAwM2E5YiIgZmlsbC1ydWxlPSJldmVub2RkIiBkPSJNNzQuNjEzIDMuNDU4Yy0uMjY1LS4yOTctLjYyLS40NDgtMS4xLS40NDhzLS44NDYuMTU5LTEuMTAxLjQ4N2MtLjI1NS4zMTctLjM4Ny43OTMtLjM4NyAxLjQxN3Y0LjUyNGMtLjU5LS42MzYtMS4yMDMtMS4wOTItMS44MjUtMS4zOTlhNC42IDQuNiAwIDAgMC0xLjM1Ni0uMzk3IDcgNyAwIDAgMC0uOTM3LS4wNnEtMi4zMzggMC0zLjc5MSAxLjYwOC0xLjQzOCAxLjYwNi0xLjQzOCA0LjQ3MmMwIC45MDQuMTIzIDEuNzQ3LjM2NyAyLjUyLjI0Ni43NzIuNTkgMS40NDggMS4wNiAyLjAyMmE1IDUgMCAwIDAgMS42NyAxLjMzIDQuOCA0LjggMCAwIDAgMi4wODkuNDY1cS41MTggMCAuOTc3LS4wODhjLjIwNS0uMDMuMzk3LS4wOC41OTItLjE0YTUgNSAwIDAgMCAxLjMzNS0uNjc0IDcuOCA3LjggMCAwIDAgMS4yNTMtMS4xNXYuMjk3YzAgLjU2NS4xNDMuOTkyLjQxOCAxLjMuMjg2LjI5Ny42NDMuNDU1IDEuMDcuNDU1LjQzOCAwIC43OTQtLjE0OSAxLjA3LS40MzUuMjczLS4yOTguNDE3LS43MzQuNDE3LTEuMzE4VjQuNzU4Yy4wMDQtLjU2Ny0uMTI4LTEuMDA0LS4zODMtMS4zbS0zLjE2OSAxMi40NzdjLS4yNzUuNTc1LS42NDMgMS4wMDItMS4wOSAxLjI4LS40Ni4yNzktLjk2LjQxNi0xLjUxLjQxNmgtLjAxYTIuOCAyLjggMCAwIDEtMS41MDktLjQzNWMtLjQ1OS0uMjk4LS44MjUtLjczNC0xLjA4OS0xLjMwOXEtLjM5Ni0uODc2LS4zOTYtMi4xMjNjMC0uNzg0LjEyMS0xLjQ3Ny4zNzctMi4wNjIuMjQ1LS41OTYuNjAxLTEuMDUyIDEuMDUtMS4zNjguNDYtLjMyOC45Ny0uNDc3IDEuNTQ4LS40NzdoLjAzYy41NDEgMCAxLjA0LjE1OCAxLjQ5OS40NjVxLjY4OC40NjMgMS4xIDEuMzRjLjI3NS41ODUuNDA4IDEuMjkuNDA4IDIuMTAyIDAgLjg3Mi0uMTMzIDEuNTk3LS40MDggMi4xNzFtLTkuODk2LjEzYy0uMTk0LS4xNjgtLjQ1OS0uMjU4LS43ODUtLjI1OC0uMjk2IDAtLjUyLjA3LS42ODMuMTk5LS4zOTguMzU2LS43MTMuNjQ0LS45Ni44NTItLjI0Mi4xOTktLjUyLjM5Ny0uODEzLjU4NGEzLjMgMy4zIDAgMCAxLS44OTYuMzk5IDMuOCAzLjggMCAwIDEtMS4wMy4xMjhjLS4wODEgMC0uMTYzIDAtLjIzNS0uMDFhMi44IDIuOCAwIDAgMS0xLjMwMy0uMzk3Yy0uNDctLjI2Ny0uODM2LS42NjItMS4xMjItMS4xNzlxLS40MTMtLjgwMy0uNDI3LTEuODQ1aDYuMTQ1Yy44MjUgMCAxLjQ2Ni0uMTIgMS45MTUtLjMzNy40Ni0uMjM5LjY4My0uNzM1LjY4My0xLjQ5OCAwLS44MzMtLjIyNC0xLjY0Ni0uNjYyLTIuNDUtLjQzOC0uNzk1LTEuMDktMS40NDktMS45NzYtMS45NTMtLjg3OC0uNTA2LTEuOTI3LS43NTQtMy4xNi0uNzU0aC0uMDkxYy0uOTA3LjAxLTEuNzQzLjE2LTIuNDg2LjQzN2E1LjUgNS41IDAgMCAwLTEuOTY5IDEuMjY5IDUuNyA1LjcgMCAwIDAtMS4yIDEuOTk0IDcuNSA3LjUgMCAwIDAtLjQyIDIuNTE4YzAgMS45MjUuNTYyIDMuNDMyIDEuNjgyIDQuNTUyIDEuMDYgMS4wNjIgMi41MjcgMS42MTggNC4zOTEgMS42NzcuMTAzLjAxLjIxMy4wMS4zMjcuMDEuODc2IDAgMS42Ni0uMTEgMi4zNDItLjMzNy42ODMtLjIyOCAxLjI0NC0uNTA3IDEuNjk0LS44NDNxLjY3LS41MiAxLjAwNy0xLjA3Yy4yMjQtLjM2Ny4zMzctLjY5NS4zMzctLjk2MyAwLS4zMS0uMS0uNTU3LS4zMDUtLjcyNW0tNy4zMzYtNS42MDVjLjUtLjUyNiAxLjE0MS0uNzg0IDEuOTI2LS43ODRoLjAxMmMuODE0IDAgMS40NzcuMjU4IDEuOTc2Ljc3My41LjUxNy43OTUgMS4zLjg2NyAyLjM1aC01LjY5OGMuMTAxLTEuMDMuNDA4LTEuODE0LjkxNy0yLjMzOW0tNi4wNDUgNS4zNDZjLS4zMDUgMC0uNTI5LjA3LS42OTIuMTk4LS4zODcuMzU3LS43MTMuNjQ1LS45NTguODUzLS4yNDUuMTk4LS41MS4zOTctLjgwNi41ODRhMy4zIDMuMyAwIDAgMS0uOTA2LjM5OCAzLjcgMy43IDAgMCAxLTEuMDMuMTI4Yy0uMDggMC0uMTYyIDAtLjIzNC0uMDFhMi44NCAyLjg0IDAgMCAxLTEuMzA0LS4zOTYgMi45MyAyLjkzIDAgMCAxLTEuMTEtMS4xOGMtLjI4Ni0uNTM1LS40MjktMS4xNS0uNDQtMS44NDRoNi4xNTVjLjgxNSAwIDEuNDU2LS4xMiAxLjkxNS0uMzM4LjQ0OC0uMjM4LjY3NC0uNzM0LjY3NC0xLjQ5NyAwLS44MzQtLjIxNS0xLjY0Ny0uNjUzLTIuNDUtLjQzOC0uNzk1LTEuMS0xLjQ1LTEuOTc2LTEuOTU0LS44NzgtLjUwNS0xLjkzNy0uNzUzLTMuMTU4LS43NTNoLS4xMDNjLS45MDYuMDEtMS43MzEuMTYtMi40ODYuNDM3YTUuNCA1LjQgMCAwIDAtMS45NTcgMS4yNjggNS41IDUuNSAwIDAgMC0xLjIxMiAxLjk5NCA3LjUgNy41IDAgMCAwLS40MiAyLjUxOGMwIDEuOTI1LjU3MiAzLjQzMiAxLjY5MiA0LjU1MiAxLjA2IDEuMDYzIDIuNTE3IDEuNjE4IDQuMzgyIDEuNjc3LjExMi4wMS4yMTIuMDEuMzI2LjAxLjg4NiAwIDEuNjYxLS4xMDkgMi4zNDMtLjMzNi42ODItLjIyOSAxLjI0NC0uNTA3IDEuNjkxLS44NDMuNDYtLjM0OC43ODUtLjcwNCAxLjAxLTEuMDcuMjIzLS4zNjcuMzM3LS42OTUuMzM3LS45NjQgMC0uMzA3LS4xMDMtLjU1NS0uMjk2LS43MjMtLjIwMi0uMTctLjQ2OS0uMjYtLjc4NC0uMjZabS02LjU2Mi01LjM0NmMuNDk5LS41MjYgMS4xNDItLjc4NCAxLjkyNy0uNzg0aC4wMTFjLjgxNCAwIDEuNDc3LjI1OCAxLjk3Ni43NzMuNTA5LjUxNy43OTUgMS4zLjg3NyAyLjM1aC01LjcwN2MuMTEyLTEuMDMuNDE5LTEuODE0LjkxNi0yLjMzOU02LjU0NyAxNy45Njl2LTcuMzAxYy4yMTIuMDIuNDE3LjAyOS42MzEuMDI5YTUuNSA1LjUgMCAwIDAgMi43OTItLjc0NHY4LjAxNGMwIC42ODUtLjE2MyAxLjE5LS40OCAxLjUyOC0uMzE1LjMzNi0uNzMzLjUwNC0xLjI0Mi41MDQtLjUgMC0uODk3LS4xNjgtMS4yMjMtLjUxNS0uMzE1LS4zMzYtLjQ3OC0uODQyLS40NzgtMS41MTVtMjkuNi0xNC41MXEtLjQtLjQ0OC0xLjA5LS40NDljLS40OCAwLS44NDYuMTU5LTEuMTAyLjQ4Ny0uMjY0LjMxNy0uMzg3Ljc5My0uMzg3IDEuNDE3djQuNTI0Yy0uNTktLjYzNi0xLjItMS4wOTItMS44MjQtMS4zOTlhNC42IDQuNiAwIDAgMC0xLjM1NC0uMzk3IDcgNyAwIDAgMC0uOTM4LS4wNmMtMS41NTkgMC0yLjgzMy41MzYtMy43OSAxLjYwOHEtMS40MzggMS42MDYtMS40MzggNC40NzJjMCAuOTA0LjEyMyAxLjc0Ny4zNTYgMi41MmE2IDYgMCAwIDAgMS4wNzIgMi4wMjIgNSA1IDAgMCAwIDEuNjcgMS4zMyA0LjggNC44IDAgMCAwIDIuMDg5LjQ2NSA1LjMgNS4zIDAgMCAwIC45NzctLjA4OGMuMjA1LS4wMy4zOTgtLjA4LjU5Mi0uMTRhNSA1IDAgMCAwIDEuMzM1LS42NzRjLjQxNy0uMjk4LjgyNy0uNjg1IDEuMjUyLTEuMTV2LjI5N2MwIC41NjUuMTQ0Ljk5Mi40MTkgMS4zLjI3NS4yOTcuNjQzLjQ1NSAxLjA3LjQ1NS40MTcgMCAuNzg1LS4xNDkgMS4wNi0uNDM1LjI3NS0uMjk4LjQwNi0uNzM0LjQwNi0xLjMxOFY0Ljc1OGMuMDAxLS41NjctLjEyLTEuMDA0LS4zNzQtMS4zWm0tMy4xNiAxMi40NzZxLS40MTIuODYzLTEuMSAxLjI4YTIuOCAyLjggMCAwIDEtMS40OTcuNDE2aC0uMDFhMi44IDIuOCAwIDAgMS0xLjUwOC0uNDM1Yy0uNDY4LS4yOTgtLjgyNS0uNzM0LTEuMDktMS4zMDlxLS4zOTYtLjg3Ni0uMzk3LTIuMTIzYzAtLjc4NC4xMjMtMS40NzcuMzY2LTIuMDYyLjI1NC0uNTk2LjYwMS0xLjA1MiAxLjA2LTEuMzY4LjQ0OC0uMzI4Ljk2OC0uNDc3IDEuNTM5LS40NzdoLjA0Yy41NCAwIDEuMDM5LjE1OCAxLjQ4OC40NjUuNDY5LjMwOC44MzUuNzU2IDEuMTEgMS4zNC4yNjQuNTg1LjQwOCAxLjI5LjQwOCAyLjEwMiAwIC44NzItLjE0NCAxLjU5Ny0uNDA4IDIuMTcxWk0xNC45OTUgOS4yNXYuMzc4Yy41Ni0uNzE1IDEuMTYxLTEuMjMgMS44MTQtMS41NjguNjYyLS4zMjYgMS40MTYtLjQ5NiAyLjI3Mi0uNDk2LjgyNiAwIDEuNTcuMTggMi4yMi41MjZhMy4zNSAzLjM1IDAgMCAxIDEuNDU3IDEuNDg4Yy4yMTUuMzc2LjM0OC43ODQuNDA4IDEuMjIxLjA2MS40MjYuMDkxLjk4MS4wOTEgMS42NTZ2NS42ODVjMCAuNjE0LS4xNTMgMS4wOC0uNDM4IDEuMzg3LS4yODQuMzE3LS42NjIuNDc1LTEuMTIuNDc1LS40NyAwLS44NDYtLjE1OC0xLjE0Mi0uNDg0LS4yOTYtLjMxOS0uNDM5LS43ODMtLjQzOS0xLjM3OHYtNS4wOTNxMC0xLjUxNi0uNDI4LTIuMzJjLS4yODUtLjUzNC0uODY3LS44MDMtMS43Mi0uODAzLS41NjIgMC0xLjA3LjE2OC0xLjUzLjQ4NmEyLjgzIDIuODMgMCAwIDAtMS4wMTggMS4zNWMtLjE1My40NTUtLjIyNCAxLjI5OC0uMjI0IDIuNTZ2My44MThjMCAuNjI0LS4xNTIgMS4wOC0uNDQ3IDEuMzk5LS4yOTYuMzA3LS42NzIuNDY1LTEuMTQyLjQ2NS0uNDU5IDAtLjgyNy0uMTU4LTEuMTIxLS40ODQtLjI5Ni0uMzE5LS40MzgtLjc4My0uNDM4LTEuMzc4VjkuM3EwLS44NzguMzk4LTEuM2MuMjU0LS4yODYuNjEtLjQzNiAxLjA3LS40MzYuMjc1IDAgLjUyLjA2Ljc0My4xODlxLjMzOC4xOS41NC41NzQuMTk2LjM4OC4xOTQuOTIzTTYuNTY2LjQ3M2MyLjEyLS43NDQgNC41MzUtLjcwNCA2LjM0OC44MjIuMzM3LjMwNy43MjMuNjk1Ljg3NiAxLjE1LjE4NC41NzctLjY0MS0uMDYtLjc1NC0uMTM5LS41OTItLjM3Ny0xLjE4Mi0uNjk0LTEuODQ0LS45MTItMy41NjYtMS4wNy02Ljk0Ljg2NC05LjAzOCAzLjg3QzEuMjc4IDYuNTkuNzA3IDcuOTkuMjQgOS41MjZjLS4wNTIuMTY4LS4wOTIuMzg3LS4xODQuNTM1LS4wOTMuMTctLjA0LS40NTUtLjA0LS40NzYuMDctLjYzNS4yMDMtMS4yNS4zNjgtMS44NjQuOTY3LTMuMjczIDMuMTA2LTYgNi4xODMtNy4yNVptNC4xMDYgNS44ODFhMi41MTcgMi41MTcgMCAwIDEtNS4wMzIgMCAyLjUxNyAyLjUxNyAwIDEgMSA1LjAzMiAwIiBjbGlwLXJ1bGU9ImV2ZW5vZGQiLz48L3N2Zz4=",
+   "x": 16,
+   "y": 16,
+   "w": 75,
+   "h": 20
+  },
+  "icons": [],
+  "themeColor": null,
+  "bodyText": "Find jobs\nCompany Reviews\nFind salaries\nUpload your resume\nSign in\nEmployers / Post Job\nAdditional Verification Required\n\nYour Ray ID for this request is a5318f4edfbb9297\n\nReturn home\n\u00a0 \u2192\n\nTroubleshooting Cloudflare Errors\n\nNeed more help? Contact us",
+  "requested": "https://www.indeed.com/"
+ },
+ "naukri": {
+  "url": "https://www.naukri.com/",
+  "title": "Jobs - Recruitment - Job Search - Employment - Job Vacancies - Naukri.com",
+  "height": 4981,
+  "bodyBg": "rgb(255, 255, 255)",
+  "htmlBg": "rgba(0, 0, 0, 0)",
+  "fonts": [
+   [
+    "Satoshi",
+    5904
+   ],
+   [
+    "Arial",
+    1
+   ]
+  ],
+  "textColors": [
+   [
+    "rgb(71, 77, 106)",
+    2689
+   ],
+   [
+    "rgb(18, 18, 36)",
+    1799
+   ],
+   [
+    "rgb(113, 123, 158)",
+    974
+   ],
+   [
+    "rgb(39, 93, 245)",
+    193
+   ],
+   [
+    "rgb(101, 112, 149)",
+    122
+   ],
+   [
+    "rgb(255, 255, 255)",
+    119
+   ]
+  ],
+  "backgrounds": [
+   [
+    "rgb(255, 255, 255)",
+    5728005.125
+   ],
+   [
+    "rgb(18, 18, 36)",
+    1282500
+   ],
+   [
+    "rgb(237, 244, 255)",
+    56266.875
+   ],
+   [
+    "rgba(0, 124, 195, 0.03)",
+    35940.375
+   ],
+   [
+    "rgba(14, 114, 189, 0.03)",
+    17970.1875
+   ],
+   [
+    "rgba(0, 112, 173, 0.03)",
+    17970.1875
+   ]
+  ],
+  "h1": {
+   "text": "Find your dream job now",
+   "font": "Satoshi, \"Satoshi Fallback\"",
+   "size": "40px",
+   "weight": "900",
+   "transform": "none",
+   "tracking": "normal",
+   "lineHeight": "54px",
+   "color": "rgb(18, 18, 36)"
+  },
+  "buttons": [
+   {
+    "text": "Login",
+    "bg": "rgb(255, 255, 255)",
+    "color": "rgb(39, 93, 245)",
+    "radius": "50px",
+    "font": "Satoshi",
+    "weight": "700",
+    "size": "16px"
+   },
+   {
+    "text": "Register",
+    "bg": "rgb(222, 55, 13)",
+    "color": "rgb(255, 255, 255)",
+    "radius": "50px",
+    "font": "Satoshi",
+    "weight": "700",
+    "size": "16px"
+   },
+   {
+    "text": "Remote",
+    "bg": "rgb(255, 255, 255)",
+    "color": "rgb(0, 0, 238)",
+    "radius": "10px",
+    "font": "Satoshi",
+    "weight": "400",
+    "size": "14px"
+   },
+   {
+    "text": "MNC",
+    "bg": "rgb(255, 255, 255)",
+    "color": "rgb(0, 0, 238)",
+    "radius": "10px",
+    "font": "Satoshi",
+    "weight": "400",
+    "size": "14px"
+   }
+  ],
+  "logo": {
+   "tag": "IMG",
+   "alt": "",
+   "src": "https://static.naukimg.com/s/0/0/i/ambitionBoxLogo.png",
+   "x": 832.46875,
+   "y": 105,
+   "w": 12,
+   "h": 14
+  },
+  "icons": [
+   {
+    "rel": "icon",
+    "href": "https://www.naukri.com/favicon.ico",
+    "sizes": ""
+   }
+  ],
+  "themeColor": null,
+  "bodyText": "Jobs\nCompanies\nServices\n1\nLoginRegister\nFor employers\nFind your dream job now\n5 lakh+ jobs for you to explore\nSearch\nRemote\nMNC\nMarketing\nAnalytics\nFortune 500\nProject Mgmt\nSupply Chain\nSoftware & IT\nHR\nInternship\nFresher\nTop companies hiring now\nMNCs\n2.4K+ are actively hiring\nFintech\n149 are actively hiring\nFMCG & Retail\n184 are actively hiring\nStartups\n925 are actively hiring\nEdtech\n162 are actively hiring\nHealthcare\n742 are actively hiring\nUnicorns\n99 are actively hiring\nB2C\n1.8K+ are actively hiring\nInternet\n228 are actively hiring\nManufacturing\n1.3K+ are actively hiring\nFortune 500\n127 are actively hiring\nProduct\n1.2K+ are actively hiring\nBanking & Finance\n439 are actively hiring\nHospitality\n158 are actively hiring\nFeatured companies actively hiring\nNTT DATA, Inc.\n3.9\n3.8K+ reviews\n\nMake this the place where you grow\n\nView jobs\nCapgemini\n3.6\n59.9K+ reviews\n\nGlobal leader in technology services.\n\nView jobs\nFIS\n3.7\n7.2K+ reviews\n\nGlobal leader in financial services technology.\n\nView jobs\nCoforge\n3.2\n10.1K+ reviews\n\nGlobal digital services and solutions provider.\n\nView jobs\nBread Financial\n3.7\n276 reviews\n\nPersonalizing experiences with tech.\n\nView jobs\nSchneider Electric\n4.1\n6K+ reviews\n\nWhere purpose meets people.\n\nView jobs\nAirtel\n3.8\n19.3K+ reviews\n\nLeading global telecom company.\n\nView jobs\nPersistent\n3.6\n5.8K+ reviews\n\nTrusted global solutions company.\n\nView jobs\nInfosys\n3.5\n54.2K+ reviews\n\nGlobal leader in next-gen digital services & consulting.\n\nView jobs\nInfosys BP",
+  "requested": "https://www.naukri.com/"
+ },
+ "instahyre": {
+  "url": "https://www.instahyre.com/",
+  "title": "Job Search in India | Find Your Dream Job - Instahyre",
+  "height": 3037,
+  "bodyBg": "rgb(255, 255, 255)",
+  "htmlBg": "rgba(0, 0, 0, 0)",
+  "fonts": [
+   [
+    "Gilroy",
+    4665
+   ]
+  ],
+  "textColors": [
+   [
+    "rgb(92, 51, 10)",
+    1692
+   ],
+   [
+    "rgb(85, 90, 97)",
+    1164
+   ],
+   [
+    "rgb(108, 115, 125)",
+    972
+   ],
+   [
+    "rgb(74, 80, 86)",
+    337
+   ],
+   [
+    "rgb(48, 53, 60)",
+    285
+   ],
+   [
+    "rgb(135, 145, 158)",
+    70
+   ]
+  ],
+  "backgrounds": [
+   [
+    "rgb(255, 255, 255)",
+    4996511.153617382
+   ],
+   [
+    "rgb(245, 249, 251)",
+    1424122.5
+   ],
+   [
+    "rgb(255, 251, 233)",
+    623362.5
+   ],
+   [
+    "rgb(255, 246, 226)",
+    279203.234375
+   ],
+   [
+    "rgb(235, 242, 245)",
+    64260
+   ],
+   [
+    "rgb(255, 245, 200)",
+    57900
+   ]
+  ],
+  "h1": null,
+  "buttons": [
+   {
+    "text": "For Recruiters",
+    "bg": "rgb(255, 255, 255)",
+    "color": "rgb(74, 80, 86)",
+    "radius": "8px",
+    "font": "Gilroy",
+    "weight": "500",
+    "size": "15px"
+   },
+   {
+    "text": "Continue with Linkedin",
+    "bg": "rgb(0, 119, 181)",
+    "color": "rgb(37, 40, 64)",
+    "radius": "8px",
+    "font": "Gilroy",
+    "weight": "500",
+    "size": "14px"
+   },
+   {
+    "text": "Continue with Google",
+    "bg": "rgb(2, 191, 160)",
+    "color": "rgb(37, 40, 64)",
+    "radius": "8px",
+    "font": "Gilroy",
+    "weight": "500",
+    "size": "14px"
+   },
+   {
+    "text": "Recruiter Sign up",
+    "bg": "rgb(255, 255, 255)",
+    "color": "rgb(37, 40, 64)",
+    "radius": "8px",
+    "font": "Gilroy",
+    "weight": "500",
+    "size": "14px"
+   }
+  ],
+  "logo": {
+   "tag": "A",
+   "alt": "",
+   "src": "",
+   "x": 165,
+   "y": 16,
+   "w": 115,
+   "h": 26
+  },
+  "icons": [
+   {
+    "rel": "apple-touch-icon",
+    "href": "https://static.instahyre.com/new-static/images/apple-touch/apple-touch-icon-57x57.webp",
+    "sizes": "57x57"
+   },
+   {
+    "rel": "apple-touch-icon",
+    "href": "https://static.instahyre.com/new-static/images/apple-touch/apple-touch-icon-114x114.webp",
+    "sizes": "114x114"
+   },
+   {
+    "rel": "apple-touch-icon",
+    "href": "https://static.instahyre.com/new-static/images/apple-touch/apple-touch-icon-72x72.webp",
+    "sizes": "72x72"
+   },
+   {
+    "rel": "apple-touch-icon",
+    "href": "https://static.instahyre.com/new-static/images/apple-touch/apple-touch-icon-144x144.webp",
+    "sizes": "144x144"
+   },
+   {
+    "rel": "apple-touch-icon",
+    "href": "https://static.instahyre.com/new-static/images/apple-touch/apple-touch-icon-60x60.webp",
+    "sizes": "60x60"
+   },
+   {
+    "rel": "apple-touch-icon",
+    "href": "https://static.instahyre.com/new-static/images/apple-touch/apple-touch-icon-120x120.webp",
+    "sizes": "120x120"
+   },
+   {
+    "rel": "apple-touch-icon",
+    "href": "https://static.instahyre.com/new-static/images/apple-touch/apple-touch-icon-76x76.webp",
+    "sizes": "76x76"
+   },
+   {
+    "rel": "apple-touch-icon",
+    "href": "https://static.instahyre.com/new-static/images/apple-touch/apple-touch-icon-152x152.webp",
+    "sizes": "152x152"
+   },
+   {
+    "rel": "apple-touch-icon",
+    "href": "https://static.instahyre.com/new-static/images/apple-touch/apple-touch-icon-180x180.webp",
+    "sizes": "180x180"
+   },
+   {
+    "rel": "icon",
+    "href": "https://www.instahyre.com/favicon-new-ui.ico",
+    "sizes": ""
+   }
+  ],
+  "themeColor": null,
+  "bodyText": "Search jobs\nLog in\nSign up\nFor Recruiters\nSneha Patil\nPMM, Uber\nSanjeev Shah\nProduct Manager, Amazon\nSahil Kumar\nUX Designer, Adobe\nArpit Ghosh\nAI Engineer, Blinkit\nYour Dream Job. Now.\nShowcase yourself to a curated list of top companies.\nComplete privacy and no spam\nContinue with Linkedin\nContinue with Google\nOR\nContinue with email\nRecruiter Sign up\nTop companies to work at\nOn Our Way\nComputer Software / IT / Internet\nGroceries delivered in 10 minutes*\nComputer Software / IT / Internet\n+1\nNavigate your next\nComputer Software / IT / Internet\nMake Your Own Way\nComputer Software / IT / Internet\nDetermination at Play\nComputer Software / IT / Internet\nWhere brands meet mobile.\nComputer Software / IT / Internet\nWe believe better healthcare is always possible\nComputer Software / IT / Internet\n+1\nWork Hard. Have Fun. Make History.\nComputer Software / IT / Internet\nFind your answer.\nComputer Software / IT / Internet\nCreativity for All\nComputer Software / IT / Internet\nRun your business like a mastermind\nComputer Software / IT / Internet\nBounce back from anything.\nComputer Software / IT / Internet\nSave Money. Live Better.\nComputer Software / IT / Internet\n+1\nNot everyone gets it\nBanking / Financial Services\n+1\nWhere science meets markets.\nBanking / Financial Services\n+1\nLo Aaya Meesho\nComputer Software / IT / Internet\nOn Our Way\nComputer Software / IT / Internet\nGroceries delivered in 10 minutes*\nComputer Software / IT / Internet\n+1\nNavigate your next\nComputer Software / IT / Interne",
+  "requested": "https://www.instahyre.com/"
+ },
+ "cutshort": {
+  "url": "https://cutshort.io/",
+  "title": "Cutshort: Making Top Professionals More Successful.",
+  "height": 900,
+  "bodyBg": "rgb(238, 238, 238)",
+  "htmlBg": "rgba(0, 0, 0, 0)",
+  "fonts": [
+   [
+    "Inter",
+    2872
+   ]
+  ],
+  "textColors": [
+   [
+    "rgb(255, 255, 255)",
+    1476
+   ],
+   [
+    "rgb(51, 51, 51)",
+    1211
+   ],
+   [
+    "rgb(153, 153, 153)",
+    113
+   ],
+   [
+    "rgb(88, 81, 211)",
+    58
+   ],
+   [
+    "rgb(102, 102, 102)",
+    14
+   ]
+  ],
+  "backgrounds": [
+   [
+    "rgb(245, 245, 245)",
+    3912231
+   ],
+   [
+    "rgba(0, 0, 0, 0.5)",
+    1296000
+   ],
+   [
+    "rgb(255, 255, 255)",
+    950089.84375
+   ],
+   [
+    "rgb(88, 81, 211)",
+    880642.578125
+   ],
+   [
+    "rgba(255, 255, 255, 0.95)",
+    112049.99873352051
+   ]
+  ],
+  "h1": {
+   "text": "Job search for the ChatGPT era",
+   "font": "Inter, sans-serif",
+   "size": "40px",
+   "weight": "700",
+   "transform": "none",
+   "tracking": "-1px",
+   "lineHeight": "60px",
+   "color": "rgb(255, 255, 255)"
+  },
+  "buttons": [
+   {
+    "text": "For Employers",
+    "bg": "rgb(88, 81, 211)",
+    "color": "rgb(255, 255, 255)",
+    "radius": "100px",
+    "font": "Inter",
+    "weight": "700",
+    "size": "13px"
+   },
+   {
+    "text": "Get started",
+    "bg": "rgb(255, 255, 255)",
+    "color": "rgb(88, 81, 211)",
+    "radius": "100px",
+    "font": "Inter",
+    "weight": "700",
+    "size": "16px"
+   }
+  ],
+  "logo": {
+   "tag": "A",
+   "alt": "",
+   "src": "",
+   "x": 90,
+   "y": 17.5,
+   "w": 0,
+   "h": 0
+  },
+  "icons": [
+   {
+    "rel": "icon",
+    "href": "https://cdn.cutshort.io/public/images/new-icon.png",
+    "sizes": ""
+   },
+   {
+    "rel": "apple-touch-icon",
+    "href": "https://cutshort.io/icon.png",
+    "sizes": ""
+   },
+   {
+    "rel": "apple-touch-icon",
+    "href": "https://cutshort.io/logo-96x96.png",
+    "sizes": ""
+   }
+  ],
+  "themeColor": "#ccc",
+  "bodyText": "Resources\nPricing\nFAQs\nCandidate login\nFor Employers\nPricing\nFAQs\nJob search for the ChatGPT era\n\nThe days of bulk-applying for jobs are over. Get discovered by right companies with the power of AI.\n\nGet started\nI'm an employer\nThe usual path\nCutshort\nEvery 3rd product engineer in India is on Cutshort\nMicrosoft\nSnapDeal\nZoho\nSwiggy\nAdobe\nGoogle\nFlipkart\nJC Penny\nAmazon\nUber\nInc 42\nPayTM\nMedia.net\nMakeMyTrip\nTwitter\nPhonePe\nMyntra\nBrowserStack\nHow it works\n\ud83d\udcc4\nUpload your resume\n\ud83c\udfaf\nGet invited by companies\n\ud83e\udd1d\nInterview and get offers\nYou deserve better than spammy job boards. In less than 5 mins, get matched to just the right opportunities you want. Connect with the actual hiring teams and get super fast responses back.\nGet started\nOne offer rolls out every hour on Cutshort\nTo staff for a critical client project at Fractal, we chose Cutshort over conventional vendors for their data and quality advantage. We not only made 40+ offers but are also super impressed with the quality of the recruitment funnel. We saw 2x more offer rate and 50% higher joining rates.\nSavita Hortikar\nHead of Talent Acquisition, Fractal Analytics\nCutshort is an unbelievable asset for my team to find quality profiles faster. We have hired 3 high quality engineers and hoping to hire more in coming months with Cutshort.\nAshwini Ganapathy\nSenior Manager, Talent Acquisition, Gruve.ai\nIf you're an Indian startup struggling to hire quality talent - I get it. What has genuinely helped us scale our product at shop",
+  "requested": "https://cutshort.io/"
+ },
+ "glassdoor": {
+  "url": "https://www.glassdoor.com/index.htm",
+  "title": "Just a moment...",
+  "height": 900,
+  "bodyBg": "rgb(255, 255, 255)",
+  "htmlBg": "rgb(255, 255, 255)",
+  "fonts": [
+   [
+    "Helvetica Neue",
+    798
+   ]
+  ],
+  "textColors": [
+   [
+    "rgb(32, 38, 46)",
+    454
+   ],
+   [
+    "rgb(74, 85, 104)",
+    314
+   ],
+   [
+    "rgb(0, 128, 80)",
+    19
+   ],
+   [
+    "rgb(0, 6, 12)",
+    11
+   ]
+  ],
+  "backgrounds": [
+   [
+    "rgb(255, 255, 255)",
+    172792.5
+   ],
+   [
+    "rgb(246, 247, 248)",
+    127635
+   ],
+   [
+    "rgba(0, 0, 0, 0.5)",
+    0
+   ]
+  ],
+  "h1": {
+   "text": "Humans only",
+   "font": "\"Helvetica Neue\", HelveticaNeue, Helvetica, Arial, sans-serif",
+   "size": "24px",
+   "weight": "600",
+   "transform": "none",
+   "tracking": "normal",
+   "lineHeight": "28px",
+   "color": "rgb(0, 6, 12)"
+  },
+  "buttons": [],
+  "logo": null,
+  "icons": [
+   {
+    "rel": "icon",
+    "href": "https://www.glassdoor.com/favicon.ico",
+    "sizes": "any"
+   }
+  ],
+  "themeColor": "#0caa41",
+  "bodyText": "Humans only\n\nGlassdoor has been built on the contributions of real employees and job seekers. We use advanced security systems to keep our site safe and prevent misuse or unauthorized access.\n\nIn rare cases, security protections may mistakenly block legitimate activity from real users. If you have been mistakenly blocked from accessing our site, please review our Help Center article for troubleshooting steps.\n\nRay ID: a53190227a4cff61\nTimestamp: 2026-10-31T09:16:48.449Z\nYour IP address: 80.225.247.159\nCloudflare Location: IN\nRequested URL: https://www.glassdoor.com/index.htm?__cf_chl_rt_tk=yIGRqWG2vwvx0OMwJYQUh24XgfLkq10obBBUVillGRc-1793438208-1.0.1.1-DtGQXayEF5EW1ipyjdX.nDBFKCcDWXv3vEjJQ9nm.bc\nUser-Agent: Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/141.0.0.0 Safari/537.36",
+  "requested": "https://www.glassdoor.com/index.htm"
+ },
+ "linear": {
+  "url": "https://linear.app/",
+  "title": "Linear \u2013 The system for product development",
+  "height": 9960,
+  "bodyBg": "rgb(8, 9, 10)",
+  "htmlBg": "rgb(8, 9, 10)",
+  "fonts": [
+   [
+    "Inter Variable",
+    7263
+   ],
+   [
+    "Berkeley Mono",
+    1418
+   ]
+  ],
+  "textColors": [
+   [
+    "rgb(208, 214, 224)",
+    2862
+   ],
+   [
+    "rgb(138, 143, 152)",
+    2728
+   ],
+   [
+    "rgb(98, 102, 109)",
+    790
+   ],
+   [
+    "rgb(247, 248, 248)",
+    716
+   ],
+   [
+    "rgba(0, 0, 0, 0)",
+    524
+   ],
+   [
+    "rgb(8, 9, 10)",
+    260
+   ]
+  ],
+  "backgrounds": [
+   [
+    "rgb(8, 9, 10)",
+    14193400.78125
+   ],
+   [
+    "rgb(9, 10, 11)",
+    950400
+   ],
+   [
+    "rgb(16, 17, 18)",
+    950400
+   ],
+   [
+    "rgba(255, 255, 255, 0.01)",
+    754688
+   ],
+   [
+    "rgb(22, 23, 24)",
+    228776
+   ],
+   [
+    "rgb(15, 16, 17)",
+    158689.32885742188
+   ]
+  ],
+  "h1": {
+   "text": "The product development\nsystem for teams and agents\nThe product development system for teams and agents",
+   "font": "\"Inter Variable\", \"SF Pro Display\", -apple-system, BlinkMacSystemFont, \"Segoe UI\", Roboto, Oxygen, Ubuntu, Cantarell, \"Open Sans\", \"Helvetica Neue\", sans-serif",
+   "size": "64px",
+   "weight": "510",
+   "transform": "none",
+   "tracking": "-1.408px",
+   "lineHeight": "64px",
+   "color": "rgb(247, 248, 248)"
+  },
+  "buttons": [
+   {
+    "text": "Sign up",
+    "bg": "rgb(229, 229, 230)",
+    "color": "rgb(8, 9, 10)",
+    "radius": "9999px",
+    "font": "\"Inter Variable\"",
+    "weight": "510",
+    "size": "13px"
+   },
+   {
+    "text": "Faster app launch",
+    "bg": "rgba(255, 255, 255, 0.04)",
+    "color": "rgb(208, 214, 224)",
+    "radius": "8px",
+    "font": "\"Inter Variable\"",
+    "weight": "510",
+    "size": "13px"
+   }
+  ],
+  "logo": {
+   "tag": "svg",
+   "alt": "Linear",
+   "src": "",
+   "x": 77,
+   "y": 25,
+   "w": 88,
+   "h": 22
+  },
+  "icons": [
+   {
+    "rel": "icon",
+    "href": "https://linear.app/favicon.ico?v=2",
+    "sizes": "any"
+   },
+   {
+    "rel": "icon",
+    "href": "https://linear.app/static/favicon.svg?v=2",
+    "sizes": ""
+   },
+   {
+    "rel": "apple-touch-icon",
+    "href": "https://linear.app/static/apple-touch-icon.png?v=2",
+    "sizes": "180x180"
+   }
+  ],
+  "themeColor": "#08090a",
+  "bodyText": "Skip to content \u2192\nProduct\nResources\nCustomers\nPricing\nNow\nContact\nLog in\nSign up\nThe product development\nsystem for teams and agents\nThe product development system for teams and agents\n\nPurpose-built for planning and building products. Designed for the AI era.\n\nNew\nLoops \u2192\nLinear\nPulse\nInbox\nMy issues\nReviews\nWorkspace\nInitiatives\nProjects\nMore\nFavorites\nFaster app launch\nAgent tasks\nAgent Insights\nUI Refresh\nDRV-8852\nFaster app launch\n1 / 84\nFaster app launch\n\nRender UI before vehicle_state sync when minimum required state is present, instead of blocking on full refresh during iOS startup.\n\nActivity\nLinear created the issue via Slack on behalf of Karri\n\u00b7\n2min ago\nTriage Intelligence added the labels Performance and iOS\n\u00b7\n2min ago\nkarri\n\u00b7\n4 min ago\nRight now we show a spinner forever, which makes it look like the car disappeared...\njori\n\u00b7\njust now\n@Linear can you take a stab at this?\nLinear\nconnected by Jori\n\u00b7\n2 min ago\nChanged 2 files\nDraft PR awaiting your review\n\u00b7\n2 min ago\nLinear moved from Todo to In Progress\n\u00b7\njust now\nLinear\nOpus 5.5\n\nFix the dimmed ride rows that never reset and open a PR\n\nDRV-364\nadded to context\n\nThinking\u2026\nThinking\u2026\n\nReply\u2026\n\nSkills\nReviews\nRevert\nProperties\nIn Progress\nMedium\nKarri\nLinear\nCycle 144\nLabels\nPerformance\niOS\nReleases\nLinear App\n1.6881...\n\u22c5\nJun 25\n\nPOWERING THE COMPANIES BUILDING THE FUTURE\n\nA new species of product tool. Purpose-built for modern teams with AI workflows at its core, Linear sets a new standard for planning and building pr",
+  "requested": "https://linear.app/"
+ },
+ "vercel-geist": {
+  "url": "https://vercel.com/geist/introduction",
+  "title": "Geist",
+  "height": 1076,
+  "bodyBg": "rgb(255, 255, 255)",
+  "htmlBg": "rgb(250, 250, 250)",
+  "fonts": [
+   [
+    "GeistSans",
+    1305
+   ],
+   [
+    "Geist Mono",
+    31
+   ]
+  ],
+  "textColors": [
+   [
+    "rgb(77, 77, 77)",
+    1111
+   ],
+   [
+    "rgb(23, 23, 23)",
+    151
+   ],
+   [
+    "rgb(143, 143, 143)",
+    70
+   ],
+   [
+    "rgb(255, 255, 255)",
+    4
+   ]
+  ],
+  "backgrounds": [
+   [
+    "rgb(250, 250, 250)",
+    1639108.625
+   ],
+   [
+    "rgb(255, 255, 255)",
+    80472.625
+   ],
+   [
+    "rgba(0, 0, 0, 0.05)",
+    8480
+   ],
+   [
+    "rgb(23, 23, 23)",
+    1851.5
+   ],
+   [
+    "rgb(242, 242, 242)",
+    896
+   ],
+   [
+    "rgb(125, 125, 125)",
+    576
+   ]
+  ],
+  "h1": {
+   "text": "Geist Design System",
+   "font": "GeistSans, \"GeistSans Fallback\"",
+   "size": "40px",
+   "weight": "600",
+   "transform": "none",
+   "tracking": "-2.4px",
+   "lineHeight": "48px",
+   "color": "rgb(23, 23, 23)"
+  },
+  "buttons": [
+   {
+    "text": "Collaborate",
+    "bg": "rgb(255, 255, 255)",
+    "color": "rgb(143, 143, 143)",
+    "radius": "6px",
+    "font": "GeistSans",
+    "weight": "500",
+    "size": "14px"
+   },
+   {
+    "text": "Send",
+    "bg": "rgb(23, 23, 23)",
+    "color": "rgb(255, 255, 255)",
+    "radius": "6px",
+    "font": "GeistSans",
+    "weight": "500",
+    "size": "14px"
+   }
+  ],
+  "logo": {
+   "tag": "svg",
+   "alt": "",
+   "src": "",
+   "x": 126.5,
+   "y": 18.5,
+   "w": 27,
+   "h": 27
+  },
+  "icons": [],
+  "themeColor": "#FAFAFA",
+  "bodyText": "Geist Design System\n\nSearch Geist\nCtrl\nK\nSelect a display theme:\nsystem\nlight\ndark\nGeist Design System\n\nVercel design system for building consistent web experiences.\n\nBrand Assets\n\nDownload official Vercel logos and brand assets.\n\nIcons\n\nIcon set tailored for developer tools.\n\nnpx create-next-app\nCollaborate\nLabel\n\nComponents\n\nBuilding blocks for React applications.\n\nColors\n\nA high contrast, accessible color system.\n\nGrid\n\nA huge part of the new Vercel aesthetic.\n\nGeist Sans\n\nGeist Mono\n\nTypeface\n\nSpecifically designed for developers and designers.\n\nGive feedback\n\nsupported.\nSend\nNext\nColors\n\nFoundations\n\nIntroduction\nColors\nTypography\nMaterials\nTerminal\n\nBrands\n\nVercel\nNext.js\nTurbo\nv0\neve\nAI SDK\n\nComponents\n\nAddress Input\nAvatar\nBadge\nBanner\nBook\nBreadcrumbs\nBrowser\nButton\nCalendar\nCheckbox\nChoicebox\nClearable Input\nCode\nCode Block\nCollapse\nCombobox\nCommand Menu\nContext Card\nContext Menu\nCopy Button\nDescription\nDestructive Action Modal\nDestructive Confirmation Input\nDots Menu\nDrawer\nEmpty State\nEntity\nError\nError Card\nFeedback\nFieldset\nFile Tree\nFilter Params\nGauge\nGrid\nInput\nJSON View\nKeyboard Input\nLabel\nLoad More Button\nLoading Dots\nMenu\nMiddleTruncate\nModal\nMulti Select\nNote\nPagination\nPhone\nPie Gauge\nPill\nProgress\nProject Banner\nRadio\nRelative Time Card\nScroller\nSearch Input\nSelect\nSeparator\nSheet\nShow more\nSkeleton\nSlider\nSnippet\nSpinner\nSplit Button\nStatus Dot\nSwitch\nTable\nTabs\nText With Copy Button\nTextarea\nTheme Switcher\nToast\nToggle\nTooltip\nVideo",
+  "requested": "https://vercel.com/geist/introduction"
+ },
+ "raycast": {
+  "url": "https://www.raycast.com/",
+  "title": "Raycast - Your shortcut to everything",
+  "height": 15983,
+  "bodyBg": "rgb(7, 8, 10)",
+  "htmlBg": "rgba(0, 0, 0, 0)",
+  "fonts": [
+   [
+    "Inter",
+    8476
+   ],
+   [
+    "GeistMono",
+    700
+   ],
+   [
+    "SF Pro Text",
+    405
+   ],
+   [
+    "jetBrainsMono",
+    8
+   ]
+  ],
+  "textColors": [
+   [
+    "rgb(255, 255, 255)",
+    4458
+   ],
+   [
+    "rgb(156, 156, 157)",
+    1660
+   ],
+   [
+    "rgb(106, 107, 108)",
+    1312
+   ],
+   [
+    "rgba(255, 255, 255, 0.4)",
+    673
+   ],
+   [
+    "rgba(255, 255, 255, 0.6)",
+    631
+   ],
+   [
+    "rgb(67, 67, 69)",
+    433
+   ]
+  ],
+  "backgrounds": [
+   [
+    "rgb(7, 8, 10)",
+    2016954.5
+   ],
+   [
+    "rgba(0, 0, 0, 0.44)",
+    890960
+   ],
+   [
+    "rgba(158, 190, 215, 0.1)",
+    665768
+   ],
+   [
+    "rgba(255, 255, 255, 0.05)",
+    465696
+   ],
+   [
+    "rgba(0, 0, 0, 0.6)",
+    356250
+   ],
+   [
+    "rgba(255, 255, 255, 0.1)",
+    170263.375
+   ]
+  ],
+  "h1": {
+   "text": "Your shortcut to everything.",
+   "font": "Inter, \"Inter Fallback\", sans-serif",
+   "size": "64px",
+   "weight": "600",
+   "transform": "none",
+   "tracking": "normal",
+   "lineHeight": "70.4px",
+   "color": "rgb(255, 255, 255)"
+  },
+  "buttons": [
+   {
+    "text": "Download",
+    "bg": "rgb(230, 230, 230)",
+    "color": "rgb(47, 48, 49)",
+    "radius": "8px",
+    "font": "Inter",
+    "weight": "500",
+    "size": "14px"
+   },
+   {
+    "text": "Download for Mac",
+    "bg": "rgb(230, 230, 230)",
+    "color": "rgb(47, 48, 49)",
+    "radius": "8px",
+    "font": "Inter",
+    "weight": "500",
+    "size": "14px"
+   },
+   {
+    "text": "The Raycast Keyboard",
+    "bg": "rgb(19, 13, 14)",
+    "color": "rgb(255, 255, 255)",
+    "radius": "1000px",
+    "font": "Inter",
+    "weight": "500",
+    "size": "14px"
+   }
+  ],
+  "logo": {
+   "tag": "A",
+   "alt": "",
+   "src": "",
+   "x": 0,
+   "y": 0,
+   "w": 0,
+   "h": 0
+  },
+  "icons": [
+   {
+    "rel": "icon",
+    "href": "https://www.raycast.com/favicon-production.png",
+    "sizes": ""
+   }
+  ],
+  "themeColor": null,
+  "bodyText": "Store\nPro\nAI\niOS\nWindows\nTeams\nEnterprise\nBlog\nPricing\nLog in\nDownload\nYour shortcut to everything.\n\nA collection of powerful productivity tools all within an extendable launcher. Fast, ergonomic and reliable.\n\nDownload for Mac\n\nmacOS Tahoe and Apple Silicon required\n\nInstall via Homebrew\nDownload V1\nThe Raycast Keyboard\nTake shortcuts, not detours.\n\nOne interface, everything you need.\n\nType to filter entries...\nAll Types\nToday\nImage (1200 x 1000)\n#FF6363\n#59D499\n#56C2FF\n#FFC531\nhttps://raycast.com\nhttps://github.com/raycast/extensions\nThe first Macintosh computer was introduced\nhello@raycast.com\nTwo Mangos (640 x 427)\nmagic.png (640 x 360)\nImage (842 x 420)\n#FF6363\nInformation\nApplication\tVS Code\nContent Type\tColor\nCopied\tToday, 13:35:07\nClipboard History\nCopy to Clipboard\n\u21b5\nActions\n\u2318\nK\nSearch for apps and commands...\nSearch Emoji & Symbols...\nPinned\n\u2764\ufe0f\n\ud83d\udc4b\n\ud83d\udc4d\n\ud83d\ude80\n\ud83c\udf89\n\ud83d\ude4f\nSmileys & People\n\ud83d\ude00\n\ud83d\ude03\n\ud83d\ude04\n\ud83d\ude01\n\ud83d\ude06\n\ud83d\ude05\n\ud83e\udd23\n\ud83d\ude02\n\ud83d\ude42\n\ud83d\ude43\n\ud83e\udee0\n\ud83d\ude09\n\ud83d\ude0a\n\ud83d\ude07\n\ud83e\udd70\n\ud83d\ude0d\n\ud83e\udd29\n\ud83d\ude18\n\ud83d\ude17\n\u263a\ufe0f\n\ud83d\ude1a\n\ud83d\ude19\n\ud83e\udd72\n\ud83d\ude0b\n\ud83d\ude1b\n\ud83d\ude1c\n\ud83e\udd2a\n\ud83d\ude1d\n\ud83e\udd11\n\ud83e\udd17\n\ud83e\udd2d\n\ud83e\udee2\n\ud83d\udc46\n\ud83e\udef5\n\ud83d\udc48\n\ud83d\udc49\n\u261d\ufe0f\n\ud83d\udc47\n\ud83d\udcaf\n\ud83d\ude1e\n\u2764\ufe0f\n\ud83d\udc4b\n\ud83d\udc4d\n\ud83d\ude4f\nUnicode Symbols\n\u261d\n\u2027\n\u2190\n\u2191\n\u2192\n\u2193\n\u21c5\n\u21c6\n\u25b2\n\u25b3\n\u25b5\n\u25b7\n\u25b8\n\u25b9\n\u25b4\n\u25ba\n\u25bb\n\u25bc\n\u25bd\n\u25be\n\u25bf\n\u25c1\n\u25c2\n\u25c3\n\u25c4\n\u25c5\nTravel & Places\n\ud83d\ude80\n\ud83c\udfef\n\ud83c\udff0\n\ud83c\udf89\nSymbols\n\ud83d\udd2f\n\u2734\ufe0f\n\ud83d\udd3a\n\ud83d\udd3b\nSearch Emoji & Symbols\nCopy to Clipboard\n\u21b5\nActions\n\u2318\nK\nSearch for apps and commands...\nAsk AI\nTab\nSuggestions\nStore\nRaycast\nCommand\nClipboard History\nRaycast\nCommand\nSearch Files\nRaycast\nCommand\nMy Schedule\nCalendar\nCommand\nDefine Word\nDictionary\nCommand\nCommands\nCalculator History\nCalculator\nCommand\nMy Schedule\nCalendar\nCommand\nClipboard History\nRayc",
+  "requested": "https://www.raycast.com/"
+ },
+ "stripe": {
+  "url": "https://stripe.com/in",
+  "title": "Stripe | Financial Infrastructure to Grow Your Revenue",
+  "height": 14810,
+  "bodyBg": "rgba(0, 0, 0, 0)",
+  "htmlBg": "rgba(0, 0, 0, 0)",
+  "fonts": [
+   [
+    "sohne-var",
+    11539
+   ]
+  ],
+  "textColors": [
+   [
+    "rgb(80, 97, 122)",
+    3232
+   ],
+   [
+    "rgb(6, 27, 49)",
+    2829
+   ],
+   [
+    "rgb(100, 116, 141)",
+    2682
+   ],
+   [
+    "rgb(83, 58, 253)",
+    539
+   ],
+   [
+    "rgb(131, 155, 200)",
+    481
+   ],
+   [
+    "rgb(255, 255, 255)",
+    471
+   ]
+  ],
+  "backgrounds": [
+   [
+    "rgb(255, 255, 255)",
+    7567569.546875
+   ],
+   [
+    "rgb(229, 237, 245)",
+    2264562.4375
+   ],
+   [
+    "rgba(248, 250, 253, 0.45)",
+    365400
+   ],
+   [
+    "rgb(248, 250, 253)",
+    17242
+   ],
+   [
+    "rgb(83, 58, 253)",
+    14292.625
+   ],
+   [
+    "rgb(255, 224, 209)",
+    10993
+   ]
+  ],
+  "h1": {
+   "text": "Financial infrastructure to grow your revenue. Accept payments, offer financial services and implement custom revenue models \u2013 from your fir",
+   "font": "sohne-var, \"SF Pro Display\", sans-serif",
+   "size": "48px",
+   "weight": "300",
+   "transform": "none",
+   "tracking": "-0.96px",
+   "lineHeight": "55.2px",
+   "color": "rgb(129, 184, 26)"
+  },
+  "buttons": [
+   {
+    "text": "Contact sales",
+    "bg": "rgb(83, 58, 253)",
+    "color": "rgb(255, 255, 255)",
+    "radius": "4px",
+    "font": "sohne-var",
+    "weight": "400",
+    "size": "14px"
+   },
+   {
+    "text": "Request an invite",
+    "bg": "rgb(83, 58, 253)",
+    "color": "rgb(255, 255, 255)",
+    "radius": "4px",
+    "font": "sohne-var",
+    "weight": "400",
+    "size": "16px"
+   }
+  ],
+  "logo": {
+   "tag": "svg",
+   "alt": "Stripe logo",
+   "src": "",
+   "x": 97.5,
+   "y": 25.5,
+   "w": 60,
+   "h": 25
+  },
+  "icons": [
+   {
+    "rel": "icon",
+    "href": "https://images.stripeassets.com/fzn2n1nzq965/1hgcBNd12BfT9VLgbId7By/01d91920114b124fb4cf6d448f9f06eb/favicon.svg",
+    "sizes": ""
+   },
+   {
+    "rel": "icon",
+    "href": "https://images.stripeassets.com/fzn2n1nzq965/4vVgZi0ZMoEzOhkcv7EVwK/8cce6fdcf2733b2ec8e99548908847ed/favicon.png?w=96&h=96",
+    "sizes": "96x96"
+   },
+   {
+    "rel": "shortcut icon",
+    "href": "https://assets.stripeassets.com/fzn2n1nzq965/nu0iR4KqmkdJ52fgRts09/c3a10df318e7ffb1f516073daadea625/favicon.ico",
+    "sizes": ""
+   },
+   {
+    "rel": "apple-touch-icon",
+    "href": "https://images.stripeassets.com/fzn2n1nzq965/4vVgZi0ZMoEzOhkcv7EVwK/8cce6fdcf2733b2ec8e99548908847ed/favicon.png?w=180&h=180",
+    "sizes": "180x180"
+   }
+  ],
+  "themeColor": null,
+  "bodyText": "Products\nSolutions\nDevelopers\nResources\nPricing\nSign in\nSign in\nContact sales\nGlobal GDP running on Stripe: 1.74152510%\n1.74152510%\nFinancial infrastructure to grow your revenue. Accept payments, offer financial services and implement custom revenue models \u2013 from your first transaction to your billionth.\nFinancial infrastructure to grow your revenue. Accept payments, offer financial services and implement custom revenue models \u2013 from your first transaction to your billionth.\nRequest an invite\nFlexible solutions for every business model.\n\nGrow your business with a comprehensive set of payments and financial tools\u2060 \u2013 designed to work individually or together.\n\nAccept and optimise payments globally \u2013 online and in person\nPay Roastery\nCartsy bezahlen\nShowflix \u306b\u652f\u6255\u3046\nPay Roastery\nUS$5.46\n\u20ac26.89\nJP\u00a55,000\nUS$5.46\nTap, insert or swipe to pay\nZum Bezahlen Karte auflegen, einf\u00fchren oder durchziehen\n\u30bf\u30c3\u30d7\u3001\u633f\u5165\u3001\u307e\u305f\u306f\u30b9\u30ef\u30a4\u30d7\u3057\u3066\u652f\u6255\u3046\nTap, insert or swipe to pay\nMocha Latte\nUS$5.50\nLoyalty (10% off)\n-US$0.55\nTax\nUS$0.51\nTotal\nUS$5.46\nDeluxe-Hemd\n\u20ac22.60\nVAT\n\u20ac4.29\nSumme\n\u20ac26.89\n\u30ae\u30d5\u30c8\u30ab\u30fc\u30c9\nJP\u00a55,000\n\u5408\u8a08\nJP\u00a55,000\nMocha Latte\nUS$5.50\nLoyalty (10% off)\n-US$0.55\nTax\nUS$0.51\nTotal\nUS$5.46\nContinue\nWeiter\n\u7d9a\u884c\nContinue\nroastery.com/checkout\ncartsy.com/checkout\nshowflixapp.com/checkout\nroastery.com/checkout\nEmail\nE-Mail\n\u30e1\u30fc\u30eb\u30a2\u30c9\u30ec\u30b9\nEmail\njane.diaz@stripe.com\ndamian.michelfelder@example.com\ntaro.yamada@example.com\njane.diaz@stripe.com\nor\noder\n\u307e\u305f\u306f\nor\nPayment method\nZahlungsmethode\n\u652f\u6255\u3044\u65b9\u6cd5\nPayment method\nCard\nKarte\n\u30ab\u30fc\u30c9\nCard\n\u30ab\u30fc\u30c9\u756a\u53f7\n\u6709",
+  "requested": "https://stripe.com/"
+ },
+ "arc": {
+  "url": "https://arc.net/",
+  "title": "A farewell to Arc",
+  "height": 6173,
+  "bodyBg": "rgb(11, 11, 11)",
+  "htmlBg": "rgb(11, 11, 11)",
+  "fonts": [
+   [
+    "ABC Oracle",
+    7289
+   ],
+   [
+    "-apple-system",
+    731
+   ],
+   [
+    "ABC Favorit Mono",
+    113
+   ],
+   [
+    "Exposure VAR",
+    54
+   ]
+  ],
+  "textColors": [
+   [
+    "rgb(0, 0, 0)",
+    4784
+   ],
+   [
+    "rgb(255, 255, 255)",
+    1355
+   ],
+   [
+    "rgb(127, 127, 127)",
+    1176
+   ],
+   [
+    "rgba(0, 0, 0, 0.68)",
+    554
+   ],
+   [
+    "rgb(159, 159, 159)",
+    98
+   ],
+   [
+    "rgb(26, 26, 26)",
+    92
+   ]
+  ],
+  "backgrounds": [
+   [
+    "rgb(11, 11, 11)",
+    12747732.890625
+   ],
+   [
+    "rgb(255, 255, 255)",
+    8956392.1875
+   ],
+   [
+    "rgba(255, 255, 255, 0.12)",
+    6461.5771484375
+   ],
+   [
+    "rgb(237, 237, 237)",
+    0
+   ]
+  ],
+  "h1": {
+   "text": "A farewell to Arc",
+   "font": "\"Exposure VAR\", \"Iowan Old Style\", Georgia, serif",
+   "size": "76px",
+   "weight": "600",
+   "transform": "none",
+   "tracking": "-2.432px",
+   "lineHeight": "85.88px",
+   "color": "rgb(255, 255, 255)"
+  },
+  "buttons": [
+   {
+    "text": "Read more",
+    "bg": "rgba(255, 255, 255, 0.12)",
+    "color": "rgb(255, 255, 255)",
+    "radius": "60px",
+    "font": "\"ABC Oracle\"",
+    "weight": "400",
+    "size": "16px"
+   },
+   {
+    "text": "Download Dia",
+    "bg": "rgb(11, 11, 11)",
+    "color": "rgb(255, 255, 255)",
+    "radius": "12px",
+    "font": "\"ABC Oracle\"",
+    "weight": "350",
+    "size": "18px"
+   }
+  ],
+  "logo": {
+   "tag": "svg",
+   "alt": "",
+   "src": "",
+   "x": 2173.72509765625,
+   "y": 3642.658935546875,
+   "w": 17.65087890625,
+   "h": 17.650634765625
+  },
+  "icons": [
+   {
+    "rel": "shortcut icon",
+    "href": "https://arc.net/favicon.png",
+    "sizes": ""
+   }
+  ],
+  "themeColor": "#3139FB",
+  "bodyText": "A farewell to Arc\n\nArc is\u00a0sunsetting on\u00a0December\u00a022,\u00a02026.\nScroll to\u00a0read what\u2019s happening and\u00a0see\u00a0what\u2019s\u00a0next.\n\nRead more\nWe\u2019ve decided to sunset Arc on December\u00a022,\u00a02026\n\nThat\u2019s not an\u00a0easy sentence to\u00a0write. We\u00a0spent years building Arc\u00a0and celebrating each and\u00a0every release along the\u00a0way: we\u00a0have so much pride and\u00a0love for\u00a0what we\u00a0made alongside the\u00a0Arc\u00a0community.\n\nOur\u00a0priority is\u00a0to\u00a0deliver best-in-class security for\u00a0our\u00a0members. Keeping a\u00a0browser secure takes constant, dedicated\u00a0work that is\u00a0only increasing in\u00a0the\u00a0age of\u00a0AI. Dia, our\u00a0new browser, was\u00a0built from the\u00a0ground up to\u00a0meet today\u2019s security standards, so that\u2019s where our\u00a0engineering and\u00a0security teams will focus moving\u00a0forward.\n\nWe\u2019ve worked to\u00a0make switching to\u00a0Dia as\u00a0easy as\u00a0possible for\u00a0Arc members. Here\u2019s\u00a0how:\n\nYour passwords, bookmarks, extensions and\u00a0history come over to\u00a0Dia\u00a0seamlessly.\nSpaces, Folders, and\u00a0Tab Groups are in\u00a0Dia and\u00a0import over with your data\u00a0intact.\nDia now surpasses Arc benchmarks in\u00a0stability, speed, and\u00a0security.\n\nThe\u00a0browser features you use in\u00a0Arc are\u00a0free\u00a0in\u00a0Dia, and\u00a0the\u00a0AI is\u00a0optional.\n\nThank you for\u00a0using Arc, for\u00a0pushing us to\u00a0make it\u00a0better, and\u00a0for\u00a0building alongside us. The\u00a0team that made Arc is\u00a0the\u00a0same team behind Dia, and\u00a0some of\u00a0our\u00a0most ambitious work is\u00a0just ahead. We\u2019d love for\u00a0you to\u00a0be there with us when\u00a0it\u00a0lands.\n\nFOR\u00a0EVERYONE\u00a0AT\n\nTimeline\n\nOctober 22\n\nNew Arc accounts can no longer be created. For\u00a0existing Arc members, nothing will change yet. The\u00a0latest version of\u00a0",
+  "requested": "https://arc.net/"
+ },
+ "readcv": {
+  "url": "https://read.cv/",
+  "title": "Deployment Paused",
+  "height": 900,
+  "bodyBg": "rgb(255, 255, 255)",
+  "htmlBg": "rgb(255, 255, 255)",
+  "fonts": [
+   [
+    "Menlo",
+    38
+   ],
+   [
+    "sf pro text",
+    37
+   ]
+  ],
+  "textColors": [
+   [
+    "rgb(102, 102, 102)",
+    38
+   ],
+   [
+    "rgb(0, 0, 0)",
+    37
+   ]
+  ],
+  "backgrounds": [],
+  "h1": null,
+  "buttons": [],
+  "logo": null,
+  "icons": [],
+  "themeColor": "#000",
+  "bodyText": "This deployment is temporarily paused\n\nbom1::5dzk2-1793438264310-d93e28020e99",
+  "requested": "https://read.cv/"
+ },
+ "superhuman": {
+  "url": "https://superhuman.com/",
+  "title": "Superhuman: Docs, Mail, and AI That Work Everywhere",
+  "height": 6403,
+  "bodyBg": "rgb(255, 255, 255)",
+  "htmlBg": "rgba(0, 0, 0, 0)",
+  "fonts": [
+   [
+    "Super Sans VF",
+    3863
+   ]
+  ],
+  "textColors": [
+   [
+    "rgb(255, 255, 255)",
+    1583
+   ],
+   [
+    "rgb(41, 40, 39)",
+    1193
+   ],
+   [
+    "color(srgb 1 1 1 / 0.8)",
+    540
+   ],
+   [
+    "color(srgb 0.0784314 0.0784314 0.0745098 / 0.65)",
+    380
+   ],
+   [
+    "rgb(113, 76, 182)",
+    100
+   ],
+   [
+    "color(srgb 1 1 1 / 0.9)",
+    67
+   ]
+  ],
+  "backgrounds": [
+   [
+    "rgb(242, 240, 235)",
+    9453980.75
+   ],
+   [
+    "rgb(247, 245, 242)",
+    1749859.8125
+   ],
+   [
+    "color(srgb 0.964777 0.959358 0.945811)",
+    496368
+   ],
+   [
+    "color(srgb 1 1 1 / 0)",
+    95475
+   ],
+   [
+    "rgb(66, 29, 36)",
+    87104
+   ],
+   [
+    "color(srgb 1 1 1 / 0.12)",
+    27546.3125
+   ]
+  ],
+  "h1": {
+   "text": "Superpowers, everywhere you work",
+   "font": "\"Super Sans VF\", system-ui, -apple-system, BlinkMacSystemFont, \"Segoe UI\", Roboto, Oxygen, Ubuntu, Cantarell, \"Fira Sans\", \"Droid Sans\", \"Helvetica Neue\", sans-serif",
+   "size": "64px",
+   "weight": "540",
+   "transform": "none",
+   "tracking": "normal",
+   "lineHeight": "61.44px",
+   "color": "rgb(255, 255, 255)"
+  },
+  "buttons": [
+   {
+    "text": "Looking for Superhuman Mail?\nLearn more",
+    "bg": "rgb(66, 29, 36)",
+    "color": "rgb(255, 255, 255)",
+    "radius": "16px",
+    "font": "\"Super Sans VF\"",
+    "weight": "460",
+    "size": "14px"
+   }
+  ],
+  "logo": {
+   "tag": "A",
+   "alt": "",
+   "src": "",
+   "x": 32,
+   "y": 84,
+   "w": 167,
+   "h": 42
+  },
+  "icons": [
+   {
+    "rel": "icon",
+    "href": "https://superhumanstatic.com/super-funnel/main/public/images/v4/favicons/superhuman-icon.svg",
+    "sizes": "any"
+   },
+   {
+    "rel": "icon",
+    "href": "https://superhumanstatic.com/super-funnel/main/public/images/v4/favicons/superhuman-icon-96x96.png",
+    "sizes": "96x96"
+   },
+   {
+    "rel": "apple-touch-icon",
+    "href": "https://superhumanstatic.com/super-funnel/main/public/images/v4/favicons/superhuman-apple-touch-icon.png",
+    "sizes": "180x180"
+   }
+  ],
+  "themeColor": null,
+  "bodyText": "Looking for Superhuman Mail?\nLearn more\nProducts\nSolutions\nAI\nResources\nPricing\nLove\nContact sales\nSign in\nSuperpowers, everywhere you work\nMail, Docs, and AI that works in every app and tab\nGet Superhuman\nLooks like you're chatting with Antonio and Laura in the #launch-project-chat and need to book a meeting. Would you like me to find a good time?\nyes!\nYou're all available during these times:\nMonday at 3:00 PM\nTuesday at 1:00 PM\n\nbook it for monday\n\nImportant\n12\nCalendar\n13\nDocs\n8\nOther\n19\nSarah Kim\nDesign Review moved to Thursday\nHey team, quick heads-up \u2014 we're pushing the design review to Thursday at 2pm.\nJames Patel\nFeedback on your client presentation\nGreat work on the slides. I added a couple of notes around clarity and flow.\nLaura Chen\nCoffee next week?\nIt's been a while since we caught up \u2014 are you free for a quick coffee next week?\nHR Team\nReminder: Open enrollment closes Friday\nDon't forget to update your benefits selections before the deadline this week.\nMike Torres\nSprint planning agenda attached\nPlease review the agenda ahead of Monday\u2019s sprint planning meeting.\n\nSchedule 15 minutes for a quick meeting with Mike\n\nTailor this language for executives\n\nTeam workspace\nShare\nStreamlining Team Documentation\nI've been thinking about how our team can streamline the onboarding process for new-hires. Right now, documentation is scattered across different tools, which makes it hard to find answers quickly. If we consolidate into a single hub and add more real-world example",
+  "requested": "https://superhuman.com/"
+ },
+ "perplexity": {
+  "url": "https://www.perplexity.ai/",
+  "title": "Just a moment...",
+  "height": 900,
+  "bodyBg": "rgba(0, 0, 0, 0)",
+  "htmlBg": "rgba(0, 0, 0, 0)",
+  "fonts": [
+   [
+    "system-ui",
+    240
+   ],
+   [
+    "monospace",
+    16
+   ]
+  ],
+  "textColors": [
+   [
+    "rgb(49, 49, 49)",
+    239
+   ],
+   [
+    "rgb(0, 0, 238)",
+    17
+   ]
+  ],
+  "backgrounds": [],
+  "h1": {
+   "text": "www.perplexity.ai",
+   "font": "system-ui, -apple-system, BlinkMacSystemFont, \"Segoe UI\", Roboto, \"Helvetica Neue\", Arial, \"Noto Sans\", sans-serif, \"Apple Color Emoji\", \"Segoe UI Emoji\", \"Segoe UI Symbol\", \"Noto Color Emoji\"",
+   "size": "40px",
+   "weight": "600",
+   "transform": "none",
+   "tracking": "normal",
+   "lineHeight": "50px",
+   "color": "rgb(49, 49, 49)"
+  },
+  "buttons": [],
+  "logo": null,
+  "icons": [],
+  "themeColor": null,
+  "bodyText": "www.perplexity.ai\nPerforming security verification\n\nThis website uses a security service to protect against malicious bots. This page is displayed while the website verifies you are not a bot.\n\nRay ID: a53191e99bb4d7fb\nPerformance and Security by Cloudflare\nPrivacy",
+  "requested": "https://www.perplexity.ai/"
+ },
+ "mercury": {
+  "url": "https://mercury.com/",
+  "title": "Online Business Banking For Startups, Small Businesses & Scaling Companies",
+  "height": 12968,
+  "bodyBg": "rgba(0, 0, 0, 0)",
+  "htmlBg": "rgba(0, 0, 0, 0)",
+  "fonts": [
+   [
+    "arcadia",
+    8942
+   ],
+   [
+    "arcadiaDisplay",
+    943
+   ]
+  ],
+  "textColors": [
+   [
+    "rgb(237, 237, 243)",
+    6609
+   ],
+   [
+    "rgb(195, 195, 204)",
+    3091
+   ],
+   [
+    "rgb(244, 245, 249)",
+    133
+   ],
+   [
+    "rgb(255, 255, 255)",
+    36
+   ],
+   [
+    "rgb(0, 0, 0)",
+    16
+   ]
+  ],
+  "backgrounds": [
+   [
+    "rgb(23, 23, 33)",
+    23070839.0625
+   ],
+   [
+    "rgb(30, 30, 42)",
+    38757.03125
+   ],
+   [
+    "rgb(39, 39, 53)",
+    37223.03125
+   ],
+   [
+    "rgba(175, 178, 206, 0.2)",
+    25373
+   ],
+   [
+    "rgb(82, 102, 235)",
+    11560
+   ],
+   [
+    "rgb(205, 221, 255)",
+    64
+   ]
+  ],
+  "h1": {
+   "text": "Radically different banking",
+   "font": "arcadiaDisplay, \"arcadiaDisplay Fallback\"",
+   "size": "49.3472px",
+   "weight": "480",
+   "transform": "none",
+   "tracking": "normal",
+   "lineHeight": "54.2819px",
+   "color": "rgb(237, 237, 243)"
+  },
+  "buttons": [
+   {
+    "text": "Open account",
+    "bg": "rgb(82, 102, 235)",
+    "color": "rgb(255, 255, 255)",
+    "radius": "32px",
+    "font": "arcadia",
+    "weight": "420",
+    "size": "16px"
+   },
+   {
+    "text": "Open account",
+    "bg": "rgb(82, 102, 235)",
+    "color": "rgb(255, 255, 255)",
+    "radius": "32px",
+    "font": "arcadia",
+    "weight": "420",
+    "size": "16px"
+   },
+   {
+    "text": "Launch demo",
+    "bg": "rgba(175, 178, 206, 0.2)",
+    "color": "rgb(237, 237, 243)",
+    "radius": "40px",
+    "font": "arcadia",
+    "weight": "420",
+    "size": "16px"
+   }
+  ],
+  "logo": {
+   "tag": "A",
+   "alt": "",
+   "src": "",
+   "x": 32,
+   "y": 20,
+   "w": 139,
+   "h": 32
+  },
+  "icons": [
+   {
+    "rel": "icon",
+    "href": "https://mercury.com/favicon.ico?favicon.1pow-hhy_09nv.ico",
+    "sizes": "48x48"
+   },
+   {
+    "rel": "icon",
+    "href": "https://mercury.com/icon.svg?icon.2sq_8nnp61c03.svg",
+    "sizes": "any"
+   },
+   {
+    "rel": "apple-touch-icon",
+    "href": "https://mercury.com/apple-icon.png?apple-icon.24duaeqfro1-o.png",
+    "sizes": "180x180"
+   }
+  ],
+  "themeColor": "#171721",
+  "bodyText": "Products\nSolutions\nResources\nAbout\n\nPricing\n\nLog in\nOpen account\nRadically different banking\nApply online in 10 minutes to experience banking\u00a0unlike anything that\u2019s come before.\nEnter your email\nOpen account\nLaunch demo\n\nMercury will occasionally send you emails with offers, news, and promotions. Check this box if you do not want to receive them.\n\nOpt out\n\nMercury is a fintech company, not an FDIC-insured bank. Banking services provided through Choice Financial Group and Column N.A., Members FDIC.\n\nEverything you do with money.\u2028\nAll in one place.\n\nBusiness banking & more\nApply for free checking and savings accounts with zero minimums, earn up to 4.09% yield with Treasury by Mercury Advisory, and access loans to help you grow.\nCards & expense management\nEarn 1.5% cashback on credit card spend, and control team expenses with cards, reimbursements, limits, and approvals all in one place.\nPayments & invoicing\nSend money around the world and pay bills with no fees on USD payments, create free invoices, and get paid directly into your Mercury account.\nAccounting\nSync with QuickBooks, Xero or NetSuite, and save hours with AI-powered automations to close your books faster.\nLaunch demo\nLoved by 450K+ of the most ambitious entrepreneurs on the planet\nSaaS\nUnlike most financial institutions, Mercury is built on software. Everything can be done within the app in 1-2 minutes.\n\nKarri Saarinen\n\nFounder, Linear\n\nBanking\u2019s been a headache. Now, it\u2019s a head start.\n\nCreate cards in a couple of ",
+  "requested": "https://mercury.com/"
+ }
+}

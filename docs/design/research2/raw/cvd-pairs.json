@@ -1,0 +1,30 @@
+{
+ "logo halves: duochrome red vs green": {
+  "contrast": 1.33,
+  "normal": 66.6,
+  "deuteranopia": 8.6,
+  "protanopia": 17.1,
+  "tritanopia": 68.0
+ },
+ "verdict: gap vs strong (DESIGN.md)": {
+  "contrast": 1.03,
+  "normal": 62.1,
+  "deuteranopia": 13.4,
+  "protanopia": 10.2,
+  "tritanopia": 59.6
+ },
+ "verdict: partial vs strong": {
+  "contrast": 1.45,
+  "normal": 38.0,
+  "deuteranopia": 21.6,
+  "protanopia": 13.2,
+  "tritanopia": 49.6
+ },
+ "verdict: partial vs gap": {
+  "contrast": 1.48,
+  "normal": 32.5,
+  "deuteranopia": 9.5,
+  "protanopia": 19.0,
+  "tritanopia": 14.8
+ }
+}

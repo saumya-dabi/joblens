@@ -1,0 +1,428 @@
+{
+ "Atkinson Hyperlegible Next": {
+  "source": "https://github.com/google/fonts/tree/main/ofl/atkinsonhyperlegiblenext",
+  "licence_dir": "ofl",
+  "axes": {
+   "wght": [
+    200.0,
+    400.0,
+    800.0
+   ]
+  },
+  "glyphs": 392,
+  "rupee_U+20B9": true,
+  "zero_glyph": "zero",
+  "features": [
+   "case",
+   "tnum"
+  ],
+  "woff2_latin_subset_default_bytes": 31548,
+  "woff2_latin_subset_wght400_bytes": 10704
+ },
+ "Atkinson Hyperlegible Mono": {
+  "source": "https://github.com/google/fonts/tree/main/ofl/atkinsonhyperlegiblemono",
+  "licence_dir": "ofl",
+  "axes": {
+   "wght": [
+    200.0,
+    200.0,
+    800.0
+   ]
+  },
+  "glyphs": 380,
+  "rupee_U+20B9": false,
+  "zero_glyph": "zero",
+  "features": [
+   "case",
+   "zero"
+  ],
+  "woff2_latin_subset_default_bytes": 16064,
+  "woff2_latin_subset_wght400_bytes": 8856
+ },
+ "Atkinson Hyperlegible (2020)": {
+  "source": "https://github.com/google/fonts/tree/main/ofl/atkinsonhyperlegible",
+  "licence_dir": "ofl",
+  "axes": {},
+  "glyphs": 369,
+  "rupee_U+20B9": false,
+  "zero_glyph": "zero",
+  "features": [
+   "case",
+   "tnum"
+  ],
+  "woff2_latin_subset_default_bytes": 15820,
+  "woff2_latin_subset_wght400_bytes": null
+ },
+ "Inter": {
+  "source": "https://github.com/google/fonts/tree/main/ofl/inter",
+  "licence_dir": "ofl",
+  "axes": {
+   "opsz": [
+    14.0,
+    14.0,
+    32.0
+   ],
+   "wght": [
+    100.0,
+    400.0,
+    900.0
+   ]
+  },
+  "glyphs": 2933,
+  "rupee_U+20B9": true,
+  "zero_glyph": "zero",
+  "features": [
+   "case",
+   "cv01",
+   "cv11",
+   "salt",
+   "ss01",
+   "ss02",
+   "tnum",
+   "zero"
+  ],
+  "woff2_latin_subset_default_bytes": 65960,
+  "woff2_latin_subset_wght400_bytes": 18784
+ },
+ "IBM Plex Sans": {
+  "source": "https://github.com/google/fonts/tree/main/ofl/ibmplexsans",
+  "licence_dir": "ofl",
+  "axes": {
+   "wght": [
+    100.0,
+    400.0,
+    700.0
+   ],
+   "wdth": [
+    75.0,
+    100.0,
+    100.0
+   ]
+  },
+  "glyphs": 1025,
+  "rupee_U+20B9": true,
+  "zero_glyph": "zero",
+  "features": [
+   "salt",
+   "ss01",
+   "ss02",
+   "zero"
+  ],
+  "woff2_latin_subset_default_bytes": 54512,
+  "woff2_latin_subset_wght400_bytes": 18172
+ },
+ "IBM Plex Mono": {
+  "source": "https://github.com/google/fonts/tree/main/ofl/ibmplexmono",
+  "licence_dir": "ofl",
+  "axes": {},
+  "glyphs": 1033,
+  "rupee_U+20B9": true,
+  "zero_glyph": "zero",
+  "features": [
+   "salt",
+   "ss01",
+   "ss02",
+   "zero"
+  ],
+  "woff2_latin_subset_default_bytes": 12872,
+  "woff2_latin_subset_wght400_bytes": null
+ },
+ "Geist": {
+  "source": "https://github.com/google/fonts/tree/main/ofl/geist",
+  "licence_dir": "ofl",
+  "axes": {
+   "wght": [
+    100.0,
+    400.0,
+    900.0
+   ]
+  },
+  "glyphs": 975,
+  "rupee_U+20B9": true,
+  "zero_glyph": "zero",
+  "features": [
+   "case",
+   "ss01",
+   "ss02",
+   "tnum"
+  ],
+  "woff2_latin_subset_default_bytes": 25864,
+  "woff2_latin_subset_wght400_bytes": 10904
+ },
+ "Geist Mono": {
+  "source": "https://github.com/google/fonts/tree/main/ofl/geistmono",
+  "licence_dir": "ofl",
+  "axes": {
+   "wght": [
+    100.0,
+    400.0,
+    900.0
+   ]
+  },
+  "glyphs": 1159,
+  "rupee_U+20B9": true,
+  "zero_glyph": "zero",
+  "features": [
+   "case",
+   "ss01",
+   "ss02"
+  ],
+  "woff2_latin_subset_default_bytes": 20164,
+  "woff2_latin_subset_wght400_bytes": 8264
+ },
+ "Instrument Sans": {
+  "source": "https://github.com/google/fonts/tree/main/ofl/instrumentsans",
+  "licence_dir": "ofl",
+  "axes": {
+   "wdth": [
+    75.0,
+    100.0,
+    100.0
+   ],
+   "wght": [
+    400.0,
+    400.0,
+    700.0
+   ]
+  },
+  "glyphs": 501,
+  "rupee_U+20B9": false,
+  "zero_glyph": "zero",
+  "features": [
+   "case",
+   "ss01",
+   "ss02",
+   "tnum"
+  ],
+  "woff2_latin_subset_default_bytes": 67300,
+  "woff2_latin_subset_wght400_bytes": 18636
+ },
+ "Public Sans": {
+  "source": "https://github.com/google/fonts/tree/main/ofl/publicsans",
+  "licence_dir": "ofl",
+  "axes": {
+   "wght": [
+    100.0,
+    100.0,
+    900.0
+   ]
+  },
+  "glyphs": 648,
+  "rupee_U+20B9": true,
+  "zero_glyph": "zero",
+  "features": [
+   "salt",
+   "ss01",
+   "tnum"
+  ],
+  "woff2_latin_subset_default_bytes": 23356,
+  "woff2_latin_subset_wght400_bytes": 12720
+ },
+ "Source Serif 4": {
+  "source": "https://github.com/google/fonts/tree/main/ofl/sourceserif4",
+  "licence_dir": "ofl",
+  "axes": {
+   "wght": [
+    200.0,
+    400.0,
+    900.0
+   ],
+   "opsz": [
+    8.0,
+    20.0,
+    60.0
+   ]
+  },
+  "glyphs": 1463,
+  "rupee_U+20B9": true,
+  "zero_glyph": "zero",
+  "features": [
+   "case",
+   "ss01",
+   "ss02",
+   "tnum",
+   "zero"
+  ],
+  "woff2_latin_subset_default_bytes": 114048,
+  "woff2_latin_subset_wght400_bytes": 17356
+ },
+ "Newsreader": {
+  "source": "https://github.com/google/fonts/tree/main/ofl/newsreader",
+  "licence_dir": "ofl",
+  "axes": {
+   "wght": [
+    200.0,
+    400.0,
+    800.0
+   ],
+   "opsz": [
+    6.0,
+    18.0,
+    72.0
+   ]
+  },
+  "glyphs": 658,
+  "rupee_U+20B9": true,
+  "zero_glyph": "zero",
+  "features": [
+   "case",
+   "tnum"
+  ],
+  "woff2_latin_subset_default_bytes": 127320,
+  "woff2_latin_subset_wght400_bytes": 20372
+ },
+ "Fraunces": {
+  "source": "https://github.com/google/fonts/tree/main/ofl/fraunces",
+  "licence_dir": "ofl",
+  "axes": {
+   "opsz": [
+    9.0,
+    9.0,
+    144.0
+   ],
+   "wght": [
+    100.0,
+    900.0,
+    900.0
+   ],
+   "SOFT": [
+    0.0,
+    0.0,
+    100.0
+   ],
+   "WONK": [
+    0.0,
+    1.0,
+    1.0
+   ]
+  },
+  "glyphs": 698,
+  "rupee_U+20B9": true,
+  "zero_glyph": "zero",
+  "features": [
+   "case",
+   "ss01"
+  ],
+  "woff2_latin_subset_default_bytes": 121700,
+  "woff2_latin_subset_wght400_bytes": 17496
+ },
+ "JetBrains Mono": {
+  "source": "https://github.com/google/fonts/tree/main/ofl/jetbrainsmono",
+  "licence_dir": "ofl",
+  "axes": {
+   "wght": [
+    100.0,
+    400.0,
+    800.0
+   ]
+  },
+  "glyphs": 1179,
+  "rupee_U+20B9": false,
+  "zero_glyph": "zero",
+  "features": [
+   "case",
+   "zero"
+  ],
+  "woff2_latin_subset_default_bytes": 37356,
+  "woff2_latin_subset_wght400_bytes": 19032
+ },
+ "Hanken Grotesk": {
+  "source": "https://github.com/google/fonts/tree/main/ofl/hankengrotesk",
+  "licence_dir": "ofl",
+  "axes": {
+   "wght": [
+    100.0,
+    400.0,
+    900.0
+   ]
+  },
+  "glyphs": 708,
+  "rupee_U+20B9": false,
+  "zero_glyph": "zero",
+  "features": [
+   "case",
+   "ss01",
+   "ss02"
+  ],
+  "woff2_latin_subset_default_bytes": 31112,
+  "woff2_latin_subset_wght400_bytes": 11408
+ },
+ "Schibsted Grotesk": {
+  "source": "https://github.com/google/fonts/tree/main/ofl/schibstedgrotesk",
+  "licence_dir": "ofl",
+  "axes": {
+   "wght": [
+    400.0,
+    400.0,
+    900.0
+   ]
+  },
+  "glyphs": 583,
+  "rupee_U+20B9": true,
+  "zero_glyph": "zero",
+  "features": [
+   "case",
+   "tnum",
+   "zero"
+  ],
+  "woff2_latin_subset_default_bytes": 40580,
+  "woff2_latin_subset_wght400_bytes": 20816
+ },
+ "Mona Sans": {
+  "source": "https://github.com/google/fonts/tree/main/ofl/monasans",
+  "licence_dir": "ofl",
+  "axes": {
+   "wdth": [
+    75.0,
+    100.0,
+    125.0
+   ],
+   "wght": [
+    200.0,
+    200.0,
+    900.0
+   ]
+  },
+  "glyphs": 756,
+  "rupee_U+20B9": true,
+  "zero_glyph": "zero",
+  "features": [
+   "case",
+   "ss01",
+   "ss02",
+   "tnum"
+  ],
+  "woff2_latin_subset_default_bytes": 102948,
+  "woff2_latin_subset_wght400_bytes": 20832
+ },
+ "Bricolage Grotesque": {
+  "source": "https://github.com/google/fonts/tree/main/ofl/bricolagegrotesque",
+  "licence_dir": "ofl",
+  "axes": {
+   "opsz": [
+    12.0,
+    96.0,
+    96.0
+   ],
+   "wght": [
+    200.0,
+    800.0,
+    800.0
+   ],
+   "wdth": [
+    75.0,
+    100.0,
+    100.0
+   ]
+  },
+  "glyphs": 597,
+  "rupee_U+20B9": true,
+  "zero_glyph": "zero",
+  "features": [
+   "case",
+   "tnum"
+  ],
+  "woff2_latin_subset_default_bytes": 121256,
+  "woff2_latin_subset_wght400_bytes": 19480
+ }
+}

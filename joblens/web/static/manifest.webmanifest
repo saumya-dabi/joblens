@@ -1,11 +1,11 @@
 {
   "name": "JobLens",
   "short_name": "JobLens",
-  "description": "Every job board, one lens: jobs ranked against your resume with evidence-backed fit.",
+  "description": "Every job board, ranked by the lines in your resume: every credited point of a job's score cites the resume line that earned it.",
   "start_url": "/",
   "display": "standalone",
-  "background_color": "#101820",
-  "theme_color": "#101820",
+  "background_color": "#0f1419",
+  "theme_color": "#0f1419",
   "icons": [
     {
       "src": "/static/icon-192.png",

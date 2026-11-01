@@ -49,15 +49,32 @@ def test_versioned_assets_from_the_page_are_immutable_and_page_is_no_store(clien
         assert r.headers["cache-control"] == STATIC_IMMUTABLE, url
 
 
+V2_FONTS = {"/static/fonts/public-sans.woff2", "/static/fonts/atkinson-mono.woff2"}
+
+
 def test_fonts_are_immutable_and_preloads_match_css(client):
+    """v2 type (Plan D D1, DR-023): exactly two self-hosted OFL faces, Public Sans (text) and Atkinson Hyperlegible
+    Mono (line ids only), both preloaded and declared once each; nothing preloads the v1 faces (their files stay on disk
+    until Task D11). Together they stay within the 50 KB font budget."""
     page = client.get("/").text
     preloads = re.findall(
         r'<link rel="preload" href="([^"]+)" as="font" type="font/woff2" crossorigin>', page
     )
-    assert preloads, "above-the-fold fonts are preloaded"
+    assert sorted(preloads) == sorted(V2_FONTS), "preload exactly the two v2 fonts"
+    assert "optician" not in page.lower() and "atkinson-400" not in page and "atkinson-700" not in page
     css_fonts = {
         f"/static/{u}" for u in re.findall(r'url\("(fonts/[^"]+)"\)', (STATIC / "app.css").read_text())
     }
+    assert css_fonts == V2_FONTS, "app.css declares only the two v2 faces"
+    total = 0
+    for href in V2_FONTS:
+        data = (STATIC / href.removeprefix("/static/")).read_bytes()
+        assert data[:4] == b"wOF2", href  # a real woff2, not an HTML error page or a TTF renamed
+        total += len(data)
+    assert total <= 50 * 1024, total
+    for lic in ("OFL-public-sans.txt", "OFL-atkinson-mono.txt"):
+        text = (STATIC / "fonts" / lic).read_text()
+        assert "SIL OPEN FONT LICENSE Version 1.1" in text and "Reserved Font Name" in text, lic
     for href in preloads:
         assert href in css_fonts, f"{href} must equal an @font-face src or the font downloads twice"
         r = client.get(href)

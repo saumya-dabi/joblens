@@ -1,0 +1,124 @@
+<!doctype html>
+<!-- RESEARCH-2 sketch of direction A "Cited": not the build, not shipped. Fictional data. Fonts load from the
+     scratch dir (Atkinson Hyperlegible Next + Mono, OFL 1.1) only for rendering this screenshot. -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Direction A sketch: Cited</title>
+<style>
+@font-face { font-family: "Next"; src: url("file:///home/opc/.hermes/cache/scratch/joblens-r2/fonts/next.ttf"); font-weight: 200 800; }
+@font-face { font-family: "Mono"; src: url("file:///home/opc/.hermes/cache/scratch/joblens-r2/fonts/mono.ttf"); font-weight: 200 800; }
+:root {
+  --paper: #ffffff; --ground: #f6f7f9; --ink: #14171c; --ink2: #3f4652; --ink3: #5b6370; --rule: #e3e6ea;
+  --rule-strong: #8a939e; --lens: #2348c9; --lens-tint: #eaeffc; --strong: #005766; --strong-tint: #e0f0f2;
+  --partial: #4a5260; --gap: #bd400d; --gap-tint: #fdeee7;
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--ground); color: var(--ink); font: 400 16px/1.5 "Next", system-ui, sans-serif; }
+.mono { font-family: "Mono", ui-monospace, monospace; font-variant-numeric: tabular-nums; }
+header { background: var(--paper); border-bottom: 1px solid var(--rule); }
+.bar { max-width: 1120px; margin: 0 auto; height: 60px; display: flex; align-items: center; gap: 28px; padding: 0 24px; }
+.logo { display: flex; align-items: center; gap: 9px; font-weight: 700; font-size: 19px; letter-spacing: -0.01em; }
+.logo svg { width: 28px; height: 28px; }
+nav { display: flex; gap: 4px; font-weight: 600; font-size: 15px; color: var(--ink2); }
+nav a { padding: 7px 11px; border-radius: 8px; color: inherit; text-decoration: none; }
+nav a.on { background: var(--ground); color: var(--ink); }
+.meter { margin-left: auto; font-size: 14px; color: var(--ink2); display: flex; align-items: center; gap: 8px; }
+.dots i { display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: var(--lens); margin-right: 3px; }
+.dots i.used { background: transparent; box-shadow: inset 0 0 0 1.5px var(--rule-strong); }
+.btn { font: 600 15px "Next"; border-radius: 8px; padding: 8px 14px; border: 1px solid var(--rule-strong); background: var(--paper); color: var(--ink); }
+.btn.primary { background: var(--ink); color: #fff; border-color: var(--ink); }
+.demo { max-width: 1120px; margin: 14px auto 0; padding: 0 24px; font-size: 14px; color: var(--ink2); }
+.demo b { color: var(--ink); }
+main { max-width: 1120px; margin: 0 auto; padding: 20px 24px 40px; }
+h1 { font-weight: 700; font-size: 30px; line-height: 1.15; letter-spacing: -0.02em; margin: 6px 0 6px; }
+.lede { color: var(--ink2); margin: 0 0 18px; max-width: 70ch; }
+.lede .tok { white-space: nowrap; }
+.tok { font-family: "Mono"; font-size: 0.82em; color: var(--lens); background: var(--lens-tint); border-radius: 4px; padding: 1px 5px; font-weight: 600; }
+.head { display: flex; align-items: baseline; gap: 10px; margin: 0 0 10px; color: var(--ink2); font-size: 15px; }
+.head .n { font-family: "Mono"; font-weight: 700; color: var(--ink); font-size: 17px; }
+.head .right { margin-left: auto; }
+.card { background: var(--paper); border: 1px solid var(--rule); border-radius: 12px; padding: 18px 20px; display: grid;
+        grid-template-columns: 76px 1fr 40px; gap: 4px 18px; margin-bottom: 10px; }
+.score { grid-row: span 3; }
+.num { font-family: "Mono"; font-weight: 700; font-size: 30px; line-height: 1; letter-spacing: -0.02em; }
+.state { font-size: 13px; color: var(--ink3); margin-top: 4px; }
+.state.checked { color: var(--strong); font-weight: 600; }
+.rail { position: relative; height: 6px; background: var(--rule); border-radius: 3px; margin-top: 8px; width: 64px; }
+.rail .fill { position: absolute; left: 0; top: 0; bottom: 0; border-radius: 3px; background: var(--ink2); }
+.rail .cap { position: absolute; top: -4px; bottom: -4px; width: 2px; background: var(--gap); }
+.title { font-weight: 700; font-size: 18px; line-height: 1.3; letter-spacing: -0.005em; }
+.title a { color: var(--ink); text-decoration: none; }
+.co { color: var(--ink2); font-size: 15px; }
+.meta { font-family: "Mono"; font-size: 13px; color: var(--ink3); display: flex; gap: 14px; margin-top: 2px; }
+.meta .fresh::before { content: ""; display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: var(--lens); margin-right: 6px; vertical-align: 1px; }
+.ev { grid-column: 2 / 3; margin-top: 8px; font-size: 15px; line-height: 1.45; color: var(--ink); }
+.ev .v { display: inline-flex; align-items: center; gap: 5px; font-weight: 700; font-size: 13px; margin-right: 6px; }
+.mark { width: 14px; height: 14px; border-radius: 50%; display: inline-block; }
+.mark.s { background: var(--strong); }
+.mark.g { box-shadow: inset 0 0 0 2px var(--gap); position: relative; }
+.mark.g::after { content: "×"; position: absolute; inset: -3px 0 0 0; text-align: center; font-size: 12px; font-weight: 800; color: var(--gap); }
+.v.s { color: var(--strong); } .v.g { color: var(--gap); }
+.ev q { quotes: "“" "”"; }
+.req { font-weight: 600; }
+.capnote { grid-column: 2 / 3; font-size: 14px; color: var(--gap); margin-top: 4px; }
+.okline { grid-column: 2 / 3; font-size: 14px; color: var(--strong); margin-top: 4px; }
+.est { grid-column: 2 / 3; font-size: 14px; color: var(--ink3); margin-top: 4px; }
+.save { grid-column: 3; grid-row: 1; justify-self: end; width: 36px; height: 36px; border-radius: 8px; border: 1px solid var(--rule); display: grid; place-items: center; }
+.save svg { width: 16px; height: 16px; }
+.caption { font-size: 12px; color: var(--ink3); margin-top: 14px; }
+@media (max-width: 600px) {
+  .bar { gap: 12px; padding: 0 14px; height: 54px; } nav { display: none; } .meter span.txt { display: none; }
+  .demo { padding: 0 14px; margin-top: 10px; font-size: 13px; }
+  main { padding: 12px 14px 30px; } h1 { font-size: 24px; } .lede { font-size: 15px; margin-bottom: 12px; }
+  .card { grid-template-columns: 52px 1fr 36px; padding: 14px; gap: 2px 12px; }
+  .num { font-size: 24px; } .rail { width: 44px; } .title { font-size: 16.5px; } .co { font-size: 14px; }
+  .meta { gap: 2px 10px; font: 400 13px/1.4 "Next", system-ui; flex-wrap: wrap; } .ev { grid-column: 1 / 4; font-size: 14.5px; }
+  .meta span:nth-child(n+3) { display: none; }
+  .capnote, .okline, .est { grid-column: 1 / 4; } .head .right { display: none; }
+}
+</style>
+</head>
+<body>
+<header><div class="bar">
+  <div class="logo"><svg viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="7" fill="#2348C9"/><path d="M12 7.5H8.5v17H12M20 7.5h3.5v17H20" fill="none" stroke="#fff" stroke-width="3.2" stroke-linecap="square"/><circle cx="16" cy="16" r="3.4" fill="#fff"/></svg>JobLens</div>
+  <nav><a class="on">Feed</a><a>Check a JD</a><a>Saved</a><a>Tracker</a><a>Connect</a></nav>
+  <div class="meter"><span class="dots"><i></i><i></i><i class="used"></i></span><span class="txt">2 deep checks left today</span><button class="btn">Sign in</button></div>
+</div></header>
+<div class="demo"><b>Demo:</b> a fictional resume (Alex Rivera, product manager). Expires in 24 h. <a style="color:var(--lens);font-weight:600">Upload yours</a></div>
+<main>
+  <h1>Your ranked jobs</h1>
+  <p class="lede">Best fit first. A score is an <b>estimate</b> until the deep check reads the posting against your resume; a
+  <b>checked</b> score cites the line it counts, like <span class="tok">[L4]</span>, and a missing must-have caps it.</p>
+  <div class="head"><span class="n">607</span> jobs match · 10 checked <span class="right"><button class="btn">Deep check next 10</button></span></div>
+
+  <article class="card">
+    <div class="score"><div class="num">81</div><div class="state checked">checked</div><div class="rail"><div class="fill" style="width:81%;background:var(--strong)"></div></div></div>
+    <div><div class="title"><a>Senior Data Analyst</a></div><div class="co">Northwind Freight · Pune · Hybrid</div>
+      <div class="meta"><span class="fresh">19 h ago</span><span>~20 applicants</span><span>₹28–34 L</span><span>via Lever</span></div></div>
+    <div class="save" aria-label="Save"><svg viewBox="0 0 16 16"><path d="M4 2h8v12l-4-3-4 3z" fill="none" stroke="#14171c" stroke-width="1.6"/></svg></div>
+    <div class="ev"><span class="v s"><span class="mark s"></span>Strong</span><span class="req">5+ years of SQL analytics</span> ← <q>Built the weekly SQL revenue model used by 4 regional teams.</q> <span class="tok">[L4]</span></div>
+    <div class="okline">All 4 must-haves backed by your resume</div>
+  </article>
+
+  <article class="card">
+    <div class="score"><div class="num">69</div><div class="state checked">checked · capped</div><div class="rail"><div class="fill" style="width:69%;background:var(--ink2)"></div><div class="cap" style="left:69%"></div></div></div>
+    <div><div class="title"><a>Product Analyst, Payments</a></div><div class="co">Kestrel Pay · Bengaluru · On-site</div>
+      <div class="meta"><span>3 days ago</span><span>applicants not shared</span><span>pay not stated</span><span>via Greenhouse</span></div></div>
+    <div class="save" aria-label="Save"><svg viewBox="0 0 16 16"><path d="M4 2h8v12l-4-3-4 3z" fill="none" stroke="#14171c" stroke-width="1.6"/></svg></div>
+    <div class="ev"><span class="v s"><span class="mark s"></span>Strong</span><span class="req">Experimentation</span> ← <q>Ran 14 pricing A/B tests across 3 markets.</q> <span class="tok">[L7]</span></div>
+    <div class="capnote"><span class="v g" style="display:inline-flex;gap:5px;align-items:center;font-weight:700"><span class="mark g"></span>Gap</span> Capped at 69: PCI DSS compliance has no line in your resume.</div>
+  </article>
+
+  <article class="card">
+    <div class="score"><div class="num">74</div><div class="state">estimate</div><div class="rail"><div class="fill" style="width:74%"></div></div></div>
+    <div><div class="title"><a>Senior Product Manager, Growth</a></div><div class="co">Engine · Remote, US</div>
+      <div class="meta"><span>18 days ago</span><span>applicants not shared</span><span>USD 160–190k</span><span>via Greenhouse</span></div></div>
+    <div class="save" aria-label="Save"><svg viewBox="0 0 16 16"><path d="M4 2h8v12l-4-3-4 3z" fill="none" stroke="#14171c" stroke-width="1.6"/></svg></div>
+    <div class="ev" style="color:var(--ink2)">Best overlap: your <b>Amplitude funnel work</b> and their <q>own activation metrics</q>.</div>
+    <div class="est">Not read in depth yet. Deep check cites the lines and applies the must-have cap.</div>
+  </article>
+  <p class="caption">Research sketch of direction A, “Cited”. Fictional jobs and resume. Not the build.</p>
+</main>
+</body>
+</html>

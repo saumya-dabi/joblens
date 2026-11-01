@@ -1,7 +1,9 @@
 {# Inline SVG icons: one 24px grid, 1.75 stroke, currentColor. Decorative unless a label is passed.
-   "lens" is the duochrome brand mark (brand_mark below), so every old icon("lens") call shows the new mark. #}
+   "lens" is a plain line glyph for buttons; the J-loupe tile (brand_mark) never goes inside a button (DESIGN.md Brand). #}
 {% macro icon(name, label=None, cls="") -%}
-{%- if name == "lens" -%}{{ brand_mark("icon icon-lens " ~ cls, label) }}{%- else -%}
+{%- if name == "lens" -%}
+<svg class="icon icon-lens {{ cls }}" viewBox="6 2 52 60" width="20" height="20" {% if label %}role="img" aria-label="{{ label }}"{% else %}aria-hidden="true" focusable="false"{% endif %}><path d="M44 6V40A14 14 0 1 1 18.532 31.97" fill="none" stroke="currentColor" stroke-width="8"/><circle cx="18.532" cy="31.97" r="4" fill="currentColor"/><circle cx="30" cy="40" r="5.5" fill="currentColor"/></svg>
+{%- else -%}
 <svg class="icon {{ cls }}" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" {% if label %}role="img" aria-label="{{ label }}"{% else %}aria-hidden="true" focusable="false"{% endif %}>
 {%- if name == "bookmark" -%}<path d="M6 3.5h12v17l-6-4.2-6 4.2z"/>
 {%- elif name == "bookmark-fill" -%}<path d="M6 3.5h12v17l-6-4.2-6 4.2z" fill="currentColor"/>
@@ -22,15 +24,60 @@
 {%- elif name == "sliders" -%}<path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/>
 {%- elif name == "filter" -%}<path d="M4 7h16M7 12h10M10 17h4"/>
 {%- elif name == "users" -%}<circle cx="9" cy="8.5" r="3.2"/><path d="M3.5 19c.9-3 3-4.6 5.5-4.6s4.6 1.6 5.5 4.6"/><path d="M15.5 5.6a3.2 3.2 0 0 1 0 5.8M17.5 14.7c1.5.6 2.5 2 3 4.3"/>
+{%- elif name == "user" -%}<circle cx="12" cy="8.5" r="3.6"/><path d="M5 20c1.1-3.6 3.8-5.5 7-5.5s5.9 1.9 7 5.5"/>
+{%- elif name == "menu" -%}<path d="M4 7h16M4 12h16M4 17h16"/>
 {%- endif -%}
 </svg>
 {%- endif -%}
 {%- endmacro %}
 
-{# The duochrome lens: a trial lens split red | green, rim and handle in currentColor (ink on light ground,
-   room-ink on the room). Decorative unless a label is passed. #}
-{% macro brand_mark(cls="brand-mark", label=None) -%}
-<svg class="{{ cls }}" viewBox="0 0 32 32" width="30" height="30" {% if label %}role="img" aria-label="{{ label }}"{% else %}aria-hidden="true" focusable="false"{% endif %}><path d="M14 3.5a10.5 10.5 0 0 0 0 21z" fill="#f05a4f"/><path d="M14 3.5a10.5 10.5 0 0 1 0 21z" fill="#46b873"/><circle cx="14" cy="14" r="10.5" fill="none" stroke="currentColor" stroke-width="2.6"/><path d="M22.5 22.5 28 28" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round"/></svg>
+{# The J-loupe tile, colourway (a): ink tile #0f1419, white J, amber #ffb000 focal dot (same art as favicon.svg).
+   Lockup sizes: 28 px in the top bar (26 px on phones, set in app.css), 22 px in the footer. Decorative unless a label
+   is passed. Never inside a button. #}
+{% macro brand_mark(cls="brand-mark", label=None, size=28) -%}
+<svg class="{{ cls }}" viewBox="0 0 64 64" width="{{ size }}" height="{{ size }}" {% if label %}role="img" aria-label="{{ label }}"{% else %}aria-hidden="true" focusable="false"{% endif %}><rect width="64" height="64" rx="14" fill="#0f1419"/><g transform="translate(7.35 5.225) scale(0.85)"><path d="M44 4V40A15 15 0 1 1 16.713 31.396" fill="none" stroke="#fff" stroke-width="8"/><circle cx="16.713" cy="31.396" r="4" fill="#fff"/><circle cx="29" cy="40" r="6" fill="#ffb000"/></g></svg>
+{%- endmacro %}
+
+{# ---------- DESIGN.md v2 components (Plan D, D2). Later pages call these; their markup is the contract. ---------- #}
+
+{# Verdict mark: 16 px SVG (aria-hidden) + the word as visible text, in the verdict colour. Strong = filled disc with a
+   white check; Partial = ring with the left half filled; Gap = ring with a cross. word overrides the label ("2 partial"). #}
+{% macro verdict(kind, word=None) -%}
+<span class="v v-{{ kind }}"><svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false">
+{%- if kind == "strong" %}<circle cx="8" cy="8" r="8" fill="currentColor"/><path d="M4.5 8.3l2.3 2.3 4.7-4.9" fill="none" stroke="#fff" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/>
+{%- elif kind == "partial" %}<circle cx="8" cy="8" r="7" fill="none" stroke="currentColor" stroke-width="2"/><path d="M8 1a7 7 0 0 0 0 14z" fill="currentColor"/>
+{%- elif kind == "gap" %}<circle cx="8" cy="8" r="7" fill="none" stroke="currentColor" stroke-width="2"/><path d="M5.6 5.6l4.8 4.8M10.4 5.6l-4.8 4.8" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/>
+{%- endif %}</svg>{{ word or {"strong": "Strong", "partial": "Partial", "gap": "Gap"}.get(kind, kind|capitalize) }}</span>
+{%- endmacro %}
+
+{# Citation token [L4]: a link (works with no script) plus a role="tooltip" popover that opens on hover and focus
+   (CSS) and closes on Esc (app.js). pop_id() makes the ids unique per page: pop-L4, then pop-L4-2. Glue it to the quote
+   it cites with a no-break space at the call site. #}
+{% macro token(line_id, quote, source=None, href=None) -%}
+{%- set lid = line_id|string -%}
+{%- set pid = pop_id(lid) -%}
+<span class="tok-wrap"><a class="tok" href="{{ href or '#' ~ lid }}" aria-describedby="{{ pid }}">[{{ lid }}]</a><span class="pop" role="tooltip" id="{{ pid }}"><span class="pop-src">Line {{ lid[1:] if lid[:1] == "L" else lid }} of your resume{% if source %} · {{ source }}{% endif %}</span><q>{{ quote }}</q></span></span>
+{%- endmacro %}
+
+{# Deep-check meter "●●○ 2 left today": a filled dot per free check left, a hollow ring per check used, then the
+   count ("2 left" on phones). One accessible label; the dots and words are aria-hidden. #}
+{% macro meter(left, total) -%}
+{%- set left = [[left|int, 0]|max, total]|min -%}
+<p class="meter"><span class="visually-hidden">{{ left }} of {{ total }} free deep checks left today</span><span class="dots" aria-hidden="true">{% for i in range(total) %}<i{% if i >= left %} class="used"{% endif %}></i>{% endfor %}</span><span aria-hidden="true">{{ left }} left<span class="txt-long"> today</span></span></p>
+{%- endmacro %}
+
+{# One score per job (DR-022): the number, its state word (estimate | checked), "capped" when a must-have caps it, and
+   a 6 px bar (estimate = hatched) with the cap tick and the hatched zone above the cap. Screen readers get one sentence;
+   everything visual is aria-hidden. #}
+{% macro score(n, state, cap=None) -%}
+{%- set v = [[(n or 0)|float, 0]|max, 100]|min|round|int -%}
+<div class="onescore"><span class="onescore-num" aria-hidden="true">{{ v }}</span><span class="onescore-state is-{{ state }}" aria-hidden="true">{{ state }}</span>
+{%- if cap is not none %}<span class="onescore-capped" aria-hidden="true">capped</span>{% endif -%}
+<span class="sbar{% if state == 'estimate' %} sbar-estimate{% endif %}" aria-hidden="true">
+{%- if cap is not none %}<span class="sbar-capzone" style="left: {{ cap|int }}%"></span>{% endif -%}
+<span class="sbar-fill" style="width: {{ v }}%"></span>
+{%- if cap is not none %}<span class="sbar-cap" style="left: {{ cap|int }}%"></span>{% endif -%}
+</span><span class="visually-hidden">Score {{ v }} out of 100, {{ state }}{% if cap is not none %}, capped at {{ cap|int }}{% endif %}.</span></div>
 {%- endmacro %}
 
 {# The cap gauge: a 0 to 100 semicircle (arc length 157.08) filled to the score, plus the must-have cap zone and cap
