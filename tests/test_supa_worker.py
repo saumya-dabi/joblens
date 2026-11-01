@@ -1,0 +1,293 @@
+"""Unit tests for Supabase sync worker and health integration (Plan A Task A8)."""
+
+from __future__ import annotations
+
+import threading
+from datetime import UTC, datetime, timedelta
+
+import pytest
+from cryptography.fernet import Fernet
+from fastapi.testclient import TestClient
+
+from joblens.config import Settings
+from joblens.db import connect, migrate
+from joblens.health import HealthProbe
+from joblens.main import create_app
+from joblens.supa import worker
+from joblens.supa.remote import FakeRemote, RemoteError
+
+SYNTHETIC_SECRET = "x" * 32
+SYNTHETIC_URL = "postgresql://postgres.ref:[YOUR-PASSWORD]@aws-0.pooler.supabase.com:5432/postgres"
+SYNTHETIC_SYNC_PW = "sync_secret_pw"
+
+
+@pytest.fixture
+def box() -> Fernet:
+    return Fernet(Fernet.generate_key())
+
+
+@pytest.fixture
+def sync_settings(tmp_path) -> Settings:
+    return Settings(
+        PUBLIC_BASE_URL="https://getjoblens.vercel.app/",
+        JOBLENS_DB_PATH=tmp_path / "t.db",
+        JOBLENS_SECRET_KEY=SYNTHETIC_SECRET,
+        SUPABASE_DB_URL=SYNTHETIC_URL,
+        SUPABASE_SYNC_PASSWORD=SYNTHETIC_SYNC_PW,
+    )
+
+
+def test_worker_refuses_without_secret(tmp_path):
+    settings = Settings(
+        PUBLIC_BASE_URL="https://getjoblens.vercel.app/",
+        JOBLENS_DB_PATH=tmp_path / "t.db",
+        JOBLENS_SECRET_KEY=None,
+        SUPABASE_DB_URL=SYNTHETIC_URL,
+        SUPABASE_SYNC_PASSWORD=SYNTHETIC_SYNC_PW,
+    )
+    stop = threading.Event()
+    ret = worker.run(settings, stop)
+    assert ret == 2
+
+
+def test_worker_refuses_without_sync_dsn(tmp_path):
+    settings = Settings(
+        PUBLIC_BASE_URL="https://getjoblens.vercel.app/",
+        JOBLENS_DB_PATH=tmp_path / "t.db",
+        JOBLENS_SECRET_KEY=SYNTHETIC_SECRET,
+        SUPABASE_DB_URL=None,
+    )
+    stop = threading.Event()
+    ret = worker.run(settings, stop)
+    assert ret == 2
+
+
+def test_worker_backoff_calculation():
+    assert worker.calc_backoff(1) == 5.0
+    assert worker.calc_backoff(2) == 10.0
+    assert worker.calc_backoff(3) == 20.0
+    assert worker.calc_backoff(4) == 40.0
+    assert worker.calc_backoff(5) == 80.0
+    assert worker.calc_backoff(6) == 160.0
+    assert worker.calc_backoff(7) == 300.0
+    assert worker.calc_backoff(8) == 300.0
+
+
+def test_worker_runs_push_and_records_ok_state(sync_settings):
+    conn = connect(sync_settings.db_path)
+    migrate(conn)
+    conn.execute("INSERT INTO users (email, display_name) VALUES ('alice@example.test', 'Alice');")
+    conn.commit()
+    conn.close()
+
+    remote = FakeRemote()
+
+    class StopAfterOne(threading.Event):
+        def wait(self, timeout=None):
+            self.set()
+            return True
+
+    stop = StopAfterOne()
+    ret = worker.run(sync_settings, stop, remote_factory=lambda: remote)
+    assert ret == 0
+
+    assert len(remote.tables["users"]) == 1
+
+    conn = connect(sync_settings.db_path)
+    cur = conn.cursor()
+    cur.execute("SELECT k, v FROM sync_state;")
+    state = dict(cur.fetchall())
+    conn.close()
+
+    assert "last_ok_at" in state
+    assert state["consecutive_errors"] == "0"
+
+
+def test_worker_cadence_pending_vs_idle(sync_settings):
+    conn = connect(sync_settings.db_path)
+    migrate(conn)
+    # Add multiple items
+    conn.execute("INSERT INTO users (email, display_name) VALUES ('u1@test.com', 'U1');")
+    conn.execute("INSERT INTO users (email, display_name) VALUES ('u2@test.com', 'U2');")
+    conn.commit()
+    conn.close()
+
+    remote = FakeRemote()
+    timeouts: list[float | None] = []
+
+    class RecordTimeout(threading.Event):
+        def wait(self, timeout=None):
+            timeouts.append(timeout)
+            if len(timeouts) >= 2:
+                self.set()
+                return True
+            return False
+
+    stop = RecordTimeout()
+    # Batch size 1 so first run has pending > 0, second run finishes remaining pending = 0
+    worker.run(sync_settings, stop, remote_factory=lambda: remote, batch=1)
+    assert len(timeouts) >= 2
+    assert timeouts[0] == 3.0  # while pending > 0
+    assert timeouts[1] == 15.0  # idle / pending == 0
+
+
+def test_worker_backoff_on_error(sync_settings):
+    conn = connect(sync_settings.db_path)
+    migrate(conn)
+    conn.execute("INSERT INTO users (email, display_name) VALUES ('err@test.com', 'Err');")
+    conn.commit()
+    conn.close()
+
+    remote = FakeRemote()
+    remote.fail_with = RemoteError("network timeout")
+
+    timeouts: list[float | None] = []
+
+    class RecordErrorTimeouts(threading.Event):
+        def wait(self, timeout=None):
+            timeouts.append(timeout)
+            if len(timeouts) >= 3:
+                self.set()
+                return True
+            return False
+
+    stop = RecordErrorTimeouts()
+    worker.run(sync_settings, stop, remote_factory=lambda: remote)
+
+    assert timeouts == [5.0, 10.0, 20.0]
+
+    conn = connect(sync_settings.db_path)
+    cur = conn.cursor()
+    cur.execute("SELECT k, v FROM sync_state;")
+    state = dict(cur.fetchall())
+    conn.close()
+
+    assert state["last_error"] == "RemoteError"
+    assert "last_error_at" in state
+    assert state["consecutive_errors"] == "3"
+
+
+def test_worker_heartbeat_cadence(sync_settings):
+    conn = connect(sync_settings.db_path)
+    migrate(conn)
+    conn.close()
+
+    remote = FakeRemote()
+    fake_time = [1000.0]
+
+    def current_time() -> float:
+        return fake_time[0]
+
+    heartbeat_calls: list[float] = []
+    original_hb = remote.heartbeat
+
+    def tracked_hb():
+        heartbeat_calls.append(fake_time[0])
+        original_hb()
+
+    remote.heartbeat = tracked_hb
+
+    class AdvanceClockEvent(threading.Event):
+        def wait(self, timeout=None):
+            if len(heartbeat_calls) == 1:
+                # Advance clock by 6 hours (21600s)
+                fake_time[0] += 21600.0
+            elif len(heartbeat_calls) >= 2:
+                self.set()
+                return True
+            return False
+
+    stop = AdvanceClockEvent()
+    worker.run(sync_settings, stop, remote_factory=lambda: remote, time_fn=current_time)
+
+    assert len(heartbeat_calls) == 2
+    assert heartbeat_calls[0] == 1000.0
+    assert heartbeat_calls[1] == 22600.0
+
+
+def test_health_block_shape_disabled(tmp_path):
+    settings = Settings(
+        PUBLIC_BASE_URL="https://getjoblens.vercel.app/",
+        JOBLENS_DB_PATH=tmp_path / "t.db",
+        JOBLENS_SECRET_KEY=None,
+    )
+    conn = connect(settings.db_path)
+    migrate(conn)
+    conn.close()
+
+    probe = HealthProbe(settings.db_path, settings=settings)
+    snap = probe.check()
+    assert snap.supa == {
+        "enabled": False,
+        "pending": 0,
+        "oldest_age_s": None,
+        "last_ok_at": None,
+    }
+    probe.close()
+
+
+def test_health_block_shape_enabled(sync_settings):
+    conn = connect(sync_settings.db_path)
+    migrate(conn)
+
+    # Insert outbox item and state
+    two_min_ago = (datetime.now(UTC) - timedelta(seconds=120)).strftime("%Y-%m-%dT%H:%M:%SZ")
+    conn.execute(
+        "INSERT INTO sync_outbox (tbl, key, op, queued_at) VALUES ('users', 'test-uid', 'upsert', ?);",
+        (two_min_ago,),
+    )
+    conn.execute(
+        "INSERT INTO sync_state (k, v) VALUES ('last_ok_at', '2026-11-01T10:00:00Z');",
+    )
+    conn.commit()
+    conn.close()
+
+    probe = HealthProbe(sync_settings.db_path, settings=sync_settings)
+    snap = probe.check()
+    assert snap.supa["enabled"] is True
+    assert snap.supa["pending"] == 1
+    assert snap.supa["oldest_age_s"] is not None
+    assert 115 <= snap.supa["oldest_age_s"] <= 130
+    assert snap.supa["last_ok_at"] == "2026-11-01T10:00:00Z"
+    probe.close()
+
+
+def test_healthz_endpoint_includes_supa(sync_settings):
+    with TestClient(create_app(sync_settings)) as client:
+        r = client.get("/healthz")
+        assert r.status_code == 200
+        data = r.json()
+        assert "supa" in data
+        assert data["supa"]["enabled"] is True
+        assert data["supa"]["pending"] == 0
+        assert data["supa"]["oldest_age_s"] is None
+        assert data["supa"]["last_ok_at"] is None
+
+
+def test_cli_supa_subcommands(tmp_path, monkeypatch, capsys):
+    from joblens import cli
+
+    db_path = tmp_path / "cli.db"
+    conn = connect(db_path)
+    migrate(conn)
+    conn.execute("INSERT INTO users (email, display_name) VALUES ('cli@example.test', 'CLI');")
+    conn.commit()
+    conn.close()
+
+    monkeypatch.setenv("JOBLENS_DB_PATH", str(db_path))
+    monkeypatch.setenv("JOBLENS_SECRET_KEY", "")
+
+    # backfill works without Supabase secret (only local SQLite)
+    ret_backfill = cli.main(["supa", "backfill"])
+    assert ret_backfill == 0
+    out = capsys.readouterr().out
+    assert '"enqueued": 1' in out
+
+    # run refuses without secret
+    assert cli.main(["supa", "run"]) == 2
+
+    # push-once refuses without secret
+    assert cli.main(["supa", "push-once"]) == 2
+
+    # verify refuses without secret
+    assert cli.main(["supa", "verify"]) == 2

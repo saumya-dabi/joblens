@@ -37,7 +37,9 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         conn = connect(settings.db_path)
         applied = migrate(conn)
         app.state.db = conn
-        app.state.health = HealthProbe(settings.db_path, conn)  # QA-05: own read connection + cached count
+        app.state.health = HealthProbe(
+            settings.db_path, conn, settings=settings
+        )  # QA-05: own read connection + cached count
         log.info("startup", extra={"db": str(settings.db_path), "migrations_applied": applied})
         # S5: load the ranking caches (job snapshot, vector index, query model) in a background thread, read-only,
         # so the first feed after a restart is fast. Returns at once; off under pytest and with JOBLENS_WARMUP=0.
@@ -121,7 +123,13 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         except Exception as exc:  # surfaced to the uptime check
             log.exception("healthz failed")
             return JSONResponse({"status": "error", "error": type(exc).__name__}, status_code=503)
-        return {"status": "ok", "version": __version__, "schema": snap.schema, "open_jobs": snap.open_jobs}
+        return {
+            "status": "ok",
+            "version": __version__,
+            "schema": snap.schema,
+            "open_jobs": snap.open_jobs,
+            "supa": snap.supa,
+        }
 
     from joblens.web import mount as mount_web  # P5 web pages, /static and HTML error pages
 
