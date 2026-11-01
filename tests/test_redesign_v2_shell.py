@@ -257,7 +257,7 @@ def test_stylesheet_carries_the_v2_shell_components():
         ".meter .dots i.used",
         ".tok {",
         ".pop {",
-        ".v-strong {",
+        ".v.v-strong {",  # scoped to the verdict mark (wave-1 fix I1)
         ".onescore {",
         ".sbar-cap {",
         ".demo-strip {",

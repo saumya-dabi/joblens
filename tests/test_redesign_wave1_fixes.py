@@ -20,8 +20,7 @@ def _rules(css: str) -> list[tuple[list[str], str]]:
     """(selectors, body) for every innermost rule; @media wrappers fall away because only brace-free bodies match."""
     css = re.sub(r"/\*.*?\*/", "", css, flags=re.S)
     return [
-        ([s.strip() for s in sel.split(",")], body)
-        for sel, body in re.findall(r"([^{}]+)\{([^{}]*)\}", css)
+        ([s.strip() for s in sel.split(",")], body) for sel, body in re.findall(r"([^{}]+)\{([^{}]*)\}", css)
     ]
 
 

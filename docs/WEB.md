@@ -41,7 +41,9 @@ the router, `/static` and the HTML error pages (API paths keep JSON errors). Tes
   buttons, popovers and spinners animate briefly, and everything is off under `prefers-reduced-motion`.
 - Static files are versioned (`?v=mtime`) and served with `Cache-Control: public, max-age=86400`; every page and partial
   keeps the app's `no-store`. All absolute URLs (canonical, `og:url`, `og:image`, the status link) come from
-  `settings.absolute_url`. `static/og.png` (1200x630) is a capture of the landing hero.
+  `settings.absolute_url`. `static/og.png` (1200x630) is the v2 landing hero (headline + the fictional
+  specimen), captured by `deploy/brand/capture_og.py`; it is served through `static()` (versioned URL), because the
+  quick-tunnel edge caches unversioned PNGs for a day.
 - HTMX partial responses are always 200 (htmx 2 doesn't swap 4xx/5xx and logs them as console errors); validation
   errors render inside the partial. Every form also works without JavaScript (normal POST, 303 redirect or 422 page).
 

@@ -103,12 +103,13 @@
   </div>
   <table class="points">
     <caption>The estimate: {{ signals }} signals, {{ view.COMPONENTS|sum(attribute=2) }} points</caption>
+    <thead class="visually-hidden"><tr><th scope="col">Signal</th><th scope="col">What it measures</th><td></td><th scope="col">Points</th></tr></thead>
     <tbody>
       {%- for key, label, w, help in view.COMPONENTS %}
       <tr><th scope="row">{{ label }}</th><td class="help">{{ help }}</td><td class="pbar" aria-hidden="true"><span class="pb" style="width: {{ (100 * w / top)|round|int }}%"></span></td><td class="pts">{{ w }}</td></tr>
       {%- endfor %}
     </tbody>
-    <tfoot><tr><td colspan="3">Total</td><td class="pts">{{ view.COMPONENTS|sum(attribute=2) }}</td></tr></tfoot>
+    <tfoot><tr><th scope="row" colspan="3">Total</th><td class="pts">{{ view.COMPONENTS|sum(attribute=2) }}</td></tr></tfoot>
   </table>
 </div></section>
 

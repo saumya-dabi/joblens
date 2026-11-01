@@ -29,6 +29,8 @@
   --s1: 4px; --s2: 8px; --s3: 12px; --s4: 16px; --s5: 24px; --s6: 32px; --s7: 48px; --s8: 64px; --s9: 96px;
   --r-token: 4px; --r-sm: 6px; --r-control: 8px; --r-md: 10px; --r-lg: 14px; --r-pill: 999px;
   --gutter: clamp(16px, 4vw, 40px);
+  /* the sticky top bar's row height (56 px on phones): sticky panels and anchor targets sit below it */
+  --bar-h: 64px;
   --max: 1200px;
   --shadow-pop: 0 2px 4px rgb(20 23 28 / 0.06), 0 12px 32px -12px rgb(20 23 28 / 0.28);
   --shadow-specimen: 0 1px 2px rgb(20 23 28 / 0.05), 0 24px 48px -28px rgb(20 23 28 / 0.3);
@@ -73,7 +75,8 @@
 
 /* ---------- base ---------- */
 *, *::before, *::after { box-sizing: border-box; }
-html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; scrollbar-color: var(--on-ink-2) transparent; }
+html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; scrollbar-color: var(--on-ink-2) transparent;
+  scroll-padding-top: calc(var(--bar-h) + 8px); }
 body { margin: 0; background: var(--ground); color: var(--ink); font: 400 1rem/1.55 var(--font-text);
   font-variant-numeric: tabular-nums; -webkit-font-smoothing: antialiased; -moz-osx-font-smoothing: grayscale;
   caret-color: var(--lens); min-height: 100vh; display: flex; flex-direction: column; }
@@ -107,6 +110,7 @@ q { quotes: "\201C" "\201D"; }
 .icon-lg { width: 1.75rem; height: 1.75rem; }
 .icon-xl { width: 2.75rem; height: 2.75rem; }
 .icon-lens { color: var(--ink); }
+.btn .icon-lens { color: inherit; }
 .hint { color: var(--ink-3); font-size: var(--t-sm); }
 .js .js-hide { display: none !important; }
 
@@ -171,7 +175,7 @@ q { quotes: "\201C" "\201D"; }
 /* ---------- top bar: paper, 64 px (56 on phones), sticky; lockup, nav, meter, Sign in / account, Menu ---------- */
 .room { background: var(--room); color: var(--room-ink); }
 .topbar { background: var(--paper); color: var(--ink); border-bottom: 1px solid var(--rule); position: sticky; top: 0; z-index: 30; }
-.topbar-inner { display: flex; align-items: center; gap: var(--s5); min-height: 64px; }
+.topbar-inner { display: flex; align-items: center; gap: var(--s5); min-height: var(--bar-h); }
 .lockup { display: inline-flex; align-items: center; gap: 10px; min-height: 44px; flex: none; color: var(--ink);
   text-decoration: none; font-weight: 700; font-size: 1.1875rem; letter-spacing: -0.015em; line-height: 1; }
 .lockup:hover { color: var(--ink); }
@@ -229,12 +233,14 @@ q { quotes: "\201C" "\201D"; }
 .page-home .footer .lockup, .page-home .footer-links a { color: var(--on-ink); }
 .page-home .footer :focus-visible { outline-color: var(--paper); }
 
-/* ---------- verdict mark: 16 px shape + the word, in the verdict colour, on the text baseline ---------- */
+/* ---------- verdict mark: 16 px shape + the word, in the verdict colour, on the text baseline ----------
+   Scoped to .v: v1 blocks (report cards, gap articles, gauges, tallies) still carry bare v-* classes, and the gap
+   colour is for the verdict mark only. */
 .v { display: inline; font-weight: 700; font-size: 0.875rem; white-space: nowrap; }
 .v svg { display: inline-block; width: 16px; height: 16px; vertical-align: -3px; margin-right: 6px; }
-.v-strong { color: var(--strong); }
-.v-partial { color: var(--partial); }
-.v-gap { color: var(--gap); }
+.v.v-strong { color: var(--strong); }
+.v.v-partial { color: var(--partial); }
+.v.v-gap { color: var(--gap); }
 
 /* ---------- citation token [L4] and its popover (hover and focus; Esc and viewport clamping in app.js) ---------- */
 .tok-wrap { position: relative; display: inline-block; }
@@ -389,7 +395,7 @@ sup.fn { margin-left: 3px; }
 .page-home .points td.pbar { width: 22%; padding-left: 16px; }
 .page-home .points .pb { display: block; height: 6px; border-radius: 3px; background: var(--ink); }
 .page-home .points td.pts { width: 48px; text-align: right; font-weight: 700; font-size: 1.0625rem; }
-.page-home .points tfoot td { border-bottom: 0; padding-top: 14px; font-weight: 700; }
+.page-home .points tfoot th, .page-home .points tfoot td { border-bottom: 0; padding-top: 14px; font-weight: 700; }
 
 /* "Where the jobs come from": live counts from the index stats */
 .page-home .counts { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); margin-top: 40px;
@@ -469,7 +475,7 @@ sup.fn { margin-left: 3px; }
 .pagehead-actions { margin-left: auto; display: flex; gap: var(--s3); }
 .feed-grid { display: grid; grid-template-columns: 248px minmax(0, 1fr); gap: var(--s6); align-items: start; padding-bottom: var(--s8); }
 .feed-main { min-width: 0; }
-.filters { position: sticky; top: var(--s4); background: var(--paper); border: 1px solid var(--rule);
+.filters { position: sticky; top: calc(var(--bar-h) + var(--s4)); background: var(--paper); border: 1px solid var(--rule);
   border-radius: var(--r); padding: var(--s2) var(--s4); }
 .filters summary { display: flex; align-items: center; gap: 8px; font-weight: 700; font-size: var(--t-md);
   min-height: 44px; cursor: pointer; list-style: none; }
@@ -748,7 +754,7 @@ progress::-moz-progress-bar { background: var(--ink); border-radius: 999px; }
 .breakdown tbody th { white-space: nowrap; }
 .breakdown .num { white-space: nowrap; font-variant-numeric: tabular-nums; }
 .breakdown mark { display: inline-block; margin: 0 0.1rem 0.2rem 0; }
-.detail-desc { position: sticky; top: 1rem; max-height: calc(100vh - 2rem); overflow: auto; }
+.detail-desc { position: sticky; top: calc(var(--bar-h) + var(--s4)); max-height: calc(100vh - var(--bar-h) - 2rem); overflow: auto; }
 .desc { white-space: pre-line; color: var(--ink-2); font-size: 0.975rem; max-width: 70ch; overflow-wrap: anywhere; }
 
 /* ---------- saved: rows on one panel, separated by rules (not cards) ---------- */
@@ -957,6 +963,7 @@ progress::-moz-progress-bar { background: var(--ink); border-radius: 999px; }
   .page-home .counts { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 @media (max-width: 600px) {
+  :root { --bar-h: 56px; }
   body { font-size: 1rem; }
   .hero { padding-top: 28px; }
   .hero-grid { row-gap: 20px; }
@@ -981,7 +988,7 @@ progress::-moz-progress-bar { background: var(--ink); border-radius: 999px; }
   .page-home .points td.help { grid-column: 1 / -1; grid-row: 2; font-size: 0.875rem; }
   .page-home .points td.pts { grid-column: 2; grid-row: 1; width: auto; }
   .page-home .points tfoot tr { border-bottom: 0; padding-top: 14px; }
-  .topbar-inner { gap: var(--s3); min-height: 56px; }
+  .topbar-inner { gap: var(--s3); }
   .topbar-right { gap: 10px; }
   .lockup { font-size: 1.0625rem; }
   .lockup svg { width: 26px; height: 26px; }
