@@ -1,14 +1,23 @@
-{% from "_macros.html" import icon %}
-<form class="save-form" method="post" action="/saved/{{ job_id }}" hx-post="/saved/{{ job_id }}" hx-target="this" hx-swap="outerHTML">
+{%- set job_title = title or "this job" -%}
+<form class="save-form action" method="post" action="/saved/{{ job_id }}" hx-post="/saved/{{ job_id }}" hx-target="this" hx-swap="outerHTML">
   <input type="hidden" name="next" value="{{ nxt }}">
   {% if status and status != "saved" %}
-  <a class="btn btn-saved btn-sm" href="/tracker">{{ icon("bookmark-fill") }} {{ STATUS_LABELS.get(status, status) }}<span class="visually-hidden"> (open the tracker)</span></a>
+  <a class="icon-btn action" href="/tracker" aria-pressed="true" aria-label="Tracking at {{ STATUS_LABELS.get(status, status) }}: {{ job_title }} (open tracker)">
+    <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="currentColor" stroke="currentColor" stroke-width="1.75"><path d="M6.5 3.5h11v17l-5.5-4-5.5 4z"/></svg>
+    <span class="visually-hidden">Saved. {{ STATUS_LABELS.get(status, status) }}</span>
+  </a>
   {% elif status %}
   <input type="hidden" name="action" value="unsave">
-  <button class="btn btn-saved btn-sm" type="submit" data-autofocus-target>{{ icon("bookmark-fill") }} Saved<span class="visually-hidden">. Press to remove from saved jobs</span></button>
+  <button class="icon-btn action" type="submit" aria-pressed="true" aria-label="Saved: {{ job_title }}. Press to unsave." data-autofocus-target>
+    <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="currentColor" stroke="currentColor" stroke-width="1.75"><path d="M6.5 3.5h11v17l-5.5-4-5.5 4z"/></svg>
+    <span class="visually-hidden">Saved</span>
+  </button>
   {% else %}
   <input type="hidden" name="action" value="save">
-  <button class="btn btn-quiet btn-sm" type="submit" data-autofocus-target>{{ icon("bookmark") }} Save<span class="visually-hidden"> this job</span></button>
+  <button class="icon-btn action" type="submit" aria-pressed="false" aria-label="Save {{ job_title }}" data-autofocus-target>
+    <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M6.5 3.5h11v17l-5.5-4-5.5 4z"/></svg>
+    <span class="visually-hidden">Save</span>
+  </button>
   {% endif %}
   {% if error %}<span class="inline-error" role="alert">{{ error }}</span>{% endif %}
 </form>

@@ -76,7 +76,7 @@ def test_sample_feed_shows_ranked_cards_banner_and_ctas(client):
         assert f'href="/jobs/{jid}"' in html
     assert "?p=" not in html and "/p/" not in html
     assert "/saved/" not in html  # no save buttons without a session
-    assert "Match score" in html  # the real feed's gauge partial
+    assert "estimate" in html  # the real feed's card partial
 
 
 def test_sample_feed_is_indexable_with_full_seo(client):

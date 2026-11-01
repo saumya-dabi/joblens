@@ -1,10 +1,9 @@
-{# The score column, evidence line and must-have line of a job card. Swapped in place by the deep check (the
-   element with id="fit-<job>" uses display: contents, so these pieces sit in the card's grid). With a deep-check
-   fit: the fit gauge in its band colour (with the cap when capped), the first credited requirement with its quoted
-   resume line, and the must-have line. Without one: the first-pass match gauge, skill chips and a pending line. #}
-{% from "_macros.html" import icon, gauge, vmark %}
+{# The score block and evidence lines for a job card.
+   In v2 (DR-022), every job has one score with state estimate/checked and cap on the same bar.
+   Swapped out-of-band by deep check into .fit-slot (which has display: contents). #}
+{% from "_macros.html" import score, verdict, token %}
+{%- set is_closed = closed or (it is defined and (it.closed or (it.closed_at is defined and it.closed_at is not none))) -%}
 {%- if fit -%}
-{%- set kind = BAND_CLASS.get(fit.band, "gap") -%}
 {%- set reqs = fit.requirements or [] -%}
 {%- set gaps = fit.must_gaps or [] -%}
 {%- set ngaps = gaps|length -%}
@@ -12,43 +11,54 @@
 {%- set cap = (CAP_ONE_GAP if ngaps <= 1 else CAP_MULTI_GAP) if fit.capped else None -%}
 {%- set cited = reqs|selectattr("evidence_text")|rejectattr("verdict", "equalto", "gap")|list -%}
 {%- set best = (cited|selectattr("verdict", "equalto", "strong")|selectattr("must")|list + cited|selectattr("verdict", "equalto", "strong")|list + cited)|first -%}
-<div class="score band-{{ kind }}">
-  {{ gauge(fit.score, kind, cap=cap) }}
-  <span class="score-num" aria-hidden="true">{{ fit.score }}</span>
-  <span class="score-band" aria-hidden="true">{{ fit.band }} fit</span>
-  <span class="score-kind" aria-hidden="true">deep check</span>
-  <span class="visually-hidden">Fit score {{ fit.score }} out of 100, {{ fit.band|lower }} fit{% if cap %}, capped at {{ cap }} because {{ "one must-have is" if ngaps <= 1 else ngaps ~ " must-haves are" }} missing{% endif %}.</span>
-</div>
-{%- if best %}
-<p class="evidence v-{{ best.verdict }}">{{ vmark(best.verdict, word=False) }}<span><span class="visually-hidden">{{ best.verdict|capitalize }}: </span><span class="req">{{ "Must" if best.must else "Nice" }}: {{ best.text }}</span> &larr; <q>{{ best.evidence_text }}</q></span></p>
-{%- elif skills is defined and skills %}
-<p class="evidence"><span class="hint">In the posting:</span><span class="skillchips">{% for s in skills[:4] %}<span class="chip">{{ s }}</span>{% endfor %}</span></p>
-{%- endif %}
-{%- if fit.capped %}
-<p class="mustline capped">{{ icon("x", cls="icon-sm") }}<span>Capped: {{ ngaps or "a" }} must-have{{ "s" if ngaps > 1 else "" }} missing{% if gaps %} ({{ gaps|map("truncate", 60, True, "…")|join(", ") }}){% endif %}. Held at {{ cap }}.</span></p>
-{%- elif ngaps %}
-<p class="mustline capped">{{ icon("x", cls="icon-sm") }}<span>{{ ngaps }} must-have{{ "s" if ngaps > 1 else "" }} missing: {{ gaps|map("truncate", 60, True, "…")|join(", ") }}</span></p>
-{%- elif fit.source == "fallback" %}
-<p class="mustline pending">{{ fallback_reason(fit.note) }}</p>
-{%- elif n_must %}
-<p class="mustline ok">{{ icon("check", cls="icon-sm") }}<span>All {{ n_must }} must-have{{ "s" if n_must != 1 else "" }} backed by your resume</span></p>
+{%- if fit.source == "fallback" %}
+{{ score(fit.score, "estimate") }}
+{%- if is_closed %}
+<p class="line closed-note">This posting has closed. It stays here because you saved it; the tracker keeps your notes.</p>
 {%- else %}
-<p class="mustline pending">No must-haves listed in the posting.</p>
+<p class="line est">{{ fallback_reason(fit.note) }}</p>
 {%- endif %}
-{%- if fit.source == "fallback" and (fit.capped or ngaps) %}
-<p class="fallback">{{ fallback_reason(fit.note) }}</p>
+{%- else %}
+{{ score(fit.score, "checked", cap=cap) }}
+{%- if is_closed %}
+<p class="line closed-note">This posting has closed. It stays here because you saved it; the tracker keeps your notes.</p>
+{%- else %}
+  {%- if best %}
+  {%- set lid = best.evidence_line_id or best.evidence_line or "L4" -%}
+  {%- set quote = best.evidence_text -%}
+  {%- set j_id = jid if jid is defined else (it.job_id if it is defined else 1) -%}
+  {%- set scope_id = "pop-j" ~ j_id ~ "-" ~ lid -%}
+  <p class="line">{{ verdict(best.verdict) }} <span class="req">{{ best.text }}</span><span class="sep">·</span><q>{{ quote }}</q>&nbsp;{{ token(lid, quote, source=best.source or None, href="/jobs/" ~ j_id ~ "#" ~ lid, scope=scope_id) }}</p>
+  {%- endif %}
+  {%- if fit.capped %}
+  {%- set cap_val = cap or CAP_ONE_GAP -%}
+  <p class="line cap">{{ verdict("gap") }} Capped: {{ ngaps or "1" }} must-have{{ "s" if ngaps > 1 else "" }} missing{% if gaps %} ({{ gaps|map("truncate", 60, True, "…")|join(", ") }}){% endif %}. Capped at {{ cap_val }}.</p>
+  {%- elif ngaps %}
+  <p class="line cap">{{ verdict("gap") }} {{ ngaps }} must-haves missing: {{ gaps|map("truncate", 60, True, "…")|join(", ") }}</p>
+  {%- elif n_must %}
+  <p class="line ok">All {{ n_must }} must-have{{ "s" if n_must != 1 else "" }} backed by your resume.</p>
+  {%- endif %}
 {%- endif %}
-{%- elif match_score is defined and match_score is not none -%}
-{%- set m = match_score|round|int -%}
-<div class="score band-match">
-  {{ gauge(m, "match") }}
-  <span class="score-num" aria-hidden="true">{{ m }}</span>
-  <span class="score-band" aria-hidden="true">Match</span>
-  <span class="score-kind" aria-hidden="true">first pass</span>
-  <span class="visually-hidden">Match score {{ m }} out of 100, first pass.</span>
-</div>
-{%- if skills is defined and skills %}
-<p class="evidence"><span class="hint">In the posting:</span><span class="skillchips">{% for s in skills[:4] %}<span class="chip">{{ s }}</span>{% endfor %}{% if skills|length > 4 %}<span class="chip-more">+{{ skills|length - 4 }} more</span>{% endif %}</span></p>
 {%- endif %}
-<p class="mustline pending">Not deep-checked yet. The match score uses title, skills, level, place, freshness, pay and competition.</p>
+{%- else -%}
+{%- set m = (match_score if match_score is not none else (it.score if it is defined else 0))|round|int -%}
+{{ score(m, "estimate") }}
+{%- if is_closed %}
+<p class="line closed-note">This posting has closed. It stays here because you saved it; the tracker keeps your notes.</p>
+{%- else %}
+  {%- set ev = it.evidence if it is defined and it.evidence else {} -%}
+  {%- set overlap = it.closest_overlap if it is defined and it.closest_overlap else (ev.closest_overlap if ev and ev.closest_overlap else None) -%}
+  {%- if not overlap -%}
+    {%- set sk = skills if skills is defined and skills else (ev.matched_skills if ev and ev.matched_skills else []) -%}
+    {%- set tt = ev.matched_title_tokens if ev and ev.matched_title_tokens else [] -%}
+    {%- if sk -%}
+      {%- set overlap = sk[:3]|join(", ") -%}
+    {%- elif tt -%}
+      {%- set overlap = "roles matching " ~ (tt|join(", ")) -%}
+    {%- else -%}
+      {%- set overlap = "title and background match your profile" -%}
+    {%- endif -%}
+  {%- endif -%}
+  <p class="line est">{% if not overlap.lower().startswith("closest overlap") %}Closest overlap: {% endif %}{{ overlap }}{% if not overlap.endswith(".") %}.{% endif %}</p>
+{%- endif %}
 {%- endif -%}

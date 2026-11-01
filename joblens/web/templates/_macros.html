@@ -53,9 +53,9 @@
 {# Citation token [L4]: a link (works with no script) plus a role="tooltip" popover that opens on hover and focus
    (CSS) and closes on Esc (app.js). pop_id() makes the ids unique per page: pop-L4, then pop-L4-2. Glue it to the quote
    it cites with a no-break space at the call site. #}
-{% macro token(line_id, quote, source=None, href=None) -%}
+{% macro token(line_id, quote, source=None, href=None, scope=None) -%}
 {%- set lid = line_id|string -%}
-{%- set pid = pop_id(lid) -%}
+{%- set pid = pop_id(lid, scope=scope) -%}
 <span class="tok-wrap"><a class="tok" href="{{ href or '#' ~ lid }}" aria-describedby="{{ pid }}">[{{ lid }}]</a><span class="pop" role="tooltip" id="{{ pid }}"><span class="pop-src">Line {{ lid[1:] if lid[:1] == "L" else lid }} of your resume{% if source %} · {{ source }}{% endif %}</span><q>{{ quote }}</q></span></span>
 {%- endmacro %}
 
@@ -92,10 +92,14 @@
 </svg>
 {%- endmacro %}
 
-{# Verdict mark: shape + colour, followed by the word (Strong, Partial, Gap). The parent carries .v-<verdict>. #}
+{# Verdict mark: shape + colour, followed by the word (Strong, Partial, Gap). v2 contract. #}
 {% macro vmark(verdict, word=True) -%}
-<span class="vmark" aria-hidden="true">{% if verdict == "strong" %}<svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>{% elif verdict == "gap" %}<svg viewBox="0 0 24 24"><path d="M7 7l10 10M17 7 7 17"/></svg>{% endif %}</span>
-{%- if word %} <span class="vword">{{ {"strong": "Strong", "partial": "Partial", "gap": "Gap"}.get(verdict, verdict|capitalize) }}</span>{% endif -%}
+{%- set v = verdict|lower -%}
+<span class="v v-{{ v }}"><svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false">
+{%- if v == "strong" %}<circle cx="8" cy="8" r="8" fill="currentColor"/><path d="M4.5 8.3l2.3 2.3 4.7-4.9" fill="none" stroke="#fff" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/>
+{%- elif v == "partial" %}<circle cx="8" cy="8" r="7" fill="none" stroke="currentColor" stroke-width="2"/><path d="M8 1a7 7 0 0 0 0 14z" fill="currentColor"/>
+{%- elif v == "gap" %}<circle cx="8" cy="8" r="7" fill="none" stroke="currentColor" stroke-width="2"/><path d="M5.6 5.6l4.8 4.8M10.4 5.6l-4.8 4.8" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/>
+{%- endif %}</svg>{% if word %}{{ {"strong": "Strong", "partial": "Partial", "gap": "Gap"}.get(v, v|capitalize) }}{% endif %}</span>
 {%- endmacro %}
 
 {% macro cbar(components, label_prefix="Score breakdown") -%}

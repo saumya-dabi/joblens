@@ -1,12 +1,13 @@
 {% from "_macros.html" import icon %}
 <section id="results" class="results" aria-labelledby="results-h">
   <h2 id="results-h" class="visually-hidden">Results</h2>
-  <p class="results-head" role="status">
-    <strong class="num">{{ "{:,}".format(total) }}</strong> <span>{{ "job matches" if total == 1 else "jobs match" }}{% if filter_query %} these filters{% endif %}{% if items %}, best first{% endif %}.</span>
-  </p>
+  <div class="results-head">
+    <p class="count"><b>{{ "{:,}".format(total) }}</b> {{ "job matches" if total == 1 else "jobs match" }}{% if filter_query %} these filters{% endif %}{% if items %}, best fit first{% endif %}.</p>
+    <p class="explain">Each job has one score. An <b>estimate</b> adds up seven signals from the posting and your profile. <b>Checked</b> means the deep check read the posting requirement by requirement: every credited line is cited, like <span class="nw"><span class="tok-wrap"><a class="tok" href="#L4" aria-describedby="pop-feed-L4">[L4]</a><span class="pop" role="tooltip" id="pop-feed-L4"><span class="pop-src">Line 4 of your resume · Brightline Health, 2021–2025</span><q>Wrote the SQL behind the weekly self-serve funnel dashboard used by 6 teams.</q></span></span>,</span> and a missing must-have caps the score on the same bar.</p>
+  </div>
   {% include "partials/deep_check.html" %}
   {% if items %}
-  <ol class="job-list" id="job-list" start="{{ offset + 1 }}">
+  <ol class="jobs job-list" id="job-list" aria-label="Ranked jobs" start="{{ offset + 1 }}">
     {% for it in items %}{% include "partials/job_card.html" %}{% endfor %}
   </ol>
   {% include "partials/more_button.html" %}
@@ -14,7 +15,7 @@
   <div class="state">
     <h3 class="h2">No jobs pass these filters</h3>
     {#- QA-22 (run 11): name one filter as the cause only when it is the only one on. -#}
-    {%- set n_on = (1 if filters.age else 0) + (1 if filters.min_fit != '0' else 0) + (1 if filters.remote else 0) + (1 if filters.seniority else 0) + (1 if filters.source else 0) %}
+    {%- set n_on = (1 if filters.age else 0) + (1 if filters.min_fit != '0' else 0) + (1 if filters.remote else 0) + (1 if filters.seniority else 0) + (1 if filters.source else 0) -%}
     <p>{% if n_on == 1 and filters.age %}Nothing was posted inside that window{% elif n_on == 1 and filters.min_fit != '0' %}No job reaches a match of {{ filters.min_fit }}{% elif n_on > 1 %}No job passes all {{ n_on }} filters at once{% else %}The filter you picked leaves nothing{% endif %}. Try a longer posting window, a lower minimum match, or fewer levels.</p>
     <div class="state-actions">
       {% if filters.age and filters.age|int < 3 %}<a class="btn btn-secondary" href="/p/{{ profile_id }}/feed?age=3">Show the last 3 days</a>{% endif %}

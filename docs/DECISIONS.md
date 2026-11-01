@@ -26,6 +26,10 @@ the spike evidence, or its margin is more than 10 points.
 | DR-014 | Ownership of user-brought jobs (guest sentinel + session, links to public jobs) | FROZEN (run 5) | live privacy check |
 | DR-015 | Drop Adzuna and Jooble (owner, P9) | FIXED (run 6) | INBOX 2026-10-30 |
 | DR-016 | Free trial attempts for guests and site-wide AI budget fallback | FROZEN (run 7) | INBOX 2026-10-30, tests/test_ai_trial.py |
+| DR-017 | S6 feed SEO is judged on the public sample feed | FIXED (run 11) | owner decision U6 |
+| DR-022 | One score per job with state (estimate / checked) and cap on the same bar | FROZEN | Task D4 |
+| DR-023 | Type is Public Sans (text) + Atkinson Hyperlegible Mono (line ids only) | FIXED | owner approved |
+| DR-024 | Direction "Cited": citation token, verdict by shape + word + colour, lens blue accent | FIXED | owner approved |
 
 > Audit note (run 3): run 2 marked every DR FROZEN without spike evidence and deleted the option analyses. They
 > were restored from commit 83773fe and re-scored below with the S1 to S5 evidence.
@@ -330,6 +334,15 @@ U6 option "S6: measure /jobs/sample". `measure_s6` now audits landing, `/jobs/sa
 the sample feed must meet all four targets. The private feed must still meet Perf/A11y/BP, and its SEO is waived only
 when `failing_seo_audits == ["is-crawlable"]`; any other SEO failure still fails the row. Tests in
 `tests/test_scorecard.py` cover the waiver and its limits. Private feeds stay noindex.
+
+## DR-022: One score per job with state (estimate / checked) and cap on the same bar (FROZEN, 2026-11-01)
+**Context.** The v1 design displayed two numbers for a job: a "Match score" (first-pass rules/embeddings) and a "Fit score" (AI deep check), along with an 11-tick gauge and High/Medium/Low badges. Users were confused by having two competing numbers for the same job, and the 11-tick gauge took excessive vertical space.
+
+**Decision.**
+1. Every job has exactly one score (0-100), with an explicit state word: **estimate** (first pass based on profile and posting signals) or **checked** (deep check evaluated requirements against the resume).
+2. The score bar displays the score fill (hatched for estimates, solid ink for checked), with a cap tick and hatched cap zone directly on the bar when a must-have requirement is missing.
+3. Accessible sentence: "Score N out of 100, estimate" or "Score N out of 100, checked" (plus ", capped at N" when capped).
+4. The feed cards are compact (≤ 240px on phone, ≥ 3 cards per 844px height), removing the repeated "not deep-checked" sentence, skill pills, and 11-tick gauge. The results header explains estimate vs checked once per page.
 
 ## DR-023: Type is Public Sans (text) + Atkinson Hyperlegible Mono (line ids only) (FIXED, 2026-10-31, owner approved)
 **Context.** The "Cited" redesign (DESIGN.md v2) replaces the v1 optician world's Optician Sans + Atkinson

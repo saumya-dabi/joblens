@@ -221,7 +221,7 @@ def test_your_jobs_strip_on_feed_page(two_guests):
         "From your Naukri alert" in section and "Synced by extension" in section and "Pasted link" in section
     )
     chef_score = round(by_id[chef]["score"])
-    assert f"match score {chef_score} out of 100" in section
+    assert f"Score {chef_score} out of 100, estimate" in section
     pos = [section.index(f'href="/jobs/{j}?p=') for j in newest_first[:10]]
     assert pos == sorted(pos)  # newest first
     assert f'href="/jobs/{ids[0]}?p=' not in section and f'href="/jobs/{ids[1]}?p=' not in section

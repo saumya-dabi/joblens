@@ -18,23 +18,25 @@ def _macro(name: str):
 
 
 def test_gauge_fills_to_the_score_and_marks_the_cap():
-    plain = str(_macro("gauge")(81, "strong"))
-    assert 'class="gauge g-strong"' in plain and 'aria-hidden="true"' in plain
-    assert 'stroke-dasharray="127.23 999"' in plain  # 157.08 * 0.81
-    assert "capzone" not in plain and "capline" not in plain
-    assert 'href="#gauge-ticks"' in plain
-    capped = str(_macro("gauge")(69, "partial", cap=CAP_ONE_GAP))
-    assert 'stroke-dasharray="0 108.39 48.69 999"' in capped  # cap zone from 69 to 100
-    assert 'transform="rotate(34.2 60 60)"' in capped  # cap line at 69 on the 0-100 arc
-    assert "capline" in str(_macro("gauge")(30, "gap", cap=CAP_MULTI_GAP))
-    clamped = str(_macro("gauge")(140, "match"))
-    assert 'stroke-dasharray="157.08 999"' in clamped
+    plain = str(_macro("score")(81, "checked"))
+    assert 'class="onescore"' in plain
+    assert 'class="onescore-num" aria-hidden="true">81<' in plain
+    assert 'class="onescore-state is-checked" aria-hidden="true">checked<' in plain
+    assert 'class="sbar-fill" style="width: 81%"' in plain
+    assert "sbar-cap" not in plain and "sbar-capzone" not in plain
+    capped = str(_macro("score")(69, "checked", cap=CAP_ONE_GAP))
+    assert 'class="onescore-capped" aria-hidden="true">capped<' in capped
+    assert 'class="sbar-cap" style="left: 69%"' in capped
+    assert 'class="sbar-capzone" style="left: 69%"' in capped
+    clamped = str(_macro("score")(140, "checked"))
+    assert 'class="sbar-fill" style="width: 100%"' in clamped
 
 
 def test_vmark_carries_shape_and_word():
     for verdict, word in (("strong", "Strong"), ("partial", "Partial"), ("gap", "Gap")):
         html = str(_macro("vmark")(verdict))
-        assert 'class="vmark" aria-hidden="true"' in html and f'<span class="vword">{word}</span>' in html
+        assert f'class="v v-{verdict}"' in html and 'aria-hidden="true"' in html
+        assert word in html
 
 
 def test_fit_block_quotes_the_credited_line_and_names_the_cap():
@@ -55,15 +57,21 @@ def test_fit_block_quotes_the_credited_line_and_names_the_cap():
         ],
     }
     html = templates.env.get_template("partials/fit_badge.html").render(fit=fit, jid=1, profile_id=1)
-    assert "g-partial" in html and "capline" in html
+    assert 'class="onescore"' in html
+    assert 'class="onescore-num" aria-hidden="true">69<' in html
+    assert "sbar-cap" in html and "capped" in html
     assert "<q>Led a fictional checkout.</q>" in html
-    assert "Capped: 1 must-have missing (Fictional PCI DSS compliance)" in html
-    assert f"capped at {CAP_ONE_GAP}" in html
+    assert "Fictional payments" in html
+    assert "Capped at 69" in html
+    assert "Fictional PCI DSS compliance" in html
     first_pass = templates.env.get_template("partials/fit_badge.html").render(
         fit=None, jid=1, profile_id=1, match_score=74.4, skills=["Jira", "SQL"]
     )
-    assert "g-match" in first_pass and "first pass" in first_pass and "Not deep-checked yet" in first_pass
-    assert '<span class="chip">Jira</span>' in first_pass
+    assert 'class="onescore"' in first_pass
+    assert "estimate" in first_pass
+    assert "Closest overlap" in first_pass
+    assert "Not deep-checked yet" not in first_pass
+    assert "skillchips" not in first_pass
 
 
 STATS_A = {  # fictional index sizes

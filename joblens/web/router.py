@@ -88,12 +88,16 @@ def reset_pop_ids() -> None:
     _POP_IDS.set({})
 
 
-def pop_id(line_id: str) -> str:
+def pop_id(line_id: str, scope: str | None = None) -> str:
     seen = _POP_IDS.get()
     if seen is None:
         seen = {}
         _POP_IDS.set(seen)
-    n = seen[line_id] = seen.get(line_id, 0) + 1
+    key = f"{scope}:{line_id}" if scope else line_id
+    n = seen[key] = seen.get(key, 0) + 1
+    if scope:
+        base = scope if scope.startswith("pop-") else f"pop-{scope}-{line_id}"
+        return base if n == 1 else f"{base}-{n}"
     return f"pop-{line_id}" if n == 1 else f"pop-{line_id}-{n}"
 
 
@@ -934,7 +938,17 @@ async def save_toggle(job_id: int, request: Request):
             return error_page(request, _not_found("job"))
         status = t.saved_status_map(conn, owner, [job_id]).get(job_id, "saved")
     if is_htmx(request):
-        return render(request, "partials/save_button.html", job_id=job_id, status=status, error=None, nxt=nxt)
+        title_row = conn.execute("SELECT title FROM jobs WHERE id = ?", (job_id,)).fetchone()
+        title = title_row[0] if title_row else None
+        return render(
+            request,
+            "partials/save_button.html",
+            job_id=job_id,
+            status=status,
+            title=title,
+            error=None,
+            nxt=nxt,
+        )
     return _redirect(nxt)
 
 
