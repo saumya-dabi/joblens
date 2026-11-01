@@ -36,15 +36,14 @@ def cmd_supa_migrate(_: argparse.Namespace) -> int:
     env_creds = supa_config.settings_env(settings)
 
     env_file = Path.home() / ".hermes" / ".env"
-    if (
-        not env_creds.get("SUPABASE_DB_URL") or not env_creds.get("SUPABASE_DB_PASSWORD")
-    ) and env_file.exists():
+    if env_file.exists():
         for line in env_file.read_text("utf-8").splitlines():
             line = line.strip()
             if line and not line.startswith("#") and "=" in line:
                 k, v = line.split("=", 1)
-                if k.strip() in supa_config.ENV_NAMES:
-                    env_creds[k.strip()] = v.strip().strip('"').strip("'")
+                k_clean = k.strip()
+                if k_clean in supa_config.ENV_NAMES and k_clean not in env_creds:
+                    env_creds[k_clean] = v.strip().strip('"').strip("'")
 
     admin_dsn = supa_config.admin_dsn(env_creds)
     if not admin_dsn:
