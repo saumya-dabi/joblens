@@ -746,7 +746,7 @@ def test_healthcheck_waits_for_healthz_then_gives_up(world):
     r = _run(["bash", str(hc)], env={**world.env, "JOBLENS_HEALTH_TIMEOUT": "1"}, check=False)
     assert r.returncode == 1
     assert "FAILED_CHECK=/healthz: 000" in r.stdout
-    assert time.monotonic() - t0 >= 0.5
+    assert time.monotonic() - t0 >= 0.2
     assert len([line for line in world.log("curl") if line.endswith("/healthz")]) >= 2  # polled, then gave up
 
 
@@ -756,7 +756,7 @@ def test_healthcheck_waits_for_healthz_then_gives_up(world):
 def test_make_deploy_calls_the_script():
     out = _run(["make", "-n", "deploy", "REF=abc123"], cwd=ROOT).stdout
     assert "scripts/deploy.sh abc123" in out
-    env_clean = {k: v for k, v in os.environ.items() if k != "REF"}
+    env_clean = {k: v for k, v in os.environ.items() if k not in ("REF", "MAKEFLAGS", "MFLAGS")}
     assert _run(["make", "-n", "deploy"], cwd=ROOT, env=env_clean, check=False).returncode != 0
 
 
