@@ -124,7 +124,7 @@ def test_public_pages_render(plain, path, text):
     assert text in r.text
     # shared layout: viewport, OpenGraph with absolute URLs from PUBLIC_BASE_URL, skip link, vendored assets
     assert '<meta name="viewport"' in r.text
-    assert 'property="og:image" content="https://getjoblens.vercel.app/static/og.png"' in r.text
+    assert 'property="og:image" content="https://getjoblens.vercel.app/static/og.png?v=' in r.text
     assert f'property="og:url" content="https://getjoblens.vercel.app{path}"' in r.text
     assert 'href="#main"' in r.text and "/static/htmx.min.js?v=" in r.text and "/static/app.css?v=" in r.text
 
@@ -302,7 +302,7 @@ def test_connect_page_renders_every_tool_while_apis_are_stubs(plain):
     assert r.status_code == 200
     for text in ("Paste a job link", 'id="paste-form"', "Import a job-alert email", 'id="alert-form"',
                  "Get a pairing code", "Unpair all", "Sign in and Gmail job alerts", "Sync Gmail alerts",
-                 "coming soon", "Your jobs", "Nothing yet. Paste a link"):  # fmt: skip
+                 "Sign in with Google", "Your jobs", "Nothing yet. Paste a link"):  # fmt: skip
         assert text in r.text, text
     # the extension downloads from JobLens itself (a versioned /static zip) and installs from steps on the page
     version = json.loads((ROOT / "extension" / "manifest.json").read_text(encoding="utf-8"))["version"]

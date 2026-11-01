@@ -83,13 +83,12 @@
     <li class="connect-row" id="signin">
       <div class="connect-name">{{ icon("mail", cls="icon-lg") }}<h2 class="h3">Sign in and Gmail job alerts</h2><span class="status-pill" data-pill="auth" hidden></span></div>
       <div class="connect-body">
-        <p><strong>Sign in</strong> to keep your profile, saved jobs, tracker and brought-in jobs beyond the 24-hour guest window. What you did as a guest moves to your account. LinkedIn sign-in (coming soon) will give JobLens your name and email only; LinkedIn doesn't share job recommendations with other apps.</p>
+        <p><strong>Sign in</strong> to keep your profile, saved jobs, tracker and brought-in jobs beyond the 24-hour guest window. What you did as a guest moves to your account.</p>
         <p><strong>Gmail job alerts</strong> (Google sign-in): read-only access, limited to the job-alert emails LinkedIn, Naukri, Indeed, Glassdoor, Wellfound and Instahyre already send you. It can't send, delete or change mail; disconnecting or deleting your data removes the tokens.</p>
         <div class="connect-tool">
           <ul class="provider-list" id="providers" aria-label="Sign-in options">
-            {% for name in ("Google", "GitHub", "LinkedIn") %}
-            <li><span class="btn btn-soon" aria-disabled="true">{{ name }}<span class="hint">&nbsp;· coming soon</span></span></li>
-            {% endfor %}
+            <li><a class="btn btn-secondary" href="/auth/login/google?next=/connect">Sign in with Google</a></li>
+            <li><a class="btn btn-secondary" href="/auth/login/github?next=/connect">Sign in with GitHub</a></li>
           </ul>
           <p class="hint" id="signin-status" role="status" aria-live="polite"></p>
           <div id="gmail-box" hidden>
