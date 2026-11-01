@@ -14,6 +14,7 @@ def _seed(r: FakeRemote, uid: str, n: int = 1) -> None:
     r.upsert("users", {"uid": uid, "email": f"{uid}@example.test", "display_name": uid})
     r.upsert("identities", {"provider": "google", "subject": f"g-{uid}", "user_uid": uid})
     r.upsert("identities", {"provider": "github", "subject": f"h-{uid}", "user_uid": uid})
+    r.upsert("identity_unlinks", {"provider": "linkedin", "subject": f"l-{uid}", "user_uid": uid})
     r.upsert("profiles", {"uid": f"p-{uid}", "user_uid": uid, "enc": "sealed"})
     for i in range(n):
         r.upsert("saved_jobs", {"uid": f"s-{uid}-{i}", "user_uid": uid, "status": "saved", "enc": "e"})

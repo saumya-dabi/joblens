@@ -23,6 +23,52 @@ def cmd_migrate(_: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_supa_migrate(_: argparse.Namespace) -> int:
+    import secrets
+    from pathlib import Path
+
+    import psycopg
+
+    from joblens.supa import config as supa_config
+    from joblens.supa import migrate as supa_migrate
+
+    settings = get_settings()
+    env_creds = supa_config.settings_env(settings)
+
+    env_file = Path.home() / ".hermes" / ".env"
+    if (
+        not env_creds.get("SUPABASE_DB_URL") or not env_creds.get("SUPABASE_DB_PASSWORD")
+    ) and env_file.exists():
+        for line in env_file.read_text("utf-8").splitlines():
+            line = line.strip()
+            if line and not line.startswith("#") and "=" in line:
+                k, v = line.split("=", 1)
+                if k.strip() in supa_config.ENV_NAMES:
+                    env_creds[k.strip()] = v.strip().strip('"').strip("'")
+
+    admin_dsn = supa_config.admin_dsn(env_creds)
+    if not admin_dsn:
+        sys.stderr.write("error: SUPABASE_DB_URL or SUPABASE_DB_PASSWORD missing\n")
+        return 1
+
+    sync_pw = env_creds.get("SUPABASE_SYNC_PASSWORD")
+    if not sync_pw:
+        sync_pw = secrets.token_urlsafe(32)
+        if env_file.exists():
+            lines = env_file.read_text("utf-8").splitlines()
+            lines = [line for line in lines if not line.startswith("SUPABASE_SYNC_PASSWORD=")]
+            lines.append(f"SUPABASE_SYNC_PASSWORD={sync_pw}")
+            env_file.write_text("\n".join(lines) + "\n", "utf-8")
+            env_file.chmod(0o600)
+            print("added SUPABASE_SYNC_PASSWORD to ~/.hermes/.env")
+
+    with psycopg.connect(admin_dsn, prepare_threshold=None) as conn:
+        applied = supa_migrate.apply(conn)
+        supa_migrate.ensure_sync_role(conn, password=sync_pw)
+        print(f"supa migrate: applied {len(applied)} migrations; joblens_sync role configured")
+    return 0
+
+
 def cmd_serve(args: argparse.Namespace) -> int:
     import uvicorn
 
@@ -270,6 +316,10 @@ def main(argv: list[str] | None = None) -> int:
     sub.add_parser("purge", help="delete guest sessions/profiles older than 24 h").set_defaults(
         func=cmd_purge
     )
+    supa = sub.add_parser("supa", help="Supabase durable sync commands")
+    supa_sub = supa.add_subparsers(dest="supa_cmd", required=True)
+    supa_mig = supa_sub.add_parser("migrate", help="apply Supabase migrations and configure sync role")
+    supa_mig.set_defaults(func=cmd_supa_migrate)
     from joblens.match.embed import add_embed_parser  # P4: `joblens embed` (fastembed is imported lazily)
 
     add_embed_parser(sub)

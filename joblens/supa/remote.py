@@ -31,13 +31,21 @@ from typing import Any, Protocol, runtime_checkable
 TABLE_KEYS: dict[str, tuple[str, ...]] = {
     "users": ("uid",),
     "identities": ("provider", "subject"),
+    "identity_unlinks": ("provider", "subject"),
     "profiles": ("uid",),
     "saved_jobs": ("uid",),
     "user_jobs": ("uid",),
     "fit_reports": ("id",),
     "heartbeat": ("id",),
 }
-CHILD_TABLES: tuple[str, ...] = ("identities", "profiles", "saved_jobs", "user_jobs", "fit_reports")
+CHILD_TABLES: tuple[str, ...] = (
+    "identities",
+    "identity_unlinks",
+    "profiles",
+    "saved_jobs",
+    "user_jobs",
+    "fit_reports",
+)
 
 
 class RemoteError(Exception):
