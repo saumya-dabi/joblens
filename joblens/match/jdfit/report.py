@@ -14,9 +14,16 @@ Lifecycle (no request waits for the LLM; the page polls, DR-013 pattern):
 - Each status poll is a cheap read. A queued/running row older than STALE_S with no worker in this process is
   reported as an error (its worker died with a restart) and can be run again.
 
-Storage: table fit_reports (migration 0012), tied to the session (and profile) by ON DELETE CASCADE, so the 24 h
-guest purge and delete-my-data remove it; its trigger drops the llm_cache rows the run wrote (keys recorded like
-rerank_jobs does).
+Storage: table fit_reports (migrations 0012, 0013). A guest report is owned by its session (the 24 h guest purge and
+delete-my-data remove it with the session; purge_old drops guest reports after KEEP_DAYS). A report made while
+signed in carries user_id (DR-020): every device of the user sees it (owns, latest_for_job) and it survives sign-out
+(session_id becomes NULL). A report made from a profile (resume_source 'profile', profile_id set; the /demo profile
+too) cites lines ([L4]) of that profile's resume, so it is deleted with the profile (profile_id ON DELETE CASCADE,
+R12): when a new upload replaces the profile (a re-upload on any of the user's devices, or a guest's upload brought
+in at sign-in: profile.store.drop_owned_profiles), and by delete-my-data or the 24 h guest purge. A report made with
+the fictional sample resume (resume_source 'sample', profile_id NULL) is tied to no profile: a signed-in user's is
+kept until their delete-my-data. Only the job description can be pasted; the resume is the profile or the sample.
+The table's trigger drops the llm_cache rows the run wrote (keys recorded like rerank_jobs does).
 """
 
 from __future__ import annotations
@@ -38,6 +45,7 @@ from joblens.match.jdfit.lines import ResumeLine, resume_lines, resume_sha256
 from joblens.match.jdfit.rerank import load_cached, store, to_fit
 from joblens.match.jdfit.tailor import tailor
 from joblens.match.rerank_jobs import _KeyRecorder
+from joblens.profile.store import owned_where
 
 log = logging.getLogger("joblens.match.jdfit.report")
 
@@ -95,6 +103,7 @@ def create(
     conn: sqlite3.Connection,
     *,
     session_id: str,
+    user_id: int | None = None,
     resume_source: str,
     jd_text: str,
     title: str = "",
@@ -109,11 +118,13 @@ def create(
     rid = secrets.token_urlsafe(12)
     purge_old(conn)
     conn.execute(
-        "INSERT INTO fit_reports(id, session_id, profile_id, job_id, resume_source, title, company, source_url,"
-        " jd_text, status, note, stage2_json, created_at, finished_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+        "INSERT INTO fit_reports(id, session_id, user_id, profile_id, job_id, resume_source, title, company,"
+        " source_url, jd_text, status, note, stage2_json, created_at, finished_at)"
+        " VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
         (
             rid,
             session_id,
+            user_id,
             profile_id,
             job_id,
             resume_source,
@@ -132,8 +143,12 @@ def create(
 
 
 def purge_old(conn: sqlite3.Connection, keep_days: int = KEEP_DAYS) -> int:
+    """Delete guest reports older than keep_days. A signed-in user's reports (user_id set) are kept until the user
+    deletes their data."""
     cutoff = (datetime.now(UTC) - timedelta(days=keep_days)).strftime(TS)
-    return conn.execute("DELETE FROM fit_reports WHERE created_at <= ?", (cutoff,)).rowcount
+    return conn.execute(
+        "DELETE FROM fit_reports WHERE created_at <= ? AND user_id IS NULL", (cutoff,)
+    ).rowcount
 
 
 def get(conn: sqlite3.Connection, rid: str) -> dict[str, Any] | None:
@@ -153,10 +168,25 @@ def get(conn: sqlite3.Connection, rid: str) -> dict[str, Any] | None:
     return out
 
 
+def owns(conn: sqlite3.Connection, rep: dict[str, Any], session_id: str | None) -> bool:
+    """True when the session owns the report (DR-020): its own session's report, or (signed in) any report of the
+    session's user, whichever device made it and even after that device signed out."""
+    if not session_id:
+        return False
+    if rep.get("session_id") == session_id:
+        return True
+    if rep.get("user_id") is None:
+        return False  # a guest report: session ownership only
+    row = conn.execute("SELECT user_id FROM sessions WHERE id = ?", (session_id,)).fetchone()
+    return bool(row) and row[0] is not None and row[0] == rep["user_id"]
+
+
 def latest_for_job(conn: sqlite3.Connection, session_id: str, job_id: int) -> str | None:
+    """The newest report for the job the session owns (a signed-in session: any of its user's)."""
+    where, args = owned_where(session_id)
     row = conn.execute(
-        "SELECT id FROM fit_reports WHERE session_id = ? AND job_id = ? ORDER BY created_at DESC, rowid DESC LIMIT 1",
-        (session_id, job_id),
+        f"SELECT id FROM fit_reports WHERE {where} AND job_id = ? ORDER BY created_at DESC, rowid DESC LIMIT 1",
+        (*args, job_id),
     ).fetchone()
     return row[0] if row else None
 

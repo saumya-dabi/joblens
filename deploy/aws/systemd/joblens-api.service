@@ -1,0 +1,26 @@
+[Unit]
+Description=JobLens API (uvicorn :8710, reached only through CloudFront)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=joblens
+Group=joblens
+WorkingDirectory=/srv/joblens/current
+Environment=PYTHONUNBUFFERED=1
+Environment=MALLOC_ARENA_MAX=2
+Environment=JOBLENS_REQUIRE_SECRET=1
+ExecStart=/srv/joblens/current/.venv/bin/python -m joblens.ops.envexec /srv/joblens/shared/.env -- /srv/joblens/current/.venv/bin/python -m uvicorn joblens.main:create_app --factory --host 0.0.0.0 --port 8710 --workers 1 --no-server-header --timeout-graceful-shutdown 10
+Restart=always
+RestartSec=3
+MemoryHigh=3G
+MemoryMax=3584M
+MemorySwapMax=512M
+CPUWeight=1000
+LimitNOFILE=65536
+NoNewPrivileges=true
+PrivateTmp=true
+
+[Install]
+WantedBy=multi-user.target

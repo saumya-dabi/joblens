@@ -1,0 +1,21 @@
+[Unit]
+Description=JobLens embeddings: embed new visible jobs into data/vectors
+After=network-online.target
+
+[Service]
+Type=oneshot
+User=joblens
+Group=joblens
+WorkingDirectory=/srv/joblens/current
+Environment=PYTHONUNBUFFERED=1
+Environment=OMP_NUM_THREADS=2
+ExecStart=/srv/joblens/current/.venv/bin/python -m joblens.ops.envexec /srv/joblens/shared/.env -- /srv/joblens/current/.venv/bin/python -m joblens.cli embed --threads 2
+Nice=10
+CPUWeight=20
+IOSchedulingClass=idle
+NoNewPrivileges=true
+PrivateTmp=true
+MemoryHigh=1200M
+MemoryMax=1536M
+MemorySwapMax=768M
+TimeoutStartSec=3h

@@ -1,0 +1,19 @@
+[Unit]
+Description=JobLens env push: render the EC2 .env from ~/.hermes/.env (allow-list) and push it over ssh on change
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+User=opc
+WorkingDirectory=/home/opc/projects/joblens
+Environment=PYTHONUNBUFFERED=1
+# SELinux: code under /home must be exec'd through bash. No envexec here: envpush reads ~/.hermes/.env itself
+# (allow-listed keys) and only JOBLENS_SECRET_KEY from the project .env. ssh: ~/.ssh/joblens_ec2 to ubuntu@<EIP from
+# deploy/aws/resources.conf>, BatchMode, so a missing known_hosts entry fails the run instead of prompting.
+# The JSON line per run (key names, sha256 prefixes, restart statuses; never a value) goes to journald and
+# logs/envpush.jsonl. Not enabled by default: the operator enables the timer after review (deploy/systemd/README.md).
+ExecStart=/bin/bash -c 'exec /home/opc/projects/joblens/.venv/bin/python -m joblens.ops.envpush'
+MemoryMax=200M
+# Hash + write + verify + two try-restarts, each ssh call capped at 120 s.
+TimeoutStartSec=10min

@@ -10,16 +10,67 @@ import logging
 import sys
 
 from joblens.config import get_settings
-from joblens.db import connect, current_version, migrate
+from joblens.db import connect, current_version, migrate, pending_migrations
 
 log = logging.getLogger("joblens.cli")
 
 
-def cmd_migrate(_: argparse.Namespace) -> int:
+def cmd_migrate(args: argparse.Namespace) -> int:
     settings = get_settings()
+    if args.dry_run:  # the deploy (scripts/deploy.sh, B5) backs the DB up first when this lists anything
+        import json
+
+        version, pending = pending_migrations(settings.db_path)
+        print(json.dumps({"db": str(settings.db_path), "version": version, "pending": pending}))
+        return 0
     conn = connect(settings.db_path)
     applied = migrate(conn)
     print(f"db={settings.db_path} applied={applied} version={current_version(conn)}")
+    return 0
+
+
+def cmd_supa_migrate(_: argparse.Namespace) -> int:
+    import secrets
+    from pathlib import Path
+
+    import psycopg
+
+    from joblens.supa import config as supa_config
+    from joblens.supa import migrate as supa_migrate
+
+    settings = get_settings()
+    env_creds = supa_config.settings_env(settings)
+
+    env_file = Path.home() / ".hermes" / ".env"
+    if env_file.exists():
+        for line in env_file.read_text("utf-8").splitlines():
+            line = line.strip()
+            if line and not line.startswith("#") and "=" in line:
+                k, v = line.split("=", 1)
+                k_clean = k.strip()
+                if k_clean in supa_config.ENV_NAMES and k_clean not in env_creds:
+                    env_creds[k_clean] = v.strip().strip('"').strip("'")
+
+    admin_dsn = supa_config.admin_dsn(env_creds)
+    if not admin_dsn:
+        sys.stderr.write("error: SUPABASE_DB_URL or SUPABASE_DB_PASSWORD missing\n")
+        return 1
+
+    sync_pw = env_creds.get("SUPABASE_SYNC_PASSWORD")
+    if not sync_pw:
+        sync_pw = secrets.token_urlsafe(32)
+        if env_file.exists():
+            lines = env_file.read_text("utf-8").splitlines()
+            lines = [line for line in lines if not line.startswith("SUPABASE_SYNC_PASSWORD=")]
+            lines.append(f"SUPABASE_SYNC_PASSWORD={sync_pw}")
+            env_file.write_text("\n".join(lines) + "\n", "utf-8")
+            env_file.chmod(0o600)
+            print("added SUPABASE_SYNC_PASSWORD to ~/.hermes/.env")
+
+    with psycopg.connect(admin_dsn, prepare_threshold=None) as conn:
+        applied = supa_migrate.apply(conn)
+        supa_migrate.ensure_sync_role(conn, password=sync_pw)
+        print(f"supa migrate: applied {len(applied)} migrations; joblens_sync role configured")
     return 0
 
 
@@ -225,7 +276,11 @@ def cmd_purge(_: argparse.Namespace) -> int:
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(prog="joblens")
     sub = parser.add_subparsers(dest="cmd", required=True)
-    sub.add_parser("migrate", help="apply database migrations").set_defaults(func=cmd_migrate)
+    mig = sub.add_parser("migrate", help="apply database migrations")
+    mig.add_argument(
+        "--dry-run", action="store_true", help="print pending migration versions as JSON, apply nothing"
+    )
+    mig.set_defaults(func=cmd_migrate)
     serve = sub.add_parser("serve", help="run the API")
     serve.add_argument("--host")
     serve.add_argument("--port", type=int)
@@ -270,6 +325,10 @@ def main(argv: list[str] | None = None) -> int:
     sub.add_parser("purge", help="delete guest sessions/profiles older than 24 h").set_defaults(
         func=cmd_purge
     )
+    supa = sub.add_parser("supa", help="Supabase durable sync commands")
+    supa_sub = supa.add_subparsers(dest="supa_cmd", required=True)
+    supa_mig = supa_sub.add_parser("migrate", help="apply Supabase migrations and configure sync role")
+    supa_mig.set_defaults(func=cmd_supa_migrate)
     from joblens.match.embed import add_embed_parser  # P4: `joblens embed` (fastembed is imported lazily)
 
     add_embed_parser(sub)

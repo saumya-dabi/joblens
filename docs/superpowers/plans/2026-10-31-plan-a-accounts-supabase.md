@@ -222,7 +222,7 @@ fields with a key derived from `JOBLENS_SECRET_KEY`. Restore pulls a user's bund
 ### Task A7: Outbox triggers and the push
 
 **Files:**
-- Create: `joblens/migrations/0014_sync_outbox.sql`, `joblens/supa/serialize.py`, `joblens/supa/push.py`
+- Create: `joblens/migrations/0015_sync_outbox.sql (0014 = identity_unlinks, A4 fix, ruling RA4-I1; also sync the identity_unlinks table)`, `joblens/supa/serialize.py`, `joblens/supa/push.py`
 - Test: `tests/test_sync_outbox.py`, `tests/test_supa_push.py`
 
 **Interfaces:**

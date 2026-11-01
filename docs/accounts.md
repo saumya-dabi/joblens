@@ -58,7 +58,7 @@ provider and `"gmail": true` for Google when `JOBLENS_SECRET_KEY` is set.
 |---|---|
 | `GET /api/auth/providers` | `{providers: [{id, name, enabled, gmail}], user: null or {id, display_name, email, google_gmail, providers}}` |
 | `GET /auth/login/{provider}?next=/path` | 302 to the provider; 404 "coming soon" (HTML, or JSON with `Accept: application/json`) when its keys are absent. `?gmail=1` (Google only) also asks for `gmail.readonly` with `access_type=offline`, `prompt=consent`, `include_granted_scopes=true`; default `next` is then `/connect`. |
-| `GET /auth/callback/{provider}` | Checks state, exchanges the code, signs in, upgrades the guest session, 303 to `next`. Failures: a friendly 400 page (JSON `{error, detail}` for API clients). |
+| `GET /auth/callback/{provider}` | Checks state, exchanges the code, signs in, upgrades the guest session, 303 to `next` (or to the user's feed, or `/`, when `next` is a profile or fit report page the user can't open; step 4 below). Failures: a friendly 400 page (JSON `{error, detail}` for API clients). |
 | `POST /auth/logout?next=/` | Ends a signed-in session (303, or `{signed_out}` JSON). A guest session is left alone. |
 | `POST /api/gmail/sync` | 202 `{run_id, poll}`; 401 `{error: "sign_in"}`; 403 `{error: "connect_google"}` without a Gmail grant. |
 | `GET /api/gmail/sync/{run_id}` | `{run_id, status: running/ok/error, items_seen, items_new, error, started_at, finished_at}` |
@@ -82,7 +82,9 @@ Authorization code flow with PKCE (S256) for all three providers, using httpx wi
    to the existing user with that email. GitHub never links by email (it creates its own user; its verified primary
    email is kept only if no other user has it). Otherwise a new `users` row.
 4. `next` must be a same-site relative path (`/...`; not `//host`, `/\host`, a scheme, control characters, or over
-   512 chars); anything else becomes `/`.
+   512 chars); anything else becomes `/`. After sign-in, a `next` that is a profile or fit report page the user
+   can't open (`/p/{id}...`, `/fit/{id}`; e.g. the guest's /demo profile or a report made from it, which stay
+   behind at sign-in) becomes the user's feed, or `/` when the user has no profile (`auth.api._landing`).
 
 ## Sessions and the guest upgrade
 
@@ -92,17 +94,34 @@ data moves to the user in the same transaction, then the guest session is delete
 
 | Data | After sign-in |
 |---|---|
-| profiles | `user_id` = user, `session_id` = the new session (profile/feed/rerank APIs are keyed by session) |
+| profiles | `user_id` = user, `session_id` = the new session. If the guest uploaded a resume, that upload is the newest, so it replaces the user's existing profile as a re-upload would (`profile.store.drop_owned_profiles`): the old profile goes, with its cache rows and the fit reports made from it. A guest without an upload leaves the user's profile alone. The /demo profile (the fictional sample, `web.demo.is_demo_profile`) is not an upload and never the user's data (R11b): it replaces nothing, isn't moved, and goes with the guest session. A new user whose guest session only held the demo has no profile after sign-in. |
+| fit_reports | `user_id` = user, `session_id` = the new session (moved before the guest session is deleted), except the reports made from the /demo profile, which go with it |
 | saved_jobs | `user_id` = user, `session_id` NULL (duplicates of the user's own saves are dropped) |
 | guest-private jobs | `owner_user_id` = user, `owner_session_id` NULL, fingerprint `...:s<sid>` becomes `...:u<uid>`; a copy of a private job the user already has is merged into it (links and saves repointed) |
 | user_jobs, sync_runs, pairing_tokens | `user_id` = user, `session_id` NULL |
 
-Signed-in data is never touched by the 24 h guest purge (it only deletes `user_id IS NULL` rows). A profile uploaded
-while signed in gets `user_id` from its session (`profile.store.insert_profile`).
+Signed-in data is never touched by the 24 h guest purge (it only deletes `user_id IS NULL` rows), nor by the 7-day
+fit-report purge (`match.jdfit.report.purge_old` deletes guest reports only). A profile uploaded while signed in
+gets `user_id` from its session (`profile.store.insert_profile`); so does a fit report (`report.create(user_id=...)`).
 
-Sign-out deletes the session and detaches its profiles (`session_id` NULL); the next sign-in, on any device,
-re-attaches all of the user's profiles to the new session. Known v1 limit: the profile follows the latest sign-in,
-so a second device that is signed in at the same time loses the profile until it signs in again.
+Ownership (DR-020): a guest owns rows by session; a signed-in session owns every profile and fit report of its user,
+whichever device made them. `profile.store.owned_where(session_id)` is the predicate (`session_id = <sid>` or
+`user_id` = the session's user) used by the profile, feed, rerank, deep-check, fit-report and status routes
+(`get_profile_row`, `update_preferences`, `update_profile_fields`, `latest_profile_id`, `report.owns`,
+`report.latest_for_job`). So two devices signed in at once both keep the feed, and a re-upload on one device
+replaces the user's profile for every device (`insert_profile` deletes all the user's profiles first, through
+`drop_owned_profiles`). Another user or a guest gets 404. One profile per user also holds at sign-in: a guest's
+upload replaces the user's profile (table above), even when that profile is the demo; a guest's demo never does.
+
+A replaced profile takes its fit reports with it (R12). A report cites lines (`[L4]`) of the resume it was made
+with, so when a re-upload on any device, or a guest's upload brought in at sign-in, replaces the profile, the reports
+made from it (`resume_source` 'profile', including the /demo profile; `fit_reports.profile_id` is ON DELETE CASCADE)
+are deleted, on every device. Reports made with the fictional sample resume (`resume_source` 'sample', no profile)
+are tied to no profile and are kept until delete-my-data. Only the job description can be pasted (`/check`); the
+resume is the profile or the sample.
+
+Sign-out deletes that session only and detaches its profiles and fit reports (`session_id` NULL); they stay the
+user's, so the user's other devices keep them, and the next sign-in on any device reaches them again.
 
 ## Gmail alert sync
 
@@ -134,12 +153,12 @@ HKDF-SHA256 from `JOBLENS_SECRET_KEY`. Nothing secret is logged.
 ## Delete my data
 
 `DELETE /api/me` with a signed-in session: revokes the Google grant at `oauth2.googleapis.com/revoke` (best effort,
-10 s), then deletes the user's profiles (with resume text and their LLM/rerank cache rows), saved jobs, private jobs,
-user_jobs, paired browsers (pairing tokens), sync_runs, oauth_grants, sessions, identities and the `users` row. The
-P6 rows are deleted explicitly by `profile.store.delete_p6_data` (links first, so the counts are exact) rather than
-left to the FK cascades. Guests get the same P6 deletion from `profile.store.delete_session_data`. The response
-counts `user_jobs` (jobs brought in), `private_jobs`, `paired_browsers` (unrevoked extension tokens; pending codes
-are deleted but not counted) and `sync_runs`; `/delete` shows these counts before and after.
+10 s), then deletes the user's fit reports, profiles (with resume text and their LLM/rerank cache rows), saved jobs,
+private jobs, user_jobs, paired browsers (pairing tokens), sync_runs, oauth_grants, sessions, identities and the
+`users` row. The P6 rows are deleted explicitly by `profile.store.delete_p6_data` (links first, so the counts are
+exact) rather than left to the FK cascades. Guests get the same P6 deletion from `profile.store.delete_session_data`.
+The response counts `user_jobs` (jobs brought in), `private_jobs`, `paired_browsers` (unrevoked extension tokens;
+pending codes are deleted but not counted) and `sync_runs`; `/delete` shows these counts before and after.
 Public jobs are untouched. Another account used in the same browser is not affected.
 
 ## Dependency

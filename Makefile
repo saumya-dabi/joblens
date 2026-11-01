@@ -1,7 +1,7 @@
 PY ?= .venv/bin/python
 PORT ?= 8710
 
-.PHONY: venv check lint test fmt migrate run ext-test ext-zip scorecard
+.PHONY: venv check lint test fmt migrate run ext-test ext-zip scorecard deploy
 
 venv:
 	/usr/bin/python3.12 -m venv .venv
@@ -44,3 +44,9 @@ ext-zip:
 # evals/scorecard.json. `make scorecard ROWS=S1,S12` re-measures some rows; BASE_URL overrides the public URL.
 scorecard:
 	$(PY) scripts/scorecard.py $(if $(ROWS),--rows $(ROWS)) $(if $(BASE_URL),--base-url $(BASE_URL))
+
+# Plan B (B5): deploy a pushed, `make check`-green commit to the EC2 host with a health gate and auto-rollback.
+# Runs on the Oracle VM: `make deploy REF=<sha|branch>`. See scripts/deploy.sh.
+deploy:
+	$(if $(REF),,$(error usage: make deploy REF=<sha>))
+	scripts/deploy.sh $(REF)
