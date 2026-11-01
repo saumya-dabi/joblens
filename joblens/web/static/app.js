@@ -538,8 +538,6 @@
       (d.providers || []).forEach(function (p) {
         if (p.enabled && !user) {
           list.appendChild(el("li", {}, [el("a", { cls: "btn btn-secondary", href: "/auth/login/" + encodeURIComponent(p.id) + "?next=/connect", text: "Sign in with " + p.name })]));
-        } else if (!p.enabled) {
-          list.appendChild(el("li", {}, [el("span", { cls: "btn btn-soon", "aria-disabled": "true" }, [p.name, el("span", { cls: "hint", text: "\u00a0· coming soon" })])]));
         }
       });
       var google = (d.providers || []).filter(function (p) { return p.id === "google"; })[0];
