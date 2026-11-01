@@ -96,3 +96,9 @@ it `[handled run N]`.
   (Operator spec: Do not wait for signoff to fix this.
   1. Remove the raw `/healthz` 'Service status' link from `joblens/web/templates/base.html` and across all active worktrees (plan-a, plan-b, redesign). Keep `/healthz` as an unlinked machine health endpoint for uptime/synthetic monitors, but never surface machine/debug links in user-facing navigation.
   2. Perform a pre-signoff sweep across all consumer surfaces: eliminate developer-only artifacts, raw API/JSON links, dev jargon, debug banners, or internal references. Ensure user-facing UI is 100% polished and consumer-grade.) [handled run 13]
+
+- 2026-11-01T11:47Z: And ensure everything work end to end as planned and it should be a conclusion run for the launch of V1. This also includes the UI checks in all the devices and other end to end check understood then conclude
+  (Operator spec: V1 conclusion sign-off requirements:
+  1. Full multi-device responsive UI verification across desktop (1440px), tablet (768px), and mobile (390px/375px) on all live flows (landing, demo feed, job detail, JD Fit report, connect/sign-in, saved/tracker, terms/privacy). Verify zero horizontal overflow, legible typography, touch targets >= 44px, and clean responsive reflow.
+  2. End-to-end integration verification: guest flow (resume upload -> feed ranking -> 3 free deep checks -> limit banner), authenticated flow (Google/GitHub/LinkedIn OAuth -> Supabase sync -> unlimited checks), and AWS production cutover health.
+  3. Final sign-off deliverable: all scorecard rows green, zero open high/medium QA items, and a definitive V1 launch verification report before marking STATE DONE.)
