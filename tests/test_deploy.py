@@ -756,7 +756,8 @@ def test_healthcheck_waits_for_healthz_then_gives_up(world):
 def test_make_deploy_calls_the_script():
     out = _run(["make", "-n", "deploy", "REF=abc123"], cwd=ROOT).stdout
     assert "scripts/deploy.sh abc123" in out
-    assert _run(["make", "-n", "deploy"], cwd=ROOT, check=False).returncode != 0
+    env_clean = {k: v for k, v in os.environ.items() if k != "REF"}
+    assert _run(["make", "-n", "deploy"], cwd=ROOT, env=env_clean, check=False).returncode != 0
 
 
 # --- `joblens migrate --dry-run` (RB13) --------------------------------------------------------------------------

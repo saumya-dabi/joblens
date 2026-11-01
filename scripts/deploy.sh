@@ -116,7 +116,7 @@ run_check() {
     if [ -e "$REPO/$l" ]; then ln -sfn "$(readlink -f "$REPO/$l")" "$WORKTREE/$l"; fi
   done
   log "make check at $SHORT (log: $logfile)"
-  if ! env -u JOBLENS_DB_PATH -u JOBLENS_ORIGIN_KEY -u JOBLENS_READ_ONLY -u JOBLENS_REQUIRE_SECRET \
+  if ! env -u JOBLENS_DB_PATH -u JOBLENS_ORIGIN_KEY -u JOBLENS_READ_ONLY -u JOBLENS_REQUIRE_SECRET -u REF \
     make -C "$WORKTREE" check >"$logfile" 2>&1 </dev/null; then
     tail -n 15 "$logfile" >&2 || true
     refuse "make check failed at $SHA (log: $logfile)"
