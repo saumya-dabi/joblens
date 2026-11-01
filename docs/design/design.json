@@ -1,57 +1,270 @@
 {
   "schemaVersion": 2,
-  "note": "Sidecar for DESIGN.md (impeccable). Normally lives at .impeccable/design.json; kept here because this run's write boundary was docs/design/. Copy to .impeccable/design.json when the build run adopts it.",
-  "northStar": "The eye test for a job search: big claims at the top of the chart, the lines that earn each point read through a lens at the bottom.",
+  "note": "Sidecar for DESIGN.md v2 'Cited' (impeccable). Normally lives at .impeccable/design.json; kept in docs/design/ because this step's write boundary is documents and the static prototype. Copy to .impeccable/design.json when the build adopts it. Tokens: DESIGN.md front matter; CSS reference: docs/design/prototype-2/styles.css.",
+  "northStar": "Cited: every point of a score cites the resume line that earned it. A calm, white, exact, type-led world whose signature is the citation token [L4]; the report is a fit receipt.",
   "modes": {
-    "persuade": ["/", "/connect (top band)", "close bands"],
-    "operate": ["/start", "/p/{id}", "/p/{id}/feed", "/jobs/{id}", "/check", "/saved", "/tracker", "/connect (forms)"],
-    "read": ["/privacy", "/terms", "/delete"]
+    "persuade": [
+      "/",
+      "/connect (top band)",
+      "close bands"
+    ],
+    "operate": [
+      "/start",
+      "/p/{id}",
+      "/p/{id}/feed",
+      "/demo",
+      "/jobs/sample",
+      "/jobs/{id}",
+      "/check",
+      "/saved",
+      "/tracker",
+      "/connect (forms)",
+      "/account",
+      "errors, empty and limit states"
+    ],
+    "read": [
+      "/privacy",
+      "/terms",
+      "/delete"
+    ]
   },
   "colorMeta": {
-    "room": {"displayName": "Exam room", "role": "shell, landing ground, footer"},
-    "paper": {"displayName": "Lit chart", "role": "cards, panels, the hero chart"},
-    "chart": {"displayName": "Chart white", "role": "working ground"},
-    "ink": {"displayName": "Snellen black", "role": "text, primary buttons"},
-    "strong": {"displayName": "Duochrome green (text weight)", "role": "verdict: strong", "contrast": {"on-paper": 5.49}},
-    "partial": {"displayName": "Ochre", "role": "verdict: partial (marks/wires); text uses partial-ink", "contrast": {"partial-ink-on-paper": 5.93}},
-    "gap": {"displayName": "Duochrome red (text weight)", "role": "verdict: gap, cap", "contrast": {"on-paper": 5.63}},
-    "duochrome-red": {"role": "large fields and logo only", "contrast": {"ink-on": 5.54}},
-    "duochrome-green": {"role": "large fields and logo only", "contrast": {"ink-on": 7.37}},
-    "lamp": {"displayName": "Lamp", "role": "fresh (<48 h) and focus halo only", "contrast": {"ink-on": 12.82}},
-    "ink-muted": {"role": "lowest text tone", "contrast": {"on-chart": 5.54, "on-paper": 6.11}},
-    "room-ink-muted": {"role": "secondary text on room", "contrast": {"on-room": 8.49}}
+    "paper": {
+      "displayName": "Paper",
+      "role": "cards, panels, landing ground, top bar"
+    },
+    "ground": {
+      "displayName": "Ground",
+      "role": "app working ground behind panels; never on the landing"
+    },
+    "ink": {
+      "displayName": "Ink",
+      "role": "text, primary buttons, score fill, close band",
+      "contrast": {
+        "on-paper": 17.96,
+        "on-ground": 16.76
+      }
+    },
+    "ink-secondary": {
+      "role": "secondary text",
+      "contrast": {
+        "on-paper": 9.51,
+        "on-ground": 8.87
+      }
+    },
+    "ink-muted": {
+      "role": "lowest text tone (floor)",
+      "contrast": {
+        "on-paper": 6.06,
+        "on-ground": 5.66,
+        "on-lens-tint": 5.27
+      }
+    },
+    "rule": {
+      "role": "decorative hairlines and card borders"
+    },
+    "rule-strong": {
+      "role": "UI boundaries: inputs, checkboxes, secondary button, used meter dot",
+      "contrast": {
+        "on-paper": 3.36,
+        "on-ground": 3.14
+      }
+    },
+    "lens": {
+      "displayName": "Lens blue",
+      "role": "links, focus ring, citation token, fresh dot, footnote markers",
+      "contrast": {
+        "on-paper": 7.39,
+        "on-ground": 6.89,
+        "on-lens-tint": 6.42
+      }
+    },
+    "lens-deep": {
+      "role": "link and token hover, Your-job tag text",
+      "contrast": {
+        "on-lens-tint-hover": 8.21
+      }
+    },
+    "lens-tint": {
+      "role": "token ground, Your-job tag, selection"
+    },
+    "strong": {
+      "displayName": "Strong / backed",
+      "role": "verdict: strong (filled check disc + word)",
+      "contrast": {
+        "on-paper": 8.22,
+        "on-tint": 7.01,
+        "on-ground": 7.67
+      }
+    },
+    "partial": {
+      "displayName": "Partial (neutral)",
+      "role": "verdict: partial (half ring + word)",
+      "contrast": {
+        "on-paper": 7.87,
+        "on-tint": 6.9
+      }
+    },
+    "gap": {
+      "displayName": "Gap",
+      "role": "verdict: gap, the cap tick and cap line (crossed ring + word)",
+      "contrast": {
+        "on-paper": 5.38,
+        "on-tint": 4.76,
+        "on-ground": 5.02
+      }
+    },
+    "gap-ink": {
+      "role": "cap note body text on gap tint",
+      "contrast": {
+        "on-gap-tint": 7.15
+      }
+    },
+    "brand-ink": {
+      "role": "J-loupe tile only"
+    },
+    "brand-amber": {
+      "role": "J-loupe focal dot only; never in the UI",
+      "contrast": {
+        "on-brand-ink": 10.1
+      }
+    },
+    "on-ink": {
+      "role": "text on the close band and landing footer",
+      "contrast": {
+        "on-ink": 16.58
+      }
+    },
+    "on-ink-muted": {
+      "role": "secondary text on ink",
+      "contrast": {
+        "on-ink": 9.8
+      }
+    }
+  },
+  "cvd": {
+    "strongVsGapCIEDE2000": {
+      "normal": 45.2,
+      "deuteranopia": 42.9,
+      "protanopia": 34.2,
+      "tritanopia": 53.9
+    },
+    "luminanceRatio": 1.53,
+    "source": "RESEARCH-2.md §5b"
   },
   "typographyMeta": {
-    "display-chart": {"source": "https://github.com/anewtypeofinterference/Optician-Sans", "license": "OFL-1.1", "file": "optician-sans.woff2", "bytes": 12920, "notes": "Caps-only eye-chart face; no currency glyphs; never letter-spaced."},
-    "body": {"source": "Braille Institute, Atkinson Hyperlegible", "license": "OFL-1.1", "files": ["atkinson-400.woff2", "atkinson-400i.woff2", "atkinson-700.woff2"]}
+    "text": {
+      "family": "Public Sans",
+      "source": "https://github.com/google/fonts/tree/main/ofl/publicsans",
+      "license": "OFL-1.1 (no Reserved Font Name)",
+      "file": "public-sans.woff2",
+      "bytes": 27000,
+      "axes": "wght 100-900",
+      "notes": "Plain zero, tailed l, ₹ present. All text, display, scores, counts, ages and pay (tabular figures)."
+    },
+    "data": {
+      "family": "Atkinson Hyperlegible Mono",
+      "source": "https://github.com/google/fonts/tree/main/ofl/atkinsonhyperlegiblemono",
+      "license": "OFL-1.1",
+      "file": "atkinson-mono.woff2",
+      "bytes": 19596,
+      "axes": "wght 200-800",
+      "notes": "Identifiers only: [L4], L7, footnote markers. Slashed zero; no ₹ (never money)."
+    },
+    "rejected": {
+      "Atkinson Hyperlegible Next": "brief default; slashed zero only ('zero', 'zero.tf'; no plain alternate or zero feature) makes ₹10–15 LPA read 1Ø; evidence/type-strip.png",
+      "IBM Plex Sans": "plain zero but Reserved Font Name 'Plex' (subset = modified version) and IBM identity",
+      "Inter, Geist": "category sameness (RESEARCH-2 §2.1)"
+    },
+    "totalBytes": 46596
   },
   "shadows": {
-    "card": "0 1px 2px rgb(15 20 25 / 0.06), 0 6px 18px -10px rgb(15 20 25 / 0.22)",
-    "lift": "0 2px 4px rgb(15 20 25 / 0.08), 0 16px 36px -18px rgb(15 20 25 / 0.35)",
-    "glow": "0 0 0 1px rgb(255 255 255 / 0.06), 0 40px 90px -40px rgb(0 0 0 / 0.75)",
-    "lens": "0 0 0 10px #0f1419, 0 0 0 13px #5a6672, 0 30px 60px -20px rgb(0 0 0 / 0.7)"
+    "specimen": "0 1px 2px rgb(20 23 28 / .05), 0 24px 48px -28px rgb(20 23 28 / .30)",
+    "pop": "0 2px 4px rgb(20 23 28 / .06), 0 12px 32px -12px rgb(20 23 28 / .28)"
   },
-  "focus": "outline: 2px solid var(--ink); outline-offset: 2px; box-shadow: 0 0 0 5px var(--lit); (outline var(--room-ink) on room)",
+  "focus": "outline: 2px solid var(--lens); outline-offset: 2px; border-radius: 4px (white outline on ink)",
+  "selection": "background var(--lens-tint); color var(--ink)",
   "motion": {
     "ease": "cubic-bezier(0.16, 1, 0.3, 1)",
-    "durations": {"press": "150ms", "hover": "200ms", "wire": "200ms", "gauge": "700ms", "chartFocus": "900ms"},
+    "durations": {
+      "press": "150ms",
+      "popover": "120ms",
+      "htmxSwap": "150ms",
+      "reportBar": "700ms"
+    },
     "moments": {
-      "landing": "chart blur(3px) to 0 and lens settle, once on load",
-      "report": "gauge fill 0 to score and numeral count-up, once",
-      "htmxSwap": "opacity 0.4 to 1, 150ms"
+      "report": "score bar fills 0 to score once (transform scaleX)",
+      "landing": "none: the specimen is static",
+      "htmxSwap": "opacity 0.4 to 1"
     },
     "reducedMotion": "all animation and transition off; final states shown"
   },
-  "breakpoints": {"phone": "<=600px", "tablet": "601-860px", "small-desktop": "861-1060px", "desktop": ">=1061px", "designWidths": [375, 1440]},
-  "components": {
-    "cap-gauge": {
-      "html": "<div class=\"score fit-med\"><svg class=\"gauge\" viewBox=\"0 -12 120 76\" aria-hidden=\"true\"><path class=\"track\" d=\"M10,60 A50,50 0 0 1 110,60\"/><path class=\"capzone\" d=\"M10,60 A50,50 0 0 1 110,60\" stroke-dasharray=\"0 108.38 48.69 999\"/><path class=\"fill\" d=\"M10,60 A50,50 0 0 1 110,60\" stroke-dasharray=\"108.38 999\"/></svg><span class=\"score-num\">69</span><span class=\"score-band\">Medium fit</span><span class=\"vh\">Fit score 69 out of 100, medium fit, capped at 69.</span></div>",
-      "css": "see docs/design/prototype/joblens.css: .gauge, .score, .fit-*"
-    },
-    "verdict-mark": {"html": "<span class=\"vmark\"><svg viewBox=\"0 0 24 24\"><path d=\"M5 12.5l4.5 4.5L19 7.5\"/></svg></span><span class=\"vword\">Strong</span>"},
-    "button-primary": {"html": "<a class=\"btn btn-primary\" href=\"/start\">Upload your resume</a>"},
-    "fresh-tag": {"html": "<span class=\"fresh\">19 h ago</span>"}
+  "breakpoints": {
+    "phone": "<=600px",
+    "tablet": "601-860px",
+    "small-desktop": "861-1060px",
+    "desktop": ">=1061px",
+    "designWidths": [
+      390,
+      1440
+    ]
   },
-  "dos": ["Quote the resume line wherever a score is credited", "Show the cap on the same mark as the score", "State absences as facts", "Label samples as fictional next to the sample"],
-  "donts": ["Bare numbers or percentage rings", "Verdict colours for non-verdicts", "Optician Sans for sentences, quotes or prices", "Eyebrows, gradient text, glass, offset shadows", "Auto-scrolling tickers"]
+  "density": {
+    "phoneCompactCardPx": "195-240",
+    "cardsPer844Viewport": ">=3 (prototype ~3.9)"
+  },
+  "brand": {
+    "mark": "J-loupe (live on main since b178a69; sources docs/design/logo-2/svg/j-loupe-*.svg)",
+    "colourway": "a: ink tile #0f1419, white J, amber #ffb000 dot (kept; evidence prototype-2/evidence/colourway.png)",
+    "lockup": "tile + 'JobLens' Public Sans 700, gap 36% of tile",
+    "clearSpace": ">= 25% of tile size",
+    "minSize": {
+      "tile": "16px",
+      "lockupTile": "20px"
+    }
+  },
+  "components": {
+    "citation-token": {
+      "html": "<span class=\"tok-wrap\"><a class=\"tok\" href=\"/jobs/123#L4\" aria-describedby=\"pop-L4\">[L4]</a><span class=\"pop\" role=\"tooltip\" id=\"pop-L4\"><span class=\"src\">Line 4 of your resume · Brightline Health, 2021–2025</span><q>Wrote the SQL behind the weekly self-serve funnel dashboard used by 6 teams.</q></span></span>",
+      "css": "prototype-2/styles.css: .tok, .tok-wrap, .pop"
+    },
+    "score-with-cap": {
+      "html": "<div class=\"score\"><span class=\"num\">69</span><span class=\"state checked\">checked<span class=\"dot\"> · </span><span class=\"capped\">capped</span></span><div class=\"bar\" aria-hidden=\"true\"><span class=\"capzone\" style=\"left:69%\"></span><span class=\"fill\" style=\"width:69%\"></span><span class=\"cap\" style=\"left:69%\"></span></div><span class=\"vh\">Score 69 out of 100, checked, capped at 69.</span></div>",
+      "css": ".score, .bar, .bar.estimate, .capzone, .cap, .raw"
+    },
+    "verdict-mark": {
+      "strong": "<span class=\"v v-strong\"><svg viewBox=\"0 0 16 16\" aria-hidden=\"true\"><circle cx=\"8\" cy=\"8\" r=\"8\" fill=\"currentColor\"/><path d=\"M4.5 8.3l2.3 2.3 4.7-4.9\" fill=\"none\" stroke=\"#fff\" stroke-width=\"1.9\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/></svg>Strong</span>",
+      "partial": "<span class=\"v v-partial\"><svg viewBox=\"0 0 16 16\" aria-hidden=\"true\"><circle cx=\"8\" cy=\"8\" r=\"7\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\"/><path d=\"M8 1a7 7 0 0 0 0 14z\" fill=\"currentColor\"/></svg>Partial</span>",
+      "gap": "<span class=\"v v-gap\"><svg viewBox=\"0 0 16 16\" aria-hidden=\"true\"><circle cx=\"8\" cy=\"8\" r=\"7\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\"/><path d=\"M5.6 5.6l4.8 4.8M10.4 5.6l-4.8 4.8\" stroke=\"currentColor\" stroke-width=\"1.9\" stroke-linecap=\"round\"/></svg>Gap</span>"
+    },
+    "meter": {
+      "html": "<span class=\"meter\" aria-label=\"2 of 3 free deep checks left today\"><span class=\"dots\" aria-hidden=\"true\"><i></i><i></i><i class=\"used\"></i></span><span aria-hidden=\"true\">2 left today</span></span>"
+    },
+    "job-card-compact": {
+      "markup": "li.job > .score + .head(h3.title a, .co, .meta) + button.icon-btn.action[aria-pressed] + p.line (one evidence line) [+ p.line.cap]",
+      "css": ".job, .job .line, .fresh, .tag.yours"
+    },
+    "fit-receipt-row": {
+      "html": "<tr><td class=\"req\">SQL for self-serve analysis</td><td class=\"vd\">(verdict mark)</td><td class=\"cite\">(citation token)</td><td class=\"pts\">15.4 <span class=\"of\">of 15.4</span></td></tr>"
+    },
+    "deep-check-bar": {
+      "copy": "Deep check · 4 of your top 10 are checked. Checking the other 6 uses 1 of the 2 left today. Signed-in checks are unlimited. [meter] [Deep check top 10]"
+    }
+  },
+  "dos": [
+    "Quote the resume line with its token wherever a requirement earns points",
+    "Show the cap on the same bar and as its own receipt line",
+    "State absences as facts",
+    "Label samples as fictional next to the sample",
+    "Render live counts with sync time"
+  ],
+  "donts": [
+    "Percent rings, gauges, two numbers per job",
+    "Verdict colours for non-verdicts; red/green anywhere",
+    "All caps, eyebrows, gradient text, glass, offset shadows",
+    "Keyword pills on cards; the repeated not-deep-checked sentence",
+    "Amber in the UI",
+    "Mono for prose, prices or headings",
+    "Invented numbers, testimonials, logos"
+  ]
 }

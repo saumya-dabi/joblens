@@ -93,7 +93,7 @@ def test_landing_has_demo_cta_and_twitter_card(client):
     m = page.meta
     assert m["twitter:card"] == "summary_large_image"
     assert m["twitter:title"] and m["twitter:description"]
-    assert m["twitter:image"] == f"{BASE}/static/og.png" == m["og:image"]
+    assert m["twitter:image"].startswith(f"{BASE}/static/og.png?v=") and m["twitter:image"] == m["og:image"]
     assert m["og:image:width"] == "1200" and m["og:image:height"] == "630"
 
 
@@ -160,7 +160,7 @@ def test_demo_lands_on_a_ranked_feed_in_a_guest_session(client):
     assert r.status_code == 200
     assert re.search(r"/p/\d+/feed$", str(r.url))
     assert r.text.count('class="job-card"') >= 1
-    assert "You're viewing a demo with a fictional resume" in r.text
+    assert 'Demo</b><span class="long"> with a fictional resume: Alex Rivera' in r.text  # v2 demo strip (D2)
     assert any(a.get("href") == "/start" and "Upload yours" in r.text for a in _parse(r.text).anchors)
     assert client.cookies.get("jl_sid")
     pid = _pid(str(r.url))
@@ -216,7 +216,9 @@ def test_demo_asks_before_replacing_a_real_profile(client):
     assert f'href="/p/{pid}/feed"' in r.text and 'action="/demo"' in r.text
     assert store.get_profile_row(conn, pid, sid) is not None  # untouched
     r = client.post("/demo")
-    assert r.status_code == 200 and "You're viewing a demo" in r.text
+    assert (
+        r.status_code == 200 and 'Demo</b><span class="long"> with a fictional resume' in r.text
+    )  # v2 demo strip
     new_pid = _pid(str(r.url))
     rows = conn.execute("SELECT id, resume_sha256 FROM profiles WHERE session_id = ?", (sid,)).fetchall()
     assert [(x["id"], x["resume_sha256"]) for x in rows] == [(new_pid, D.demo_sha256())]  # replaced in place
@@ -227,7 +229,7 @@ def test_demo_session_can_open_save_and_track_jobs(client):
     pid = _pid(str(r.url))
     job_id = int(re.search(r'href="/jobs/(\d+)\?p=' + str(pid), r.text).group(1))
     detail = client.get(f"/jobs/{job_id}?p={pid}")
-    assert detail.status_code == 200 and "You're viewing a demo" in detail.text
+    assert detail.status_code == 200 and "demo-strip demo-banner" in detail.text  # v2 demo strip
     saved = client.post(f"/saved/{job_id}", data={"next": "/saved"})
     assert saved.status_code == 200 and str(saved.url).endswith("/saved")
     assert f"/jobs/{job_id}" in saved.text

@@ -1,4 +1,4 @@
-{% from "_macros.html" import icon, brand_mark %}<!doctype html>
+{% from "_macros.html" import icon, brand_mark, meter as meter_mark %}<!doctype html>
 <html lang="en">
 <head>
 <meta charset="utf-8">
@@ -15,88 +15,96 @@
 <meta property="og:image" content="{{ og_image }}">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
-<meta property="og:image:alt" content="JobLens: every job board, one lens">
+<meta property="og:image:alt" content="JobLens: every job board, ranked by the lines in your resume. A fictional example result scored 69, checked, with a resume line cited as [L4].">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="{{ self.title() }}">
 <meta name="twitter:description" content="{{ self.description() }}">
 <meta name="twitter:image" content="{{ og_image }}">
-<meta name="twitter:image:alt" content="JobLens: every job board, one lens">
-<meta name="theme-color" content="#101820">
+<meta name="twitter:image:alt" content="JobLens: every job board, ranked by the lines in your resume. A fictional example result scored 69, checked, with a resume line cited as [L4].">
+<meta name="theme-color" content="#0f1419">
 <meta name="htmx-config" content='{"includeIndicatorStyles": false, "historyCacheSize": 0, "scrollIntoViewOnBoost": false}'>
 <link rel="icon" href="{{ static('favicon.svg') }}" type="image/svg+xml">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
 <link rel="manifest" href="/manifest.webmanifest">
 {# Above-the-fold fonts start downloading with the HTML instead of after app.css parses (no late swap = no layout
    shift). The URLs must match app.css's @font-face src exactly, or the font is fetched twice. #}
-<link rel="preload" href="/static/fonts/optician-sans.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="preload" href="/static/fonts/atkinson-400.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="preload" href="/static/fonts/atkinson-700.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/static/fonts/public-sans.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/static/fonts/atkinson-mono.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="{{ static('app.css') }}">
 <script src="{{ static('htmx.min.js') }}" defer></script>
 <script src="{{ static('app.js') }}" defer></script>
 {% block head %}{% endblock %}
 </head>
-{#- The free-check meter: shown wherever the view passed the trial state (the feed passes it with the deep check). -#}
-{%- set meter = trial if (trial is defined and trial) else (deep.trial if (deep is defined and deep and deep.trial is defined) else None) -%}
+{#- The deep-check quota: shown wherever the view passed the trial state (the feed passes it with the deep check). -#}
+{%- set quota = trial if (trial is defined and trial) else (deep.trial if (deep is defined and deep and deep.trial is defined) else None) -%}
 <body class="page-{{ page or 'other' }}">
 <a class="skip" href="#main">Skip to content</a>
 <svg class="sprite" width="0" height="0" aria-hidden="true" focusable="false"><defs><g id="gauge-ticks"><line x1="2" y1="60" x2="-3" y2="60"/><line x1="4.84" y1="42.08" x2="0.08" y2="40.53"/><line x1="13.08" y1="25.91" x2="9.03" y2="22.97"/><line x1="25.91" y1="13.08" x2="22.97" y2="9.03"/><line x1="42.08" y1="4.84" x2="40.53" y2="0.08"/><line x1="60" y1="2" x2="60" y2="-3"/><line x1="77.92" y1="4.84" x2="79.47" y2="0.08"/><line x1="94.09" y1="13.08" x2="97.03" y2="9.03"/><line x1="106.92" y1="25.91" x2="110.97" y2="22.97"/><line x1="115.16" y1="42.08" x2="119.92" y2="40.53"/><line x1="118" y1="60" x2="123" y2="60"/></g></defs></svg>
-{%- macro nav_links() -%}
+{#- One link list for the bar (list items) and the small-screen menu sheet (bare links). DESIGN.md v2 top bar: the app
+    nav is Feed, Check a JD, Saved, Tracker, Connect (Feed is "Upload resume" until there is a profile); the landing
+    nav is How the score works, Check a JD, Privacy. The current page carries aria-current="page". -#}
+{%- macro nav_links(sheet=False) -%}
 {%- if page == "home" and not nav_profile_id -%}
-<li><a href="#how">How the score works</a></li>
-<li><a href="/check">Check a JD</a></li>
-<li><a href="/privacy">Privacy</a></li>
+{%- set links = [("#how", "How the score works", none), ("/check", "Check a JD", none), ("/privacy", "Privacy", none)] -%}
 {%- else -%}
-{%- if nav_profile_id %}
-<li><a href="/p/{{ nav_profile_id }}/feed"{% if page == 'feed' %} aria-current="page"{% endif %}>Feed</a></li>
-<li><a href="/p/{{ nav_profile_id }}"{% if page == 'profile' %} aria-current="page"{% endif %}>Profile</a></li>
-{%- endif %}
-<li><a href="/check"{% if page == 'check' %} aria-current="page"{% endif %}>Check a JD</a></li>
-<li><a href="/saved"{% if page == 'saved' %} aria-current="page"{% endif %}>Saved</a></li>
-<li><a href="/tracker"{% if page == 'tracker' %} aria-current="page"{% endif %}>Tracker</a></li>
-<li><a href="/connect"{% if page == 'connect' %} aria-current="page"{% endif %}>Connect</a></li>
+{%- set first = ("/p/" ~ nav_profile_id ~ "/feed", "Feed", "feed") if nav_profile_id else ("/start", "Upload resume", "start") -%}
+{%- set links = [first, ("/check", "Check a JD", "check"), ("/saved", "Saved", "saved"), ("/tracker", "Tracker", "tracker"), ("/connect", "Connect", "connect")] -%}
 {%- endif -%}
+{%- for href, label, key in links -%}
+{%- set a -%}<a href="{{ href }}"{% if key and page == key %} aria-current="page"{% endif %}>{{ label }}</a>{%- endset -%}
+{%- if sheet %}{{ a }}{% else %}<li>{{ a }}</li>{% endif -%}
+{%- endfor -%}
 {%- endmacro %}
-<header class="topbar room">
+{#- QA-26: every guest sees "Sign in" on every page; a signed-in user never does. render() passes signed_in; the
+    fallback (quota or landing) only covers a render without it. -#}
+{%- set guest = (not signed_in) if signed_in is defined else ((quota.is_guest) if quota else (page == "home" and not has_session)) %}
+<header class="topbar">
   <div class="wrap topbar-inner">
-    <a class="brand" href="/" aria-label="JobLens home">{{ brand_mark() }}<span class="brand-word" aria-hidden="true">JobLens</span></a>
+    <a class="lockup" href="/" aria-label="JobLens home">{{ brand_mark() }}<span class="lockup-word" aria-hidden="true">JobLens</span></a>
     <nav class="topnav" aria-label="Main"><ul>{{ nav_links() }}</ul></nav>
-    {#- QA-26: every guest sees "Sign in" on every page; a signed-in user never does. render() passes signed_in; the
-       fallback (meter or landing) only covers a render without it. -#}
-    {%- set guest = (not signed_in) if signed_in is defined else ((meter.is_guest) if meter else (page == "home" and not has_session)) %}
     <div class="topbar-right">
-      {%- if meter and meter.is_guest and meter.remaining is not none %}
-      <p class="meter"><span class="meter-dots" aria-hidden="true">{% for i in range(GUEST_DAILY_LIMIT) %}<i{% if i < GUEST_DAILY_LIMIT - meter.remaining %} class="used"{% endif %}></i>{% endfor %}</span><span><b>{{ meter.remaining }} of {{ GUEST_DAILY_LIMIT }}</b> <span class="meter-label">free deep checks left today</span></span></p>
-      {%- elif meter and not meter.is_guest %}
-      <p class="meter"><span>Unlimited deep checks</span></p>
-      {%- elif not nav_profile_id and page not in ("home", "start") %}
-      <a class="btn btn-quiet btn-sm" href="/start">Upload resume</a>
+      {%- if guest and quota and quota.is_guest and quota.remaining is not none %}
+      {{ meter_mark(quota.remaining, GUEST_DAILY_LIMIT) }}
       {%- endif %}
       {%- if guest %}
-      <a class="btn btn-quiet btn-sm" href="/connect#signin">Sign in</a>
+      <a class="btn btn-quiet" href="/connect#signin">Sign in</a>
+      {%- else %}
+      <details class="acct">
+        <summary class="icon-btn" aria-label="Account">{{ icon("user") }}</summary>
+        <div class="menu-sheet">
+          <a href="/connect#signin">Account</a>
+          <form method="post" action="/auth/logout">
+            <button class="menu-item" type="submit">Sign out</button>
+          </form>
+        </div>
+      </details>
       {%- endif %}
+      <details class="menu-m">
+        <summary class="icon-btn" aria-label="Menu">{{ icon("menu") }}</summary>
+        <nav class="menu-sheet" aria-label="Main, small screens">{{ nav_links(sheet=True) }}</nav>
+      </details>
     </div>
   </div>
 </header>
-<nav class="subnav" aria-label="Main (compact)"><ul>{{ nav_links() }}</ul></nav>
 <main id="main" tabindex="-1">
 {% if demo_profile and not htmx and page not in ("home", "start") %}{% include "partials/demo_banner.html" %}{% endif %}
 {% block main %}{% endblock %}
 </main>
-<footer class="footer room">
+<footer class="footer">
   <div class="wrap footer-inner">
-    <a class="brand" href="/" aria-label="JobLens home">{{ brand_mark() }}<span class="brand-word" aria-hidden="true">JobLens</span></a>
-    <ul class="footer-links">
+    <a class="lockup" href="/" aria-label="JobLens home">{{ brand_mark(size=22) }}<span class="lockup-word" aria-hidden="true">JobLens</span></a>
+    <nav aria-label="Footer"><ul class="footer-links">
+      <li><a href="/#how">How the score works</a></li>
       <li><a href="/privacy">Privacy</a></li>
       <li><a href="/terms">Terms</a></li>
       <li><a href="/delete">Delete my data</a></li>
-      <li><a href="/connect">Connect platforms</a></li>
-      <li><a href="/start">Upload a resume</a></li>
       {%- if sample_feed_path is defined %}
       <li><a href="{{ sample_feed_path }}">Sample job feed</a></li>
       {%- endif %}
-    </ul>
-    <p class="footer-note">Every job board, one lens. Guest data is deleted after 24 hours. Your resume file is never stored. No ads, no trackers, no resale.</p>
+    </ul></nav>
+    {%- if demo_profile or page in ("demo", "sample") %}
+    <p class="footer-sample">Sample: every person, job and number here is fictional.</p>
+    {%- endif %}
   </div>
 </footer>
 <div id="announcer" class="visually-hidden" role="status" aria-live="polite"></div>

@@ -1,0 +1,146 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>JobLens: every job board, ranked by the lines in your resume</title>
+<link rel="preload" href="fonts/public-sans.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="fonts/atkinson-mono.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="styles.css">
+</head>
+<body class="landing">
+<a class="skip" href="#main">Skip to content</a>
+<header class="topbar"><div class="wrap">
+  <a class="lockup" href="landing.html"><svg viewBox="0 0 64 64" aria-hidden="true" focusable="false"><rect width="64" height="64" rx="14" fill="#0f1419"/><g transform="translate(7.35 5.225) scale(0.85)"><path d="M44 4V40A15 15 0 1 1 16.713 31.396" fill="none" stroke="#fff" stroke-width="8"/><circle cx="16.713" cy="31.396" r="4" fill="#fff"/><circle cx="29" cy="40" r="6" fill="#ffb000"/></g></svg>JobLens</a>
+  <nav class="nav" aria-label="Main"><a href="#points">How the score works</a><a href="#">Check a JD</a><a href="#privacy">Privacy</a></nav>
+  <div class="right"><a class="btn btn-quiet" href="#">Sign in</a></div>
+</div></header>
+<main id="main">
+<section class="hero"><div class="wrap hero-grid">
+  <h1>Every job board, ranked by the lines in your resume.</h1>
+  <div class="hero-side">
+    <p class="lede">Upload your resume once. JobLens ranks open roles from career pages, job boards and your own alert emails, and every point cites the line that earned it.</p>
+    <div class="actions"><label class="btn btn-primary btn-lg">Upload your resume<input class="vh" type="file" accept=".pdf,.docx,.txt"></label><a class="btn btn-secondary btn-lg" href="feed.html">Try with a sample resume</a></div>
+    <p class="fine">No account needed. PDF, DOCX or TXT up to 5 MB. Guest data is deleted after 24 hours.</p>
+  </div>
+  <div class="specimen" role="group" aria-label="Example result, annotated. Fictional resume, fictional job.">
+    <div class="spec-card" aria-hidden="true"></div>
+    <div class="sp sp-head head2">
+      <div>
+        <div class="title">Senior Product Manager, Payments</div>
+        <div class="co">Kestrel Pay · Bengaluru · Hybrid</div>
+        <div class="meta-row"><span>3 days ago</span><span>Applicants not shared</span><span>₹40–52 LPA</span><span>via Greenhouse</span></div>
+      </div>
+      <div class="score"><span class="num">69</span><span class="state checked">checked<sup class="fn" aria-hidden="true">1</sup></span></div>
+    </div>
+    <p class="note n1"><span class="fn">1</span><b>One score, with its state.</b> Checked means the posting was read requirement by requirement. Until then the score says estimate.</p>
+    <div class="sp sp-bar"><div class="bar-row"><div class="bar" aria-hidden="true"><span class="capzone" style="left:69%"></span><span class="fill" style="width:69%"></span><span class="cap" style="left:69%"></span></div><span class="caplabel">cap 69<sup class="fn" aria-hidden="true">2</sup></span></div>
+      <p class="vh">Score 69 out of 100, checked, capped at 69 because one must-have has no line in the resume.</p></div>
+    <p class="note n2"><span class="fn">2</span><b>The cap sits on the same bar.</b> One missing must-have holds the score at 69, whatever the rest adds up to.</p>
+    <div class="sp sp-ev"><div class="ev">
+      <div class="ev-head"><span class="v v-strong"><svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="8" fill="currentColor"/><path d="M4.5 8.3l2.3 2.3 4.7-4.9" fill="none" stroke="#fff" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></svg>Strong</span><span class="req">SQL for self-serve analysis</span></div>
+      <p class="quote"><q>Wrote the SQL behind the weekly self-serve funnel dashboard used by 6 teams.</q>&nbsp;<span class="tok-wrap"><a class="tok" href="#L4" aria-describedby="pop-L4">[L4]</a><span class="pop" role="tooltip" id="pop-L4"><span class="src">Line 4 of your resume · Brightline Health, 2021–2025</span><q>Wrote the SQL behind the weekly self-serve funnel dashboard used by 6 teams.</q></span></span><sup class="fn" aria-hidden="true">3</sup></p>
+    </div></div>
+    <p class="note n3"><span class="fn">3</span><b>Every credited point cites a line.</b> [L4] is line 4 of your resume; hover or focus it to read the line.</p>
+    <div class="sp sp-gap"><div class="ev-gap">
+      <div class="ev-head"><span class="v v-gap"><svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="7" fill="none" stroke="currentColor" stroke-width="2"/><path d="M5.6 5.6l4.8 4.8M10.4 5.6l-4.8 4.8" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/></svg>Gap</span><span class="req">PCI DSS compliance</span><sup class="fn" aria-hidden="true">4</sup></div>
+      <p class="capline"><b>Capped at 69.</b> No line in your resume supports this must-have.</p>
+    </div></div>
+    <p class="note n4"><span class="fn">4</span><b>Gaps are said plainly.</b> A requirement with no line behind it earns nothing.</p>
+    <p class="specimen-caption">Example result. Fictional resume (Alex Rivera, product manager), fictional job.</p>
+    <ol class="fnotes">
+      <li><span class="fn">1</span><span><b>One score, with its state.</b> Checked means the posting was read requirement by requirement; before that it says estimate.</span></li>
+      <li><span class="fn">2</span><span><b>The cap sits on the same bar.</b> One missing must-have holds the score at 69.</span></li>
+      <li><span class="fn">3</span><span><b>Every credited point cites a line.</b> [L4] is line 4 of your resume.</span></li>
+      <li><span class="fn">4</span><span><b>Gaps are said plainly.</b> No line behind it, no points.</span></li>
+    </ol>
+  </div>
+</div></section>
+
+<section class="band tint" aria-labelledby="clearer-h"><div class="wrap">
+  <h2 id="clearer-h">Which is clearer, 1 or 2?</h2>
+  <p class="intro">The same job and the same resume, scored two ways.</p>
+  <div class="compare">
+    <div class="opt">
+      <p class="opt-label"><span class="n">1</span>A typical match score</p>
+      <div class="typical">
+        <div><div class="title" style="font-weight:700;font-size:1.0625rem">Senior Product Manager, Payments</div><div style="color:var(--ink-2);font-size:.9375rem">Kestrel Pay · Bengaluru</div></div>
+        <div class="pct">87%<small>match</small></div>
+        <div class="kw"><span>SQL</span><span>Payments</span><span>A/B testing</span><span>Stakeholders</span><span>Jira</span><span>+6 more</span></div>
+        <p class="fine">Illustration of the usual pattern, not a real product.</p>
+      </div>
+      <p class="opt-verdict">A number and a keyword list. Nothing says which line counts, or that a must-have is missing.</p>
+    </div>
+    <div class="opt">
+      <p class="opt-label"><span class="n">2</span>JobLens</p>
+      <div class="rescard" style="gap:12px">
+        <div class="rescard-head"><div><div class="title" style="font-size:1.0625rem">Senior Product Manager, Payments</div><div class="co">Kestrel Pay · Bengaluru</div></div><div class="score"><span class="num" style="font-size:1.75rem">69</span><span class="state checked">checked</span></div></div>
+        <div class="bar-row"><div class="bar" aria-hidden="true"><span class="capzone" style="left:69%"></span><span class="fill" style="width:69%"></span><span class="cap" style="left:69%"></span></div><span class="caplabel">cap 69</span></div>
+        <div class="ev" style="padding-top:10px"><div class="ev-head"><span class="v v-strong"><svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="8" fill="currentColor"/><path d="M4.5 8.3l2.3 2.3 4.7-4.9" fill="none" stroke="#fff" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></svg>Strong</span><span class="req">A/B experiments end to end</span></div><p class="quote"><q>Designed and read 23 A/B tests on onboarding; 4 shipped and lifted activation 9%.</q>&nbsp;<span class="tok-wrap"><a class="tok" href="#L7" aria-describedby="pop-L7">[L7]</a><span class="pop" role="tooltip" id="pop-L7"><span class="src">Line 7 of your resume · Brightline Health, 2021–2025</span><q>Designed and read 23 A/B tests on onboarding; 4 shipped and lifted activation 9%.</q></span></span></p></div>
+        <div class="ev" style="padding-top:10px"><div class="ev-head"><span class="v v-partial"><svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="7" fill="none" stroke="currentColor" stroke-width="2"/><path d="M8 1a7 7 0 0 0 0 14z" fill="currentColor"/></svg>Partial</span><span class="req">Payments or fintech domain</span></div><p class="quote"><q>Owned card-on-file checkout with the payments team on Stripe and Razorpay.</q>&nbsp;<span class="tok-wrap"><a class="tok" href="#L9" aria-describedby="pop-L9">[L9]</a><span class="pop" role="tooltip" id="pop-L9"><span class="src">Line 9 of your resume · Cartwheel Logistics, 2019–2021</span><q>Owned card-on-file checkout with the payments team on Stripe and Razorpay.</q></span></span></p></div>
+        <div class="ev-gap" style="padding-top:10px"><div class="ev-head"><span class="v v-gap"><svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="7" fill="none" stroke="currentColor" stroke-width="2"/><path d="M5.6 5.6l4.8 4.8M10.4 5.6l-4.8 4.8" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/></svg>Gap</span><span class="req" style="font-weight:700">PCI DSS compliance</span></div><p class="capline"><b>Capped at 69.</b> No line supports this must-have.</p></div>
+      </div>
+      <p class="opt-verdict">The same job, read line by line: what is backed, by which line, and the one must-have that holds the score down.</p>
+    </div>
+  </div>
+</div></section>
+
+<section class="band" id="points" aria-labelledby="points-h"><div class="wrap split">
+  <div>
+    <h2 id="points-h">How the 100 points split</h2>
+    <p class="intro">Before a deep check, a job's score is an estimate built from seven signals in the posting and your profile.</p>
+    <div class="deep-note"><b>Then the deep check reads the posting.</b><span>It lists the requirements and looks for a line in your resume behind each one. Must-haves count double. A strong line earns full credit, a partial line half, a gap nothing. One missing must-have caps the score at 69; two or more cap it at 49. The score's state changes from estimate to checked.</span></div>
+  </div>
+  <table class="points">
+    <caption>The estimate: seven signals, 100 points</caption>
+    <tbody>
+      <tr><th scope="row">Title</th><td class="help">How close the job title is to your target titles</td><td class="pbar"><div class="pb" style="width:100%"></div></td><td class="pts">30</td></tr>
+      <tr><th scope="row">Skills</th><td class="help">Your skills found in the job text</td><td class="pbar"><div class="pb" style="width:83%"></div></td><td class="pts">25</td></tr>
+      <tr><th scope="row">Level</th><td class="help">Seniority band and years asked for</td><td class="pbar"><div class="pb" style="width:50%"></div></td><td class="pts">15</td></tr>
+      <tr><th scope="row">Location</th><td class="help">Your cities, countries and remote preference</td><td class="pbar"><div class="pb" style="width:50%"></div></td><td class="pts">15</td></tr>
+      <tr><th scope="row">Freshness</th><td class="help">Halves every 21 days since posting</td><td class="pbar"><div class="pb" style="width:23%"></div></td><td class="pts">7</td></tr>
+      <tr><th scope="row">Salary</th><td class="help">Stated pay against your floor</td><td class="pbar"><div class="pb" style="width:13%"></div></td><td class="pts">4</td></tr>
+      <tr><th scope="row">Competition</th><td class="help">Applicant count, when a source shares it</td><td class="pbar"><div class="pb" style="width:13%"></div></td><td class="pts">4</td></tr>
+    </tbody>
+    <tfoot><tr><td colspan="3">Total</td><td class="pts">100</td></tr></tfoot>
+  </table>
+</div></section>
+
+<section class="band tint" aria-labelledby="src-h"><div class="wrap">
+  <h2 id="src-h">Where the jobs come from</h2>
+  <p class="intro">Company career pages on Greenhouse, Lever, Ashby, Workable, Recruitee, SmartRecruiters and Workday, public job boards, and the alert emails you choose to sync. One role shows once, with every place it was seen.</p>
+  <div class="counts">
+    <div><span class="big">712,408</span><span class="lbl">open jobs, last 45 days</span></div>
+    <div><span class="big">201,377</span><span class="lbl">posted in the last 7 days</span></div>
+    <div><span class="big">13</span><span class="lbl">live sources</span></div>
+    <div><span class="big">234</span><span class="lbl">countries</span></div>
+  </div>
+  <p class="sync"><span>Synced 12 min ago</span><span>Prototype sample numbers. The live page renders the index's own counts.</span></p>
+</div></section>
+
+<section class="band" id="privacy" aria-labelledby="priv-h"><div class="wrap">
+  <h2 id="priv-h">Your resume stays yours</h2>
+  <ul class="promises">
+    <li><svg viewBox="0 0 24 24"><path d="M7 3.5h7l4 4v13H7z M14 3.5v4h4 M9.5 13.5l5 5 M14.5 13.5l-5 5"/></svg><div><b>The file is never stored</b><span>We read the text, then the upload is discarded.</span></div></li>
+    <li><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></svg><div><b>Guest data is deleted after 24 hours</b><span>Sign in only if you want your saved jobs and tracker kept.</span></div></li>
+    <li><svg viewBox="0 0 24 24"><path d="M4 12h16 M14 6l6 6-6 6"/></svg><div><b>The AI step is optional</b><span>Turn it off and you still get a ranked feed, without the citations.</span></div></li>
+    <li><svg viewBox="0 0 24 24"><path d="M5 7h14 M9 7V4.5h6V7 M7 7l1 13h8l1-13"/></svg><div><b>One click deletes everything</b><span>Profile, saved jobs, tracker and synced alerts.</span></div></li>
+    <li><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M6 6l12 12"/></svg><div><b>No ads, no trackers, no resale</b><span>Counts we keep are our own and carry no personal data.</span></div></li>
+    <li><svg viewBox="0 0 24 24"><rect x="5" y="10.5" width="14" height="10" rx="2"/><path d="M8 10.5V8a4 4 0 0 1 8 0v2.5"/></svg><div><b>Never a job-board password</b><span>Alert sync is read-only Gmail access you can revoke.</span></div></li>
+  </ul>
+</div></section>
+
+<section class="close" aria-labelledby="close-h"><div class="wrap">
+  <h2 id="close-h">See your ranked jobs in under a minute.</h2>
+  <p>Upload a resume, or open the sample first to see a ranked, cited feed.</p>
+  <div class="actions"><label class="btn btn-on-ink btn-lg">Upload your resume<input class="vh" type="file" accept=".pdf,.docx,.txt"></label><a class="btn btn-ghost-on-ink btn-lg" href="feed.html">Try with a sample resume</a></div>
+  <p class="fine">No account. 3 free deep checks a day; sign in free for unlimited.</p>
+</div></section>
+</main>
+<footer class="footer"><div class="wrap">
+  <a class="lockup" href="landing.html"><svg viewBox="0 0 64 64" aria-hidden="true" focusable="false"><rect width="64" height="64" rx="14" fill="#0f1419"/><g transform="translate(7.35 5.225) scale(0.85)"><path d="M44 4V40A15 15 0 1 1 16.713 31.396" fill="none" stroke="#fff" stroke-width="8"/><circle cx="16.713" cy="31.396" r="4" fill="#fff"/><circle cx="29" cy="40" r="6" fill="#ffb000"/></g></svg>JobLens</a>
+  <nav aria-label="Footer"><a href="#points">How the score works</a><a href="#">Check a JD</a><a href="#privacy">Privacy</a><a href="#">Terms</a><a href="#">Delete my data</a></nav>
+  <span class="sample">Prototype. Every person, job and number here is fictional.</span>
+</div></footer>
+</body>
+</html>

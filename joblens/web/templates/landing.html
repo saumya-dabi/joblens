@@ -1,162 +1,155 @@
 {% extends "base.html" %}
-{% from "_macros.html" import icon, gauge, vmark %}
+{% from "_macros.html" import icon, verdict, token, score %}
+{% block title %}JobLens: every job board, ranked by the lines in your resume{% endblock %}
 {% block main %}
-<section class="hero room" aria-labelledby="hero-h">
-  <div class="hero-stage">
-    <div class="chart">
-      <p class="chart-caption">Example result. Fictional resume, fictional job.</p>
-      <h1 id="hero-h" class="visually-hidden">Every job board, one lens. Jobs ranked by the lines you wrote.</h1>
-      <ol class="chart-rows" aria-hidden="true">
-        <li class="chart-row cr-1"><span class="acuity">6/60</span><span class="display">Every job</span></li>
-        <li class="chart-row cr-2"><span class="acuity">6/36</span><span class="display">board. One lens.</span></li>
-        <li class="chart-row cr-3"><span class="acuity">6/24</span><span class="display">Ranked by lines you wrote</span></li>
-        <li class="chart-row cr-4"><span class="acuity">6/18</span><p class="chart-job"><strong>81, high fit</strong> for <strong>Senior Data Analyst</strong> at Northwind Freight, Pune, posted 19 h ago</p></li>
-        <li class="ev-row cr-5 v-strong"><span class="acuity">6/12</span><p class="ev-line">{{ vmark("strong", word=False) }}<span><span class="vword">Strong</span> <strong>Must: 5+ years of SQL analytics</strong> &larr; <q>Built the weekly SQL revenue model used by 4 regional teams.</q></span></p></li>
-        <li class="ev-row cr-6 v-partial"><span class="acuity">6/9</span><p class="ev-line">{{ vmark("partial", word=False) }}<span><span class="vword">Partial</span> <strong>Must: dbt</strong> &larr; <q>Migrated reporting jobs to a dbt-style layered warehouse.</q></span></p></li>
-        <li class="ev-row cr-7 v-gap"><span class="acuity">6/6</span><p class="ev-line">{{ vmark("gap", word=False) }}<span><span class="vword">Gap</span> <strong>Nice: logistics domain</strong> &larr; <span class="none">No line in the resume supports this.</span></span></p></li>
-      </ol>
-      <p class="visually-hidden">Example: a fictional Senior Data Analyst job scores 81, high fit. A must-have for SQL analytics is backed by a quoted resume line, dbt is partly backed, and the logistics nice-to-have has no supporting line.</p>
-      <form class="chart-foot" id="hero-upload" method="post" action="/start" enctype="multipart/form-data" data-autosubmit>
-        <input type="hidden" name="use_llm" value="1">
-        <label class="upload-btn"><span class="btn btn-primary btn-lg">{{ icon("upload") }} <span class="upload-label">Upload your resume</span></span>
-          <input type="file" name="file" accept=".pdf,.docx,.txt,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document,text/plain" aria-label="Upload your resume (PDF, DOCX or TXT, up to 5 MB)" aria-describedby="hero-fine"></label>
-        <noscript><button class="btn btn-secondary btn-lg" type="submit">Read the chosen file</button></noscript>
-        <a class="btn btn-secondary btn-lg" href="/demo" data-demo rel="nofollow">Try with a sample resume</a>
-        <p class="fineprint" id="hero-fine">No account needed. PDF, DOCX or TXT up to 5 MB. Guest data is deleted after 24 hours.
-          3 free AI deep checks a day; the AI step can be <a href="/start">switched off on the upload page</a>.</p>
-      </form>
-    </div>
-    <div class="lens" aria-hidden="true">
+{#- DESIGN.md v2 "Cited" (DR-024), prototype docs/design/prototype-2/landing.html. Two grounds only: paper bands, then
+    the ink close band and footer. Every person, company and number in the specimen and the comparison is fictional
+    static copy (RD13); the counts in "Where the jobs come from" come from the live index stats (RD12). -#}
+<section class="hero" aria-labelledby="hero-h"><div class="wrap hero-grid">
+  <h1 id="hero-h">Every job board, ranked by the lines in your resume.</h1>
+  <div class="hero-side">
+    <p class="lede">Upload your resume once. JobLens ranks open roles from career pages, job boards and your own alert emails, and every credited point cites the line that earned it.</p>
+    <form class="actions" id="hero-upload" method="post" action="/start" enctype="multipart/form-data" data-autosubmit>
+      <input type="hidden" name="use_llm" value="1">
+      <label class="upload-btn"><span class="btn btn-primary btn-lg"><span class="upload-label">Upload your resume</span></span>
+        <input type="file" name="file" accept=".pdf,.docx,.txt,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document,text/plain" aria-label="Upload your resume (PDF, DOCX or TXT, up to 5 MB)" aria-describedby="hero-fine"></label>
+      <noscript><button class="btn btn-secondary btn-lg" type="submit">Read the chosen file</button></noscript>
+      <a class="btn btn-secondary btn-lg" href="/demo" data-demo rel="nofollow">Try with a sample resume</a>
+      <p class="fineprint" id="hero-fine">No account needed. PDF, DOCX or TXT up to 5 MB. Guest data is deleted after 24 hours.</p>
+    </form>
+  </div>
+  <div class="specimen" id="specimen" role="group" aria-label="Example result, annotated. Fictional resume, fictional job.">
+    <div class="spec-card" aria-hidden="true"></div>
+    <div class="sp sp-head"><div class="cardhead">
       <div>
-        <span class="lens-verdict">{{ icon("check", cls="icon-sm") }} Strong, must-have</span>
-        <p class="lens-quote">&ldquo;Built the weekly SQL revenue model used by 4 regional teams.&rdquo;</p>
-        <span class="lens-cite">Resume line 4, cited for &ldquo;5+ years of SQL analytics&rdquo;</span>
+        <p class="spec-title">Senior Product Manager, Payments</p>
+        <p class="spec-co">Kestrel Pay · Bengaluru · Hybrid</p>
+        <p class="meta-row"><span>3 days ago</span><span>Applicants not shared</span><span>₹40–52 LPA</span><span>via Greenhouse</span></p>
       </div>
+      <div class="cardhead-score">{{ score(69, "checked", cap=69) }}<sup class="fn" aria-hidden="true">1</sup></div>
+      <span class="caplabel" aria-hidden="true">cap 69<sup class="fn">2</sup></span>
+    </div></div>
+    <div class="notes-head">
+      <p class="note n1"><span class="fn" aria-hidden="true">1</span><b>One score, with its state.</b> Checked means the posting was read requirement by requirement. Until then the score says estimate.</p>
+      <p class="note n2"><span class="fn" aria-hidden="true">2</span><b>The cap sits on the same bar.</b> One missing must-have holds the score at 69, whatever the rest adds up to.</p>
     </div>
+    <div class="sp sp-ev"><div class="ev">
+      <p class="ev-head">{{ verdict("strong") }}<span class="ev-req">SQL for self-serve analysis</span></p>
+      <p class="ev-quote"><q>Wrote the SQL behind the weekly self-serve funnel dashboard used by 6 teams.</q>&nbsp;{{ token("L4", "Wrote the SQL behind the weekly self-serve funnel dashboard used by 6 teams.", source="Brightline Health, 2021–2025", href="#specimen") }}<sup class="fn" aria-hidden="true">3</sup></p>
+    </div></div>
+    <p class="note n3"><span class="fn" aria-hidden="true">3</span><b>Every credited point cites a line.</b> [L4] is line 4 of your resume; hover or focus it to read the line.</p>
+    <div class="sp sp-gap"><div class="ev">
+      <p class="ev-head">{{ verdict("gap") }}<span class="ev-req">PCI DSS compliance</span><sup class="fn" aria-hidden="true">4</sup></p>
+      <p class="ev-capline"><b>Capped at 69.</b> No line in your resume supports this must-have.</p>
+    </div></div>
+    <p class="note n4"><span class="fn" aria-hidden="true">4</span><b>Gaps are said plainly.</b> A requirement with no line behind it earns nothing.</p>
+    <p class="specimen-caption">Example result. Fictional resume (Alex Rivera, product manager), fictional job.</p>
+    <ol class="fnotes">
+      <li><span class="fn" aria-hidden="true">1</span><span><b>One score, with its state.</b> Checked means the posting was read requirement by requirement; before that it says estimate.</span></li>
+      <li><span class="fn" aria-hidden="true">2</span><span><b>The cap sits on the same bar.</b> One missing must-have holds the score at 69.</span></li>
+      <li><span class="fn" aria-hidden="true">3</span><span><b>Every credited point cites a line.</b> [L4] is line 4 of your resume.</span></li>
+      <li><span class="fn" aria-hidden="true">4</span><span><b>Gaps are said plainly.</b> No line behind it, no points.</span></li>
+    </ol>
   </div>
-</section>
+</div></section>
 
-<section class="ledger room" aria-labelledby="ledger-h">
-  <div class="wrap">
-    <h2 id="ledger-h" class="visually-hidden">The index right now</h2>
-    {% if stats %}
-    <dl>
-      <div><dt>open jobs, last 45 days</dt><dd>{{ "{:,}".format(stats.open_jobs) }}</dd></div>
-      <div><dt>posted in the last 7 days</dt><dd>{{ "{:,}".format(stats.week_jobs) }}</dd></div>
-      <div><dt>live sources</dt><dd>{{ stats.sources|length }}</dd></div>
-      <div><dt>countries</dt><dd>{{ stats.countries }}</dd></div>
-    </dl>
-    <p class="ledger-note">Live from the JobLens index{% if stats.updated_at %}. Synced {{ age_label(stats.updated_at) }}{% endif %}.
-      Sources: {% for s in stats.sources %}{{ source_label(s) }}{% if not loop.last %}, {% endif %}{% endfor %}{% if stats.sources %}, and soon {% endif %}your own alert emails.</p>
-    {% else %}
-    <p class="ledger-note">Index counts are unavailable right now. The feed still works.</p>
-    {% endif %}
-  </div>
-</section>
-
-<section class="section" id="how" aria-labelledby="ref-h">
-  <div class="wrap">
-    <div class="section-head">
-      <h2 id="ref-h" class="h2">Which is clearer, 1 or 2?</h2>
-      <p>A match score on its own is a guess you can't check. JobLens shows the resume line behind every point, and caps the score when a must-have is missing.</p>
+<section class="band" aria-labelledby="clearer-h"><div class="wrap">
+  <h2 id="clearer-h">Which is clearer, 1 or 2?</h2>
+  <p class="intro">The same job and the same resume, scored two ways.</p>
+  <div class="compare">
+    <div class="opt">
+      <p class="opt-label"><span class="n">1</span>A typical match score</p>
+      <div class="typical">
+        <div><p class="opt-title">Senior Product Manager, Payments</p><p class="opt-co">Kestrel Pay · Bengaluru</p></div>
+        <p class="pct">87%<small>match</small></p>
+        <ul class="kw"><li>SQL</li><li>Payments</li><li>A/B testing</li><li>Stakeholders</li><li>Jira</li><li>+6 more</li></ul>
+        <p class="fineprint">Illustration of the usual pattern, not a real product.</p>
+      </div>
+      <p class="opt-verdict">A number and a keyword list. Nothing says which line counts, or that a must-have is missing.</p>
     </div>
-    <div class="refract">
-      <figure>
-        <figcaption><span class="display" aria-hidden="true">1</span><span>A number and a keyword list</span></figcaption>
-        <div class="blur-card">
-          <p class="visually-hidden">A generic match card: 87 percent and four keyword chips, with no reasons.</p>
-          <div class="blurred" aria-hidden="true">
-            <span class="big">87%</span><p>match</p>
-            <div class="skillchips"><span class="chip">SQL</span><span class="chip">Python</span><span class="chip">Tableau</span><span class="chip">Stakeholders</span></div>
-          </div>
-          <p class="q">Which line earned the 87? Is anything required missing? You can't tell.</p>
+    <div class="opt">
+      <p class="opt-label"><span class="n">2</span>JobLens</p>
+      <div class="rescard">
+        <div class="cardhead">
+          <div><p class="opt-title">Senior Product Manager, Payments</p><p class="opt-co">Kestrel Pay · Bengaluru</p></div>
+          <div class="cardhead-score">{{ score(69, "checked", cap=69) }}</div>
+          <span class="caplabel" aria-hidden="true">cap 69</span>
         </div>
-      </figure>
-      <figure>
-        <figcaption><span class="display" aria-hidden="true">2</span><span>The JobLens fit, line by line</span></figcaption>
-        <div class="blur-card">
-          <div class="sample-fit">
-            <div class="score band-partial">
-              {{ gauge(69, "partial", cap=CAP_ONE_GAP) }}
-              <span class="score-num" aria-hidden="true">69</span>
-              <span class="score-band" aria-hidden="true">Medium fit</span>
-              <span class="visually-hidden">Fit score 69 out of 100, medium fit, capped at {{ CAP_ONE_GAP }} because one must-have is missing.</span>
-            </div>
-            <div>
-              <p class="evidence v-strong">{{ vmark("strong", word=False) }}<span><span class="visually-hidden">Strong: </span><span class="req">Must: SQL</span> &larr; <q>Built the weekly SQL revenue model used by 4 regional teams.</q></span></p>
-              <p class="evidence v-partial">{{ vmark("partial", word=False) }}<span><span class="visually-hidden">Partial: </span><span class="req">Must: Python</span> &larr; <q>Automated two reports with pandas scripts.</q></span></p>
-              <p class="evidence v-gap">{{ vmark("gap", word=False) }}<span><span class="visually-hidden">Gap: </span><span class="req">Must: Tableau</span> &larr; <span class="none">no line supports this</span></span></p>
-            </div>
-          </div>
-          <p class="capnote"><strong>Capped at {{ CAP_ONE_GAP }}.</strong> One must-have has no line in the resume. Without the cap this would read 84.</p>
+        <div class="ev">
+          <p class="ev-head">{{ verdict("strong") }}<span class="ev-req">A/B experiments end to end</span></p>
+          <p class="ev-quote"><q>Designed and read 23 A/B tests on onboarding; 4 shipped and lifted activation 9%.</q>&nbsp;{{ token("L7", "Designed and read 23 A/B tests on onboarding; 4 shipped and lifted activation 9%.", source="Brightline Health, 2021–2025", href="#clearer-h") }}</p>
         </div>
-      </figure>
+        <div class="ev">
+          <p class="ev-head">{{ verdict("partial") }}<span class="ev-req">Payments or fintech domain</span></p>
+          <p class="ev-quote"><q>Owned card-on-file checkout with the payments team on Stripe and Razorpay.</q>&nbsp;{{ token("L9", "Owned card-on-file checkout with the payments team on Stripe and Razorpay.", source="Cartwheel Logistics, 2019–2021", href="#clearer-h") }}</p>
+        </div>
+        <div class="ev">
+          <p class="ev-head">{{ verdict("gap") }}<span class="ev-req">PCI DSS compliance</span></p>
+          <p class="ev-capline"><b>Capped at 69.</b> No line supports this must-have.</p>
+        </div>
+      </div>
+      <p class="opt-verdict">The same job, read line by line: what is backed, by which line, and the one must-have that holds the score down.</p>
     </div>
   </div>
-</section>
+</div></section>
 
-<section class="duo" aria-labelledby="duo-h">
-  <h2 id="duo-h" class="visually-hidden">How each requirement is judged</h2>
-  <div class="duo-red"><div class="inner">
-    <p class="display">Gap</p>
-    <p><strong>No line, no credit.</strong> A requirement your resume doesn't support earns nothing.</p>
-    <p class="duo-cap">Miss one must-have and the score is capped at {{ CAP_ONE_GAP }}. Miss two and it's capped at {{ CAP_MULTI_GAP }}.</p>
-  </div></div>
-  <div class="duo-green"><div class="inner">
-    <p class="display">Strong</p>
-    <p><strong>Quoted, word for word.</strong> Every credited requirement shows the exact line you wrote.</p>
-    <p>Partial matches say what's missing, so you know what to explain in the interview.</p>
-  </div></div>
-</section>
-
-<section class="section section-paper" aria-labelledby="rx-h">
-  <div class="wrap rx">
-    <div>
-      <h2 id="rx-h" class="h2">From resume to shortlist in about a minute</h2>
-      <ol class="steps">
-        <li><div><h3>Upload</h3><p>PDF, DOCX or TXT. Read in memory; the file is never saved.</p></div><span class="t">under 2 s</span></li>
-        <li><div><h3>Correct</h3><p>Fix titles, places and dealbreakers. The ranking follows your edits.</p></div><span class="t">your call</span></li>
-        <li><div><h3>Rank</h3><p>Hard filters first, then {{ view.COMPONENTS|length }} signals, freshest roles lifted.</p></div><span class="t">a few seconds</span></li>
-        <li><div><h3>Deep check</h3><p>Your top 10 read requirement by requirement, with the line behind each verdict.</p></div><span class="t">about a minute</span></li>
-      </ol>
-      <p class="hint">Already have a posting in mind? <a href="/check">Check any job description</a> against your resume.</p>
-    </div>
-    <div class="slip">
-      <div class="slip-head"><span class="display" aria-hidden="true">Rx</span><span class="hint">How the match score splits 100 points</span></div>
-      <table>
-        <caption class="visually-hidden">Match score signals and their points</caption>
-        <thead class="visually-hidden"><tr><th scope="col">Signal</th><th scope="col">Points</th><th scope="col">What it measures</th></tr></thead>
-        <tbody>
-          {% for key, label, w, help in view.COMPONENTS %}<tr><th scope="row">{{ label }}</th><td class="pts">{{ w }}</td><td class="why">{{ help }}</td></tr>{% endfor %}
-        </tbody>
-        <tfoot><tr><th scope="row">Total</th><td class="pts">{{ view.COMPONENTS|sum(attribute=2) }}</td><td class="why">Unknown values count as half</td></tr></tfoot>
-      </table>
-    </div>
+{%- set signals = view.COMPONENTS|length %}
+{%- set top = view.COMPONENTS|map(attribute=2)|max %}
+<section class="band" id="how" aria-labelledby="points-h"><div class="wrap split">
+  <div>
+    <h2 id="points-h">How the 100 points split</h2>
+    <p class="intro">Before a deep check, a job's score is an estimate built from {{ signals }} signals in the posting and your profile.</p>
+    <p class="deep-note"><b>Then the deep check reads the posting.</b> <span>It lists the requirements and looks for a line in your resume behind each one. Must-haves count double. A strong line earns full credit, a partial line half, a gap nothing. One missing must-have caps the score at {{ CAP_ONE_GAP }}; two or more cap it at {{ CAP_MULTI_GAP }}. The score's state changes from estimate to checked.</span></p>
   </div>
-</section>
+  <table class="points">
+    <caption>The estimate: {{ signals }} signals, {{ view.COMPONENTS|sum(attribute=2) }} points</caption>
+    <thead class="visually-hidden"><tr><th scope="col">Signal</th><th scope="col">What it measures</th><td></td><th scope="col">Points</th></tr></thead>
+    <tbody>
+      {%- for key, label, w, help in view.COMPONENTS %}
+      <tr><th scope="row">{{ label }}</th><td class="help">{{ help }}</td><td class="pbar" aria-hidden="true"><span class="pb" style="width: {{ (100 * w / top)|round|int }}%"></span></td><td class="pts">{{ w }}</td></tr>
+      {%- endfor %}
+    </tbody>
+    <tfoot><tr><th scope="row" colspan="3">Total</th><td class="pts">{{ view.COMPONENTS|sum(attribute=2) }}</td></tr></tfoot>
+  </table>
+</div></section>
 
-<section class="section" id="privacy" aria-labelledby="pv-h">
-  <div class="wrap">
-    <div class="section-head">
-      <h2 id="pv-h" class="h2">Your resume stays yours</h2>
-      <p>No account to try it, no tracking pixels, no data sales. <a href="/privacy">Read the privacy page</a>.</p>
-    </div>
-    <ul class="promises">
-      <li>{{ icon("shield") }}<p><strong>The file is never stored.</strong> <span>We keep the extracted text only, for the deep check.</span></p></li>
-      <li>{{ icon("clock") }}<p><strong>Guest data lasts 24 hours.</strong> <span>Profile, saved jobs and tracker are then deleted.</span></p></li>
-      <li>{{ icon("key") }}<p><strong>The AI step is optional.</strong> <span>It sends text to a free AI provider; switch it off when you upload.</span></p></li>
-      <li>{{ icon("trash") }}<p><strong>One click deletes everything.</strong> <span><a href="/delete">Delete my data</a> works any time.</span></p></li>
-    </ul>
+<section class="band" aria-labelledby="src-h"><div class="wrap">
+  <h2 id="src-h">Where the jobs come from</h2>
+  <p class="intro">Company career pages, public job boards, and the job-alert emails you choose to bring in. One role shows once, with every place it was seen.</p>
+  {%- if stats %}
+  {%- set n_src = stats.sources|length if stats.sources is defined and stats.sources is not none else none %}
+  <div class="counts">
+    {%- if stats.open_jobs is number %}<div><span class="big">{{ "{:,}".format(stats.open_jobs) }}</span><span class="lbl">open jobs, last 45 days</span></div>{% endif %}
+    {%- if stats.week_jobs is number %}<div><span class="big">{{ "{:,}".format(stats.week_jobs) }}</span><span class="lbl">posted in the last 7 days</span></div>{% endif %}
+    {%- if n_src is not none %}<div><span class="big">{{ n_src }}</span><span class="lbl">live source{{ "" if n_src == 1 else "s" }}</span></div>{% endif %}
+    {%- if stats.countries is number %}<div><span class="big">{{ "{:,}".format(stats.countries) }}</span><span class="lbl">countries</span></div>{% endif %}
   </div>
-</section>
+  <p class="sync">{% if stats.updated_at %}<span>Synced {{ age_label(stats.updated_at) }}</span>{% endif %}<span>Live from the JobLens index.</span></p>
+  {%- if stats.sources %}
+  <p class="sources"><b>Live sources:</b> {% for s in stats.sources %}{{ source_label(s) }}{% if not loop.last %}, {% endif %}{% endfor %}.</p>
+  {%- endif %}
+  {%- else %}
+  <p class="sync">Index counts are unavailable right now. The feed still works.</p>
+  {%- endif %}
+</div></section>
 
-<section class="close room" aria-labelledby="cl-h">
-  <div class="wrap">
-    <h2 id="cl-h" class="display">See which roles you can win</h2>
-    <div class="close-actions">
-      <a class="btn btn-primary btn-lg" href="/start">{{ icon("upload") }} Upload your resume</a>
-      <a class="btn btn-quiet btn-lg" href="/demo" rel="nofollow">Try with a sample resume</a>
-    </div>
-  </div>
-</section>
+<section class="band" id="privacy" aria-labelledby="priv-h"><div class="wrap">
+  <h2 id="priv-h">Your resume stays yours</h2>
+  <ul class="promises promises-six">
+    <li>{{ icon("file") }}<p><strong>The file is never stored</strong> <span>We read the text, then the upload is discarded.</span></p></li>
+    <li>{{ icon("clock") }}<p><strong>Guest data is deleted after 24 hours</strong> <span>Sign in only if you want your saved jobs and tracker kept.</span></p></li>
+    <li>{{ icon("sliders") }}<p><strong>The AI step is optional</strong> <span>Turn it off on the upload page and you still get a ranked feed, without the citations.</span></p></li>
+    <li>{{ icon("trash") }}<p><strong>One click deletes everything</strong> <span><a href="/delete">Delete my data</a> removes the profile, saved jobs, tracker and synced alerts.</span></p></li>
+    <li>{{ icon("shield") }}<p><strong>No ads, no trackers, no resale</strong> <span>No third-party analytics or ad pixels, and your data is never sold or shared.</span></p></li>
+    <li>{{ icon("key") }}<p><strong>Never a job-board password</strong> <span>Gmail alert sync is read-only access you can revoke.</span></p></li>
+  </ul>
+  <p class="intro"><a href="/privacy">Read the privacy page</a></p>
+</div></section>
+
+<section class="close" aria-labelledby="close-h"><div class="wrap">
+  <h2 id="close-h">See your ranked jobs in under a minute.</h2>
+  <p>Upload a resume, or open the sample first to see a ranked, cited feed.</p>
+  <div class="actions"><a class="btn btn-on-ink btn-lg" href="/start">Upload your resume</a><a class="btn btn-ghost-on-ink btn-lg" href="/demo" rel="nofollow">Try with a sample resume</a></div>
+  <p class="fineprint">No account. {{ GUEST_DAILY_LIMIT }} free deep checks a day; sign in free for unlimited.</p>
+</div></section>
 {% endblock %}

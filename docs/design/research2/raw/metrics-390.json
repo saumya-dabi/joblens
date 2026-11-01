@@ -1,0 +1,225 @@
+{
+  "landing": {
+    "title": "JobLens: every job board, one lens",
+    "url": "https://getjoblens.vercel.app/",
+    "height": 5958,
+    "width": 390,
+    "innerWidth": 390,
+    "overflowX": false,
+    "fonts": [
+      "Atkinson Hyperlegible",
+      "Optician Sans"
+    ],
+    "h1": "Every job board, one lens. Jobs ranked by the lines you wrote.",
+    "h1Top": 149,
+    "firstCardTop": 1384,
+    "notDeepChecked": 0,
+    "saveButtons": 0,
+    "interactive": 21,
+    "tinyTargets": 2,
+    "articles": 0
+  },
+  "sample": {
+    "title": "Sample ranked job feed: jobs matched to a resume \u00b7 JobLens",
+    "url": "https://getjoblens.vercel.app/jobs/sample",
+    "height": 10765,
+    "width": 390,
+    "innerWidth": 390,
+    "overflowX": false,
+    "fonts": [
+      "Atkinson Hyperlegible",
+      "Optician Sans"
+    ],
+    "h1": "Jobs ranked for a sample resume",
+    "h1Top": 220,
+    "firstCardTop": 711,
+    "notDeepChecked": 20,
+    "saveButtons": 1,
+    "interactive": 81,
+    "tinyTargets": 11,
+    "articles": 20
+  },
+  "job": {
+    "title": "Senior Product Manager, Value-Based Care Platforms at TriEdge Investments \u00b7 JobLens",
+    "url": "https://getjoblens.vercel.app/jobs/912964",
+    "height": 8827,
+    "width": 390,
+    "innerWidth": 390,
+    "overflowX": false,
+    "fonts": [
+      "Atkinson Hyperlegible",
+      "Optician Sans"
+    ],
+    "h1": "Senior Product Manager, Value-Based Care Platforms",
+    "h1Top": 126,
+    "firstCardTop": null,
+    "notDeepChecked": 0,
+    "saveButtons": 3,
+    "interactive": 21,
+    "tinyTargets": 0,
+    "articles": 0
+  },
+  "demo-feed": {
+    "title": "Your ranked jobs \u00b7 JobLens",
+    "url": "https://getjoblens.vercel.app/p/47/feed",
+    "height": 10524,
+    "width": 390,
+    "innerWidth": 390,
+    "overflowX": false,
+    "fonts": [
+      "Atkinson Hyperlegible",
+      "Optician Sans"
+    ],
+    "h1": "Your ranked jobs",
+    "h1Top": 243,
+    "firstCardTop": 662,
+    "notDeepChecked": 20,
+    "saveButtons": 21,
+    "interactive": 103,
+    "tinyTargets": 12,
+    "articles": 20
+  },
+  "_saved_clicked": {
+    "value": false
+  },
+  "demo-feed-later": {
+    "title": "Your ranked jobs \u00b7 JobLens",
+    "url": "https://getjoblens.vercel.app/p/47/feed",
+    "height": 10524,
+    "width": 390,
+    "innerWidth": 390,
+    "overflowX": false,
+    "fonts": [
+      "Atkinson Hyperlegible",
+      "Optician Sans"
+    ],
+    "h1": "Your ranked jobs",
+    "h1Top": 243,
+    "firstCardTop": 662,
+    "notDeepChecked": 20,
+    "saveButtons": 21,
+    "interactive": 103,
+    "tinyTargets": 12,
+    "articles": 20
+  },
+  "saved": {
+    "title": "Saved jobs \u00b7 JobLens",
+    "url": "https://getjoblens.vercel.app/saved",
+    "height": 1089,
+    "width": 390,
+    "innerWidth": 390,
+    "overflowX": false,
+    "fonts": [
+      "Atkinson Hyperlegible",
+      "Optician Sans"
+    ],
+    "h1": "Saved jobs",
+    "h1Top": 243,
+    "firstCardTop": null,
+    "notDeepChecked": 0,
+    "saveButtons": 5,
+    "interactive": 27,
+    "tinyTargets": 1,
+    "articles": 0
+  },
+  "tracker": {
+    "title": "Application tracker \u00b7 JobLens",
+    "url": "https://getjoblens.vercel.app/tracker",
+    "height": 939,
+    "width": 390,
+    "innerWidth": 390,
+    "overflowX": false,
+    "fonts": [
+      "Atkinson Hyperlegible",
+      "Optician Sans"
+    ],
+    "h1": "Application tracker",
+    "h1Top": 235,
+    "firstCardTop": null,
+    "notDeepChecked": 0,
+    "saveButtons": 3,
+    "interactive": 20,
+    "tinyTargets": 0,
+    "articles": 0
+  },
+  "check": {
+    "title": "Check any job description against your resume \u00b7 JobLens",
+    "url": "https://getjoblens.vercel.app/check",
+    "height": 2197,
+    "width": 390,
+    "innerWidth": 390,
+    "overflowX": false,
+    "fonts": [
+      "Atkinson Hyperlegible",
+      "Optician Sans"
+    ],
+    "h1": "Check any job description",
+    "h1Top": 263,
+    "firstCardTop": null,
+    "notDeepChecked": 0,
+    "saveButtons": 1,
+    "interactive": 20,
+    "tinyTargets": 1,
+    "articles": 0
+  },
+  "connect": {
+    "title": "Connect your platforms \u00b7 JobLens",
+    "url": "https://getjoblens.vercel.app/connect",
+    "height": 3468,
+    "width": 390,
+    "innerWidth": 390,
+    "overflowX": false,
+    "fonts": [
+      "Atkinson Hyperlegible",
+      "Optician Sans"
+    ],
+    "h1": "Bring in your own jobs",
+    "h1Top": 243,
+    "firstCardTop": null,
+    "notDeepChecked": 0,
+    "saveButtons": 2,
+    "interactive": 27,
+    "tinyTargets": 3,
+    "articles": 0
+  },
+  "privacy": {
+    "title": "Privacy \u00b7 JobLens",
+    "url": "https://getjoblens.vercel.app/privacy",
+    "height": 3185,
+    "width": 390,
+    "innerWidth": 390,
+    "overflowX": false,
+    "fonts": [
+      "Atkinson Hyperlegible",
+      "Optician Sans"
+    ],
+    "h1": "Privacy",
+    "h1Top": 235,
+    "firstCardTop": 211,
+    "notDeepChecked": 0,
+    "saveButtons": 2,
+    "interactive": 20,
+    "tinyTargets": 2,
+    "articles": 1
+  },
+  "404": {
+    "title": "Nothing here \u00b7 JobLens",
+    "url": "https://getjoblens.vercel.app/nope",
+    "height": 1172,
+    "width": 390,
+    "innerWidth": 390,
+    "overflowX": false,
+    "fonts": [
+      "Atkinson Hyperlegible",
+      "Optician Sans"
+    ],
+    "h1": "Nothing here",
+    "h1Top": 389,
+    "firstCardTop": null,
+    "notDeepChecked": 0,
+    "saveButtons": 1,
+    "interactive": 24,
+    "tinyTargets": 4,
+    "articles": 0
+  }
+}

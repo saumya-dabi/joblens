@@ -330,3 +330,46 @@ U6 option "S6: measure /jobs/sample". `measure_s6` now audits landing, `/jobs/sa
 the sample feed must meet all four targets. The private feed must still meet Perf/A11y/BP, and its SEO is waived only
 when `failing_seo_audits == ["is-crawlable"]`; any other SEO failure still fails the row. Tests in
 `tests/test_scorecard.py` cover the waiver and its limits. Private feeds stay noindex.
+
+## DR-023: Type is Public Sans (text) + Atkinson Hyperlegible Mono (line ids only) (FIXED, 2026-10-31, owner approved)
+**Context.** The "Cited" redesign (DESIGN.md v2) replaces the v1 optician world's Optician Sans + Atkinson
+Hyperlegible. The brief's default text face, Atkinson Hyperlegible Next, has only a slashed zero (glyphs `zero` and
+`zero.tf`, no plain alternate), so pay and ages read "₹1Ø-15 LPA", "1Ø yrs", "1ØØ points" (evidence:
+`docs/design/DIRECTION-2.md` §4 and its type strip).
+
+**Decision.** Text, display and figures in **Public Sans** (OFL 1.1, no Reserved Font Name; plain zero, ₹ present,
+distinct I/l/1; tabular figures for scores, counts, ages and pay). **Atkinson Hyperlegible Mono** for line ids only
+(`[L4]`, `L10`), where a slashed zero is a feature. Two self-hosted woff2 subsets copied from
+`docs/design/prototype-2/fonts/` with their OFL files: `public-sans.woff2` (27.0 KB, variable 100-900) and
+`atkinson-mono.woff2` (19.6 KB), 46.6 KB total, both preloaded and served immutable. Atkinson Hyperlegible Next is
+not shipped (its subset stays in `prototype-2/evidence/fonts/` as evidence). The v1 font files stay on disk, unloaded,
+until Plan D Task D11 deletes them. Owner (Saumya) approved 2026-10-31. Tests:
+`tests/test_static_caching.py::test_fonts_are_immutable_and_preloads_match_css`.
+
+## DR-024: Direction "Cited": citation token, verdict by shape + word + colour, lens blue accent (FIXED, 2026-10-31, owner approved)
+**Context.** The v1 "optician" world (Optician Sans, duochrome red/green, magnifier and acuity-chart costume, dark
+exam-room hero) scored 1/4 on minimalism and efficiency, and its red/green verdict pair was 13.4 CIEDE2000 apart
+under deuteranopia (evidence: `docs/design/RESEARCH-2.md` §1.4, §5b). The product's one claim nobody else makes is
+that a score is a set of checkable claims: every credited requirement cites a resume line, a requirement with no line
+earns nothing, and a missing must-have caps the score.
+
+**Options** (`docs/design/DIRECTION-2.md` §6): **A. "Cited"** (calm, white, exact, type-led; the citation token is the
+brand); **B. "Ledger"** (dark, dense, Plex: dark-first hurts long reading, reads as a fintech/developer tool; its
+receipt idea moves into A's report); **C. "Focus"** (ultramarine, blur-to-focus motion: colour beside Stripe, Mercury,
+Huntr; aperture mark collides with Google Lens; its signature is motion, not evidence).
+
+**Decision.** Direction A, "Cited" (DESIGN.md v2, prototype `docs/design/prototype-2/`):
+- **Citation token** `[L4]` (mono, lens blue on lens tint) ends every credited line on every surface; it is a link
+  that works without script, and its popover (the source line and the quoted line) opens on hover and focus and
+  closes on Esc (`_macros.html` `token()`).
+- **Verdict = shape + word + colour**, never colour alone: Strong `#005766` (filled disc + check), Partial `#4A5260`
+  (half ring), Gap `#BD400D` (ring + cross); the gap colour is for verdicts only, never a button (`verdict()`).
+- **Lens blue `#2348C9` is the only accent** (links, focus ring, token, landing footnote markers); no lamp yellow,
+  no duochrome.
+- Persuade pages use two grounds only (paper bands with hairlines, the ink close band and footer); the landing's hero
+  object is a fictional, labelled example result (score + state + cap bar, one cited line, one gap) annotated in the
+  margin. No entrance animation; `prefers-reduced-motion` turns every animation and transition off.
+
+Evidence: `docs/design/DIRECTION-2.md`, `docs/design/RESEARCH-2.md`. Owner (Saumya) approved 2026-10-31. Shipped on
+the landing in Plan D Task D3 (wave 1). Tests: `tests/test_redesign_shell.py::test_landing_is_the_cited_hero_with_an_annotated_fictional_specimen`,
+`::test_landing_counts_come_from_the_stats_context`, `tests/test_redesign_v2_shell.py` (macro contracts).
