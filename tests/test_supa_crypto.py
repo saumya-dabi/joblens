@@ -51,6 +51,15 @@ def test_tampered_token_fails(tmp_path):
         crypto.unseal(box, token[:-4] + ("AAAA" if not token.endswith("AAAA") else "BBBB"))
 
 
+def test_non_ascii_token_is_an_invalid_token_and_not_echoed(tmp_path):
+    box = crypto.box(_settings(tmp_path, SECRET_A))
+    bad = crypto.seal(box, "private note") + "é-fictional-marker"
+    with pytest.raises(InvalidToken) as exc:
+        crypto.unseal(box, bad)
+    assert "fictional-marker" not in repr(exc.value) and exc.value.__context__ is None
+    assert exc.value.__cause__ is None
+
+
 def test_box_is_separate_from_the_oauth_grant_key(tmp_path):
     s = _settings(tmp_path, SECRET_A)
     token = crypto.seal(crypto.box(s), "x")

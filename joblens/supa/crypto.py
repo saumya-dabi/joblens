@@ -15,7 +15,7 @@ import base64
 import json
 from typing import Any
 
-from cryptography.fernet import Fernet
+from cryptography.fernet import Fernet, InvalidToken
 from cryptography.hazmat.primitives import hashes
 from cryptography.hazmat.primitives.kdf.hkdf import HKDF
 
@@ -41,5 +41,10 @@ def seal(box: Fernet, value: Any) -> str:
 
 
 def unseal(box: Fernet, token: str) -> Any:
-    """Decrypt and JSON-decode a `seal` token. Raises InvalidToken on a wrong key or a tampered token."""
+    """Decrypt and JSON-decode a `seal` token. Raises InvalidToken on a wrong key or a tampered token.
+
+    A non-ASCII token is tampered too: it raises InvalidToken up front rather than a UnicodeEncodeError, which
+    would carry the token text into logs."""
+    if not token.isascii():
+        raise InvalidToken
     return json.loads(box.decrypt(token.encode("ascii")).decode("utf-8"))

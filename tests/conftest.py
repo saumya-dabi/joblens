@@ -1,8 +1,22 @@
 import pytest
 from fastapi.testclient import TestClient
 
-from joblens.config import Settings
+from joblens.config import Settings, get_settings
 from joblens.main import create_app
+
+# Real credentials a developer shell may export. No test may see them: once sync runs whenever they are present,
+# `make check` would connect and push to the real Supabase. Tests that need a value set a synthetic one.
+ISOLATED_ENV = ("SUPABASE_DB_URL", "SUPABASE_DB_PASSWORD", "SUPABASE_SYNC_PASSWORD", "JOBLENS_SECRET_KEY")
+
+
+@pytest.fixture(autouse=True)
+def _isolate_env(monkeypatch):
+    """Clear the shell's Supabase credentials and secret key (and the cached settings built from them)."""
+    for name in ISOLATED_ENV:
+        monkeypatch.delenv(name, raising=False)
+    get_settings.cache_clear()
+    yield
+    get_settings.cache_clear()
 
 
 @pytest.fixture(autouse=True)
