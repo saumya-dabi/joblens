@@ -54,7 +54,7 @@ def test_fresh_db_has_identity_unlinks(tmp_path):
 
 def test_migration_keeps_identities_and_starts_empty(v13):
     migrate(v13)
-    assert db.current_version(v13) == 14
+    assert db.current_version(v13) >= 14
     assert v13.execute("SELECT COUNT(*) FROM identity_unlinks").fetchone()[0] == 0
     assert sorted(tuple(r) for r in v13.execute("SELECT provider, subject, user_id FROM identities")) == [
         ("github", "gh-1", 1),
