@@ -11,7 +11,7 @@
 # defines health_gate. JOBLENS_HEALTH_BASE overrides the base URL (tests).
 
 http_code() {
-  local code maxtime=${JOBLENS_HEALTH_MAXTIME:-30}
+  local code maxtime=${JOBLENS_HEALTH_MAXTIME:-60}
   code=$(curl -sS -o /dev/null -w '%{http_code}' --max-time "$maxtime" "$1" 2>/dev/null) || true
   printf '%s' "${code:-000}"
 }
