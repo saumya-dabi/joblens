@@ -43,6 +43,11 @@ class Settings(BaseSettings):
         default=None, validation_alias="JOBLENS_LINKEDIN_CLIENT_SECRET"
     )
     secret_key: SecretStr | None = Field(default=None, validation_alias="JOBLENS_SECRET_KEY")
+    # Plan A durable copy in Supabase (joblens/supa). All optional: without them sync stays off and nothing else
+    # changes. SUPABASE_DB_URL keeps the dashboard's literal [YOUR-PASSWORD]; see joblens.supa.config.
+    supabase_db_url: SecretStr | None = Field(default=None, validation_alias="SUPABASE_DB_URL")
+    supabase_db_password: SecretStr | None = Field(default=None, validation_alias="SUPABASE_DB_PASSWORD")
+    supabase_sync_password: SecretStr | None = Field(default=None, validation_alias="SUPABASE_SYNC_PASSWORD")
     # AWS origin lock: CloudFront adds X-JobLens-Origin-Key to every request it forwards. When set, the app refuses
     # requests without it except from loopback (joblens.auth.security). Unset or blank = no lock.
     origin_key: SecretStr | None = Field(default=None, validation_alias="JOBLENS_ORIGIN_KEY")

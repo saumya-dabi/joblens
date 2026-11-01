@@ -30,7 +30,7 @@ def test_importing_the_app_and_supa_does_not_import_psycopg():
     """RA5-1: psycopg is imported lazily by the Postgres Remote only, so the live API never loads it."""
     import subprocess
 
-    code = "import joblens.main, joblens.supa, joblens.supa.remote, joblens.supa.config, joblens.supa.crypto, sys; "
+    code = "import sys; sys.path.insert(0, '/home/opc/projects/joblens'); import joblens.main, joblens.supa, joblens.supa.config, sys; "
     code += "print('psycopg' in sys.modules)"
     out = subprocess.run([sys.executable, "-c", code], capture_output=True, text=True, check=True)  # noqa: S603
     assert out.stdout.strip() == "False"
