@@ -11,7 +11,7 @@ from joblens.db import connect, migrate
 from joblens.supa import crypto
 from joblens.supa.push import push_once
 from joblens.supa.remote import FakeRemote
-from joblens.supa.verify import backfill, verify
+from joblens.supa.verify import _normalize_row, _row_hash, backfill, verify
 
 
 @pytest.fixture
@@ -215,3 +215,87 @@ def test_verify_detects_extra_remote_row(local_conn: sqlite3.Connection, remote:
     assert discrepancies["identities"]["local_count"] == 1
     assert discrepancies["identities"]["remote_count"] == 2
     assert "github|extra-subject" in discrepancies["identities"]["missing_local"]
+
+
+def test_normalize_row_strips_users_updated_at(box: Fernet):
+    row = {
+        "uid": "u1",
+        "email": "test@example.com",
+        "display_name": "Test",
+        "created_at": "2026-10-31T12:00:00Z",
+        "last_seen_at": "2026-10-31T12:00:00Z",
+        "updated_at": "2026-10-31T12:00:00Z",
+    }
+    norm_users = _normalize_row(row, box, tbl="users")
+    assert "updated_at" not in norm_users
+    assert norm_users["uid"] == "u1"
+
+    norm_other = _normalize_row(row, box, tbl="profiles")
+    assert "updated_at" in norm_other
+
+
+def test_normalize_row_timestamp_equivalences(box: Fernet):
+    row_local = {
+        "uid": "u1",
+        "created_at": "2026-10-31T12:00:00Z",
+        "last_seen_at": "2026-10-31T12:00:00Z",
+    }
+    row_remote_offset = {
+        "uid": "u1",
+        "created_at": "2026-10-31T12:00:00+00:00",
+        "last_seen_at": "2026-10-31T12:00:00+00:00",
+    }
+    row_remote_micro = {
+        "uid": "u1",
+        "created_at": "2026-10-31T12:00:00.123456+00:00",
+        "last_seen_at": "2026-10-31T12:00:00.987654+00:00",
+    }
+    h_local = _row_hash(_normalize_row(row_local, box, tbl="users"))
+    h_remote_offset = _row_hash(_normalize_row(row_remote_offset, box, tbl="users"))
+    h_remote_micro = _row_hash(_normalize_row(row_remote_micro, box, tbl="users"))
+
+    assert h_local == h_remote_offset
+    assert h_local == h_remote_micro
+
+
+def test_verify_remote_users_updated_at_ignored(
+    local_conn: sqlite3.Connection, remote: FakeRemote, box: Fernet
+):
+    keys = _populate_test_data(local_conn)
+    push_once(local_conn, remote, box)
+
+    # Remote users row returned by Postgres user_bundle() / row_to_json includes updated_at
+    remote.tables["users"][(keys["user_uid"],)]["updated_at"] = "2026-10-31T12:34:56.789+00:00"
+
+    discrepancies = verify(local_conn, remote, box)
+    assert discrepancies == {}
+
+
+def test_verify_cross_engine_iso_timestamps_match(
+    local_conn: sqlite3.Connection, remote: FakeRemote, box: Fernet
+):
+    keys = _populate_test_data(local_conn)
+    local_conn.execute(
+        "UPDATE users SET last_seen_at = '2026-10-31T12:00:00Z' WHERE uid = ?;",
+        (keys["user_uid"],),
+    )
+    local_conn.commit()
+    push_once(local_conn, remote, box)
+
+    user_row = remote.tables["users"][(keys["user_uid"],)]
+    # Convert Z timestamps to +00:00 and add microseconds as Postgres does
+    user_row["created_at"] = user_row["created_at"].replace("Z", ".654321+00:00")
+    user_row["last_seen_at"] = "2026-10-31T12:00:00.000000+00:00"
+
+    prov, subj = keys["unlink_key"].split("|", 1)
+    remote.tables["identity_unlinks"][(prov, subj)]["unlinked_at"] = "2026-10-31T12:00:00.123456+00:00"
+
+    # All should match despite +00:00 and microseconds divergence
+    discrepancies = verify(local_conn, remote, box)
+    assert discrepancies == {}
+
+    # But genuinely different timestamp still triggers mismatch
+    remote.tables["identity_unlinks"][(prov, subj)]["unlinked_at"] = "2026-10-31T12:00:05.123456+00:00"
+    discrepancies2 = verify(local_conn, remote, box)
+    assert "identity_unlinks" in discrepancies2
+    assert keys["unlink_key"] in discrepancies2["identity_unlinks"]["hash_mismatches"]

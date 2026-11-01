@@ -9,6 +9,7 @@ from __future__ import annotations
 import hashlib
 import json
 import sqlite3
+from datetime import UTC, datetime
 from typing import Any
 
 from cryptography.fernet import Fernet, InvalidToken
@@ -108,7 +109,30 @@ def backfill(local_conn: sqlite3.Connection) -> int:
     return total_enqueued
 
 
-def _normalize_row(row: dict[str, Any], box: Fernet) -> dict[str, Any]:
+TIMESTAMP_FIELDS: frozenset[str] = frozenset(
+    {"created_at", "finished_at", "unlinked_at", "added_at", "last_seen_at", "updated_at"}
+)
+
+
+def _normalize_timestamp(val: Any) -> Any:
+    if isinstance(val, datetime):
+        dt = val
+        dt = dt.replace(tzinfo=UTC) if dt.tzinfo is None else dt.astimezone(UTC)
+        dt = dt.replace(microsecond=0)
+        return dt.strftime("%Y-%m-%dT%H:%M:%SZ")
+    if isinstance(val, str):
+        try:
+            s = val[:-1] + "+00:00" if val.endswith(("Z", "z")) else val
+            dt = datetime.fromisoformat(s)
+            dt = dt.replace(tzinfo=UTC) if dt.tzinfo is None else dt.astimezone(UTC)
+            dt = dt.replace(microsecond=0)
+            return dt.strftime("%Y-%m-%dT%H:%M:%SZ")
+        except (ValueError, TypeError):
+            return val
+    return val
+
+
+def _normalize_row(row: dict[str, Any], box: Fernet, tbl: str | None = None) -> dict[str, Any]:
     norm: dict[str, Any] = {}
     for k, v in row.items():
         if k == "enc":
@@ -120,7 +144,14 @@ def _normalize_row(row: dict[str, Any], box: Fernet) -> dict[str, Any]:
             else:
                 norm["_decrypted"] = None
         else:
-            norm[k] = v
+            if k in TIMESTAMP_FIELDS:
+                norm[k] = _normalize_timestamp(v)
+            else:
+                norm[k] = v
+
+    if tbl == "users" and "updated_at" in norm:
+        del norm["updated_at"]
+
     return norm
 
 
@@ -216,10 +247,10 @@ def verify(local_conn: sqlite3.Connection, remote: Remote, box: Fernet) -> dict[
         for k in local_keys[tbl]:
             snap = snapshot(local_conn, tbl, k, box)
             if snap is not None:
-                local_hashes[tbl][k] = _row_hash(_normalize_row(snap, box))
+                local_hashes[tbl][k] = _row_hash(_normalize_row(snap, box, tbl=tbl))
 
         for k, r in remote_rows[tbl].items():
-            remote_hashes[tbl][k] = _row_hash(_normalize_row(r, box))
+            remote_hashes[tbl][k] = _row_hash(_normalize_row(r, box, tbl=tbl))
 
     discrepancies: dict[str, Any] = {}
     for tbl in TABLE_ORDER:
