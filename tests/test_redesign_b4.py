@@ -15,6 +15,7 @@ from joblens.config import Settings, get_settings
 from joblens.main import create_app
 from joblens.web import stats as web_stats
 from joblens.web.router import templates
+from tests.test_redesign_feed_cards import chrome  # noqa: F401 - pytest fixture
 
 STATIC = Path(__file__).resolve().parents[1] / "joblens" / "web" / "static"
 GOOGLE_COLOURS = ("#4285F4", "#34A853", "#FBBC05", "#EA4335")
@@ -127,6 +128,9 @@ def test_deep_check_bar_limit_has_the_countdown_and_running_counts_unchecked():
                          use_llm=True, message=None)  # fmt: skip
     assert "Checking 6 jobs&hellip;" in running or "Checking 6 jobs…" in running
     assert "Checking 10 jobs" not in running
+    done = tpl.render(deep={"status": "running", "n_done": 10, "n_total": 10, "fits": {}}, profile_id=1, ids="1",
+                      use_llm=True, message=None)  # fmt: skip
+    assert "Checking 1 job&hellip;" in done or "Checking 1 job…" in done  # never "1 jobs"
 
 
 def test_copy_button_hidden_without_js_and_announces():
@@ -163,3 +167,42 @@ def test_connect_script_never_says_coming_soon_over_working_buttons():
     body = js.split("function loadProviders", 1)[1].split("var gmailBtn", 1)[0]
     guard = body.find('querySelector("li[data-provider] a")')
     assert guard != -1 and guard < body.find('pill("auth", "Coming soon")'), body
+
+
+def test_start_ai_opt_out_comes_before_the_upload(tmp_path, chrome):  # noqa: F811
+    """RD-B4-1: picking a file submits at once, so the "Use the AI step" opt-out must come before the upload control
+    in DOM (tab and screen-reader) order and in visual order at desktop and phone widths. Otherwise the resume text
+    could reach the AI provider before the user meets the switch (privacy.html: "switch it off when you upload")."""
+    from tests.test_redesign_feed_cards import page_file, show
+
+    get_settings.cache_clear()
+    web_stats.clear()
+    settings = Settings(PUBLIC_BASE_URL="https://getjoblens.vercel.app/", JOBLENS_DB_PATH=tmp_path / "s.db")
+    with TestClient(create_app(settings), base_url="https://testserver") as c:
+        html = c.get("/start").text
+    get_settings.cache_clear()
+    form = html.split('<form id="upload-form"', 1)[1].split("</form>", 1)[0]
+    controls = re.findall(r'<(?:input|button|a)\b[^>]*\b(?:id="([\w-]+)"|href="([^"]+)")', form)
+    order = [i or h for i, h in controls]
+    assert order.index("use-llm") < order.index("resume-file"), order
+    assert form.find('class="toggle-field"') < form.find('class="upload-drop"')
+    f = page_file(html, tmp_path, "start.html")
+    for w, h, mobile in ((1440, 900, False), (390, 844, True)):
+        show(chrome, f, w, h, mobile=mobile)
+        m = chrome.eval("""(() => {
+          const t = document.querySelector('.toggle-field').getBoundingClientRect();
+          const u = document.getElementById('upload-label').getBoundingClientRect();
+          return {toggleBottom: t.bottom, uploadTop: u.top};
+        })()""")
+        assert m["toggleBottom"] <= m["uploadTop"], (w, m)
+
+
+def test_coming_soon_has_one_casing_and_no_unstyled_classes(tmp_path):
+    """Review minors: "Coming soon" reads the same on the badge and the script's pills; no class without a rule."""
+    main = _connect(tmp_path)
+    assert "Coming soon" in main and "coming soon" not in main
+    js = (STATIC / "app.js").read_text()
+    assert '"coming soon"' not in js
+    tpl = STATIC.parent / "templates"
+    assert "is-on" not in (tpl / "partials" / "save_button.html").read_text()
+    assert "scards" not in (tpl / "saved.html").read_text()

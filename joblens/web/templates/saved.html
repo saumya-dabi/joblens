@@ -30,7 +30,7 @@
   </nav>
   {% if rows %}
   <p class="saved-count"><strong>{{ rows|length }}</strong> {{ "job" if rows|length == 1 else "jobs" }}{% if status %} at {{ STATUS_LABELS[status] }}{% endif %}, newest activity first</p>
-  <ul class="saved-list scards">
+  <ul class="saved-list">
     {% for r in rows %}{% include "partials/saved_row.html" %}{% endfor %}
   </ul>
   <p class="hint saved-note">Guest saves last 24 hours. <a href="/connect#signin">Signing in</a> keeps them.</p>

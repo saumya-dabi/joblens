@@ -84,7 +84,7 @@
     <a class="btn btn-secondary{{ ' btn-sm' if st != 'none' else '' }}" href="/demo" rel="nofollow">Try the interactive demo</a>
     {% endif %}
     {% elif active %}
-    <button class="btn btn-secondary" type="button" aria-busy="true" disabled>Checking {{ [n_total - n_done, 1]|max }} {{ "job" if (n_total - n_done) == 1 else "jobs" }}&hellip;</button>
+    <button class="btn btn-secondary" type="button" aria-busy="true" disabled>{%- set left = [n_total - n_done, 1]|max -%}Checking {{ left }} {{ "job" if left == 1 else "jobs" }}&hellip;</button>
     <span class="spinner" aria-hidden="true"></span>
     {% endif %}
   </div>

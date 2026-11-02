@@ -1,7 +1,7 @@
 """Redesign wave 2b (DESIGN.md surfaces): upload, profile, saved, tracker, connect, privacy, terms, delete and the 404
-page keep their hooks and carry the new markup: room band on connect, Read-mode column on legal pages, stage tabs
-above one list on the tracker, the mini-chart 404 with one home button, the gap-coloured delete action. Fictional
-data only (the synthetic index from test_match_retrieve)."""
+page keep their hooks and carry the v2 markup: the paper band and ink strip on connect, the Read-mode column on legal
+pages, five stage columns (no tabs) on the tracker, the mini-chart 404 with one home button, the gap-coloured delete
+action. Fictional data only (the synthetic index from test_match_retrieve)."""
 
 from __future__ import annotations
 
@@ -142,7 +142,7 @@ def test_save_control_is_a_button_and_a_text_save_on_the_job_page(env):  # noqa:
     assert re.search(r'<a class="btn btn-secondary btn-saved" href="/tracker">Saved · Applied', job2)
 
 
-def test_tracker_has_stage_tabs_outside_the_board_and_announces_moves(env):  # noqa: F811
+def test_tracker_has_five_columns_no_tabs_and_announces_moves(env):  # noqa: F811
     """v2 contract (DESIGN.md Tracker, RA-15): the DESIGN.md empty state; five stage columns (a stage-grouped list
     below 1061 px, no tabs); each card moves by a labelled select or its Move button, and the move is announced in the
     page's polite live region."""
@@ -169,7 +169,7 @@ def test_tracker_has_stage_tabs_outside_the_board_and_announces_moves(env):  # n
     assert "data-autofocus" in moved.text and "Interview just now" in moved.text
 
 
-def test_connect_opens_with_the_room_band(plain):  # noqa: F811
+def test_connect_opens_with_the_paper_band_and_ink_strip(plain):  # noqa: F811
     """v2 contract (DESIGN.md Persuade rules, RA-25): the top band is paper with one big sentence-case headline and an
     ink strip carrying the password promise; below it Gmail read-only sync, the extension, paste-a-link, sign-in."""
     main = _main(plain.get("/connect").text)

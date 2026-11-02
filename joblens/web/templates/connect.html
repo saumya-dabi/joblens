@@ -32,7 +32,7 @@
         <div class="connect-tool">
           <ul class="provider-list" id="providers" aria-label="Sign-in options">
             {%- for p in sign_in_providers %}
-            <li data-provider="{{ p.id }}">{% if p.enabled %}<a class="btn btn-secondary btn-provider btn-{{ p.id }}" href="/auth/login/{{ p.id }}?next=/connect">{{ provider_mark(p.id) }}<span>Sign in with {{ p.name }}</span></a>{% else %}<span class="btn btn-secondary btn-provider btn-{{ p.id }} btn-soon" aria-disabled="true">{{ provider_mark(p.id) }}<span>Sign in with {{ p.name }}</span> <span class="badge badge-soon">coming soon</span></span>{% endif %}</li>
+            <li data-provider="{{ p.id }}">{% if p.enabled %}<a class="btn btn-secondary btn-provider btn-{{ p.id }}" href="/auth/login/{{ p.id }}?next=/connect">{{ provider_mark(p.id) }}<span>Sign in with {{ p.name }}</span></a>{% else %}<span class="btn btn-secondary btn-provider btn-{{ p.id }} btn-soon" aria-disabled="true">{{ provider_mark(p.id) }}<span>Sign in with {{ p.name }}</span> <span class="badge badge-soon">Coming soon</span></span>{% endif %}</li>
             {%- endfor %}
           </ul>
           <p class="hint" id="signin-status" role="status" aria-live="polite"></p>

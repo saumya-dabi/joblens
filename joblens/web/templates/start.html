@@ -11,6 +11,19 @@
 </div></div>
 <div class="wrap start-grid">
   <form id="upload-form" class="upload panel" method="post" action="/start" enctype="multipart/form-data" data-max-mb="{{ max_mb }}" novalidate>
+    {#- RD-B4-1: the AI-step opt-out comes before the upload (DOM, tab and visual order): picking a file submits at
+        once, so the choice has to be made first (privacy.html: "switch it off when you upload"). #}
+    <fieldset class="toggle-field">
+      <legend class="visually-hidden">AI step</legend>
+      <input type="hidden" name="use_llm" value="0">
+      <label class="switch">
+        <input type="checkbox" name="use_llm" value="1" id="use-llm" checked aria-describedby="llm-help">
+        <span class="switch-track" aria-hidden="true"><span class="switch-thumb"></span></span>
+        <span class="switch-label">Use the AI step</span>
+      </label>
+      <p class="hint" id="llm-help">On: your resume text goes to a free AI provider to refine the profile and run the deep check that cites resume lines. Off: nothing leaves JobLens; you get the rules-based profile and first-pass scores only.</p>
+    </fieldset>
+
     {#- DESIGN.md Forms: the native input is visually hidden inside label.btn.btn-primary, so it stays a real,
         focusable file input (keyboard and screen readers operate it; the ring draws on the label). The panel is also
         a drop target when the script runs. #}
@@ -23,17 +36,6 @@
       <p class="dz-hint" id="file-hint">PDF, DOCX or TXT up to {{ max_mb }} MB. You can also drop the file here.</p>
       <p class="dz-file" id="file-name" hidden></p>
     </div>
-
-    <fieldset class="toggle-field">
-      <legend class="visually-hidden">AI step</legend>
-      <input type="hidden" name="use_llm" value="0">
-      <label class="switch">
-        <input type="checkbox" name="use_llm" value="1" id="use-llm" checked aria-describedby="llm-help">
-        <span class="switch-track" aria-hidden="true"><span class="switch-thumb"></span></span>
-        <span class="switch-label">Use the AI step</span>
-      </label>
-      <p class="hint" id="llm-help">On: your resume text goes to a free AI provider to refine the profile and run the deep check that cites resume lines. Off: nothing leaves JobLens; you get the rules-based profile and first-pass scores only.</p>
-    </fieldset>
 
     <div class="form-error" id="upload-error" role="alert"{% if not error %} hidden{% endif %}>{{ error or "" }}</div>
 
