@@ -14,10 +14,19 @@ What it does, in one transaction on the Oracle DB:
 A foreign key whose target is missing on Oracle is set to NULL when nullable, else the row is skipped and reported.
 Guest (session-only) data is not copied: it expires within 24 h anyway.
 
-Default is a dry run (everything done, then rolled back). --apply commits. Exit 0 ok, 1 FK check failed, 2 refused
-(schema mismatch, missing file). Prints counts only, never row contents.
+Guard (B11 fix round 2): Oracle must not have accepted user writes after the cutover, else step 1/2 would delete or
+overwrite them (a user created on Oracle takes the same next id EC2 handed out). --cutover-at ISO (the moment Oracle
+went read-only, logs/cutover-at) is required with --apply: any Oracle row of the user tables whose created/updated
+timestamp (WRITE_COLS) is after it, and that is not the identical row from the EC2 snapshot (a re-run), makes --apply
+refuse with exit 2 before any write. A dry run reports those rows (counts per table) and goes on. Visit bookkeeping a
+read-only Oracle still writes on GETs (users.last_seen_at/prev_seen_at, sessions.expires_at) is not counted.
 
-Usage: copy_back_users.py --from EC2_SNAPSHOT.db --to /home/opc/projects/joblens/data/joblens.db [--apply]
+Default is a dry run (everything done, then rolled back). --apply commits. Exit 0 ok, 1 FK check failed, 2 refused
+(schema mismatch, missing file, missing/bad --cutover-at, Oracle written after the cutover). Prints counts only,
+never row contents.
+
+Usage: copy_back_users.py --from EC2_SNAPSHOT.db --to /home/opc/projects/joblens/data/joblens.db
+                          [--cutover-at 2026-11-04T08:00:00Z] [--apply]
 """
 
 from __future__ import annotations
@@ -25,6 +34,7 @@ from __future__ import annotations
 import argparse
 import sqlite3
 import sys
+from datetime import UTC, datetime
 from pathlib import Path
 
 USER_TABLES = (
@@ -40,6 +50,55 @@ USER_TABLES = (
     "fit_reports",
     "sync_runs",
 )
+
+
+# Columns that only a user's write sets (created/updated). Not last_seen_at/prev_seen_at/expires_at/last_used_at:
+# a read-only Oracle still notes visits on GETs. identities has no timestamp: a new one comes with a new user/session.
+WRITE_COLS = {
+    "users": ("created_at",),
+    "sessions": ("created_at",),
+    "identity_unlinks": ("unlinked_at",),
+    "oauth_grants": ("created_at", "updated_at"),
+    "pairing_tokens": ("created_at", "revoked_at"),
+    "profiles": ("created_at", "updated_at"),
+    "saved_jobs": ("updated_at",),
+    "user_jobs": ("added_at",),
+    "fit_reports": ("created_at", "finished_at"),
+    "sync_runs": ("started_at", "finished_at"),
+}
+
+
+def parse_cutover(value: str) -> str:
+    """ISO 8601 with a timezone -> 'YYYY-MM-DDTHH:MM:SSZ' (UTC, the DB's format). ValueError otherwise."""
+    dt = datetime.fromisoformat(value.strip())
+    if dt.tzinfo is None:
+        raise ValueError("no timezone")
+    return dt.astimezone(UTC).strftime("%Y-%m-%dT%H:%M:%SZ")
+
+
+def written_after(src: sqlite3.Connection, dst: sqlite3.Connection, cutover: str) -> dict[str, int]:
+    """{table: n} of Oracle user rows created/updated after `cutover` that are not the EC2 snapshot's identical row."""
+    out: dict[str, int] = {}
+    for table, wcols in WRITE_COLS.items():
+        have = {c for c, _nn, _p in _cols(dst, table)}
+        wcols = tuple(c for c in wcols if c in have)
+        if not wcols:
+            continue
+        pk = [c for c, _nn, p in sorted(_cols(dst, table), key=lambda x: x[2]) if p]
+        after = " OR ".join(f"julianday({c}) > julianday(?)" for c in wcols)
+        sel = ", ".join(pk + list(wcols))
+        rows = dst.execute(
+            f"SELECT {sel} FROM {table} WHERE {_owner_filter(table)} AND ({after})", (cutover,) * len(wcols)
+        ).fetchall()
+        where = " AND ".join(f"{c} = ?" for c in pk)
+        n = 0
+        for r in rows:
+            twin = src.execute(f"SELECT {sel} FROM {table} WHERE {where}", tuple(r)[: len(pk)]).fetchone()
+            if twin is None or tuple(twin) != tuple(r):
+                n += 1
+        if n:
+            out[table] = n
+    return out
 
 
 def _cols(conn: sqlite3.Connection, table: str) -> list[tuple[str, bool, int]]:
@@ -203,7 +262,21 @@ def main(argv: list[str] | None = None) -> int:
         "--to", dest="dst", required=True, type=Path, help="Oracle DB (written only with --apply)"
     )
     ap.add_argument("--apply", action="store_true", help="commit (default: dry run, rolled back)")
+    ap.add_argument(
+        "--cutover-at",
+        help="ISO time Oracle went read-only (required with --apply); Oracle user rows written later refuse --apply",
+    )
     a = ap.parse_args(argv)
+    cutover = None
+    if a.cutover_at is not None:
+        try:
+            cutover = parse_cutover(a.cutover_at)
+        except ValueError:
+            print("refused: --cutover-at is not an ISO 8601 time with a timezone; nothing changed")
+            return 2
+    elif a.apply:
+        print("refused: --apply needs --cutover-at (logs/cutover-at, written at T-0); nothing changed")
+        return 2
     for p in (a.src, a.dst):
         if not p.is_file():
             print(f"refused: {p} is not a file", file=sys.stderr)
@@ -220,6 +293,23 @@ def main(argv: list[str] | None = None) -> int:
             f"refused: schema differs (EC2 {s_ver}, Oracle {d_ver}; tables {mismatch or 'same'}); nothing changed"
         )
         return 2
+    if cutover is not None:
+        late = written_after(src, dst, cutover)
+        if late:
+            counts = " ".join(f"{k}={v}" for k, v in sorted(late.items()))
+            if a.apply:
+                print(
+                    f"refused: Oracle has user rows written after the cutover ({cutover}): {counts}; "
+                    "the copy-back would delete or overwrite them; nothing changed"
+                )
+                dst.close()
+                src.close()
+                return 2
+            print(
+                f"WARNING: Oracle user rows written after the cutover ({cutover}): {counts}; --apply will refuse"
+            )
+        else:
+            print(f"oracle rows written after the cutover ({cutover}): none")
     cb = CopyBack(src, dst)
     dst.execute("BEGIN IMMEDIATE")
     try:
