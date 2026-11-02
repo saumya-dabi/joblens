@@ -152,3 +152,29 @@ def test_backfill_reset_is_one_transaction(env, monkeypatch):
         verify.reset_and_backfill(conn)
     conn.close()
     assert _count(env["db"], "SELECT count(*) FROM sync_outbox;") == before
+
+
+def test_requeue_dead_cli_moves_dead_rows_back(env, capsys):
+    """Review AF2 Important 2: `joblens supa requeue-dead` moves every sync_dead row (deletes included) back to the
+    outbox in one transaction and prints {"requeued": n}."""
+    conn = connect(env["db"])
+    conn.execute("DELETE FROM sync_outbox;")
+    conn.execute(
+        "INSERT INTO sync_dead (id, tbl, key, op, queued_at, attempts, last_error) VALUES"
+        " (7, 'users', 'gone-uid', 'delete', '2026-11-01T00:00:00Z', 5, 'RemoteError'),"
+        " (9, 'profiles', 'p-uid', 'upsert', '2026-11-01T00:00:01Z', 5, 'RemoteError');"
+    )
+    conn.commit()
+    conn.close()
+    rc, out, _ = _run(capsys, "requeue-dead")
+    assert (rc, out) == (0, {"requeued": 2})
+    conn = connect(env["db"])
+    rows = [tuple(r) for r in conn.execute("SELECT tbl, key, op, queued_at FROM sync_outbox ORDER BY id;")]
+    assert rows == [
+        ("users", "gone-uid", "delete", "2026-11-01T00:00:00Z"),
+        ("profiles", "p-uid", "upsert", "2026-11-01T00:00:01Z"),
+    ]
+    assert conn.execute("SELECT count(*) FROM sync_dead;").fetchone()[0] == 0
+    conn.close()
+    rc, out, _ = _run(capsys, "requeue-dead")
+    assert (rc, out) == (0, {"requeued": 0})

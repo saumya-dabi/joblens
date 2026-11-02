@@ -2,7 +2,7 @@
 
 Code: `joblens/supa/` (`config.py`, `crypto.py`, `migrate.py`, `pg.py`, `push.py`, `remote.py`, `restore.py`, `serialize.py`, `verify.py`, `worker.py`, `schema/0001_init.sql`, `schema/0002_sync_policies.sql`).
 Local SQLite: migrations `0015_sync_outbox.sql`, `0016_sync_dead.sql`, `0017_sync_triggers_changed_only.sql`.
-CLI: `joblens supa {migrate,run,push-once,backfill,verify,restore}` in `joblens/cli.py`.
+CLI: `joblens supa {migrate,run,push-once,backfill,requeue-dead,verify,restore}` in `joblens/cli.py`.
 Tests: `tests/test_supa_config.py`, `tests/test_supa_crypto.py`, `tests/test_supa_remote.py`, `tests/test_supa_push.py`, `tests/test_supa_worker.py`, `tests/test_supa_restore.py`, `tests/test_supa_cli.py`, `tests/test_supa_schema_policies.py`, `tests/test_supa_upsert_many.py`, `tests/test_sync_outbox.py`; against real Supabase (`pytest -m supabase`, deselected by default): `tests/test_supa_pg.py`, `tests/test_supa_sync_role.py`.
 
 ---
@@ -109,11 +109,12 @@ joblens supa run --batch 500
    - Applies them in one PostgreSQL transaction: user deletes (they cascade), then child deletes, then upserts in dependency order (`users`, `identities`, `identity_unlinks`, `profiles`, `saved_jobs`, `user_jobs`, `fit_reports`). Upserts are grouped per table: one `executemany` per table per batch (audit SA-21).
    - **Orphan children** (audit SA-6): a child row whose user is not upserted earlier in the same transaction first upserts its parent `users` row from the local snapshot. A child op queued ahead of its user's op (or with no user op at all) therefore lands on the first attempt.
    - Deletes processed rows from `sync_outbox` only after the remote transaction commits.
-3. **One bad row never blocks the outbox** (audit SA-6): when the batch transaction fails, each coalesced op is retried in a transaction of its own. Ops that commit leave the outbox. An op that fails while Supabase is reachable gets one attempt counted in `sync_attempts`. At **5** attempts (fixed) its outbox rows move to `sync_dead` (`id, tbl, key, op, queued_at, attempts, last_error` = exception class name, `dead_at`), and `/healthz` counts them as `supa.dead`. If no op commits, a heartbeat probes Supabase. When that fails too it is an outage: nothing is counted, the error is raised and the worker backs off. Requeue dead rows once the cause is fixed: `joblens supa backfill` re-enqueues every current row.
+3. **One bad row never blocks the outbox** (audit SA-6): when the batch transaction fails, a heartbeat first probes Supabase. If the probe fails it is an outage: nothing is counted, the error is raised and the worker backs off (one probe, not one connect timeout per op). Otherwise each coalesced op is retried in a transaction of its own. Ops that commit leave the outbox. An op that fails with a row error gets one attempt counted in `sync_attempts`. The first connection-type failure (connect failed, `OperationalError`, `InterfaceError`, ...) stops the retries: the ops already committed leave the outbox, no attempt is counted for the rest, and the error is raised (outage). At **5** attempts (fixed) an op's outbox rows move to `sync_dead` (`id, tbl, key, op, queued_at, attempts, last_error` = exception class name, `dead_at`), and `/healthz` counts them as `supa.dead`. Because the worker backs off after every pass with a failed op (item 5), those 5 attempts take at least 5 + 10 + 20 + 40 s, so a systemic error (schema drift, lost grant) shows up in `/healthz` before it has drained the outbox into `sync_dead`. An attempt count follows the key: a new outbox row for the same `(table, key)` coalesced with a failing one inherits its count.
+   - **Recovery** once the cause is fixed: `joblens supa requeue-dead` moves every `sync_dead` row back to the outbox, **deletes included**. Do not rely on `joblens supa backfill` for this: it only enqueues rows that still exist locally, so a dead-lettered delete (a deleted account, an unlinked identity) would never reach Supabase and the remote would keep that data.
 4. **Adaptive sleep cadence**:
    - If pending outbox rows remain (`res["pending"] > 0`): sleeps 3 seconds before next batch.
    - If the outbox is fully drained: sleeps 15 seconds.
-5. **Exponential backoff on push failure** (Supabase unreachable): `5s -> 10s -> 20s -> 40s -> 80s -> 160s -> 300s (max 5 minutes)`.
+5. **Exponential backoff** `5s -> 10s -> 20s -> 40s -> 80s -> 160s -> 300s (max 5 minutes)` after a push that raised (Supabase unreachable) **and** after a pass in which any op failed while Supabase was reachable (`last_error = SyncOpFailed`). It resets after a pass with no failure. So at most one attempt per row is counted per backoff step.
 6. **State in SQLite table `sync_state`** (exception class names only; secrets, passwords and DSNs are never logged):
    - `last_ok_at`: the last **real remote round trip that succeeded**: a push that committed rows, or a successful heartbeat (audit SA-14). An idle loop with an empty outbox makes no remote call and does not touch it.
    - `last_error_at`, `last_error`, `consecutive_errors`: push failures (`last_error = SyncOpFailed` when rows failed while Supabase was reachable).
@@ -133,7 +134,7 @@ Supabase pauses free-tier projects that receive no query traffic for several day
 All commands are accessed via the `joblens supa` subcommand interface:
 
 ```
-usage: joblens supa [-h] {migrate,run,push-once,backfill,verify,restore} ...
+usage: joblens supa [-h] {migrate,run,push-once,backfill,requeue-dead,verify,restore} ...
 ```
 
 The outputs below are real: they were produced by the CLI against an in-memory `FakeRemote` (no Supabase) with
@@ -183,6 +184,15 @@ Scans local SQLite and enqueues an upsert for every signed-in user record into `
   {"enqueued": 16}
   $ joblens supa backfill --reset      # worker running: exit 2
   error: the joblens-supa worker reported worker_seen_at less than 120 s ago; stop it first (systemctl stop joblens-supa) and retry
+  ```
+
+### `joblens supa requeue-dead`
+Moves every row of `sync_dead` back to `sync_outbox` in one transaction, deletes included, and prints how many. Rows get new outbox ids (so they start with a fresh attempt budget) and keep their original `queued_at` (so `/healthz` `oldest_age_s` shows how long they have really waited). It only inserts outbox rows, like the sync triggers, so it is safe while the worker runs. Run it after fixing whatever `/healthz` `dead > 0` pointed at (`journalctl -u joblens-supa` shows the failing table and exception class).
+  ```
+  $ joblens supa requeue-dead
+  {"requeued": 2}
+  $ joblens supa requeue-dead
+  {"requeued": 0}
   ```
 
 ### `joblens supa verify`

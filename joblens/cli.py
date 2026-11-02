@@ -194,6 +194,19 @@ def cmd_supa_backfill(args: argparse.Namespace) -> int:
         conn.close()
 
 
+def cmd_supa_requeue_dead(_: argparse.Namespace) -> int:
+    import json
+
+    from joblens.supa.verify import requeue_dead
+
+    conn = connect(get_settings().db_path)
+    try:
+        print(json.dumps({"requeued": requeue_dead(conn)}))
+        return 0
+    finally:
+        conn.close()
+
+
 def cmd_supa_verify(_: argparse.Namespace) -> int:
     import json
 
@@ -536,6 +549,9 @@ def main(argv: list[str] | None = None) -> int:
         help="first empty sync_outbox (nothing else), in the same transaction; refused while the worker is running",
     )
     supa_backfill.set_defaults(func=cmd_supa_backfill)
+    supa_sub.add_parser(
+        "requeue-dead", help="move dead-lettered sync rows (sync_dead, deletes included) back to sync_outbox"
+    ).set_defaults(func=cmd_supa_requeue_dead)
     supa_verify = supa_sub.add_parser(
         "verify", help="verify row counts and decrypted hashes between SQLite and Supabase"
     )

@@ -2,7 +2,9 @@
 
 - Refuses to start (logs error and returns 2) when crypto box or sync DSN is missing.
 - Loops push_once every 3 seconds while pending > 0, else sleeps 15 seconds.
-- Exponential backoff on error from 5 seconds up to 5 minutes (300 seconds).
+- Exponential backoff on error from 5 seconds up to 5 minutes (300 seconds): a push that raised (Supabase
+  unreachable), and also a pass in which any op failed while Supabase was reachable, so the 5 attempts that
+  dead-letter a row are spread over minutes (review AF2 Important 2).
 - Heartbeat every 6 hours to keep Supabase project active, in its own try with its own schedule (retry after 5 min on
   failure); a failing heartbeat never stops the push (audit SA-10).
 - State in SQLite table sync_state (class names only, never messages):
@@ -161,14 +163,28 @@ def run(
                     break
                 continue
 
-            # 3. Success. last_ok_at only moves on a real remote round trip that succeeded (audit SA-14): rows
-            # committed here, or the heartbeat above. An idle loop (empty outbox: no remote call) proves nothing.
-            consecutive_errors = 0
-            state["consecutive_errors"] = "0"
+            # 3. The remote answered. last_ok_at only moves on a real remote round trip that succeeded (audit SA-14):
+            # rows committed here, or the heartbeat above. An idle loop (empty outbox: no remote call) proves nothing.
             if res.get("committed", 0) > 0:
                 state["last_ok_at"] = _now_iso()
-            if res.get("failed", 0) > 0:  # bad rows, remote reachable: counted toward sync_dead by push_once
-                state.update({"last_error_at": _now_iso(), "last_error": "SyncOpFailed"})
+            if res.get("failed", 0) > 0:
+                # Ops failed with Supabase reachable (counted toward sync_dead by push_once). Back off on the push-error
+                # schedule so a systemic error (schema drift, lost grant) spends DEAD_AFTER attempts over minutes, not
+                # 5 loops of 3 s (review AF2 Important 2): at most one counted attempt per backoff step.
+                consecutive_errors += 1
+                state.update(
+                    {
+                        "last_error_at": _now_iso(),
+                        "last_error": "SyncOpFailed",
+                        "consecutive_errors": str(consecutive_errors),
+                    }
+                )
+                update_sync_state(conn, state)
+                if stop.wait(calc_backoff(consecutive_errors)):
+                    break
+                continue
+            consecutive_errors = 0
+            state["consecutive_errors"] = "0"
             update_sync_state(conn, state)
 
             # 4. Sleep interval: 3s if pending > 0, else 15s

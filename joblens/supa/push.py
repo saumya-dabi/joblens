@@ -7,11 +7,15 @@ current local row (`serialize.snapshot`), so a row deleted locally since it was 
 Robustness (audit SA-6):
 - A child row whose user is not upserted earlier in the same remote transaction first upserts its parent `users`
   row from the local snapshot, so a child op queued ahead of its user's op (or with no user op at all) lands.
-- When the batch transaction fails, every op is retried in a transaction of its own. Ops that commit leave the outbox.
-  An op that fails while the remote is reachable gets one attempt counted (sync_attempts); at DEAD_AFTER attempts its
-  outbox rows move to `sync_dead` (last_error = exception class name only). If no op commits, a heartbeat probes the
-  remote: when that fails too it is an outage, nothing is counted and the batch error is re-raised (the worker backs
-  off and the rows wait).
+- When the batch transaction fails, a heartbeat first probes the remote. If that fails it is an outage: nothing is
+  counted and the batch error is re-raised (the worker backs off and the rows wait). Otherwise every op is retried in
+  a transaction of its own. Ops that commit leave the outbox. An op that fails with a row error gets one attempt
+  counted (sync_attempts); at DEAD_AFTER attempts its outbox rows move to `sync_dead` (last_error = exception class
+  name only). The first connection-type failure (`is_connection_error`) stops the retries: it counts against no row,
+  and it is raised after the committed ops are recorded.
+- The worker backs off after any pass with a failed op (review AF2 Important 2), so DEAD_AFTER attempts take
+  5 + 10 + 20 + 40 s at least, not 5 loops of 3 s. `joblens supa requeue-dead` (verify.requeue_dead) moves dead rows,
+  deletes included, back to the outbox once the cause is fixed.
 
 Upserts are grouped per table (`Remote.upsert_many`: one executemany in PgRemote, audit SA-21); the per-op fallback
 above isolates a failing row.
@@ -161,6 +165,52 @@ def _upsert_rows(remote: Remote, table: str, rows: list[dict[str, Any]]) -> None
             remote.upsert(table, row)
 
 
+# Exception class names (as RemoteError carries them, "<what>: <Class>") that mean the connection, not the row,
+# failed. QueryCanceled (statement timeout) is deliberately absent: a row too slow to write is a row problem.
+_CONNECTION_CLASSES = frozenset(
+    {
+        "OperationalError",
+        "InterfaceError",
+        "AdminShutdown",
+        "CrashShutdown",
+        "CannotConnectNow",
+        "ConnectionTimeout",
+    }
+)
+
+
+def is_connection_error(exc: BaseException) -> bool:
+    """True when `exc` says the link to the remote failed (connect, dropped connection), not the row itself.
+
+    A connection-type failure never counts as a row attempt (review AF2 Important 1)."""
+    if isinstance(exc, OSError):  # ConnectionError, TimeoutError, socket errors
+        return True
+    msg = str(exc)
+    if msg.startswith("connect failed"):
+        return True
+    return msg.rsplit(": ", 1)[-1].strip() in _CONNECTION_CLASSES
+
+
+def _apply_alone(
+    local_conn: sqlite3.Connection,
+    remote: Remote,
+    box: Fernet,
+    o: _Op,
+    total: _Counts,
+    done_ids: list[int],
+) -> Exception | None:
+    """Apply one op in a remote transaction of its own; on commit add to `total`/`done_ids`, else return the error."""
+    try:
+        with remote.transaction():
+            counts = _apply(local_conn, remote, box, [o])
+    except Exception as exc:
+        return exc
+    total.pushed += counts.pushed
+    total.deleted += counts.deleted
+    done_ids.extend(o.ids)
+    return None
+
+
 def _reachable(remote: Remote) -> bool:
     try:
         remote.heartbeat()
@@ -238,6 +288,7 @@ def push_once(
     done_ids: list[int] = []
     failed: list[tuple[_Op, str]] = []
     batch_error: Exception | None = None
+    outage: Exception | None = None
     try:
         with remote.transaction():
             total = _apply(local_conn, remote, box, ops)
@@ -246,23 +297,22 @@ def push_once(
         batch_error = exc
 
     if batch_error is not None:
-        if len(ops) == 1:
-            failed = [(ops[0], type(batch_error).__name__)]
-        else:  # isolate the bad op(s): one remote transaction per op
-            for o in ops:
-                try:
-                    with remote.transaction():
-                        counts = _apply(local_conn, remote, box, [o])
-                except Exception as exc:
-                    failed.append((o, type(exc).__name__))
-                else:
-                    total.pushed += counts.pushed
-                    total.deleted += counts.deleted
-                    done_ids.extend(o.ids)
-        if not done_ids and not _reachable(remote):
+        # One probe BEFORE any per-op retry: during an outage each retry would wait out a connect timeout (10 s in
+        # PgRemote), so a 200-op batch would take ~33 min to give up (review AF2 Important 1).
+        if not _reachable(remote):
             raise batch_error  # an outage, not bad rows: count nothing, keep the outbox
+        for o in ops:  # isolate the bad op(s): one remote transaction per op
+            exc = batch_error if len(ops) == 1 else _apply_alone(local_conn, remote, box, o, total, done_ids)
+            if exc is None:
+                continue
+            if is_connection_error(exc):  # the link dropped: stop here, never count it against a row
+                outage = exc
+                break
+            failed.append((o, type(exc).__name__))
 
     dead = _record(local_conn, done_ids, failed)
+    if outage is not None:
+        raise outage  # committed ops are already off the outbox; the worker backs off and the rest wait
     return {
         "pushed": total.pushed,
         "deleted": total.deleted,

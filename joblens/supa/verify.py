@@ -153,6 +153,22 @@ def reset_and_backfill(local_conn: sqlite3.Connection) -> dict[str, int]:
     return {"reset": int(deleted), "enqueued": int(enqueued)}
 
 
+def requeue_dead(local_conn: sqlite3.Connection) -> int:
+    """Move every sync_dead row back to sync_outbox (one transaction); returns how many.
+
+    The recovery path for dead-lettered ops once their cause is fixed (review AF2 Important 2). Unlike `backfill`,
+    which only enqueues rows that still exist locally, this brings back deletes too (a deleted account's remote data
+    must still go, spec section 6 "Delete"). Rows get new outbox ids (so no old attempt count carries over) and keep
+    their original queued_at (so /healthz oldest_age_s shows how long they have really waited). Safe while the worker
+    runs: it is an insert, like the sync triggers."""
+    with transaction(local_conn):
+        n = local_conn.execute(
+            "INSERT INTO sync_outbox (tbl, key, op, queued_at) SELECT tbl, key, op, queued_at FROM sync_dead ORDER BY id;"
+        ).rowcount
+        local_conn.execute("DELETE FROM sync_dead;")
+    return int(n)
+
+
 TIMESTAMP_FIELDS: frozenset[str] = frozenset(
     {"created_at", "finished_at", "unlinked_at", "added_at", "last_seen_at", "updated_at"}
 )

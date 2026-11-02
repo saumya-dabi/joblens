@@ -490,3 +490,42 @@ def test_idle_loop_without_heartbeat_sets_no_last_ok_at(sync_settings):
     state = _state(sync_settings)
     assert "last_ok_at" not in state
     assert "worker_seen_at" in state  # liveness is recorded separately (backfill --reset refuses on it)
+
+
+# --- review AF2 Important 2: failed ops back the worker off, so N=5 attempts take minutes, not ~15 s ---
+
+
+def test_systemic_row_error_backs_off_before_each_counted_attempt(sync_settings):
+    """A reachable Supabase that rejects every users row (schema drift: UndefinedColumn). Each pass with a failed op
+    backs off on the push-error schedule, so the 5 attempts that dead-letter a row need 5 backoff steps
+    (5 + 10 + 20 + 40 s before the 5th attempt, 80 s after it) instead of 5 x 3 s."""
+    conn = connect(sync_settings.db_path)
+    migrate(conn)
+    conn.execute("INSERT INTO users (email, display_name) VALUES ('drift@example.test', 'D');")
+    conn.commit()
+    conn.close()
+
+    class DriftRemote(FakeRemote):
+        def upsert(self, table: str, row: dict) -> None:
+            if table == "users":
+                raise RemoteError("users upsert: UndefinedColumn")
+            super().upsert(table, row)  # the heartbeat still works: Supabase is reachable
+
+    remote = DriftRemote()
+    waits: list[float | None] = []
+
+    class UntilDead(threading.Event):
+        def wait(self, timeout=None):
+            waits.append(timeout)
+            c = connect(sync_settings.db_path)
+            dead = c.execute("SELECT count(*) FROM sync_dead;").fetchone()[0]
+            c.close()
+            if dead or len(waits) >= 20:
+                self.set()
+                return True
+            return False
+
+    worker.run(sync_settings, UntilDead(), remote_factory=lambda: remote, time_fn=lambda: 1000.0)
+    assert waits == [5.0, 10.0, 20.0, 40.0, 80.0]
+    state = _state(sync_settings)
+    assert (state["last_error"], state["consecutive_errors"]) == ("SyncOpFailed", "5")

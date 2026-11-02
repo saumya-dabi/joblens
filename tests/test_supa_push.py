@@ -329,6 +329,129 @@ def test_outage_never_counts_toward_dead_letter(
     assert push_once(local_conn, remote, box)["pushed"] == 2
 
 
+class DarkRemote(FakeRemote):
+    """Black-holed network: every connect fails. With PgRemote each call waits out the 10 s connect_timeout, so the
+    number of calls is the time a push takes to give up."""
+
+    def __init__(self) -> None:
+        super().__init__()
+        self.connects = 0
+
+    def transaction(self):  # type: ignore[override]
+        self.connects += 1
+        raise RemoteError("connect failed: OperationalError")
+
+    def heartbeat(self) -> None:
+        self.connects += 1
+        raise RemoteError("connect failed: OperationalError")
+
+
+def test_outage_probes_once_and_never_retries_each_op(local_conn: sqlite3.Connection, box: Fernet):
+    """Review AF2 Important 1: a failed batch probes reachability BEFORE the per-op fallback. A 50-op batch during
+    an outage costs 2 connects (batch + probe), not 52, and counts no row attempt."""
+    _add_users(local_conn, 50)
+    remote = DarkRemote()
+    with pytest.raises(RemoteError):
+        push_once(local_conn, remote, box)
+    assert remote.connects == 2
+    assert local_conn.execute("SELECT count(*) FROM sync_attempts;").fetchone()[0] == 0
+    assert local_conn.execute("SELECT count(*) FROM sync_outbox;").fetchone()[0] == 50
+
+
+class LinkDropRemote(PoisonRemote):
+    """Reachable at first (and rejects the poison row); the link drops after `ok_txns` transactions."""
+
+    def __init__(self, poison_uid: str, ok_txns: int) -> None:
+        super().__init__(poison_uid)
+        self.txns = 0
+        self.ok_txns = ok_txns
+
+    def transaction(self):  # type: ignore[override]
+        self.txns += 1
+        if self.txns > self.ok_txns:
+            self.fail_with = RemoteError("connect failed: OperationalError")
+        return super().transaction()
+
+
+def test_link_drop_during_fallback_stops_and_counts_nothing(local_conn: sqlite3.Connection, box: Fernet):
+    """Review AF2 Important 1: the link drops after one per-op commit. The fallback stops at the first
+    connection-type failure, keeps the committed op, counts no attempt for the rest and raises (worker backs off)."""
+    *good, poison = _add_users(local_conn, 4)
+    remote = LinkDropRemote(poison, ok_txns=2)  # txn 1 = batch (fails on poison), txn 2 = good[0] commits
+    with pytest.raises(RemoteError, match="connect failed"):
+        push_once(local_conn, remote, box)
+    assert remote.txns == 3  # stopped at the first connection failure: good[2] and poison were never tried
+    assert [k[0] for k in remote.tables["users"]] == [good[0]]
+    assert sorted(r[0] for r in local_conn.execute("SELECT key FROM sync_outbox;")) == sorted(
+        [*good[1:], poison]
+    )
+    assert local_conn.execute("SELECT count(*) FROM sync_attempts;").fetchone()[0] == 0
+
+
+@pytest.mark.parametrize(
+    ("exc", "connection"),
+    [
+        (RemoteError("connect failed: OperationalError"), True),
+        (RemoteError("transaction failed: OperationalError"), True),
+        (RemoteError("users upsert: OperationalError"), True),  # connection dropped mid-statement
+        (RemoteError("users upsert: InterfaceError"), True),
+        (RemoteError("users delete: AdminShutdown"), True),
+        (ConnectionResetError(), True),
+        (TimeoutError(), True),
+        (RemoteError("users upsert: CheckViolation"), False),
+        (RemoteError("users upsert: UndefinedColumn"), False),
+        (RemoteError("users upsert: QueryCanceled"), False),  # statement timeout: the row itself is too slow
+        (RemoteError("identity_unlinks: user_uid has no row in users"), False),
+        (ValueError("users: missing key column(s) uid"), False),
+    ],
+)
+def test_connection_error_classification(exc: Exception, connection: bool):
+    from joblens.supa.push import is_connection_error
+
+    assert is_connection_error(exc) is connection
+
+
+def test_dead_delete_is_requeued_not_lost(local_conn: sqlite3.Connection, box: Fernet):
+    """Review AF2 Important 2: a dead-lettered delete has no local row, so `backfill` cannot bring it back.
+    `requeue_dead` moves dead rows (deletes included) back to the outbox; the delete then reaches the remote."""
+    from joblens.supa.verify import backfill, requeue_dead
+
+    class NoDeleteRemote(FakeRemote):
+        broken = True
+
+        def delete(self, table: str, key: dict) -> None:
+            if self.broken and table == "users":
+                raise RemoteError("users delete: InsufficientPrivilege")
+            super().delete(table, key)
+
+    (uid,) = _add_users(local_conn, 1)
+    remote = NoDeleteRemote()
+    push_once(local_conn, remote, box)
+    assert (uid,) in remote.tables["users"]
+    local_conn.execute("DELETE FROM users WHERE uid = ?;", (uid,))
+    for _ in range(5):
+        push_once(local_conn, remote, box)
+    assert [tuple(r) for r in local_conn.execute("SELECT tbl, key, op FROM sync_dead;")] == [
+        ("users", uid, "delete")
+    ]
+    assert (
+        backfill(local_conn) == 0
+    )  # nothing local to re-enqueue: backfill is not the recovery path for deletes
+
+    assert requeue_dead(local_conn) == 1
+    assert local_conn.execute("SELECT count(*) FROM sync_dead;").fetchone()[0] == 0
+    assert [tuple(r) for r in local_conn.execute("SELECT tbl, key, op FROM sync_outbox;")] == [
+        ("users", uid, "delete")
+    ]
+    assert (
+        local_conn.execute("SELECT count(*) FROM sync_attempts;").fetchone()[0] == 0
+    )  # fresh attempt budget
+    remote.broken = False
+    res = push_once(local_conn, remote, box)
+    assert (res["deleted"], res["pending"]) == (1, 0)
+    assert (uid,) not in remote.tables["users"]
+
+
 def test_row_that_recovers_leaves_no_attempt_counter(local_conn: sqlite3.Connection, box: Fernet):
     """A row that failed some attempts and then pushes leaves no attempt bookkeeping behind."""
     poison, *_ = _add_users(local_conn, 2)
