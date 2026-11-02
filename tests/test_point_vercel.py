@@ -107,6 +107,62 @@ def test_a_failed_deploy_is_exit_1_and_its_message_is_masked_too(ops_env, monkey
     assert _last_event(text)["event"] == "deploy_failed"
 
 
+def test_a_vercel_json_error_quoting_the_secret_is_masked_without_a_traceback(ops_env, monkeypatch, capsys):
+    """Vercel's JSON error body quotes the destination: `.../_o/<secret>\"` once json-escaped (review C1)."""
+    tmp_path, _calls = ops_env
+
+    def failing(origin, **_kw):
+        raise vercel.VercelError(
+            'create deployment: HTTP 400 {"error":{"message":"bad \\"' + origin + '\\""}}'
+        )
+
+    monkeypatch.setattr(vercel, "deploy_rewrite", failing)
+    assert cli.main(["ops", "point-vercel", CF_ORIGIN]) == 1
+    text = _all_output(tmp_path, capsys)
+    assert SECRET not in text and "/_o/***" in text
+    assert "Traceback" not in text
+    assert _last_event(text)["event"] == "deploy_failed"
+
+
+@pytest.mark.parametrize("tail", ["\\", '\\"', "\\\\", "\\n", "'", "%22"])
+def test_a_secret_followed_by_a_backslash_or_escape_is_still_masked(ops_env, monkeypatch, capsys, tail):
+    tmp_path, _calls = ops_env
+
+    def failing(origin, **_kw):
+        raise vercel.VercelError(f"x {origin}{tail} y")
+
+    monkeypatch.setattr(vercel, "deploy_rewrite", failing)
+    assert cli.main(["ops", "point-vercel", CF_ORIGIN]) == 1
+    text = _all_output(tmp_path, capsys)
+    assert SECRET not in text and "Traceback" not in text
+
+
+def test_an_unexpected_error_anywhere_prints_only_a_masked_line(ops_env, monkeypatch, capsys):
+    """Any exception (here from the success path) -> rc 1 and one masked line; never a raw traceback."""
+    tmp_path, _calls = ops_env
+
+    def boom(*_a, **_kw):
+        raise RuntimeError(f"state write failed for {CF_ORIGIN}")
+
+    monkeypatch.setattr(vercel, "deploy_rewrite", lambda origin, **_kw: {"id": object(), "note": origin})
+    assert cli.main(["ops", "point-vercel", CF_ORIGIN]) in (0, 1)
+    monkeypatch.setattr(point_vercel, "validate_origin", boom)
+    assert cli.main(["ops", "point-vercel", CF_ORIGIN]) == 1
+    text = _all_output(tmp_path, capsys)
+    assert SECRET not in text and "Traceback" not in text
+    assert _last_event(text)["event"] == "error"
+
+
+def test_emit_never_raises_and_masks_nested_values(ops_env, capsys):
+    tmp_path, _calls = ops_env
+    rec = point_vercel._emit(
+        "probe", a=f"{CF_ORIGIN}\\", b={"c": [f'{CF_ORIGIN}\\"', 3, None]}, d=object(), e=float("nan")
+    )
+    assert rec["event"] == "probe"
+    text = _all_output(tmp_path, capsys)
+    assert SECRET not in text and "Traceback" not in text
+
+
 def test_dry_run_decides_but_never_deploys(ops_env, capsys):
     tmp_path, calls = ops_env
     assert cli.main(["ops", "point-vercel", "--dry-run", CF_ORIGIN]) == 0
@@ -132,6 +188,10 @@ def test_exactly_one_target_is_required(ops_env, capsys):
         f"{CF}/_o/{SECRET}/",
         f"{CF}/_o/{SECRET}/healthz",
         f'"destination": "{CF}/_o/{SECRET}/$1"',
+        f'"bad \\"{CF}/_o/{SECRET}\\""',  # json-escaped quote right after the secret (review C1)
+        f"{CF}/_o/{SECRET}\\",
+        f"{CF}/_o/{SECRET}\\n",
+        f"{CF}/_o/{SECRET}%2F",
     ],
 )
 def test_mask_hides_the_path_segment_after_o(text):

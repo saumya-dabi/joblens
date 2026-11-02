@@ -7,7 +7,15 @@ The run below is from the Oracle VM (`opc`), in `/home/opc/projects/joblens` (th
 `ssh joblens-prod` (the EC2 host, `~/.ssh/config`). Public URL: https://getjoblens.vercel.app.
 
 Supabase stays OFF at cutover: `joblens-supa` is not enabled or started on EC2 (ruling RB9). It is turned on later,
-after its own review, followed by `joblens supa backfill` and `joblens supa verify`.
+after its own review, followed by `joblens supa backfill` and `joblens supa verify` (see "After the cutover").
+
+Everything this runbook runs is in the repo: `deploy/aws/ops/backup.sh`, `deploy/aws/ops/copy_to_ec2.sh` and
+`deploy/aws/ops/copy_back_users.py` (rollback). No scratch or other-worktree path is needed.
+
+Ruling B11-R1: the first API start after the ~8.7 GB copy is cold (measured 71 s plus ranking time). The DB is read
+once into the page cache before `joblens-api` starts, and every health/page check below is retried (up to 10 x 15 s)
+instead of one curl. The first deploy after a migration backup may likewise need one retry: a single slow or 5xx
+answer there is expected, not a reason to roll back.
 
 ## Before T-30 (prerequisites, all must hold)
 
@@ -42,30 +50,22 @@ curl -s -o /dev/null -w '%{http_code}\n' -X POST https://getjoblens.vercel.app/s
 curl -s -o /dev/null -w '%{http_code}\n' https://getjoblens.vercel.app/jobs/sample     # 200 (browsing works)
 ```
 
-## Final backup on Oracle (plan-b ops/backup.sh WITHOUT its quick_check)
+## Final backup on Oracle (deploy/aws/ops/backup.sh WITHOUT its quick_check)
 
 The quick_check of the ~8.7 GB copy runs on EC2 instead (below), so the read-only window is shorter.
 
 ```bash
-OPS=/home/opc/projects/joblens-wt/plan-b/.superpowers/sdd/2026-10-31-plan-b-aws-production/ops
-mkdir -p ~/.hermes/cache/scratch/jl
-sed '/PRAGMA quick_check/d' "$OPS/backup.sh" > ~/.hermes/cache/scratch/jl/backup_noqc.sh
-grep -c quick_check ~/.hermes/cache/scratch/jl/backup_noqc.sh          # 0
-bash ~/.hermes/cache/scratch/jl/backup_noqc.sh                          # prints user_version, jobs, "backup done in N s"
+QUICK_CHECK=0 bash deploy/aws/ops/backup.sh      # -> ~/.hermes/cache/scratch/jl/joblens-backup.db; prints schema, jobs, "backup done in N s"
 ```
 
 ## Copy to EC2 (rsync, whole file)
 
-The steps of `$OPS/copy_to_ec2.sh` without its final API start: the start waits for the quick_check.
+`deploy/aws/ops/copy_to_ec2.sh --no-start`: stops the EC2 API, rsyncs the DB as `.incoming`, swaps it in (stale
+-wal/-shm removed first), rsyncs vectors and dead lists, and leaves the API stopped: the start waits for the quick_check.
 
 ```bash
 SH=/srv/joblens/shared
-ssh joblens-prod 'sudo systemctl stop joblens-api; systemctl is-active joblens-api || true'
-rsync -W --partial --chmod=F664 --info=stats1 -e "ssh -o BatchMode=yes -o ServerAliveInterval=15" \
-  ~/.hermes/cache/scratch/jl/joblens-backup.db "joblens-prod:$SH/data/joblens.db.incoming"
-ssh joblens-prod "set -e; cd $SH/data; rm -f joblens.db-wal joblens.db-shm; mv -f joblens.db.incoming joblens.db; ls -la joblens.db*"
-rsync -rlt --delete --chmod=D2775,F664 --info=stats1 -e "ssh -o BatchMode=yes" data/vectors/ "joblens-prod:$SH/data/vectors/"
-rsync -rlt --chmod=D2775,F664 -e "ssh -o BatchMode=yes" data/seeds/dead/ "joblens-prod:$SH/data/seeds/dead/"
+bash deploy/aws/ops/copy_to_ec2.sh --no-start      # "[copy] done in N s"
 ```
 
 ## PRAGMA quick_check on EC2
@@ -77,10 +77,18 @@ ssh joblens-prod "/srv/joblens/current/.venv/bin/python -c \"import sqlite3; c =
 
 ## Start EC2 units (everything except joblens-supa)
 
+Ruling B11-R1: warm the page cache with the copied DB (and the vectors) BEFORE the API starts, then retry /healthz and
+a ranked page up to 10 x 15 s. A first slow answer is expected; 10 misses: STOP, go to Rollback.
+
 ```bash
+ssh joblens-prod "cat $SH/data/joblens.db > /dev/null; cat $SH/data/vectors/* > /dev/null 2>&1; free -g | head -2"   # B11-R1 page-cache warm
 ssh joblens-prod 'set -e
 sudo systemctl enable --now joblens-api
-sleep 20; curl -s -m 60 -o /dev/null -w "local /healthz %{http_code} %{time_total}s\n" http://127.0.0.1:8710/healthz
+ok=0; for i in $(seq 1 10); do
+  h=$(curl -s -m 60 -o /dev/null -w "%{http_code}" http://127.0.0.1:8710/healthz || true)
+  p=$(curl -s -m 60 -o /dev/null -w "%{http_code}" http://127.0.0.1:8710/jobs/sample || true)
+  echo "try $i: /healthz $h /jobs/sample $p"; [ "$h" = 200 ] && [ "$p" = 200 ] && { ok=1; break; }; sleep 15
+done; [ "$ok" = 1 ] || { echo "EC2 API not healthy after 10 tries: Rollback"; exit 1; }
 sudo systemctl enable --now joblens-ingest@feeds.timer joblens-ingest@ats.timer joblens-ingest@workday.timer \
   joblens-embed.timer joblens-purge.timer joblens-uptime.timer
 systemctl is-enabled joblens-supa || true            # must NOT be enabled (Supabase stays off at cutover)
@@ -98,8 +106,9 @@ systemctl list-timers "joblens-*" --no-pager'
 
 ```bash
 B=https://getjoblens.vercel.app
-for p in / /jobs/sample /check /privacy /connect /terms /healthz; do
-  printf '%-13s %s\n' "$p" "$(curl -s -o /dev/null -w '%{http_code}' "$B$p")"     # each 200
+for p in / /jobs/sample /check /privacy /connect /terms /healthz; do            # each 200; retried (B11-R1)
+  for i in $(seq 1 10); do c=$(curl -s -m 60 -o /dev/null -w '%{http_code}' "$B$p"); [ "$c" = 200 ] && break; sleep 15; done
+  printf '%-13s %s (try %s)\n' "$p" "$c" "$i"
 done
 printf '%-13s %s\n' /demo "$(curl -s -o /dev/null -w '%{http_code}' "$B/demo")"    # 303 (no -L)
 curl -s "$B/healthz"                                                                 # schema = EC2's version
@@ -110,29 +119,57 @@ curl -s -o /dev/null -w '%{http_code}\n' "$B/auth/login/google"                 
 
 Then by hand in a browser: `/demo` feed, upload a fictional resume, save a job, move it in the tracker.
 
-All green: stop Oracle's public side (installed, disabled), then clear read-only on Oracle:
+All green: stop Oracle's public side and its writers (installed, disabled, so a reboot of the Oracle VM does not
+restart them against the stale DB), then clear read-only on Oracle:
 
 ```bash
-sudo systemctl disable --now joblens-tunnel joblens-uptime.timer joblens-api
+sudo systemctl disable --now joblens-tunnel joblens-uptime.timer joblens-api \
+  'joblens-ingest@*.timer' joblens-embed.timer joblens-purge.timer
+systemctl is-enabled joblens-ingest@feeds.timer joblens-ingest@ats.timer joblens-ingest@workday.timer \
+  joblens-embed.timer joblens-purge.timer joblens-proxy-sync.timer || true                  # each "disabled"
 sed -i '/^JOBLENS_READ_ONLY=/d' .env
 python3 ~/.hermes/scripts/tg_send.py "JobLens is live on AWS (Mumbai). Rollback stays available for 7 days."
 ```
 
 ## Rollback (any red step above, or within 7 days)
 
-One command re-points Vercel at the Oracle tunnel (the tunnel and the Oracle API must be running), then read-only off:
+In this order: Vercel back to the Oracle tunnel, EC2 stopped, a consistent EC2 snapshot, signed-in users' tables copied
+back into Oracle's DB, and only then read-only off and the Oracle timers re-enabled. Users who signed in, saved or
+moved jobs on EC2 keep that data; guest data is not copied (it expires within 24 h). Supabase was off (RB9), so
+`joblens supa restore` has nothing; once joblens-supa runs on EC2, `joblens supa restore --all` replaces the copy step.
 
 ```bash
-sudo systemctl start joblens-api joblens-tunnel        # only if they were stopped; wait for the tunnel's URL
+cd /home/opc/projects/joblens; SH=/srv/joblens/shared; RB=~/.hermes/cache/scratch/jl/rollback; mkdir -p "$RB"
+sudo systemctl start joblens-api joblens-tunnel        # only if they were stopped (Oracle stays read-only); wait for the tunnel's URL
 .venv/bin/python -m joblens.cli ops point-vercel --oracle             # {"event":"deployed","target":"oracle","origin":"https://<x>.trycloudflare.com"}
-sed -i '/^JOBLENS_READ_ONLY=/d' .env && sudo systemctl restart joblens-api   # read-only OFF
+# EC2: stop writers, then a consistent snapshot of its DB (sqlite3 .backup via Python; no sqlite3 CLI needed)
+ssh joblens-prod 'sudo systemctl disable --now joblens-api "joblens-ingest@*.timer" joblens-embed.timer joblens-purge.timer joblens-uptime.timer; systemctl is-active joblens-api || true'
+ssh joblens-prod "/srv/joblens/current/.venv/bin/python -c \"import sqlite3; s = sqlite3.connect('file:$SH/data/joblens.db?mode=ro', uri=True); d = sqlite3.connect('$SH/data/rollback-ec2.db'); s.backup(d); d.close(); print('ec2 .backup ok')\""
+rsync -W --info=stats1 -e "ssh -o BatchMode=yes" "joblens-prod:$SH/data/rollback-ec2.db" "$RB/ec2.db"
+QUICK_CHECK=0 bash deploy/aws/ops/backup.sh "$RB/oracle-before-copyback.db"   # undo point for the copy-back
+# Copy back users, sessions, identities, identity_unlinks, oauth_grants, pairing_tokens, profiles, saved_jobs,
+# user_jobs, fit_reports, sync_runs (user_id > 0) plus the jobs they point at; deletions made on EC2 are applied too.
+.venv/bin/python deploy/aws/ops/copy_back_users.py --from "$RB/ec2.db" --to data/joblens.db           # dry run: counts per table
+.venv/bin/python deploy/aws/ops/copy_back_users.py --from "$RB/ec2.db" --to data/joblens.db --apply   # "applied: committed"
+# exit 2 = schema differs (EC2 ran a newer migration): stop and resolve before going on; Oracle stays read-only.
+sed -i '/^JOBLENS_READ_ONLY=/d' .env && sudo systemctl restart joblens-api   # read-only OFF (only after the copy-back)
 sudo systemctl enable --now joblens-proxy-sync.timer joblens-uptime.timer \
-  joblens-ingest@feeds.timer joblens-ingest@ats.timer joblens-ingest@workday.timer joblens-embed.timer
-for p in / /healthz; do curl -s -o /dev/null -w "$p %{http_code}\n" "https://getjoblens.vercel.app$p"; done   # 200
-ssh joblens-prod 'sudo systemctl disable --now joblens-api "joblens-ingest@*.timer" joblens-embed.timer joblens-purge.timer joblens-uptime.timer'
+  joblens-ingest@feeds.timer joblens-ingest@ats.timer joblens-ingest@workday.timer joblens-embed.timer joblens-purge.timer
+for p in / /healthz; do
+  for i in $(seq 1 10); do c=$(curl -s -m 60 -o /dev/null -w '%{http_code}' "https://getjoblens.vercel.app$p"); [ "$c" = 200 ] && break; sleep 15; done
+  echo "$p $c (try $i)"                                                      # 200
+done
 python3 ~/.hermes/scripts/tg_send.py "JobLens cutover rolled back: serving from the Oracle VM again."
 ```
 
 `point-vercel --oracle` records its deploy in proxy-sync's state, so the re-enabled timer does not deploy again.
-After a rollback later than the cutover itself (do this BEFORE the read-only OFF line above), sign-ins, saves and tracker changes made on EC2 exist only there: copy
-the user tables back from EC2 before turning read-only off (Supabase was off, so `joblens supa restore` has nothing).
+If the rollback happens before any user wrote on EC2 (a red step during the cutover itself), the copy-back reports
+zero changes; run it anyway.
+
+## After the cutover (later, separate review)
+
+Before `joblens-supa` is enabled on EC2: update the privacy copy. Both variants of "Where your data is stored" in
+`joblens/web/templates/privacy.html` say nothing about Supabase, which is correct only while joblens-supa is off
+(RB9). TODO (with the Supabase enablement change): add a sentence naming Supabase (region, encrypted copy of
+signed-in users' data) behind a second flag such as `JOBLENS_SUPABASE_ENABLED`, test both copies, deploy it, then
+`sudo systemctl enable --now joblens-supa`, `joblens supa backfill`, `joblens supa verify`.

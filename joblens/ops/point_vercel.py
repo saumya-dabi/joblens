@@ -18,6 +18,7 @@ Exit codes: 0 deployed (or would deploy with --dry-run), 1 deploy failed / no he
 from __future__ import annotations
 
 import argparse
+import contextlib
 import os
 import re
 from pathlib import Path
@@ -32,7 +33,11 @@ RESOURCES = PROJECT_ROOT / "deploy" / "aws" / "resources.conf"
 PATH_SECRET_KEY = "JOBLENS_VERCEL_PATH_SECRET"
 PATH_SECRET_MIN_LEN = 24  # deploy/aws/cloudfront.py refuses shorter
 _SAFE_SEGMENT = re.compile(r"[A-Za-z0-9._~-]+")
-_MASK = re.compile(r"/_o/[^/\s\"'?#]+")
+# `/_o/` (or JSON's `\/_o\/`) then everything up to a slash, whitespace, backslash, quote, `?`, `#` or `&`. The
+# backslash matters: in json-escaped text the secret is followed by `\"` (review C1).
+_MASK = re.compile(r"(\\?/_o\\?/)[^/\s\\\"'?#&]+")
+# Path secrets of the current run, masked verbatim wherever they appear (belt and braces next to _MASK).
+_KNOWN: set[str] = set()
 
 
 class Refused(ValueError):
@@ -41,7 +46,21 @@ class Refused(ValueError):
 
 def mask(text: str) -> str:
     """Hide the CloudFront gate's path secret: `/_o/<secret>` -> `/_o/***`."""
-    return _MASK.sub("/_o/***", str(text))
+    try:
+        out = text if isinstance(text, str) else str(text)
+    except Exception:  # noqa: BLE001 - a broken __str__ must not escape
+        return "<unprintable>"
+    for secret in sorted(_KNOWN, key=len, reverse=True):
+        out = out.replace(secret, "***")
+    return _MASK.sub(r"\1***", out)
+
+
+def _remember_secret(origin: str | None) -> None:
+    """Note the segment after `/_o/` of an origin so mask() also hides it verbatim."""
+    if isinstance(origin, str) and "/_o/" in origin:
+        seg = re.split(r"[/?#\s]", origin.split("/_o/", 1)[1], maxsplit=1)[0]
+        if len(seg) >= 4:
+            _KNOWN.add(seg)
 
 
 def validate_origin(origin: str) -> str:
@@ -114,15 +133,48 @@ def _record_oracle_deploy(url: str, dep: dict) -> None:
     save_state(proxy_sync.LOG, state)
 
 
-def _emit(event: str, **fields) -> dict:
-    """emit() with every string value masked."""
-    import json
+def _masked(value):
+    """A JSON-safe copy of `value` with every string masked; no JSON round trip (review C1)."""
+    if isinstance(value, str):
+        return mask(value)
+    if value is None or isinstance(value, bool | int):
+        return value
+    if isinstance(value, float):
+        return value if value == value and value not in (float("inf"), float("-inf")) else str(value)
+    if isinstance(value, dict):
+        return {mask(k): _masked(v) for k, v in value.items()}
+    if isinstance(value, list | tuple | set):
+        return [_masked(v) for v in value]
+    return mask(value)
 
-    safe = json.loads(mask(json.dumps(fields)))
-    return emit(LOG, event, **safe)
+
+def _emit(event: str, **fields) -> dict:
+    """emit() with every string value masked. Never raises: on any failure one minimal masked line is printed."""
+    try:
+        return emit(LOG, event, **{k: _masked(v) for k, v in fields.items()})
+    except Exception as exc:  # noqa: BLE001 - output must never turn into a traceback carrying the secret
+        safe_event = re.sub(r"[^A-Za-z0-9_]", "", str(event))[:40]
+        safe_error = re.sub(r"[^A-Za-z0-9_]", "", type(exc).__name__)[:60]
+        with contextlib.suppress(Exception):
+            print(f'{{"event":"emit_failed","for":"{safe_event}","error":"{safe_error}"}}', flush=True)
+        return {"event": "emit_failed"}
 
 
 def run(target: str, *, origin: str | None = None, dry_run: bool = False) -> int:
+    """_run() under a catch-all: any unexpected exception becomes one masked `error` line and exit 1, never a raw
+    traceback (whose text or chained cause could carry the path secret, review C1)."""
+    _KNOWN.clear()
+    _remember_secret(origin)
+    try:
+        return _run(target, origin=origin, dry_run=dry_run)
+    except Exception as exc:  # noqa: BLE001
+        _emit("error", target=target, error=f"{type(exc).__name__}: {mask(exc)}"[:300])
+        return 1
+    finally:
+        _KNOWN.clear()
+
+
+def _run(target: str, *, origin: str | None = None, dry_run: bool = False) -> int:
     from joblens.ops import vercel
 
     ops.rotate(ops.LOG_DIR / f"{LOG}.jsonl")
@@ -139,6 +191,7 @@ def run(target: str, *, origin: str | None = None, dry_run: bool = False) -> int
             origin = url
         elif target == "cloudfront":
             origin = cloudfront_origin()
+            _remember_secret(origin)
         origin = validate_origin(origin or "")
     except Refused as exc:
         _emit("refused", target=target, error=str(exc))
@@ -149,7 +202,7 @@ def run(target: str, *, origin: str | None = None, dry_run: bool = False) -> int
     try:
         dep = vercel.deploy_rewrite(origin)
     except Exception as exc:  # noqa: BLE001 - VercelError, httpx and file errors alike: one readable, masked line
-        _emit("deploy_failed", target=target, origin=origin, error=f"{type(exc).__name__}: {exc}"[:300])
+        _emit("deploy_failed", target=target, origin=origin, error=f"{type(exc).__name__}: {mask(exc)}"[:300])
         return 1
     if target == "oracle":
         _record_oracle_deploy(origin, dep)
