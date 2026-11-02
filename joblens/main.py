@@ -129,7 +129,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             "schema": snap.schema,
             "open_jobs": snap.open_jobs,
             "supa": snap.supa,
-        }
+        } | ({"read_only": True} if request.app.state.settings.read_only else {})
 
     from joblens.web import mount as mount_web  # P5 web pages, /static and HTML error pages
 

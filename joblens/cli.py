@@ -10,13 +10,19 @@ import logging
 import sys
 
 from joblens.config import Settings, get_settings
-from joblens.db import connect, current_version, migrate
+from joblens.db import connect, current_version, migrate, pending_migrations
 
 log = logging.getLogger("joblens.cli")
 
 
-def cmd_migrate(_: argparse.Namespace) -> int:
+def cmd_migrate(args: argparse.Namespace) -> int:
     settings = get_settings()
+    if args.dry_run:  # the deploy (scripts/deploy.sh, B5) backs the DB up first when this lists anything
+        import json
+
+        version, pending = pending_migrations(settings.db_path)
+        print(json.dumps({"db": str(settings.db_path), "version": version, "pending": pending}))
+        return 0
     conn = connect(settings.db_path)
     applied = migrate(conn)
     print(f"db={settings.db_path} applied={applied} version={current_version(conn)}")
@@ -443,7 +449,11 @@ def cmd_purge(_: argparse.Namespace) -> int:
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(prog="joblens")
     sub = parser.add_subparsers(dest="cmd", required=True)
-    sub.add_parser("migrate", help="apply database migrations").set_defaults(func=cmd_migrate)
+    mig = sub.add_parser("migrate", help="apply database migrations")
+    mig.add_argument(
+        "--dry-run", action="store_true", help="print pending migration versions as JSON, apply nothing"
+    )
+    mig.set_defaults(func=cmd_migrate)
     serve = sub.add_parser("serve", help="run the API")
     serve.add_argument("--host")
     serve.add_argument("--port", type=int)

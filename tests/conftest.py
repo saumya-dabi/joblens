@@ -34,6 +34,21 @@ def _drain_background_jobs():
     assert idle, "a background rerank/Gmail job was still running 60 s after its test ended"
 
 
+@pytest.fixture(autouse=True)
+def _no_ambient_origin_key(monkeypatch):
+    """Agent shells export ~/.hermes/.env, which carries JOBLENS_ORIGIN_KEY (the AWS origin lock). Settings() reads it
+    for every test, and joblens.main fills app.state.settings at import time. Set the var blank to disable the lock in
+    all tests that do not explicitly pass a key."""
+    monkeypatch.setenv("JOBLENS_ORIGIN_KEY", "")
+    monkeypatch.delenv("JOBLENS_ORIGIN_KEY", raising=False)
+    # Same for the cutover's read-only mode (JOBLENS_READ_ONLY): a leaked "true" would turn every write into a 503.
+    monkeypatch.setenv("JOBLENS_READ_ONLY", "")
+    monkeypatch.delenv("JOBLENS_READ_ONLY", raising=False)
+    # And the EC2 secret guard (JOBLENS_REQUIRE_SECRET): a leaked "1" would make every Settings() without a key fail.
+    monkeypatch.setenv("JOBLENS_REQUIRE_SECRET", "")
+    monkeypatch.delenv("JOBLENS_REQUIRE_SECRET", raising=False)
+
+
 @pytest.fixture
 def settings(tmp_path):
     return Settings(PUBLIC_BASE_URL="https://getjoblens.vercel.app/", JOBLENS_DB_PATH=tmp_path / "t.db")

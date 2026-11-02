@@ -1,0 +1,22 @@
+[Unit]
+Description=JobLens Supabase sync worker (pushes the user-data outbox; never blocks the site)
+After=network-online.target joblens-api.service
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=joblens
+Group=joblens
+WorkingDirectory=/srv/joblens/current
+Environment=PYTHONUNBUFFERED=1
+Environment=JOBLENS_REQUIRE_SECRET=1
+ExecStart=/srv/joblens/current/.venv/bin/python -m joblens.ops.envexec /srv/joblens/shared/.env -- /srv/joblens/current/.venv/bin/joblens supa run
+Restart=always
+RestartSec=10
+MemoryMax=400M
+CPUWeight=50
+NoNewPrivileges=true
+PrivateTmp=true
+
+[Install]
+WantedBy=multi-user.target

@@ -15,10 +15,15 @@ from pathlib import Path
 
 def parse_env(path: Path) -> dict[str, str]:
     """KEY=VALUE lines; `export ` prefix, comments and matching quotes are handled. Nothing is executed."""
-    out: dict[str, str] = {}
     if not path.exists():
-        return out
-    for raw in path.read_text(encoding="utf-8", errors="replace").splitlines():
+        return {}
+    return parse_env_text(path.read_text(encoding="utf-8", errors="replace"))
+
+
+def parse_env_text(text: str) -> dict[str, str]:
+    """parse_env for text already in memory (joblens.ops.envpush checks its rendered file reads back unchanged)."""
+    out: dict[str, str] = {}
+    for raw in text.splitlines():
         line = raw.strip()
         if not line or line.startswith("#") or "=" not in line:
             continue
