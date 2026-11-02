@@ -313,6 +313,7 @@ def start_rerank(
 
     db = request.app.state.db
     fallback_reason = None
+    charge_trial = False
     # RA-14 (DR-016): budget and cooldown first (as web.fit._ai_gate does), so a guest is never charged a trial
     # for a check whose AI step can't run; the bar then truthfully says "this check wasn't counted".
     if not check_global_budget(db, getattr(request.app.state.settings, "llm_daily_calls", 600)):
@@ -323,8 +324,8 @@ def start_rerank(
         allowed, _ = check_guest_trial(db, "deep_check", sid, ip)
         if not allowed:
             fallback_reason = "guest limit reached"
-        elif _ai_step_runs(db, profile_id, llm):
-            record_guest_trial(db, "deep_check", sid, ip)
+        else:
+            charge_trial = _ai_step_runs(db, profile_id, llm)
 
     try:
         if fallback_reason:
@@ -350,6 +351,9 @@ def start_rerank(
         )
     except LookupError as exc:
         raise HTTPException(404, "Profile not found.") from exc
+    if started and charge_trial:
+        # Only a check that actually started costs a guest trial: a refusal (already running, 429) is free.
+        record_guest_trial(db, "deep_check", sid, ip)
     body = {
         "profile_id": profile_id,
         "started": started,

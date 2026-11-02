@@ -88,6 +88,7 @@
     <span class="spinner" aria-hidden="true"></span>
     {% endif %}
   </div>
+  {% if reload_results|default(false) and profile_id %}<div hidden hx-get="/p/{{ profile_id }}/feed{% if fq %}?{{ fq }}{% endif %}" hx-trigger="load" hx-target="#results" hx-swap="outerHTML"></div>{% endif %}
 </section>
 {% if oob_ids is defined %}{% for jid in oob_ids %}
 <div class="fit-slot" id="fit-{{ jid }}" hx-swap-oob="true">{% with fit = deep.fits[jid] %}{% include "partials/fit_badge.html" %}{% endwith %}</div>

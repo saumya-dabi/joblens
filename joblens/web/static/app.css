@@ -245,8 +245,10 @@ q { quotes: "\201C" "\201D"; }
 
 /* ---------- citation token [L4] and its popover (hover and focus; Esc and viewport clamping in app.js) ---------- */
 .tok-wrap { position: relative; display: inline-block; }
-.tok { display: inline-block; font: 600 0.8125rem/1.35 var(--font-data); color: var(--lens); background: var(--lens-tint);
+.tok { position: relative; display: inline-block; font: 600 0.8125rem/1.35 var(--font-data); color: var(--lens); background: var(--lens-tint);
   border-radius: var(--r-token); padding: 1px 5px; text-decoration: none; white-space: nowrap; }
+/* RA-19: a hit area of at least 24 px around the token without changing its visual size (44 px on phone cards) */
+.tok::after { content: ""; position: absolute; inset: -4px -2px; }
 .tok:hover, .tok:focus-visible { color: var(--lens-deep); background: var(--lens-tint-hover); }
 .pop { position: absolute; z-index: 35; left: 50%; bottom: calc(100% + 10px); transform: translateX(calc(-50% + var(--pop-dx, 0px)));
   width: min(340px, 80vw); padding: 12px 14px; background: var(--paper); color: var(--ink); border: 1px solid var(--rule);
@@ -470,7 +472,8 @@ sup.fn { margin-left: 3px; }
 .score-kind { font-size: var(--t-xs); color: var(--ink-3); }
 
 /* ---------- feed ---------- */
-.page-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 8px 20px; margin-bottom: 20px; }
+.page-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 8px 20px; margin-bottom: 20px;
+  padding-block: clamp(1.75rem, 1rem + 3vw, 3rem) 1.5rem; }
 .page-head h1 { font-size: clamp(1.625rem, 1.3rem + 1vw, 2rem); line-height: 1.15; letter-spacing: -0.02em; font-weight: 700; margin: 0; }
 .page-head .edit { font-size: 0.9375rem; font-weight: 600; color: var(--ink); text-decoration: none; }
 .page-head .edit:where(:hover) { text-decoration: underline; }
@@ -495,18 +498,18 @@ sup.fn { margin-left: 3px; }
 .fgroup legend + *, .fgroup .flabel + * { clear: both; }
 .fgroup .hint { margin: 0 0 6px; font-size: var(--t-xs); }
 .fgroup select { min-height: 40px; }
-.chips, .seg { display: flex; flex-wrap: wrap; gap: 6px; }
 .chip { display: inline-flex; align-items: center; height: 32px; padding: 0 12px; border-radius: var(--r-pill); border: 1px solid var(--rule); background: var(--paper); font-size: 0.875rem; font-weight: 500; color: var(--ink-2); cursor: pointer; position: relative; }
-.chip input { position: absolute; opacity: 0; inset: 0; margin: 0; cursor: pointer; }
-.chip[aria-pressed="true"], .chip:has(input:checked) { background: var(--ink); color: #fff; border-color: var(--ink); }
-.chip:has(input:checked) span { color: #fff; }
-.chip:has(input:focus-visible) { outline: 2px solid var(--ink); outline-offset: 2px; }
-.seg label { position: relative; font-weight: 400; }
-.seg input { position: absolute; opacity: 0; inset: 0; margin: 0; cursor: pointer; }
-.seg span { display: inline-flex; align-items: center; min-height: 34px; padding: 0 11px; border-radius: 999px; border: 1px solid var(--rule-2); font-size: var(--t-sm); cursor: pointer; background: var(--paper); transition: background-color 150ms var(--ease-out), border-color 150ms var(--ease-out); }
-.seg label:where(:hover) span { border-color: var(--ink); }
-.seg input:checked + span { background: var(--ink); border-color: var(--ink); color: var(--paper); }
-.seg input:focus-visible + span { outline: 2px solid var(--ink); outline-offset: 2px; box-shadow: 0 0 0 5px var(--lit); }
+/* Filter chips (DESIGN.md "Filter chip", RA-7): one 32 px pill per option, selected = ink; the group draws no box.
+   Their own classes, so neither the profile's tag-input .chips/.chip nor anything else adds a second pill. */
+.fchips { display: flex; flex-wrap: wrap; gap: 6px; margin: 0; padding: 0; border: 0; background: none; }
+.fchip { position: relative; display: inline-flex; align-items: center; height: 32px; padding: 0 12px; border: 1px solid var(--rule);
+  border-radius: var(--r-pill); background: var(--paper); color: var(--ink-2); font-size: 0.875rem; font-weight: 500; cursor: pointer;
+  transition: background-color 150ms var(--ease-out), border-color 150ms var(--ease-out); }
+.fchip input { position: absolute; inset: 0; opacity: 0; margin: 0; cursor: pointer; }
+.fchip:where(:hover) { border-color: var(--rule-strong); }
+.fchip:has(input:checked) { background: var(--ink); border-color: var(--ink); color: var(--paper); }
+.fchip:has(input:focus-visible) { outline: 2px solid var(--lens); outline-offset: 2px; }
+@media (pointer: coarse) { .fchip { height: 40px; padding: 0 14px; } }
 .fcheck, .check { display: flex; gap: 10px; align-items: center; min-height: 36px; font-size: var(--t-sm); font-weight: 400; cursor: pointer; }
 .fcheck input, .check input { width: 18px; height: 18px; margin: 0; accent-color: var(--ink); flex: none; }
 .filter-actions { display: flex; gap: var(--s2); flex-wrap: wrap; padding: var(--s3) 0 var(--s2); border-top: 1px solid var(--rule); }
@@ -635,7 +638,6 @@ sup.fn { margin-left: 3px; }
 .narrow form .hint { flex-basis: 100%; }
 
 /* ---------- page heads on the job, report and check pages (restyled through fit.css) ---------- */
-.page-head { padding-block: clamp(1.75rem, 1rem + 3vw, 3rem) 1.5rem; }
 .page-head .lead { margin-bottom: 0; }
 .crumbs { margin: 1.5rem 0 0; }
 .crumbs a { display: inline-flex; align-items: center; gap: 0.4rem; min-height: 44px; }
@@ -1061,8 +1063,9 @@ progress::-moz-progress-bar { background: var(--ink); border-radius: 999px; }
   .feed-grid { grid-template-columns: minmax(0, 1fr); gap: 12px; }
   .filters { position: static; }
   .filters-side { display: none; }
-  .filters-m { position: static; display: block; background: var(--paper); border: 1px solid var(--rule); border-radius: var(--r-md); }
-  .filters-m summary { display: flex; align-items: center; justify-content: space-between; min-height: 44px; padding: 0 14px; font-weight: 600; cursor: pointer; list-style: none; }
+  .filters-m { position: static; display: block; padding: 0; background: var(--paper); border: 1px solid var(--rule); border-radius: var(--r-md); }
+  .filters-m summary { display: flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 14px; font-weight: 600; cursor: pointer; list-style: none; }
+  .filters-m summary .count { margin-left: auto; }
   .filters-m summary::-webkit-details-marker { display: none; }
   .filters-m .fbody { padding: 4px 14px 16px; }
   .promises { grid-template-columns: 1fr; }
@@ -1107,26 +1110,39 @@ progress::-moz-progress-bar { background: var(--ink); border-radius: 999px; }
   .demo-strip .short { display: inline; }
   .footer-sample { margin-left: 0; }
   .pop { left: -8px; transform: translateX(var(--pop-dx, 0px)); width: min(264px, calc(100vw - 48px)); }
-  .pagehead, .page-head { padding: var(--s5) 0 var(--s4); flex-wrap: nowrap; align-items: center; margin-bottom: 14px; }
+  /* RA-11: phone page heads stack, title above its actions (the one rule for .pagehead and .page-head) */
+  .pagehead, .page-head { padding: var(--s5) 0 var(--s4); flex-direction: column; align-items: flex-start; gap: 6px; margin-bottom: 14px; }
+  .pagehead-side { margin-left: 0; }
   .pagehead .h1, .page-head h1 { margin: 0; }
   .pagehead .lede { display: none; }
   .pagehead-actions { margin-left: auto; }
   .pagehead-actions .btn { width: 44px; min-height: 44px; padding: 0; }
   .pagehead-actions .btn-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
-  .job { grid-template-columns: minmax(0, 1fr) 40px; gap: 2px 12px; padding: 10px 16px 12px; }
+  .job { grid-template-columns: minmax(0, 1fr) 44px; gap: 2px 12px; padding: 10px 16px 12px; }
   .job .onescore, .job .score { grid-column: 1; grid-row: 1; display: flex; align-items: center; gap: 10px; align-self: center; }
   .job .onescore-num, .job .score .num { font-size: 1.375rem; }
   .job .sbar, .job .bar { width: 72px; }
-  .job .action { grid-column: 2; grid-row: 1; }
-  .job .action .icon-btn { width: 36px; height: 36px; }
+  .job .action { grid-column: 2; grid-row: 1; margin: -6px 0 -4px; }  /* a 44 px target (RA-19), little row height */
+  .job .action .icon-btn { width: 44px; height: 44px; }
   .job .head { grid-column: 1 / -1; grid-row: 2; margin-top: 2px; }
-  .job .title { font-size: 1.0625rem; }
-  .job .co { font-size: 0.9375rem; }
-  .job .meta { gap: 0 10px; margin-top: 2px; }
+  .job .title { font-size: 1.0625rem; line-height: 1.25; }
+  .job .co, .job .job-co { font-size: 0.9375rem; line-height: 1.4; }
+  .job .meta { gap: 0 8px; margin-top: 2px; font-size: 0.8125rem; line-height: 1.5; }
   .job .meta .src { display: none; }
-  .job .line { grid-column: 1 / -1; font-size: 0.9375rem; margin-top: 6px; }
+  .job .line { grid-column: 1 / -1; font-size: 0.9375rem; line-height: 1.4; margin-top: 6px; }
   .job .line + .line { margin-top: 2px; }
-  .job .line:not(.est) q, .job .line:not(.est) .sep { display: none; }
+  /* DR-022 / RA-5: the quote opens from the token. The cited requirement clamps to two lines beside its token (the
+     clamp never hides the token); the cap line is two lines at most: "Gap Capped at 69: <requirement, shortened to
+     fit>" then "has no line in your resume, and 2 more." (the prototype's phone form). */
+  .job .cite-q { display: none; }
+  .job .ev-line { display: flex; align-items: flex-start; gap: 8px; }
+  .job .ev-line .ev-text { flex: 1 1 auto; min-width: 0; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow: hidden; }
+  .job .line.cap { display: flex; flex-wrap: wrap; column-gap: 0.3em; }
+  .job .line.cap .cap-lead { flex: none; }
+  .job .line.cap .cap-req { flex: 1 1 0; min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+  .job .line.cap .cap-tail { flex: 1 0 100%; }
+  .job .ev-line .tok-wrap { flex: none; }
+  .job .line .tok::after { inset: -13px -6px; }
   .job-card { display: contents; }
   .gauge { width: 64px; height: 38px; }
   .score .score-num { font-size: 1.45rem; margin-top: -19px; }

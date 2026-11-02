@@ -73,15 +73,23 @@ def test_evidence_summary_still_says_no_gap_when_there_is_none(env, monkeypatch)
     assert "No must-have is missing" in page
 
 
-def test_feed_fit_badge_counts_must_have_gaps_when_not_capped():
+def test_feed_fit_badge_never_claims_backed_must_haves_when_some_are_missing():
+    """QA-01 under the v2 card contract (audit RA-5/RA-6, DESIGN.md "a second line only if capped"): an uncapped
+    card with missing must-haves shows no second line and never claims they are backed; a capped card shows the one
+    DESIGN.md cap line. (This test used to pin the "2 must-haves missing" line and "Capped: 1 must-have missing",
+    the copy the audit named as defective.)"""
     html = templates.env.get_template("partials/fit_badge.html").render(
         fit=UNCAPPED_GAPS_FIT, jid=1, profile_id=1
     )
-    assert "2 must-haves missing" in html and "Capped" not in html
+    assert "backed by your resume" not in html and "Capped" not in html
+    assert "must-haves missing" not in html and html.count('class="line') == 1
     capped = templates.env.get_template("partials/fit_badge.html").render(
-        fit={**UNCAPPED_GAPS_FIT, "capped": True, "must_gaps": ["x"]}, jid=1, profile_id=1
+        fit={**UNCAPPED_GAPS_FIT, "capped": True, "must_gaps": ["Fictional must-have one."]},
+        jid=1,
+        profile_id=1,
     )
-    assert "Capped: 1 must-have missing" in capped
+    text = " ".join(re.sub(r"<[^>]+>", " ", capped).split())
+    assert "Gap Capped at 69: Fictional must-have one has no line in your resume." in text
 
 
 # ------------------------------------------------------------------------------------------- QA-02 reason jargon

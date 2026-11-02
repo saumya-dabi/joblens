@@ -24,10 +24,12 @@ from fastapi import APIRouter, Request
 from fastapi.responses import HTMLResponse
 
 from joblens.match import api as match_api
+from joblens.match import rerank_jobs
 from joblens.match.feed import filter_feed, pool_seniority, rank_feed
 from joblens.match.retrieve import FeedOptions
 from joblens.profile import api as profile_api
 from joblens.web import demo as web_demo
+from joblens.web import view
 from joblens.web.router import render, templates
 
 log = logging.getLogger("joblens.web.sample")
@@ -43,10 +45,12 @@ templates.env.globals["sample_feed_path"] = PATH
 
 @dataclass(frozen=True)
 class SampleFeed:
-    items: list[dict[str, Any]]  # the top LIMIT jobs as RankedJob.to_dict(), best first
+    items: list[dict[str, Any]]  # the top LIMIT jobs as RankedJob.to_dict(), best first by the shown score
     total: int  # jobs in the sample's unfiltered feed
     ranked_at: datetime  # UTC
     monotonic: float
+    # the rerank window: the top-N job ids in Stage 2 order, the only jobs that may carry a deep check (RA-4)
+    window: tuple[int, ...] = ()
 
 
 _cache: dict[tuple, SampleFeed] = {}
@@ -75,20 +79,26 @@ def _compute(conn: Any) -> SampleFeed:
     kept = filter_feed(items, s.prefs, FeedOptions())  # the real feed with no on-screen filters
     _stats["computed"] += 1
     top_items = kept[:LIMIT]
-    job_ids = [r.job_id for r in top_items]
-    fits = web_demo.get_sample_fits(conn, job_ids)
-    out_items = []
-    for r in top_items:
-        d = r.to_dict()
-        if r.job_id in fits:
-            d["fit"] = fits[r.job_id]
-        out_items.append(d)
+    window = tuple(r.job_id for r in top_items[: rerank_jobs.top_n_setting()])
+    # RA-4: cached real fits only for the rerank window, the set a deep check of the sample's top N reads.
+    items = _with_fits([r.to_dict() for r in top_items], web_demo.get_sample_fits(conn, list(window)))
     return SampleFeed(
-        items=out_items,
+        items=items,
         total=len(kept),
         ranked_at=datetime.now(UTC),
         monotonic=time.monotonic(),
+        window=window,
     )
+
+
+def _with_fits(items: list[dict[str, Any]], fits: dict[int, dict[str, Any]]) -> list[dict[str, Any]]:
+    """Copies of `items` carrying their fit (if any), best fit first by the shown score (RA-3)."""
+    out = []
+    for it in items:
+        d = dict(it)
+        d["fit"] = fits.get(int(d["job_id"]))
+        out.append(d)
+    return view.order_by_shown_score(out)
 
 
 def _fresh(entry: SampleFeed | None, now: float) -> bool:
@@ -146,7 +156,7 @@ def sample_feed(request: Request) -> SampleFeed:
     return entry
 
 
-def _item_list_ld(request: Request, feed: SampleFeed) -> dict[str, Any]:
+def _item_list_ld(request: Request, items: list[dict[str, Any]]) -> dict[str, Any]:
     """schema.org ItemList of the ranked jobs (position = rank on the page, url = the public job page)."""
     settings = request.app.state.settings
     data = {
@@ -154,7 +164,7 @@ def _item_list_ld(request: Request, feed: SampleFeed) -> dict[str, Any]:
         "@type": "ItemList",
         "name": "Jobs ranked for a fictional sample resume",
         "itemListOrder": "https://schema.org/ItemListOrderDescending",
-        "numberOfItems": len(feed.items),
+        "numberOfItems": len(items),
         "itemListElement": [
             {
                 "@type": "ListItem",
@@ -162,7 +172,7 @@ def _item_list_ld(request: Request, feed: SampleFeed) -> dict[str, Any]:
                 "url": settings.absolute_url(f"/jobs/{it['job_id']}"),
                 "name": f"{it['title']} at {it['company_name']}",
             }
-            for i, it in enumerate(feed.items, start=1)
+            for i, it in enumerate(items, start=1)
         ],
     }
     return data  # the template's |tojson escapes <, >, & and ' so the JSON can't close the <script>
@@ -172,19 +182,11 @@ def _item_list_ld(request: Request, feed: SampleFeed) -> dict[str, Any]:
 def sample_feed_page(request: Request):
     feed = sample_feed(request)
     items = feed.items
-    fits = {it["job_id"]: it["fit"] for it in items if it.get("fit")}
-    if not fits:
-        job_ids = [it["job_id"] for it in items]
-        fresh_fits = web_demo.get_sample_fits(match_api._read_conn(request), job_ids)
-        if fresh_fits:
-            fits = fresh_fits
-            new_items = []
-            for it in items:
-                d = dict(it)
-                if it["job_id"] in fits:
-                    d["fit"] = fits[it["job_id"]]
-                new_items.append(d)
-            items = new_items
+    fits = {int(it["job_id"]): it["fit"] for it in items if it.get("fit")}
+    if not fits and feed.window:  # fits written since the ranking was cached: still only the window's
+        fits = web_demo.get_sample_fits(match_api._read_conn(request), list(feed.window))
+        if fits:
+            items = _with_fits(items, fits)
 
     deep = web_demo.sample_deep_state(items, fits)
     return render(
@@ -199,7 +201,7 @@ def sample_feed_page(request: Request):
         demo_profile=False,  # this page carries its own fictional-sample banner
         sample_name=web_demo.SAMPLE_NAME,
         sample_role=web_demo.SAMPLE_ROLE,
-        item_list_ld=_item_list_ld(request, feed),
+        item_list_ld=_item_list_ld(request, items),
         deep=deep,
         ids=",".join(str(it["job_id"]) for it in items),
     )

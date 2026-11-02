@@ -273,3 +273,17 @@ def item_salary_label(salary: dict[str, Any] | None) -> str:
             "salary_period": salary.get("period"),
         }
     )
+
+
+def shown_score(item: dict[str, Any]) -> int:
+    """The one number a feed card shows (DR-022): the deep check's score when the job has a fit, else the estimate,
+    clamped and rounded exactly as the score() macro in _macros.html does."""
+    fit = item.get("fit")
+    n = fit.get("score") if fit else item.get("score")
+    return round(max(0.0, min(100.0, float(n or 0))))
+
+
+def order_by_shown_score(items: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    """Page 1 best fit first by the score each card shows (audit RA-3). The sort is stable, so equal shown scores
+    keep their Stage 2 order."""
+    return sorted(items, key=lambda it: -shown_score(it))

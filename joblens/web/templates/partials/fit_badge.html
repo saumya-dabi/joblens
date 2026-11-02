@@ -24,18 +24,23 @@
 <p class="line closed-note">This posting has closed. It stays here because you saved it; the tracker keeps your notes.</p>
 {%- else %}
   {%- if best %}
-  {%- set lid = best.evidence_line_id or best.evidence_line or "L4" -%}
+  {#- RA-20: the token is the citation; with no line id there is nothing to cite, so no token (never a made-up
+      [L4]), and it never falls back to job 1. On phones the quote and separator hide and the requirement clamps to
+      two lines beside the token (app.css), so the token stays reachable. -#}
+  {%- set lid = best.evidence_line_id or best.evidence_line or none -%}
   {%- set quote = best.evidence_text -%}
-  {%- set j_id = jid if jid is defined else (it.job_id if it is defined else 1) -%}
-  {%- set scope_id = "pop-j" ~ j_id ~ "-" ~ lid -%}
-  <p class="line">{{ verdict(best.verdict) }} <span class="req">{{ best.text }}</span><span class="sep">·</span><q>{{ quote }}</q>&nbsp;{{ token(lid, quote, source=best.source or None, href="/jobs/" ~ j_id ~ "#" ~ lid, scope=scope_id) }}</p>
+  {%- set j_id = jid if jid is defined and jid else (it.job_id if it is defined and it.job_id else none) -%}
+  <p class="line ev-line"><span class="ev-text">{{ verdict(best.verdict) }} <span class="req">{{ best.text }}</span></span><span class="cite-q"><span class="sep">·</span><q>{{ quote }}</q>{% if lid %}&nbsp;{% endif %}</span>
+  {%- if lid %}{{ token(lid, quote, source=best.source or None, href=(("/jobs/" ~ j_id ~ "#" ~ lid) if j_id else None), scope=(("pop-j" ~ j_id ~ "-" ~ lid) if j_id else None)) }}{% endif %}</p>
   {%- endif %}
   {%- if fit.capped %}
+  {#- RA-5/RA-6: one cap line in DESIGN.md's form, naming the first missing must-have (its own trailing period
+      trimmed) and counting the rest. On phones the requirement shortens to fit the first line and the rest of the
+      sentence takes the second (app.css), so the line never grows past two lines nor loses "and N more". -#}
   {%- set cap_val = cap or CAP_ONE_GAP -%}
-  <p class="line cap">{{ verdict("gap") }} Capped: {{ ngaps or "1" }} must-have{{ "s" if ngaps > 1 else "" }} missing{% if gaps %} ({{ gaps|map("truncate", 60, True, "…")|join(", ") }}){% endif %}. Capped at {{ cap_val }}.</p>
-  {%- elif ngaps %}
-  <p class="line cap">{{ verdict("gap") }} {{ ngaps }} must-haves missing: {{ gaps|map("truncate", 60, True, "…")|join(", ") }}</p>
-  {%- elif n_must %}
+  {%- set first_gap = (gaps|first or "")|trim|trim(".")|trim -%}
+  <p class="line cap"><span class="cap-lead">{{ verdict("gap") }} Capped at {{ cap_val }}:</span> <span class="cap-req">{{ first_gap or "a must-have" }}</span> <span class="cap-tail">has no line in your resume{% if ngaps > 1 %}, and {{ ngaps - 1 }} more{% endif %}.</span></p>
+  {%- elif not gaps and n_must %}
   <p class="line ok">All {{ n_must }} must-have{{ "s" if n_must != 1 else "" }} backed by your resume.</p>
   {%- endif %}
 {%- endif %}

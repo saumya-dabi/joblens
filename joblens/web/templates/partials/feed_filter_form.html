@@ -3,14 +3,14 @@
       hx-push-url="true" hx-indicator="#results">
   <fieldset class="fgroup">
     <legend>Posted within</legend>
-    <div class="seg chips">
-      {% for v, label in view.AGE_CHOICES %}<label class="chip"><input type="radio" name="age" value="{{ v }}"{% if filters.age == v %} checked{% endif %}><span>{{ label }}</span></label>{% endfor %}
+    <div class="fchips">
+      {% for v, label in view.AGE_CHOICES %}<label class="fchip"><input type="radio" name="age" value="{{ v }}"{% if filters.age == v %} checked{% endif %}><span>{{ label }}</span></label>{% endfor %}
     </div>
   </fieldset>
   <fieldset class="fgroup">
     <legend>Minimum match</legend>
-    <div class="seg chips">
-      {% for v, label in view.FIT_CHOICES %}<label class="chip"><input type="radio" name="min_fit" value="{{ v }}"{% if filters.min_fit == v %} checked{% endif %}><span>{{ label }}</span></label>{% endfor %}
+    <div class="fchips">
+      {% for v, label in view.FIT_CHOICES %}<label class="fchip"><input type="radio" name="min_fit" value="{{ v }}"{% if filters.min_fit == v %} checked{% endif %}><span>{{ label }}</span></label>{% endfor %}
     </div>
   </fieldset>
   <fieldset class="fgroup">

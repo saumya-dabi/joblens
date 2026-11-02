@@ -16,6 +16,7 @@ Specs:
 from __future__ import annotations
 
 import sqlite3
+import threading
 import time
 from datetime import UTC, datetime, timedelta
 
@@ -369,3 +370,40 @@ def test_resume_upload_guest_trial_limit_and_rules_fallback(env):
     assert r4.json()["llm"] == "disabled"
     assert r4.json()["status"] == "rules"
     assert "profile" in r4.json()
+
+
+def test_guest_trial_is_counted_once_for_a_double_start(env):
+    """Batch-1 follow-up: a guest's trial is recorded only when a deep-check job actually starts. A second start
+    while the first is still running is refused (started: false) and leaves the counters alone."""
+    reset_cooldowns()
+    make_client, _db = env
+    gate = threading.Event()
+    client, token, pid = make_client(FakeGemini(gate))
+    conn = client.app.state.db
+    sid = auth_store.session_for_token(conn, token)
+    try:
+        assert client.post(f"/api/feed/{pid}/rerank").json()["started"] is True
+        second = client.post(f"/api/feed/{pid}/rerank")
+        assert second.status_code == 202 and second.json()["started"] is False
+    finally:
+        gate.set()
+    poll_done(client, pid)
+    assert check_guest_trial(conn, "deep_check", sid, "testclient") == (True, 2)
+
+
+def test_guest_trial_is_not_counted_when_every_rerank_slot_is_busy(env, monkeypatch):
+    """Batch-1 follow-up: a start refused with 429 (too many reranks running) costs the guest nothing."""
+    from joblens.match import rerank_jobs
+
+    reset_cooldowns()
+    make_client, _db = env
+    client, token, pid = make_client(FakeGemini())
+    conn = client.app.state.db
+    sid = auth_store.session_for_token(conn, token)
+
+    def busy(*a, **k):
+        raise rerank_jobs.Busy()
+
+    monkeypatch.setattr(rerank_jobs, "start", busy)
+    assert client.post(f"/api/feed/{pid}/rerank").status_code == 429
+    assert check_guest_trial(conn, "deep_check", sid, "testclient") == (True, 3)

@@ -10,7 +10,7 @@
   </div>
   <div class="feed-grid">
     <details class="filters filters-m" id="filters-m">
-      <summary class="filters-summary">{{ icon("filter", cls="icon-sm") }} Filters {% include "partials/filter_count.html" %}</summary>
+      <summary class="filters-summary">{{ icon("filter", cls="icon-sm") }}<span class="filters-label">Filters</span>{% include "partials/filter_count.html" %}</summary>
       <div class="fbody">
         {% with is_mobile_filters = true %}{% include "partials/feed_filter_form.html" %}{% endwith %}
       </div>

@@ -51,8 +51,10 @@ def create_app(settings: Settings | None = None) -> FastAPI:
 
             as_of = _as_of()
             s = web_demo.sample(as_of)  # parses once (~1 s) and caches it
-            # cache hit now; marks the month warmed so the landing page doesn't rank the sample again
-            web_demo.warm(as_of)
+            # cache hit now. With the configured database (not None, which would mark the month warmed without
+            # ranking) the demo warm-up runs its budget-bounded real pre-check of the sample's top jobs; it runs in
+            # its own daemon thread, off the request path, and this hook never runs under pytest.
+            web_demo.warm(as_of, str(settings.db_path))
             return s.profile, s.prefs
 
         app.state.warmup = warmup.start_if_enabled(settings.db_path, demo_sample)

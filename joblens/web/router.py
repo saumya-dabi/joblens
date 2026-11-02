@@ -24,6 +24,7 @@ from fastapi.templating import Jinja2Templates
 from pydantic import ValidationError
 
 from joblens.match import api as match_api
+from joblens.match import rerank_jobs
 from joblens.match.jdfit.engine import CAP_MULTI_GAP, CAP_ONE_GAP
 from joblens.profile import api as profile_api
 from joblens.profile import store as profile_store
@@ -644,21 +645,36 @@ def _filter_query(f: dict[str, Any]) -> str:
     return urlencode(pairs)
 
 
-def _deep_state(request: Request, profile_id: int) -> dict[str, Any]:
+def _deep_state(
+    request: Request,
+    profile_id: int,
+    window_ids: list[int] | None = None,
+    page_ids: list[int] | None = None,
+) -> dict[str, Any]:
+    """The deep-check bar's state AND the fits the cards show (audit RA-4: one set for both).
+
+    Fits come from the profile's rerank row. A demo profile whose row holds none (created on a cold cache, or no row
+    at all) shows the cached real sample fits, but only for the rerank window: the row's job ids, else the first
+    top-N of `window_ids` (page 1 in Stage 2 order). With `page_ids`, only fits for jobs on the page count, so the
+    bar's "Checked N" is exactly the number of cards that render as checked."""
     # Read-only (RA-27): the demo's rerank_jobs row is seeded once, when /demo creates the profile.
     body = match_api.get_rerank(profile_id, request)
-    fits = [it["fit"] for it in body.get("items", []) if it.get("fit")]
-    if _is_demo_profile(request, profile_id) and not fits:
-        sample_ids = [int(it["job_id"]) for it in body.get("items", []) if it.get("job_id")]
-        demo_fits = web_demo.get_sample_fits(_db(request), sample_ids)
+    fits_by_id = {int(it["job_id"]): it["fit"] for it in body.get("items", []) if it.get("fit")}
+    if (
+        _is_demo_profile(request, profile_id)
+        and not fits_by_id
+        and body.get("status", "none") not in rerank_jobs.ACTIVE
+    ):
+        window = [int(it["job_id"]) for it in body.get("items", []) if it.get("job_id")]
+        window = window or list(window_ids or [])[: rerank_jobs.top_n_setting()]
+        demo_fits = web_demo.get_sample_fits(_db(request), window)
         if demo_fits:
-            fits = list(demo_fits.values())
-            body = {
-                "status": "done",
-                "n_done": len(demo_fits),
-                "n_total": len(demo_fits),
-                "items": [{"job_id": jid, "fit": f} for jid, f in demo_fits.items()],
-            }
+            fits_by_id = {int(j): f for j, f in demo_fits.items()}
+            body = {"status": "done", "n_done": len(demo_fits), "n_total": len(demo_fits), "items": []}
+    if page_ids is not None:
+        on_page = set(page_ids)
+        fits_by_id = {j: f for j, f in fits_by_id.items() if j in on_page}
+    fits = list(fits_by_id.values())
 
     from joblens.auth.store import session_for_token, session_user
     from joblens.main import client_ip
@@ -691,7 +707,7 @@ def _deep_state(request: Request, profile_id: int) -> dict[str, Any]:
         "n_done": body.get("n_done") or 0,
         "n_total": body.get("n_total") or body.get("top_n") or 10,
         "error": body.get("error"),
-        "fits": {it["job_id"]: it["fit"] for it in body.get("items", []) if it.get("fit")},
+        "fits": fits_by_id,
         "counts": {
             "High": sum(1 for f in fits if f.get("band") == "High"),
             "Medium": sum(1 for f in fits if f.get("band") == "Medium"),
@@ -738,14 +754,19 @@ def feed_page(
         source=f["source"] or None,
     )
     items = body["items"]
-    if _is_demo_profile(request, profile_id):
-        missing_ids = [int(it["job_id"]) for it in items if not it.get("fit")]
-        if missing_ids:
-            demo_fits = web_demo.get_sample_fits(_db(request), missing_ids)
-            for it in items:
-                jid = int(it["job_id"])
-                if not it.get("fit") and jid in demo_fits:
-                    it["fit"] = demo_fits[jid]
+    stage2_ids = [int(it["job_id"]) for it in items]
+    # RA-4: the cards show exactly the fits the bar counts; RA-3: page 1 is ordered by the score each card shows
+    # (the rerank window sits inside page 1, so later pages keep Stage 2 order).
+    deep = _deep_state(
+        request,
+        profile_id,
+        window_ids=stage2_ids if offset == 0 else [],
+        page_ids=stage2_ids,
+    )
+    for it in items:
+        it["fit"] = deep["fits"].get(int(it["job_id"]))
+    if offset == 0:
+        items = view.order_by_shown_score(items)
     ids = [int(it["job_id"]) for it in items]
     saved = _saved_map(request, ids)
     for it in items:
@@ -760,11 +781,11 @@ def feed_page(
         "next_offset": offset + PAGE_SIZE if offset + PAGE_SIZE < body["total"] else None,
         "filters": f,
         "filter_query": _filter_query(f),
-        "deep": _deep_state(request, profile_id),
+        "deep": deep,
         "use_llm": _use_llm(request, profile_id),
         "your_jobs": body.get("your_jobs") or [],
         "your_jobs_total": body.get("your_jobs_total") or 0,
-        "ids": ",".join(str(i) for i in ids),
+        "ids": ",".join(str(i) for i in stage2_ids),  # Stage 2 order: the bar's window fallback reads it
         "sources": (stats or {}).get("sources", []),
         "timing": body.get("timing_ms", {}),
         "SENIORITIES": SENIORITIES,
@@ -777,10 +798,20 @@ def feed_page(
 
 
 def _deep_response(
-    request: Request, profile_id: int, sid: str, ids: str, f: dict[str, Any], message: str | None = None
+    request: Request,
+    profile_id: int,
+    sid: str,
+    ids: str,
+    f: dict[str, Any],
+    message: str | None = None,
+    *,
+    poll: bool = False,
 ):
     id_list = [int(x) for x in ids.split(",") if x.strip().isdigit()][:100]
-    deep = _deep_state(request, profile_id)
+    deep = _deep_state(request, profile_id, window_ids=id_list, page_ids=id_list or None)
+    # The bar polls only while a check runs, so a poll that finds it finished is the moment the new checked scores
+    # land: reload the results once so page 1 is ordered by them (RA-3). The reloaded bar doesn't poll: no loop.
+    reload_results = poll and deep["status"] not in rerank_jobs.ACTIVE
     return render(
         request,
         "partials/deep_check.html",
@@ -793,6 +824,7 @@ def _deep_response(
         message=message,
         filters=f,
         filter_query=_filter_query(f),
+        reload_results=reload_results,
     )
 
 
@@ -858,7 +890,7 @@ def deep_check_poll(
     if not is_htmx(request):
         q = _filter_query(f)
         return _redirect(f"/p/{profile_id}/feed{'?' + q if q else ''}#deep-check")
-    return _deep_response(request, profile_id, sid, ids, f)
+    return _deep_response(request, profile_id, sid, ids, f, poll=True)
 
 
 # ------------------------------------------------------------------------------------------------ job detail
