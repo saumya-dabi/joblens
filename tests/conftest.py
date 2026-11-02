@@ -2,18 +2,37 @@ import pytest
 from fastapi.testclient import TestClient
 
 from joblens.config import Settings, get_settings
-from joblens.main import create_app
+
+# Production reads the project `.env` (Settings.model_config). Tests never do (audit SA-17): a checkout's `.env` holds
+# real keys and DB paths. Switched off here, at conftest import, because `joblens.main` builds `app = create_app()` when
+# it is imported. The production value is kept for the test that proves production still reads `.env`.
+PRODUCTION_ENV_FILE = Settings.model_config.get("env_file")
+Settings.model_config["env_file"] = None
+
+from joblens.main import create_app  # noqa: E402  (after the .env switch above)
 
 # Real credentials a developer shell may export. No test may see them: once sync runs whenever they are present,
 # `make check` would connect and push to the real Supabase. Tests that need a value set a synthetic one.
-ISOLATED_ENV = ("SUPABASE_DB_URL", "SUPABASE_DB_PASSWORD", "SUPABASE_SYNC_PASSWORD", "JOBLENS_SECRET_KEY")
+# JOBLENS_SUPA_RESTORE (audit SA-12) turns restore-on-sign-in on: off unless a test sets it. The OAuth client ids and
+# secrets (agent shells export them from ~/.hermes/.env) would enable providers a test means to leave off.
+ISOLATED_ENV = (
+    "SUPABASE_DB_URL",
+    "SUPABASE_DB_PASSWORD",
+    "SUPABASE_SYNC_PASSWORD",
+    "JOBLENS_SECRET_KEY",
+    "JOBLENS_SUPA_RESTORE",
+    *(f"JOBLENS_{p}_CLIENT_{part}" for p in ("GOOGLE", "GITHUB", "LINKEDIN") for part in ("ID", "SECRET")),
+)
 
 
 @pytest.fixture(autouse=True)
-def _isolate_env(monkeypatch):
-    """Clear the shell's Supabase credentials and secret key (and the cached settings built from them)."""
+def _isolate_env(monkeypatch, tmp_path):
+    """Clear the shell's Supabase credentials and secret key (and the cached settings built from them), keep `.env`
+    files out, and point JOBLENS_DB_PATH at a per-test DB (tests override it with their own setenv / Settings arg)."""
     for name in ISOLATED_ENV:
         monkeypatch.delenv(name, raising=False)
+    monkeypatch.setitem(Settings.model_config, "env_file", None)
+    monkeypatch.setenv("JOBLENS_DB_PATH", str(tmp_path / "joblens.db"))
     get_settings.cache_clear()
     yield
     get_settings.cache_clear()

@@ -211,9 +211,10 @@ Restores user accounts and data from Supabase into local SQLite.
 
 ## 7. Automatic Restore on Sign-in
 
-When a returning user signs in via OAuth (`/auth/callback/{provider}`):
+Only with `JOBLENS_SUPA_RESTORE` on (section 8; default off). When a returning user signs in via OAuth
+(`/auth/callback/{provider}`):
 1. The app looks up the incoming `(provider, subject)` in local SQLite `identities`.
-2. **If missing locally**: It invokes `maybe_restore_on_sign_in(conn, remote_factory, box, provider, subject)` with a 6.0-second timeout.
+2. **If missing locally**: It invokes `maybe_restore_on_sign_in(conn, remote_factory, box, provider, subject)` with a 6.0-second timeout, on a short-lived SQLite connection of its own (never the shared app connection). The timeout is enforced even if Supabase hangs (the stuck lookup is abandoned), and the sign-in remote uses `connect_timeout=3` s and a 5 s statement timeout. The import runs in one transaction: it lands completely or not at all.
 3. If Supabase holds a matching identity, the user's entire account bundle is imported into SQLite before `store.sign_in` completes. The user lands directly on their personalized feed with all profiles and saved jobs intact.
 4. **Resiliency**: If Supabase is unreachable or times out, the restore is logged as `restore_skipped` and bypassed. The user is created locally as a new account without crashing sign-in. Any subsequent outbox conflict logs `identity_conflict` and skips without breaking batch processing.
 
@@ -234,4 +235,18 @@ SUPABASE_SYNC_PASSWORD="SyncRolePasswordForWorker"
 
 # 3. Encryption key (minimum 32 characters)
 JOBLENS_SECRET_KEY="replace-with-at-least-32-random-characters-secret-key"
+
+# 4. Restore-on-sign-in switch (default off; unset or blank = off)
+JOBLENS_SUPA_RESTORE=0
 ```
+
+`JOBLENS_SUPA_RESTORE` (default **off**) is the only thing that turns restore-on-sign-in (section 7) on. The
+`SUPABASE_*` variables and `JOBLENS_SECRET_KEY` alone do not: on EC2 the API and the `joblens-supa` worker read the
+same env file, so the worker's credentials are present in the API too. With the flag off the OAuth callback builds no
+Supabase remote and opens no connection. It accepts the usual boolean forms (`1`/`true`/`yes`/`on`). Set it only after
+the go/no-go sequence in section 6 of the 2 Nov audit
+(`.superpowers/sdd/2026-10-31-plan-a-accounts-supabase/audit-1102.md`) has passed. Until then leave it unset.
+
+`/healthz` reports the Supabase state in its `supa` block: `configured` (key + sync DSN present), `restore` (this
+flag), `enabled` (configured **and** the worker reported success in the last 30 minutes, i.e. sync is actually
+running), plus `pending`, `oldest_age_s` and `last_ok_at` for the outbox. No secret or DSN appears there.

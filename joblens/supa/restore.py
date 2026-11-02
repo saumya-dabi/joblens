@@ -19,6 +19,7 @@ from typing import Any
 from cryptography.fernet import Fernet
 
 from joblens.auth import store
+from joblens.db import transaction
 from joblens.ingest.dedupe import normalize_title
 from joblens.ingest.store import ensure_source, now_iso
 from joblens.match.jdfit.lines import resume_sha256 as compute_text_sha
@@ -45,11 +46,20 @@ def import_bundle(local_conn: sqlite3.Connection, bundle: dict[str, Any], box: F
 
     Idempotent: records whose uid (or primary key) already exists locally are skipped.
     Returns the count of restored rows.
+
+    Atomic (audit SA-8): everything runs in one BEGIN IMMEDIATE transaction on `local_conn`, so a failure half-way
+    leaves no partial account (and no outbox rows for one). `local_conn` must have no transaction open.
     """
     user_row = bundle.get("user")
     if not user_row or not user_row.get("uid"):
         return 0
+    with transaction(local_conn):
+        return _import_bundle_rows(local_conn, bundle, user_row, box)
 
+
+def _import_bundle_rows(
+    local_conn: sqlite3.Connection, bundle: dict[str, Any], user_row: dict[str, Any], box: Fernet
+) -> int:
     user_uid = str(user_row["uid"])
     restored_count = 0
     cur = local_conn.cursor()
@@ -424,7 +434,6 @@ def import_bundle(local_conn: sqlite3.Connection, bundle: dict[str, Any], box: F
         )
         restored_count += 1
 
-    local_conn.commit()
     return restored_count
 
 
@@ -462,10 +471,13 @@ def maybe_restore_on_sign_in(
                     remote.close()
 
     bundle: dict[str, Any] | None = None
+    # Not a `with` block (audit SA-7): its exit joins the worker thread, so a hung fetch would hold the sign-in long
+    # past `timeout_s`. On timeout the stuck thread is abandoned; it only talks to the remote (never local_conn), and
+    # the remote's own connect/statement timeouts end it.
+    ex = concurrent.futures.ThreadPoolExecutor(max_workers=1, thread_name_prefix="supa-restore")
     try:
-        with concurrent.futures.ThreadPoolExecutor(max_workers=1) as ex:
-            fut = ex.submit(_fetch)
-            bundle = fut.result(timeout=timeout_s)
+        fut = ex.submit(_fetch)
+        bundle = fut.result(timeout=timeout_s)
     except concurrent.futures.TimeoutError:
         log.warning("restore_skipped", extra={"reason": "timeout", "provider": provider})
         return None
@@ -475,6 +487,8 @@ def maybe_restore_on_sign_in(
             extra={"reason": "error", "error": type(exc).__name__, "provider": provider},
         )
         return None
+    finally:
+        ex.shutdown(wait=False, cancel_futures=True)
 
     if not bundle:
         log.info("restore_skipped", extra={"reason": "not_found", "provider": provider})

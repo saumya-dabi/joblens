@@ -27,6 +27,23 @@ STALE_OK_S = 300.0
 LOCK_WAIT_S = 10.0
 
 
+# /healthz `supa.enabled` needs a worker success (sync_state.last_ok_at) younger than this.
+ENABLED_WINDOW_S = 30 * 60
+
+
+def _is_recent(iso_ts: str | None, window_s: float) -> bool:
+    """True when `iso_ts` (the worker's isoformat, or ...Z) lies within the last `window_s` seconds."""
+    if not iso_ts:
+        return False
+    try:
+        ts = datetime.fromisoformat(iso_ts.replace("Z", "+00:00"))
+    except ValueError:
+        return False
+    if ts.tzinfo is None:
+        ts = ts.replace(tzinfo=UTC)
+    return (datetime.now(UTC) - ts).total_seconds() <= window_s
+
+
 class HealthUnavailable(RuntimeError):
     """The database did not answer the probe in time."""
 
@@ -77,7 +94,7 @@ class HealthProbe:
         box = crypto.box(settings)
         env_creds = supa_config.settings_env(settings)
         dsn = supa_config.sync_dsn(env_creds)
-        enabled = box is not None and dsn is not None
+        configured = box is not None and dsn is not None
 
         pending = 0
         oldest_age_s: int | None = None
@@ -108,8 +125,12 @@ class HealthProbe:
         except sqlite3.OperationalError:
             pass
 
+        # `enabled` means "sync is actually running" (audit SA-12), not "the env vars are present": the worker is
+        # configured and reported success within ENABLED_WINDOW_S. `configured`/`restore` carry the other two facts.
         return {
-            "enabled": enabled,
+            "enabled": configured and _is_recent(last_ok_at, ENABLED_WINDOW_S),
+            "configured": configured,
+            "restore": bool(settings.supa_restore),
             "pending": pending,
             "oldest_age_s": oldest_age_s,
             "last_ok_at": last_ok_at,

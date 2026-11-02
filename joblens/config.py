@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-import sys
 from functools import lru_cache
 from pathlib import Path
 from urllib.parse import urljoin
@@ -15,11 +14,7 @@ MIN_SECRET_LEN = 32  # joblens.auth.crypto.MIN_SECRET_LEN: a shorter JOBLENS_SEC
 
 
 class Settings(BaseSettings):
-    model_config = SettingsConfigDict(
-        env_file=None if "pytest" in sys.modules else ".env",
-        env_file_encoding="utf-8",
-        extra="ignore",
-    )
+    model_config = SettingsConfigDict(env_file=".env", env_file_encoding="utf-8", extra="ignore")
 
     public_base_url: str = Field(
         default="https://getjoblens.vercel.app",
@@ -53,6 +48,9 @@ class Settings(BaseSettings):
     supabase_db_url: SecretStr | None = Field(default=None, validation_alias="SUPABASE_DB_URL")
     supabase_db_password: SecretStr | None = Field(default=None, validation_alias="SUPABASE_DB_PASSWORD")
     supabase_sync_password: SecretStr | None = Field(default=None, validation_alias="SUPABASE_SYNC_PASSWORD")
+    # Restore-on-sign-in kill switch (audit SA-12). The API's env file also carries the worker's SUPABASE_* on EC2, so
+    # their presence must not turn the sign-in lookup on: only this flag does. Unset or blank = off.
+    supa_restore: bool = Field(default=False, validation_alias="JOBLENS_SUPA_RESTORE")
     # AWS origin lock: CloudFront adds X-JobLens-Origin-Key to every request it forwards. When set, the app refuses
     # requests without it except from loopback (joblens.auth.security). Unset or blank = no lock.
     origin_key: SecretStr | None = Field(default=None, validation_alias="JOBLENS_ORIGIN_KEY")
@@ -63,7 +61,7 @@ class Settings(BaseSettings):
     # instead of running keyless (stored Gmail grants would be unreadable). Unset or blank = off (Oracle).
     require_secret: bool = Field(default=False, validation_alias="JOBLENS_REQUIRE_SECRET")
 
-    @field_validator("read_only", "require_secret", mode="before")
+    @field_validator("read_only", "require_secret", "supa_restore", mode="before")
     @classmethod
     def _blank_is_off(cls, v):
         # `JOBLENS_READ_ONLY=` (blank) in an .env means off, like a blank origin key, rather than a startup error.
