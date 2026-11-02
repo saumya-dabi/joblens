@@ -102,3 +102,7 @@ it `[handled run N]`.
   1. Full multi-device responsive UI verification across desktop (1440px), tablet (768px), and mobile (390px/375px) on all live flows (landing, demo feed, job detail, JD Fit report, connect/sign-in, saved/tracker, terms/privacy). Verify zero horizontal overflow, legible typography, touch targets >= 44px, and clean responsive reflow.
   2. End-to-end integration verification: guest flow (resume upload -> feed ranking -> 3 free deep checks -> limit banner), authenticated flow (Google/GitHub/LinkedIn OAuth -> Supabase sync -> unlimited checks), and AWS production cutover health.
   3. Final sign-off deliverable: all scorecard rows green, zero open high/medium QA items, and a definitive V1 launch verification report before marking STATE DONE.)
+- 2026-11-02T08:19Z [Saumya, TUI, answers to the operator's questions]:
+  1. "Pause JobLens until the Claude limit renews (no free-model builds)" -> driver 2afc46ddc292 re-pinned to claude-opus-5-5/anthropic (`hermes cron edit --model claude-opus-5-5 --provider anthropic --pin`); fallback 1e13c842c34f stays paused. Free models never build JobLens.
+  2. AWS cutover (B11): "Any time after the rehearsal passes, with a Telegram heads-up 30 min before".
+  3. LinkedIn sign-in: "Try a different automated upload; if it fails, I'll do a 2-min step in a live browser".
