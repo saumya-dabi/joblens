@@ -68,10 +68,14 @@
       {%- if guest %}
       <a class="btn btn-quiet" href="/connect#signin">Sign in</a>
       {%- else %}
+      {#- wave 5 (D12): the account menu. The button carries the user's initial; the sheet names the account. -#}
       <details class="acct">
-        <summary class="icon-btn" aria-label="Account">{{ icon("user") }}</summary>
+        <summary class="icon-btn acct-btn" aria-label="Account">{% if account and account.initial %}<span class="acct-initial" aria-hidden="true">{{ account.initial }}</span>{% else %}{{ icon("user") }}{% endif %}</summary>
         <div class="menu-sheet">
-          <a href="/connect#signin">Account</a>
+          {%- if account and account.email %}
+          <p class="menu-who">{{ account.email }}</p>
+          {%- endif %}
+          <a href="/account"{% if page == "account" %} aria-current="page"{% endif %}>Account</a>
           <form method="post" action="/auth/logout">
             <button class="menu-item" type="submit">Sign out</button>
           </form>
@@ -87,13 +91,15 @@
 </header>
 <main id="main" tabindex="-1">
 {% if demo_profile and not htmx and page not in ("home", "start") %}{% include "partials/demo_banner.html" %}{% endif %}
+{#- wave 5 (D13): returning-user notes (welcome back, continue bar, sign-in invitations), spec §7. -#}
+{% if notes is defined and notes and not htmx %}{% include "partials/notes.html" %}{% endif %}
 {% block main %}{% endblock %}
 </main>
 <footer class="footer">
   <div class="wrap footer-inner">
     <a class="lockup" href="/" aria-label="JobLens home">{{ brand_mark(size=22) }}<span class="lockup-word" aria-hidden="true">JobLens</span></a>
     <nav aria-label="Footer"><ul class="footer-links">
-      <li><a href="/#how">How the score works</a></li>
+      <li><a href="{{ '/?landing=1#how' if signed_in else '/#how' }}">How the score works</a></li>
       <li><a href="/privacy">Privacy</a></li>
       <li><a href="/terms">Terms</a></li>
       <li><a href="/delete">Delete my data</a></li>

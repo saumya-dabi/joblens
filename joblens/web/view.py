@@ -148,6 +148,33 @@ def age_label(value: str | None, now: datetime | None = None) -> str:
     return f"{int(days // 30)} months ago"
 
 
+def date_label(value: str | None) -> str:
+    """A stored timestamp as a date people read: "1 November 2026" (UTC); "" when unknown."""
+    dt = parse_ts(value)
+    if dt is None:
+        return ""
+    dt = dt.astimezone(UTC)
+    return f"{dt.day} {dt.strftime('%B')} {dt.year}"
+
+
+def first_name(display_name: str | None, email: str | None = None) -> str:
+    """The name to greet a signed-in user by: the display name's first word, else the email's local part, else ""."""
+    name = (display_name or "").strip().split()
+    if name:
+        return name[0][:40]
+    local = (email or "").split("@", 1)[0].strip()
+    return local[:40]
+
+
+def initial(display_name: str | None, email: str | None = None) -> str:
+    """The account button's letter: the first letter of the name or email, upper-cased; "" when there is none."""
+    for value in (display_name, email):
+        for ch in (value or "").strip():
+            if ch.isalnum():
+                return ch.upper()
+    return ""
+
+
 def is_fresh(value: str | None) -> bool:
     days = age_days(value)
     return days is not None and days <= 2

@@ -173,6 +173,32 @@ def ranked_pool(
     return items, timing, False
 
 
+def new_matches_since(request: Request, profile_id: int, since: str) -> int:
+    """How many jobs in the profile's feed (no on-screen filters) are newer than `since` (a ts() string): the
+    welcome-back line's "{N} new matches since {last visit}" (Plan D D13). Uses the ranking cache the feed just
+    filled, so it costs no second ranking."""
+    from joblens.match.score import parse_ts
+
+    db = request.app.state.db
+    sid, row = _owned_row(request, profile_id)
+    cut = parse_ts(since)
+    if cut is None:
+        return 0
+    profile = Profile.model_validate(json.loads(row["profile_json"]))
+    prefs = Preferences.model_validate(json.loads(row["preferences_json"] or "{}"))
+    items, _, _ = ranked_pool(
+        _read_conn(request),
+        row,
+        profile,
+        prefs,
+        session_id=sid,
+        user_id=_session_user(db, sid),
+        seniority=None,
+    )
+    kept = filter_feed(items, prefs, FeedOptions())
+    return sum(1 for r in kept if (t := parse_ts(r.fresh_at or r.posted_at)) is not None and t > cut)
+
+
 def _rerank_fn(profile_id: int, row: Any, sid: str, opts: FeedOptions, min_fit: float):
     """The background job's Stage 1+2: the feed as filtered on screen (through the ranking cache)."""
 

@@ -183,6 +183,20 @@ class HealthProbe:
         finally:
             self._lock.release()
 
+    def supa_enabled(self) -> bool:
+        """/healthz's `supa.enabled` alone (sync configured AND a worker success within ENABLED_WINDOW_S), for the
+        privacy/account copy. sqlite only, never a network call; a busy probe answers from its last snapshot."""
+        if not self._lock.acquire(timeout=self.lock_wait_s):
+            snap = self._snap
+            return bool(snap and snap.supa.get("enabled"))
+        try:
+            return bool(self._check_supa(self._connection())["enabled"])
+        except sqlite3.Error:
+            self.close()
+            return False
+        finally:
+            self._lock.release()
+
     def close(self) -> None:
         conn, self._conn = self._conn, None
         if conn is not None and conn is not self._shared:
