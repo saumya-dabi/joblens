@@ -14,8 +14,9 @@ Rows are plain dicts of column -> value; sensitive data is already sealed into a
 A user bundle is `{"user": row, "identities": [...], "profiles": [...], "saved_jobs": [...], "user_jobs": [...],
 "fit_reports": [...]}`; `None` when the user (or identity) is unknown.
 
-`FakeRemote` honours the same rules as Postgres: upsert by key (merging columns), a child row needs its parent
-user, deleting a user (via `delete_user` or `delete("users", ...)`) cascades to every child table, and
+`FakeRemote` honours the same rules as Postgres: upsert by key (merging columns), the NOT NULL columns of
+`schema/0001_init.sql` (an explicit None, or a new row omitting a column that has no DEFAULT, raises the RemoteError a
+NotNullViolation maps to), a child row needs its parent user, deleting a user (via `delete_user` or `delete("users", ...)`) cascades to every child table, and
 `transaction()` rolls everything back when the block raises. Set `fail_with` to an exception to make every call
 raise it (an unreachable Supabase).
 """
@@ -23,9 +24,11 @@ raise it (an unreachable Supabase).
 from __future__ import annotations
 
 import copy
+import re
 from collections.abc import Iterator
 from contextlib import AbstractContextManager, contextmanager
 from datetime import UTC, datetime
+from pathlib import Path
 from typing import Any, Protocol, runtime_checkable
 
 TABLE_KEYS: dict[str, tuple[str, ...]] = {
@@ -45,6 +48,30 @@ CHILD_TABLES: tuple[str, ...] = (
     "saved_jobs",
     "user_jobs",
     "fit_reports",
+)
+
+
+def _not_null_columns(schema_sql: str) -> dict[str, dict[str, bool]]:
+    """{table: {column: has_default}} for every `NOT NULL` column of the CREATE TABLEs in `schema_sql`."""
+    out: dict[str, dict[str, bool]] = {}
+    for table, body in re.findall(
+        r"CREATE TABLE IF NOT EXISTS \{schema\}\.(\w+) \((.*?)\n\);", schema_sql, re.S
+    ):
+        cols: dict[str, bool] = {}
+        for line in body.splitlines():
+            m = re.match(r"\s*(\w+)\s+\w+", line)
+            if not m or m.group(1).upper() in ("PRIMARY", "UNIQUE", "CHECK", "FOREIGN", "CONSTRAINT"):
+                continue
+            if "NOT NULL" in line.upper():
+                cols[m.group(1)] = "DEFAULT" in line.upper()
+        out[table] = cols
+    return out
+
+
+# The remote NOT NULL columns (audit SA-5), read from the schema Postgres actually runs, so FakeRemote fails where a
+# real NotNullViolation would. `has_default` columns may be omitted on insert; an explicit None always fails.
+NOT_NULL_COLUMNS: dict[str, dict[str, bool]] = _not_null_columns(
+    (Path(__file__).resolve().parent / "schema" / "0001_init.sql").read_text("utf-8")
 )
 
 
@@ -99,7 +126,12 @@ class FakeRemote:
     def upsert(self, table: str, row: dict) -> None:
         self._check()
         key = _key(table, row)
-        merged = {**self.tables[table].get(key, {}), **copy.deepcopy(row)}
+        existing = self.tables[table].get(key)
+        for col, has_default in NOT_NULL_COLUMNS.get(table, {}).items():
+            # what PgRemote raises for psycopg.errors.NotNullViolation: "<table> upsert: <class name>"
+            if (col in row and row[col] is None) or (existing is None and col not in row and not has_default):
+                raise RemoteError(f"{table} upsert: NotNullViolation")
+        merged = {**(existing or {}), **copy.deepcopy(row)}
         if table in CHILD_TABLES:
             parent = merged.get("user_uid")
             if parent is not None and (parent,) not in self.tables["users"]:

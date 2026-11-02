@@ -19,9 +19,10 @@ def snapshot(conn: sqlite3.Connection, tbl: str, key: str, box: Fernet) -> dict[
     cur = conn.cursor()
 
     if tbl == "users":
+        # remote last_seen_at is NOT NULL; users not seen since 0013 have NULL locally (audit SA-5)
         cur.execute(
             """
-            SELECT uid, email, display_name, created_at, last_seen_at
+            SELECT uid, email, display_name, created_at, COALESCE(last_seen_at, created_at)
             FROM users
             WHERE uid = ?;
             """,

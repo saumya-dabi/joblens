@@ -231,3 +231,23 @@ def test_large_unicode_text_round_trips(local_conn: sqlite3.Connection, remote: 
     assert len(decrypted["jd_text"]) == 20000
     assert "वरिष्ठ" in decrypted["jd_text"]
     assert "🚀" in decrypted["jd_text"]
+
+
+def test_pre_0013_user_with_null_last_seen_at_pushes(
+    local_conn: sqlite3.Connection, remote: FakeRemote, box: Fernet
+):
+    """Audit SA-5: users created before 0013 (or never touched since) have last_seen_at NULL locally, and the remote
+    column is NOT NULL. The snapshot sends COALESCE(last_seen_at, created_at)."""
+    cur = local_conn.cursor()
+    cur.execute(
+        "INSERT INTO users (email, display_name, created_at) VALUES ('old@example.test', 'Old', '2025-01-02T03:04:05Z');"
+    )
+    local_conn.commit()
+    uid, seen = cur.execute(
+        "SELECT uid, last_seen_at FROM users WHERE email = 'old@example.test';"
+    ).fetchone()
+    assert seen is None
+
+    res = push_once(local_conn, remote, box)
+    assert res["pending"] == 0
+    assert remote.tables["users"][(uid,)]["last_seen_at"] == "2025-01-02T03:04:05Z"
