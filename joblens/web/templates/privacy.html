@@ -32,12 +32,21 @@
   {%- if hosting_region == "aws-mumbai" %}
   <p>Daily disk snapshots of that server stay in the same AWS region for 7 days, so something you delete can stay in a snapshot for up to 7 days before it is gone for good.</p>
   {%- endif %}
-  <p>{{ hosting.backup(hosting_region) }} Supabase acts as our processor: it holds that copy for us and may not use it for anything else. Guest data is never copied there.</p>
+  {%- if supa_backup %}
+  <p>{{ hosting.backup(true) }} Supabase acts as our processor: it holds that copy for us and may not use it for anything else. Guest data is never copied there.</p>
+  {%- else %}
+  <p>{{ hosting.backup(false) }} Once it is switched on, Supabase will act as our processor: it will hold that copy for us and may not use it for anything else. Guest data will never be copied there.</p>
+  {%- endif %}
 
   <h2 id="encrypted">What is encrypted</h2>
   <ul>
+    {%- if supa_backup %}
     <li><strong>Encrypted:</strong> your Gmail token, always. In the Supabase backup copy: your resume text, profile and preferences, your notes, the jobs you saved or brought in, and your fit reports with any job descriptions you pasted.</li>
     <li><strong>Not encrypted in the backup copy:</strong> your email, name, sign-in providers, stages and dates, so the copy can be matched to your account when you sign in.</li>
+    {%- else %}
+    <li><strong>Encrypted:</strong> your Gmail token, always. Once the Supabase backup copy is switched on, it will also hold encrypted: your resume text, profile and preferences, your notes, the jobs you saved or brought in, and your fit reports with any job descriptions you pasted.</li>
+    <li><strong>Not encrypted in that backup copy, once it runs:</strong> your email, name, sign-in providers, stages and dates, so the copy can be matched to your account when you sign in.</li>
+    {%- endif %}
     <li><strong>On the server itself</strong> the database is not encrypted field by field; it is reachable only by JobLens, never published.</li>
   </ul>
 
@@ -57,7 +66,7 @@
   </ul>
 
   <h2>Delete everything now</h2>
-  <p><a href="/delete">Delete my data</a> removes your profile, resume text, saved jobs, tracker, the jobs you brought in (from job alerts, the extension or pasted links, including private copies only you could see), paired browsers, fit reports, cached AI results and your session or account, and shows you what was deleted. For a signed-in account it also deletes the backup copy in Supabase.</p>
+  <p><a href="/delete">Delete my data</a> removes your profile, resume text, saved jobs, tracker, the jobs you brought in (from job alerts, the extension or pasted links, including private copies only you could see), paired browsers, fit reports, cached AI results and your session or account, and shows you what was deleted. {% if supa_backup %}For a signed-in account it also deletes the backup copy in Supabase.{% else %}Once the Supabase backup is switched on, deleting will also delete the backup copy there.{% endif %}</p>
 
   <h2>Job listings</h2>
   <p>Jobs come from public company career pages and job-board APIs. Each job links back to its original posting, and closed postings are marked as closed.</p>

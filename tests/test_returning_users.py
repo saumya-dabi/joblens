@@ -223,6 +223,58 @@ def test_dismiss_persists_and_is_safe(env):  # noqa: F811
     assert "script" not in ",".join(r.headers.get_list("set-cookie"))
 
 
+def test_welcome_key_is_opaque_and_per_user():
+    """M4: the welcome-back key is a short hash, not the user's last-visit time; two users on one browser differ."""
+    from joblens.web import notes as web_notes
+
+    prev = "2026-10-29T08:15:42Z"
+    k = web_notes.welcome_key(7, prev)
+    assert re.fullmatch(r"w[0-9a-f]{8}", k) and web_notes.is_key(k)
+    assert "2026" not in k and "1029" not in k
+    assert k == web_notes.welcome_key(7, prev)  # stable within a visit
+    assert k != web_notes.welcome_key(8, prev) and k != web_notes.welcome_key(7, "2026-10-30T08:15:42Z")
+    assert not web_notes.is_key("w20261029081542")  # the old raw-timestamp form is dropped
+
+
+@pytest.mark.parametrize(
+    ("ua", "bot"),
+    [
+        (GOOGLEBOT, True),
+        ("Mozilla/5.0 (Windows NT 10.0) AppleWebKit/537.36 (KHTML, like Gecko) BingPreview/1.0b", True),
+        ("Mozilla/5.0 (Windows NT 6.1; WOW64) SkypeUriPreview Preview/0.5", True),
+        ("Quora Link Preview/1.0 (http://www.quora.com)", True),
+        ("WhatsApp/2.23.20.0 A", True),
+        ("Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) Mobile/15E148 MailPreview/3.1", False),
+        ("Mozilla/5.0 (Linux; Android 14) Chrome/124.0 Mobile Safari/537.36 PreviewBrowser/2.0", False),
+    ],
+)
+def test_crawler_pattern_names_known_preview_bots_only(ua, bot):
+    """M5: "preview" alone no longer marks a crawler; only the known link-preview bots do."""
+    from starlette.requests import Request
+
+    from joblens.web import notes as web_notes
+
+    req = Request({"type": "http", "headers": [(b"user-agent", ua.encode())]})
+    assert web_notes.is_crawler(req) is bot
+
+
+def test_out_of_band_append_keeps_every_set_cookie():
+    """M2: the first-save rebuild keeps repeated Set-Cookie headers (a dict of headers would collapse them)."""
+    from fastapi.responses import HTMLResponse
+
+    from joblens.web import router
+
+    out = HTMLResponse("<button>Saved</button>")
+    out.set_cookie("jl_sid", "tok-fictional", httponly=True)
+    out.set_cookie("jl_notes", "feed", httponly=True)
+    merged = router._append_html(out, '<div hx-swap-oob="afterbegin:#main">note</div>')
+    cookies = [v.decode() for k, v in merged.raw_headers if k == b"set-cookie"]
+    assert len(cookies) == 2 and cookies[0].startswith("jl_sid=") and cookies[1].startswith("jl_notes=")
+    body = bytes(merged.body).decode()
+    assert body == '<button>Saved</button><div hx-swap-oob="afterbegin:#main">note</div>'
+    assert [v for k, v in merged.raw_headers if k == b"content-length"] == [str(len(merged.body)).encode()]
+
+
 def test_privacy_names_the_notes_cookie(plain):  # noqa: F811
     privacy = _main(plain.get("/privacy").text)
     assert "<code>jl_notes</code>" in privacy

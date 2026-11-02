@@ -39,7 +39,7 @@
       {%- endfor %}
     </ul>
     {%- if last_sign_in %}
-    <p class="hint acct-last">Last sign-in on this browser: <time class="nowrap" datetime="{{ last_sign_in }}">{{ date_label(last_sign_in) }}</time>.</p>
+    <p class="hint acct-last">Last sign-in: <time class="nowrap" datetime="{{ last_sign_in }}">{{ date_label(last_sign_in) }}</time>.</p>
     {%- endif %}
   </section>
 
@@ -52,7 +52,7 @@
       <li>{{ icon("mail") }} <span>{% if user.google_gmail %}Your Gmail job-alert access: an encrypted, read-only token.{% else %}Gmail job-alert access: none. If you connect it, an encrypted, read-only token.{% endif %}</span></li>
       <li>{{ icon("key") }} <span>Your email, name and the sign-in methods above.</span></li>
     </ul>
-    <p>Signed-in data is kept until you delete it. It lives on {{ hosting.server(hosting_region) }}. {{ hosting.backup(hosting_region) }}</p>
+    <p>Signed-in data is kept until you delete it. It lives on {{ hosting.server(hosting_region) }}. {{ hosting.backup(supa_backup) }}</p>
     <p class="hint">The details, including what is encrypted: <a href="/privacy">Privacy</a>.</p>
   </section>
 

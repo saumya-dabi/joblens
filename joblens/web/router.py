@@ -206,6 +206,28 @@ def render(request: Request, name: str, code: int = 200, **ctx: Any) -> HTMLResp
     return resp
 
 
+def _supa_backup(request: Request) -> bool:
+    """True only while the encrypted Supabase backup actually runs: the same fact as /healthz `supa.enabled` (audit
+    SA-12), read once per request through the health probe (sqlite only). Drives every Supabase sentence (I1)."""
+    if not hasattr(request.state, "supa_backup"):
+        probe = getattr(request.app.state, "health", None)
+        try:
+            request.state.supa_backup = bool(probe and probe.supa_enabled())
+        except Exception:  # pragma: no cover - the copy then says "not switched on yet", the safe claim
+            log.exception("supa status failed")
+            request.state.supa_backup = False
+    return request.state.supa_backup
+
+
+def _append_html(out: HTMLResponse, extra: str) -> HTMLResponse:
+    """`out` with `extra` appended to its body, keeping every header (repeated Set-Cookie included, M2)."""
+    body = bytes(out.body) + extra.encode()
+    new = HTMLResponse(body, status_code=out.status_code, background=out.background)
+    new.raw_headers = [(k, v) for k, v in out.raw_headers if k.lower() != b"content-length"]
+    new.raw_headers.append((b"content-length", str(len(body)).encode()))
+    return new
+
+
 def _invite_notes(request: Request, key: str, nxt: str, *, signed_in: bool) -> list[dict[str, Any]]:
     """D13: the guest sign-in invitation for moment `key`, unless the user is signed in or has seen it already."""
     if signed_in or key in web_notes.seen(request):
@@ -437,13 +459,14 @@ def account_page(request: Request):
         user=info,
         methods=_account_methods(request, linked, last_one=len(linked) <= 1),
         last_sign_in=row[0] if row else None,
+        supa_backup=_supa_backup(request),
         counts=profile_store.session_data_counts(conn, sid) if sid else {},
     )
 
 
 @router.get("/privacy", response_class=HTMLResponse)
 def privacy_page(request: Request):
-    return render(request, "privacy.html", page="privacy")
+    return render(request, "privacy.html", page="privacy", supa_backup=_supa_backup(request))
 
 
 @router.api_route("/terms", methods=["GET", "HEAD"], response_class=HTMLResponse)
@@ -951,7 +974,7 @@ def _feed_notes(request: Request, sid: str, profile_id: int) -> list[dict[str, A
     prev = auth_store.prev_seen(_db(request), uid)
     if not prev:
         return []
-    key = web_notes.welcome_key(prev)
+    key = web_notes.welcome_key(uid, prev)
     if key in web_notes.seen(request):
         return []
     try:
@@ -1190,10 +1213,7 @@ async def save_toggle(job_id: int, request: Request):
             notes = _invite_notes(request, "save", nxt, signed_in=False)
             if notes:
                 oob = templates.get_template("partials/notes.html").render(notes=notes)
-                out = HTMLResponse(
-                    bytes(out.body).decode() + f'<div hx-swap-oob="afterbegin:#main">{oob}</div>',
-                    headers={k: v for k, v in out.headers.items() if k.lower() != "content-length"},
-                )
+                out = _append_html(out, f'<div hx-swap-oob="afterbegin:#main">{oob}</div>')
                 web_notes.remember(out, request, ["save"])
         return out
     return _redirect(nxt)

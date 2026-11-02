@@ -2,12 +2,13 @@
 invitations. Inline, never modal; each invitation shows at most once per moment and can be dismissed.
 
 "Shown" and "dismissed" live in one small UI cookie, jl_notes: dot-separated keys from a fixed vocabulary (KEYS, and
-`w<digits>` for one welcome-back per visit), HttpOnly, Secure, SameSite=Lax, 30 days. It identifies nobody and is
+`w<8 hex>` for one welcome-back per visit: a hash of the user and visit, never the visit time itself), HttpOnly, Secure, SameSite=Lax, 30 days. It identifies nobody and is
 never sent anywhere else; /privacy names it. No database row, so a guest's notes leave nothing behind.
 """
 
 from __future__ import annotations
 
+import hashlib
 import re
 from datetime import UTC, datetime, timedelta
 from typing import Any
@@ -20,9 +21,12 @@ MAX_AGE = timedelta(days=30)
 MAX_KEYS = 16
 # the moments an invitation can belong to (spec §7): first feed render, first save, tracker, saved, session ended
 INVITES = ("feed", "save", "tracker", "saved", "ended")
-_KEY = re.compile(r"^(?:feed|save|tracker|saved|ended|w\d{14})$")
+_KEY = re.compile(r"^(?:feed|save|tracker|saved|ended|w[0-9a-f]{8})$")
+# Search crawlers and the known link-preview fetchers (M5: not any UA that merely contains "preview").
 _CRAWLER = re.compile(
-    r"bot\b|bot/|crawl|spider|slurp|facebookexternalhit|embedly|quora link preview|whatsapp|preview", re.I
+    r"bot\b|bot/|crawl|spider|slurp|facebookexternalhit|embedly|whatsapp"
+    r"|quora link preview|bingpreview|skypeuripreview|google-pagerenderer|link ?preview",
+    re.I,
 )
 
 INVITE_COPY: dict[str, dict[str, str]] = {
@@ -73,8 +77,10 @@ def invite(key: str, nxt: str) -> dict[str, Any]:
     return {"kind": "invite", "key": key, "next": nxt, **INVITE_COPY[key]}
 
 
-def welcome_key(prev_seen: str) -> str:
-    return "w" + re.sub(r"\D", "", prev_seen)[:14].ljust(14, "0")
+def welcome_key(uid: int, prev_seen: str) -> str:
+    """One welcome-back per visit: an opaque 8-hex marker of (user, visit). It changes when prev_seen moves (a new
+    visit), keeps two users on one browser apart, and puts no timestamp in the cookie (M4)."""
+    return "w" + hashlib.sha256(f"{uid}|{prev_seen}".encode()).hexdigest()[:8]
 
 
 def since_label(prev_seen: str, now: datetime | None = None) -> str:
