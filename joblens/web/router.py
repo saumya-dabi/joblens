@@ -180,7 +180,7 @@ def render(request: Request, name: str, code: int = 200, **ctx: Any) -> HTMLResp
     base = {
         "settings": settings,
         "canonical": settings.absolute_url(request.url.path),
-        # W5-R1: the one switch for every Oracle-vs-AWS sentence (/privacy, /account); flipped at the Plan B cutover
+        # privacy/account copy: "oracle-india" or "aws-mumbai" (JOBLENS_HOSTING_REGION, W5-R1); flipped at the cutover
         "hosting_region": settings.hosting_region,
         "og_image": settings.absolute_url(
             _static_url("og.png")

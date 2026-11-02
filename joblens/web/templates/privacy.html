@@ -27,11 +27,12 @@
     <li><strong>If you sign in:</strong> the email and name your sign-in provider shares, which providers you use, and when you last visited. With Gmail job alerts connected, a read-only Gmail token.</li>
   </ul>
 
-  <h2 id="where">Where it lives</h2>
-  <p>Everything above is stored on {{ hosting.server(hosting_region) }}, run by JobLens. {{ hosting.backup(hosting_region) }} Supabase acts as our processor: it holds that copy for us and may not use it for anything else. Guest data is never copied there.</p>
+  <h2 id="where">Where your data is stored</h2>
+  <p>JobLens and everything it stores run on {{ hosting.server(hosting_region) }}. {{ hosting.transit(hosting_region) }}</p>
   {%- if hosting_region == "aws-mumbai" %}
-  <p>The server's disk snapshots are kept for up to 7 days, so something you delete can stay in a snapshot for up to 7 days before it is gone for good.</p>
+  <p>Daily disk snapshots of that server stay in the same AWS region for 7 days, so something you delete can stay in a snapshot for up to 7 days before it is gone for good.</p>
   {%- endif %}
+  <p>{{ hosting.backup(hosting_region) }} Supabase acts as our processor: it holds that copy for us and may not use it for anything else. Guest data is never copied there.</p>
 
   <h2 id="encrypted">What is encrypted</h2>
   <ul>

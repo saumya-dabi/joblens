@@ -4,9 +4,16 @@
     switched on, and the copy says so. -#}
 {% macro server(region) -%}
 {%- if region == "aws-mumbai" -%}
-an Amazon Web Services (AWS) server in Mumbai, India
+a server we run on Amazon Web Services (AWS) in Mumbai, India
 {%- else -%}
-an Oracle Cloud server in Mumbai, India
+a server we run on Oracle Cloud in Mumbai, India
+{%- endif -%}
+{%- endmacro %}
+{% macro transit(region) -%}
+{%- if region == "aws-mumbai" -%}
+Pages reach you through Vercel and Amazon CloudFront, which pass requests through and keep no copy of your profile.
+{%- else -%}
+Pages reach you through Vercel and a Cloudflare tunnel, which pass requests through and keep no copy of your profile.
 {%- endif -%}
 {%- endmacro %}
 {% macro backup(region) -%}

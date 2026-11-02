@@ -21,7 +21,8 @@ ISOLATED_ENV = (
     "SUPABASE_SYNC_PASSWORD",
     "JOBLENS_SECRET_KEY",
     "JOBLENS_SUPA_RESTORE",
-    "JOBLENS_HOSTING_REGION",  # the /privacy and /account hosting facts (W5-R1): tests pin the default
+    # B11: the privacy copy's hosting statement; a shell's aws-mumbai would flip the Oracle default copy in tests.
+    "JOBLENS_HOSTING_REGION",
     *(f"JOBLENS_{p}_CLIENT_{part}" for p in ("GOOGLE", "GITHUB", "LINKEDIN") for part in ("ID", "SECRET")),
 )
 

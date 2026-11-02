@@ -1,4 +1,4 @@
-"""`joblens` command line: migrate, serve, sources, stats, ingest, ingest-group, ingest-errors, fanout, expire.
+"""`joblens` command line: migrate, serve, sources, stats, ingest, ingest-group, ingest-errors, fanout, expire, ops.
 
 Every command except `serve` logs JSON lines to stderr (joblens.logging.setup_cli_logging, level from
 JOBLENS_LOG_LEVEL), so stdout stays the command's own output and journald gets both."""
@@ -676,6 +676,11 @@ def main(argv: list[str] | None = None) -> int:
         help="with --all: also restore users that have no sign-in identity (reported and skipped by default)",
     )
     supa_restore.set_defaults(func=cmd_supa_restore)
+    ops_p = sub.add_parser("ops", help="operator commands (Plan B cutover)")
+    ops_sub = ops_p.add_subparsers(dest="ops_cmd", required=True)
+    from joblens.ops import point_vercel
+
+    point_vercel.add_parser(ops_sub)
     from joblens.match.embed import add_embed_parser  # P4: `joblens embed` (fastembed is imported lazily)
 
     add_embed_parser(sub)

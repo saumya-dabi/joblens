@@ -140,13 +140,13 @@ def test_account_hosting_facts_follow_hosting_region(tmp_path):
     with _client(tmp_path) as c:  # default: before the AWS cutover
         sign_in_as(c)
         stored = _main(c.get("/account").text).split('id="stored"', 1)[1].split("</section>", 1)[0]
-        assert "Oracle Cloud server in Mumbai, India" in stored
+        assert "a server we run on Oracle Cloud in Mumbai, India" in stored
         assert "AWS" not in stored and "Amazon" not in stored
         assert "encrypted backup copy in Supabase (Ireland)" in stored and "not switched on yet" in stored
     with _client(tmp_path / "aws", region="aws-mumbai") as c:
         sign_in_as(c)
         stored = _main(c.get("/account").text).split('id="stored"', 1)[1].split("</section>", 1)[0]
-        assert "Amazon Web Services (AWS) server in Mumbai, India" in stored and "Oracle" not in stored
+        assert "a server we run on Amazon Web Services (AWS) in Mumbai, India" in stored and "Oracle" not in stored
         assert "encrypted backup copy in Supabase (Ireland)" in stored and "not switched on yet" not in stored
 
 
@@ -192,7 +192,7 @@ def _privacy(tmp_path, region=None) -> str:
 def test_privacy_facts_before_the_cutover(tmp_path):
     p = _privacy(tmp_path)
     where = p.split('id="where"', 1)[1].split("<h2", 1)[0]
-    assert "Oracle Cloud server in Mumbai, India" in where
+    assert "a server we run on Oracle Cloud in Mumbai, India" in where
     assert "AWS" not in p and "Amazon" not in p  # no AWS line ships before the Plan B cutover
     assert "encrypted backup copy in Supabase (Ireland)" in where and "not switched on yet" in where
     _common_privacy_facts(p)
@@ -201,7 +201,7 @@ def test_privacy_facts_before_the_cutover(tmp_path):
 def test_privacy_facts_after_the_cutover(tmp_path):
     p = _privacy(tmp_path, region="aws-mumbai")
     where = p.split('id="where"', 1)[1].split("<h2", 1)[0]
-    assert "Amazon Web Services (AWS) server in Mumbai, India" in where and "Oracle" not in p
+    assert "a server we run on Amazon Web Services (AWS) in Mumbai, India" in where and "Oracle" not in p
     assert "encrypted backup copy in Supabase (Ireland)" in where and "not switched on yet" not in where
     assert "processor" in where
     assert "up to 7 days" in p  # server snapshots

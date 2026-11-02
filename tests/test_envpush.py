@@ -257,6 +257,7 @@ def test_allow_list_is_defaults_plus_envsync_copy_plus_ec2_keys_minus_vercel_tok
         "JOBLENS_ORIGIN_KEY",
         "SUPABASE_DB_URL",
         "SUPABASE_SYNC_PASSWORD",
+        "JOBLENS_HOSTING_REGION",
         *EC2_ONLY,
     }
     expected = set(envsync.DEFAULTS) | (set(envsync.COPY) - {"VERCEL_TOKEN"}) | ec2_keys
@@ -292,6 +293,8 @@ def test_allow_list_is_pinned_as_one_explicit_set():
         "USAJOBS_API_KEY",
         "USAJOBS_EMAIL",
         "OMNIROUTE_BASE_URL",
+        # B11: the privacy copy's hosting statement on EC2 (aws-mumbai)
+        "JOBLENS_HOSTING_REGION",
     }
 
 
@@ -305,6 +308,16 @@ def test_usajobs_and_omniroute_base_url_are_pushed_only_when_in_the_secrets_file
     now = envpush.render_remote_env(ALLOWED, envsync.DEFAULTS)
     monkeypatch.setattr(envpush, "EC2_KEYS", tuple(k for k in envpush.EC2_KEYS if k not in EC2_ONLY))
     assert envpush.render_remote_env(ALLOWED, envsync.DEFAULTS) == now
+
+
+def test_hosting_region_is_pushed_only_when_the_secrets_file_sets_it():
+    # B11: `JOBLENS_HOSTING_REGION=aws-mumbai` in the secrets file reaches EC2 only; Oracle keeps the default.
+    assert "JOBLENS_HOSTING_REGION" in envpush.allowed_keys()
+    assert "JOBLENS_HOSTING_REGION" not in envsync.COPY
+    out = envpush.render_remote_env({**ALLOWED, "JOBLENS_HOSTING_REGION": "aws-mumbai"}, envsync.DEFAULTS)
+    assert parse_env_text(out)["JOBLENS_HOSTING_REGION"] == "aws-mumbai"
+    # Absent: byte for byte what EC2 holds today (no rewrite, no restart on the first push after the change).
+    assert "JOBLENS_HOSTING_REGION" not in envpush.render_remote_env(ALLOWED, envsync.DEFAULTS)
 
 
 def test_never_list_wins_even_if_envsync_starts_copying_a_forbidden_key(monkeypatch):

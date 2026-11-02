@@ -61,8 +61,8 @@ class Settings(BaseSettings):
     # EC2 secret guard (set by deploy/aws/systemd units): refuse to start without the existing JOBLENS_SECRET_KEY
     # instead of running keyless (stored Gmail grants would be unreadable). Unset or blank = off (Oracle).
     require_secret: bool = Field(default=False, validation_alias="JOBLENS_REQUIRE_SECRET")
-    # Where the live server runs, for the hosting facts on /privacy and /account (ruling W5-R1): 'oracle-india' until
-    # the Plan B AWS cutover, then 'aws-mumbai'. The cutover flips this one value; every AWS sentence keys on it.
+    # Where the app and its data run, for the privacy/account copy (templates: `hosting_region`). Oracle until the B11
+    # cutover; EC2 gets `aws-mumbai` through joblens.ops.envpush. Unset or blank = oracle-india.
     hosting_region: Literal["oracle-india", "aws-mumbai"] = Field(
         default="oracle-india", validation_alias="JOBLENS_HOSTING_REGION"
     )
@@ -72,11 +72,6 @@ class Settings(BaseSettings):
     def _blank_is_off(cls, v):
         # `JOBLENS_READ_ONLY=` (blank) in an .env means off, like a blank origin key, rather than a startup error.
         return False if isinstance(v, str) and not v.strip() else v
-
-    @field_validator("hosting_region", mode="before")
-    @classmethod
-    def _blank_is_default_region(cls, v):
-        return "oracle-india" if v is None or (isinstance(v, str) and not v.strip()) else v.strip()
 
     @field_validator("require_secret")
     @classmethod
@@ -89,6 +84,11 @@ class Settings(BaseSettings):
                 "JOBLENS_REQUIRE_SECRET is set: refusing to start without the existing key"
             )
         return v
+
+    @field_validator("hosting_region", mode="before")
+    @classmethod
+    def _blank_region_is_default(cls, v):
+        return "oracle-india" if v is None or (isinstance(v, str) and not v.strip()) else v.strip()
 
     @field_validator("public_base_url")
     @classmethod
