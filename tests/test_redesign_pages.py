@@ -232,3 +232,19 @@ def test_link_states_never_override_component_colours():
     assert not bare, f"bare link-state rules outrank component classes: {bare}"
     hover = re.search(r"(?:^|})\s*a:where\(:hover\)\s*{([^}]*)}", css)
     assert hover and "var(--lens-deep)" in hover.group(1), "links still darken to lens-deep on hover"
+
+
+def test_demo_confirm_page_v2_styling_and_noindex(env):  # noqa: F811
+    """Task D6: demo_confirm.html has v2 panel confirm styling, actions, and noindex robots meta."""
+    client, pid = env
+    r = client.get("/demo")
+    assert r.status_code == 200
+    html = r.text
+
+    assert 'class="wrap readcol"' in html
+    assert 'class="panel confirm"' in html
+    assert 'id="demo-h"' in html and "Swap your profile for the demo?" in html
+    assert "Alex Rivera" in html
+    assert 'class="btn btn-primary"' in html and "Replace it with the demo" in html
+    assert 'class="btn btn-quiet"' in html and f'href="/p/{pid}/feed"' in html and "Keep my profile" in html
+    assert '<meta name="robots" content="noindex">' in html

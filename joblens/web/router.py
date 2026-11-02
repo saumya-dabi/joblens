@@ -431,6 +431,7 @@ def _start_demo(request: Request, *, replace: bool) -> Response:
     profile_id = profile_store.insert_profile(
         conn, sid, s.sha256, s.profile, s.prefs, "disabled", resume_text=s.text, use_llm=True
     )
+    web_demo.seed_demo_rerank(conn, profile_id)
     out = _redirect(f"/p/{profile_id}/feed")
     if new_token:
         profile_api._set_cookie(out, new_token)
@@ -652,8 +653,21 @@ def _filter_query(f: dict[str, Any]) -> str:
 
 
 def _deep_state(request: Request, profile_id: int) -> dict[str, Any]:
+    if _is_demo_profile(request, profile_id):
+        web_demo.seed_demo_rerank(_db(request), profile_id)
     body = match_api.get_rerank(profile_id, request)
     fits = [it["fit"] for it in body.get("items", []) if it.get("fit")]
+    if _is_demo_profile(request, profile_id) and not fits:
+        sample_ids = [int(it["job_id"]) for it in body.get("items", []) if it.get("job_id")]
+        demo_fits = web_demo.get_sample_fits(_db(request), sample_ids)
+        if demo_fits:
+            fits = list(demo_fits.values())
+            body = {
+                "status": "done",
+                "n_done": len(demo_fits),
+                "n_total": len(demo_fits),
+                "items": [{"job_id": jid, "fit": f} for jid, f in demo_fits.items()],
+            }
 
     from joblens.auth.store import session_for_token, session_user
     from joblens.main import client_ip
@@ -721,6 +735,8 @@ def feed_page(
         return error_page(request, err)
     f = _feed_filters(age, remote, seniority, source, min_fit)
     offset = max(0, min(offset, 1000))
+    if _is_demo_profile(request, profile_id):
+        web_demo.seed_demo_rerank(_db(request), profile_id)
     body = match_api.get_feed(
         profile_id,
         request,
@@ -733,6 +749,14 @@ def feed_page(
         source=f["source"] or None,
     )
     items = body["items"]
+    if _is_demo_profile(request, profile_id):
+        missing_ids = [int(it["job_id"]) for it in items if not it.get("fit")]
+        if missing_ids:
+            demo_fits = web_demo.get_sample_fits(_db(request), missing_ids)
+            for it in items:
+                jid = int(it["job_id"])
+                if not it.get("fit") and jid in demo_fits:
+                    it["fit"] = demo_fits[jid]
     ids = [int(it["job_id"]) for it in items]
     saved = _saved_map(request, ids)
     for it in items:

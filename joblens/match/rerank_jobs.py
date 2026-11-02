@@ -358,15 +358,28 @@ def fits_for(
     stage2 = {str(k): float(v) for k, v in json.loads(row["stage2_json"] or "{}").items()}
     results = {int(k): v for k, v in json.loads(row["results_json"] or "{}").items()}
     llm_ids = [j for j, v in results.items() if v.get("source") == "llm"]
+    is_sample = False
+    if resume_text:
+        try:
+            from joblens.profile import api as profile_api
+            from joblens.web import demo as web_demo
+
+            s = web_demo.sample(profile_api._as_of())
+            is_sample = resume_sha256(resume_text) == resume_sha256(s.text)
+        except Exception:
+            pass
     cached: dict[int, FitResult] = {}
-    if llm_ids and resume_text and llm_enabled:
+    if llm_ids and resume_text and (llm_enabled or is_sample):
         cached = load_cached(conn, resume_sha256(resume_text), llm_ids, resume_lines(resume_text))
     fits: dict[int, dict[str, Any]] = {}
     for jid, v in results.items():
         if v.get("source") == "llm":
             fr = cached.get(jid)
             if fr is None:
-                fr = fallback(stage2.get(str(jid)), "llm disabled" if not llm_enabled else "cache missing")
+                fr = fallback(
+                    stage2.get(str(jid)),
+                    "llm disabled" if not (llm_enabled or is_sample) else "cache missing",
+                )
             else:
                 fr.cached = bool(v.get("cached"))
         else:

@@ -5,7 +5,7 @@ Fictional data only.
 from __future__ import annotations
 
 from joblens.web.router import reset_pop_ids, templates
-from tests.test_web_pages import env  # noqa: F401 - pytest fixture
+from tests.test_web_pages import env, plain  # noqa: F401 - pytest fixture
 
 
 def _macro(name: str):
@@ -427,3 +427,55 @@ def test_deep_check_bar_ai_unavailable_state():
     assert "The deep check couldn't finish: the AI service is busy." in html
     assert "Your estimate is unchanged and this check wasn't counted." in html
     assert "Try again" in html
+
+
+def test_demo_feed_cold_cache_vs_warm_cache_display(env):  # noqa: F811
+    """Task D6: /demo cold cache shows estimates gracefully without errors;
+
+    warm cache shows >= 3 cited lines with [L...] tokens on the first frame.
+    Zero trial quota or budget spent.
+    """
+    import re
+
+    from joblens.web import demo as D
+
+    client, _pid = env
+    client.cookies.clear()
+
+    # 1. Cold cache:
+    r_cold = client.get("/demo", follow_redirects=True)
+    assert r_cold.status_code == 200
+    html_cold = r_cold.text
+    assert "estimate" in html_cold
+    assert "Deep check" in html_cold
+    # Cards have no citations on cold cache
+    card_citations_cold = re.findall(
+        r'<article class="job-card"[^>]*>.*?\[L\d+\].*?</article>', html_cold, re.S
+    )
+    assert not card_citations_cold
+
+    # Zero trial quota or budget spent
+    db = client.app.state.db
+    assert db.execute("SELECT COUNT(*) FROM ai_usage").fetchone()[0] == 0
+
+    # 2. Warm cache:
+    seeded = D.seed_sample_fits(db)
+    assert seeded >= 3
+
+    # Clear session to start fresh demo
+    client.cookies.clear()
+    r_warm = client.get("/demo", follow_redirects=True)
+    assert r_warm.status_code == 200
+    html_warm = r_warm.text
+
+    # When warm, first frame shows >= 3 cited lines with [L...] tokens on cards
+    card_citations_warm = re.findall(
+        r'<article class="job-card"[^>]*>.*?\[L\d+\].*?</article>', html_warm, re.S
+    )
+    assert len(card_citations_warm) >= 3, f"Expected >= 3 cited cards, got {len(card_citations_warm)}"
+    assert "checked" in html_warm
+    assert "Checked " in html_warm
+    assert 'class="onescore"' in html_warm
+
+    # Zero trial quota or budget spent
+    assert db.execute("SELECT COUNT(*) FROM ai_usage").fetchone()[0] == 0

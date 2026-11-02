@@ -74,8 +74,17 @@ def _compute(conn: Any) -> SampleFeed:
     )
     kept = filter_feed(items, s.prefs, FeedOptions())  # the real feed with no on-screen filters
     _stats["computed"] += 1
+    top_items = kept[:LIMIT]
+    job_ids = [r.job_id for r in top_items]
+    fits = web_demo.get_sample_fits(conn, job_ids)
+    out_items = []
+    for r in top_items:
+        d = r.to_dict()
+        if r.job_id in fits:
+            d["fit"] = fits[r.job_id]
+        out_items.append(d)
     return SampleFeed(
-        items=[r.to_dict() for r in kept[:LIMIT]],
+        items=out_items,
         total=len(kept),
         ranked_at=datetime.now(UTC),
         monotonic=time.monotonic(),
@@ -162,11 +171,27 @@ def _item_list_ld(request: Request, feed: SampleFeed) -> dict[str, Any]:
 @router.api_route(PATH, methods=["GET", "HEAD"], response_class=HTMLResponse)
 def sample_feed_page(request: Request):
     feed = sample_feed(request)
+    items = feed.items
+    fits = {it["job_id"]: it["fit"] for it in items if it.get("fit")}
+    if not fits:
+        job_ids = [it["job_id"] for it in items]
+        fresh_fits = web_demo.get_sample_fits(match_api._read_conn(request), job_ids)
+        if fresh_fits:
+            fits = fresh_fits
+            new_items = []
+            for it in items:
+                d = dict(it)
+                if it["job_id"] in fits:
+                    d["fit"] = fits[it["job_id"]]
+                new_items.append(d)
+            items = new_items
+
+    deep = web_demo.sample_deep_state(items, fits)
     return render(
         request,
         "sample.html",
         page="sample",
-        items=feed.items,
+        items=items,
         total=feed.total,
         ranked_at=feed.ranked_at,
         profile_id=None,
@@ -175,4 +200,6 @@ def sample_feed_page(request: Request):
         sample_name=web_demo.SAMPLE_NAME,
         sample_role=web_demo.SAMPLE_ROLE,
         item_list_ld=_item_list_ld(request, feed),
+        deep=deep,
+        ids=",".join(str(it["job_id"]) for it in items),
     )

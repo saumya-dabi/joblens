@@ -154,3 +154,39 @@ def test_sample_ranking_is_cached_and_refreshed_at_most_once_per_ttl(client, mon
     assert S._cache[key].monotonic > old.monotonic
     client.get(S.PATH)
     assert len(calls) == 2
+
+
+def test_sample_feed_renders_cited_cards_when_precomputed_reports_exist_and_zero_trial_cost(client):
+    """When cached reports exist, /jobs/sample opens with >= 3 cited lines with [L...] tokens
+
+    and never spends visitor trial or AI budget.
+    """
+    conn = client.app.state.db
+    seeded = D.seed_sample_fits(conn)
+    assert seeded >= 3, f"Expected at least 3 seeded sample fits, got {seeded}"
+    S.clear_cache()
+
+    r = client.get(S.PATH)
+    assert r.status_code == 200
+
+    html = r.text
+    tokens = re.findall(r"\[L\d+\]", html)
+    assert len(tokens) >= 3, f"Expected >= 3 citation tokens, got {tokens}"
+    assert "checked" in html
+    assert "Checked " in html
+    assert "80+" in html or "60-79" in html
+    assert 'class="onescore"' in html
+
+    # Trial and budget never spent
+    assert _count(client, "ai_usage") == 0
+    assert _count(client, "sessions") == 0
+    assert _count(client, "profiles") == 0
+
+    # Privacy / links: no private profile links
+    assert "?p=" not in html and "/p/" not in html
+    assert "/saved/" not in html
+
+    # Full SEO retained
+    assert 'name="robots"' not in html
+    assert f'<link rel="canonical" href="{BASE}{S.PATH}">' in html
+    assert '<script type="application/ld+json">' in html
