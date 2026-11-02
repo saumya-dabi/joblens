@@ -3,8 +3,14 @@
 - Refuses to start (logs error and returns 2) when crypto box or sync DSN is missing.
 - Loops push_once every 3 seconds while pending > 0, else sleeps 15 seconds.
 - Exponential backoff on error from 5 seconds up to 5 minutes (300 seconds).
-- Heartbeat every 6 hours to keep Supabase project active.
-- State in SQLite table sync_state: last_ok_at, last_error_at, last_error (class name only), consecutive_errors.
+- Heartbeat every 6 hours to keep Supabase project active, in its own try with its own schedule (retry after 5 min on
+  failure); a failing heartbeat never stops the push (audit SA-10).
+- State in SQLite table sync_state (class names only, never messages):
+  - last_ok_at: the last real remote round trip that succeeded (rows committed, or a heartbeat); idle loops with an
+    empty outbox make no remote call and leave it alone (audit SA-14). /healthz `supa.enabled` keys on it.
+  - last_error_at / last_error / consecutive_errors: push failures (consecutive_errors drives the backoff).
+  - last_heartbeat_at / last_heartbeat_error_at / last_heartbeat_error: the heartbeat on its own.
+  - worker_seen_at: written every loop (liveness; `joblens supa backfill --reset` refuses while it is fresh).
 """
 
 from __future__ import annotations
@@ -26,8 +32,13 @@ from joblens.supa.remote import Remote
 log = logging.getLogger("joblens.supa.worker")
 
 HEARTBEAT_INTERVAL_S = 6 * 3600.0  # 6 hours = 21,600 seconds
+HEARTBEAT_RETRY_S = 300.0  # a failed heartbeat is retried after 5 minutes, not on every loop
 MIN_BACKOFF_S = 5.0
 MAX_BACKOFF_S = 300.0  # 5 minutes
+
+
+def _now_iso() -> str:
+    return datetime.now(UTC).isoformat()
 
 
 def calc_backoff(consecutive_errors: int) -> float:
@@ -104,36 +115,32 @@ def run(
 
     consecutive_val = get_sync_state(conn, "consecutive_errors")
     consecutive_errors = int(consecutive_val) if consecutive_val and consecutive_val.isdigit() else 0
-    last_heartbeat = float("-inf")
+    next_heartbeat = float("-inf")  # due at once on start
 
     log.info("sync worker started")
     try:
         while not stop.is_set():
             now = time_fn()
-            try:
-                # 1. Heartbeat check (every 6 hours)
-                if now - last_heartbeat >= HEARTBEAT_INTERVAL_S:
+            # Liveness, written every loop whatever the remote does: `supa backfill --reset` refuses while it is fresh.
+            state: dict[str, str] = {"worker_seen_at": _now_iso()}
+
+            # 1. Heartbeat: its own try and its own schedule (audit SA-10). A failure never skips the push below.
+            if now >= next_heartbeat:
+                try:
                     remote.heartbeat()
-                    last_heartbeat = now
+                except Exception as exc:
+                    next_heartbeat = now + HEARTBEAT_RETRY_S
+                    log.warning("sync heartbeat failed: %s", type(exc).__name__)
+                    state.update(
+                        {"last_heartbeat_error_at": _now_iso(), "last_heartbeat_error": type(exc).__name__}
+                    )
+                else:
+                    next_heartbeat = now + HEARTBEAT_INTERVAL_S
+                    state.update({"last_heartbeat_at": _now_iso(), "last_ok_at": _now_iso()})
 
-                # 2. Push batch
+            # 2. Push batch
+            try:
                 res = push_once(conn, remote, box, batch=batch)
-
-                # 3. Success state update
-                consecutive_errors = 0
-                update_sync_state(
-                    conn,
-                    {
-                        "last_ok_at": datetime.now(UTC).isoformat(),
-                        "consecutive_errors": "0",
-                    },
-                )
-
-                # 4. Sleep interval: 3s if pending > 0, else 15s
-                sleep_s = 3.0 if res.get("pending", 0) > 0 else 15.0
-                if stop.wait(sleep_s):
-                    break
-
             except Exception as exc:
                 consecutive_errors += 1
                 err_class = type(exc).__name__
@@ -142,17 +149,32 @@ def run(
                     consecutive_errors,
                     err_class,
                 )
-                update_sync_state(
-                    conn,
+                state.update(
                     {
-                        "last_error_at": datetime.now(UTC).isoformat(),
+                        "last_error_at": _now_iso(),
                         "last_error": err_class,
                         "consecutive_errors": str(consecutive_errors),
-                    },
+                    }
                 )
-                backoff_s = calc_backoff(consecutive_errors)
-                if stop.wait(backoff_s):
+                update_sync_state(conn, state)
+                if stop.wait(calc_backoff(consecutive_errors)):
                     break
+                continue
+
+            # 3. Success. last_ok_at only moves on a real remote round trip that succeeded (audit SA-14): rows
+            # committed here, or the heartbeat above. An idle loop (empty outbox: no remote call) proves nothing.
+            consecutive_errors = 0
+            state["consecutive_errors"] = "0"
+            if res.get("committed", 0) > 0:
+                state["last_ok_at"] = _now_iso()
+            if res.get("failed", 0) > 0:  # bad rows, remote reachable: counted toward sync_dead by push_once
+                state.update({"last_error_at": _now_iso(), "last_error": "SyncOpFailed"})
+            update_sync_state(conn, state)
+
+            # 4. Sleep interval: 3s if pending > 0, else 15s
+            sleep_s = 3.0 if res.get("pending", 0) > 0 else 15.0
+            if stop.wait(sleep_s):
+                break
     finally:
         conn.close()
         close_fn = getattr(remote, "close", None)
