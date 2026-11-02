@@ -8,6 +8,7 @@ from __future__ import annotations
 import re
 from pathlib import Path
 
+from tests.test_redesign_feed_cards import chrome  # noqa: F401 - pytest fixture
 from tests.test_web_pages import HX, env, plain  # noqa: F401 - pytest fixtures
 
 CSS = Path(__file__).resolve().parents[1] / "joblens" / "web" / "static" / "app.css"
@@ -25,69 +26,160 @@ def _first_job_id(client, pid: int) -> int:
 
 
 def test_start_is_one_panel_with_the_drop_target_and_the_sample_link(plain):  # noqa: F811
+    """v2 contract (DESIGN.md Forms, RA-15): the native file input sits inside `label.btn.btn-primary` "Upload your
+    resume" (the only primary on the page), keyboard- and screen-reader-operable (a real input, described by the
+    fine print and the error), with the sample link beside it."""
     main = _main(plain.get("/start").text)
     assert 'class="upload panel"' in main and 'id="upload-form"' in main
-    assert '<label class="dropzone" for="resume-file" id="dropzone">' in main
-    assert 'type="file" id="resume-file" name="file"' in main and 'id="use-llm"' in main
+    label = re.search(r'<label class="btn btn-primary[^"]*"[^>]*>(.*?)</label>', main, re.S)
+    assert label, "the upload button is a label.btn.btn-primary"
+    assert "Upload your resume" in label.group(1)
+    inp = re.search(r"<input[^>]*type=\"file\"[^>]*>", label.group(1), re.S)
+    assert inp and 'id="resume-file"' in inp.group(0) and 'name="file"' in inp.group(0)
+    assert 'aria-describedby="file-hint upload-error"' in inp.group(0)
+    assert "PDF, DOCX or TXT up to 5 MB" in main
+    assert 'id="use-llm"' in main
     assert main.count("btn-primary") == 1  # one primary per view
     assert re.search(r'class="upload-foot">.*?href="/demo"', main, re.S)
+    assert not re.search(r"\son[a-z]+=", main)  # CSP: no inline handlers
+
+
+def test_start_error_names_the_fix(plain):  # noqa: F811
+    """DESIGN.md Forms: an upload error names the problem and the recovery, and marks the input invalid."""
+    r = plain.post("/start", files={"file": ("cv.txt", b"", "text/plain")}, data={"use_llm": "0"})
+    main = _main(r.text)
+    err = re.search(r'id="upload-error"[^>]*>(.*?)</', main, re.S).group(1)
+    assert "Upload a PDF, DOCX or TXT" in err, err
+    assert re.search(r'<input[^>]*id="resume-file"[^>]*aria-invalid="true"', main, re.S)
+
+
+def _described_ids(html: str) -> list[tuple[str, list[str]]]:
+    out = []
+    for m in re.finditer(r"<(input|select|textarea)\b[^>]*>", html, re.S):
+        tag = m.group(0)
+        if 'type="hidden"' in tag or 'type="checkbox"' in tag:
+            continue
+        cid = re.search(r'id="([^"]+)"', tag)
+        d = re.search(r'aria-describedby="([^"]*)"', tag)
+        out.append((cid.group(1) if cid else tag[:60], d.group(1).split() if d else []))
+    return out
 
 
 def test_profile_page_keeps_the_form_and_uses_the_page_head(env):  # noqa: F811
+    """v2 contract (DESIGN.md Forms, RA-15): label above, help below, linked by a real aria-describedby on every
+    control (not CSS order alone); with errors, the error id joins it and the field is aria-invalid."""
     client, pid = env
     main = _main(client.get(f"/p/{pid}").text)
     assert 'class="pagehead"' in main and 'id="profile-form"' in main
     assert 'class="panel-title">From your resume' in main and 'class="savebar"' in main
+    controls = _described_ids(main)
+    assert len(controls) >= 12
+    for cid, ids in controls:
+        assert ids, f"{cid} has no aria-describedby"
+        for i in ids:
+            assert f'id="{i}"' in main, (cid, i)
+            if i.startswith("h-"):  # help sits below its control
+                assert main.index(f'id="{cid}"') < main.index(f'id="{i}"'), (cid, i)
+    for legend in ("Levels you want", "Job types"):
+        fs = re.search(rf'<fieldset class="field"([^>]*)>\s*<legend>{legend}</legend>', main)
+        assert fs and "aria-describedby=" in fs.group(1), legend
+    bad = client.post(
+        f"/p/{pid}",
+        data={"titles": "Backend Engineer", "skills": "Python", "total_years": "999", "salary_floor": "abc"},
+    )
+    page = _main(bad.text)
+    for name in ("total_years", "salary_floor"):
+        ctl = re.search(rf'<input[^>]*id="f-{name}"[^>]*>', page, re.S).group(0)
+        assert 'aria-invalid="true"' in ctl and f"e-{name}" in ctl, name
+        assert f'id="e-{name}"' in page
 
 
 def test_saved_rows_and_empty_states(env, plain):  # noqa: F811
+    """v2 contract (DESIGN.md Saved + Empty states, RA-15/RA-22): the DESIGN.md empty state; a saved job is a
+    compact card (the shared score() block, title link, company · place, meta, at most one evidence line) with a
+    stage select; every control is a real <button>/<select>, never aria-pressed on a link."""
     assert "Upload a resume to save jobs" in _main(plain.get("/saved").text)
     client, pid = env
     empty = _main(client.get("/saved").text)
-    assert "Nothing saved yet" in empty and f'href="/p/{pid}/feed">Open my ranked jobs' in empty
-    assert "Guest saves last 24 hours" in empty
+    assert re.search(r'<h2 class="[^"]*" id="saved-empty-h">Nothing saved yet\.</h2>', empty)
+    assert "Save a job with the bookmark on any card." in empty
+    assert f'href="/p/{pid}/feed">Go to your feed</a>' in empty
     job_id = _first_job_id(client, pid)
     client.post(f"/saved/{job_id}", data={"next": "/saved"})
     page = _main(client.get("/saved").text)
-    assert 'class="saved-list"' in page and f'id="saved-row-{job_id}"' in page
-    assert re.search(r'class="results-head"><strong>1</strong> job,', page)
-    assert (
-        f'<label for="ss-{job_id}">Stage</label>' in page and f'<label for="sn-{job_id}">Note</label>' in page
-    )
+    card = re.search(rf'<li class="scard[^"]*" id="saved-row-{job_id}">(.*?)</li>', page, re.S)
+    assert card, "a saved job is a compact card"
+    c = card.group(1)
+    assert 'class="onescore"' in c and 'class="onescore-state is-estimate"' in c  # the shared score() macro
+    assert f'href="/jobs/{job_id}?p={pid}"' in c
+    assert 'class="job-co"' in c and 'class="meta"' in c
+    assert c.count('<p class="line') <= 1
+    assert f'<label for="ss-{job_id}">Stage</label>' in c and f'<select id="ss-{job_id}" name="status"' in c
+    assert not re.search(r"<a\b[^>]*aria-pressed", page)
+    assert re.search(r'<button class="btn-link[^"]*" type="submit">.*?Remove', c, re.S)
+    assert re.search(r'class="saved-count"><strong>1</strong> job,', page)
     at_offer = _main(client.get("/saved", params={"status": "offer"}).text)
     assert "No jobs at Offer" in at_offer and 'aria-current="page">Offer' in at_offer
 
 
-def test_tracker_has_stage_tabs_outside_the_board_and_announces_moves(env):  # noqa: F811
+def test_save_control_is_a_button_and_a_text_save_on_the_job_page(env):  # noqa: F811
+    """RA-22: the save/unsave control is a real <button> (never aria-pressed on a link); the job page uses the
+    DESIGN.md text "Save" secondary button, not the icon toggle."""
     client, pid = env
-    empty = _main(client.get("/tracker").text)
-    assert "Nothing tracked yet" in empty and "Save a job from your feed to start tracking it." in empty
+    job_id = _first_job_id(client, pid)
+    job = _main(client.get(f"/jobs/{job_id}?p={pid}").text)
+    form = re.search(
+        rf'<form class="save-form[^"]*" method="post" action="/saved/{job_id}".*?</form>', job, re.S
+    )
+    assert form and re.search(r'<button class="btn btn-secondary[^"]*"[^>]*>\s*Save\s*<', form.group(0)), form
+    client.post(f"/saved/{job_id}", data={"next": "/saved"})
+    client.patch(f"/tracker/{job_id}", data={"status": "applied"})
+    feed = client.get(f"/p/{pid}/feed").text
+    job2 = client.get(f"/jobs/{job_id}?p={pid}").text
+    for html in (feed, job2):
+        assert not re.search(r"<a\b[^>]*aria-pressed", html)
+    # past Saved it is not a toggle (unsaving would drop the stage): a plain link to the tracker
+    assert re.search(r'<a class="btn btn-secondary btn-saved" href="/tracker">Saved · Applied', job2)
+
+
+def test_tracker_has_stage_tabs_outside_the_board_and_announces_moves(env):  # noqa: F811
+    """v2 contract (DESIGN.md Tracker, RA-15): the DESIGN.md empty state; five stage columns (a stage-grouped list
+    below 1061 px, no tabs); each card moves by a labelled select or its Move button, and the move is announced in the
+    page's polite live region."""
+    client, pid = env
+    empty_html = client.get("/tracker").text
+    empty = _main(empty_html)
+    assert re.search(r'<h2 class="[^"]*" id="tracker-empty-h">No applications tracked yet\.</h2>', empty)
+    assert "Move a saved job to Applied when you apply." in empty
+    assert re.search(r'<div id="announcer"[^>]*aria-live="polite"', empty_html)
     job_id = _first_job_id(client, pid)
     client.post(f"/saved/{job_id}", data={"next": "/tracker"})
     page = _main(client.get("/tracker").text)
-    tabs = page.split('<fieldset class="stagetabs">', 1)[1].split("</fieldset>", 1)[0]
-    assert "<legend" in tabs and tabs.count('type="radio" name="stage-tab"') == 6  # All + five stages
-    assert page.index('class="stagetabs"') < page.index('id="board"')  # a board swap keeps the chosen tab
+    assert "stagetabs" not in page and 'name="stage-tab"' not in page
     for s in STAGES:
         assert f'class="col col-{s}"' in page
     assert "Nothing in Interview yet." in page
-    assert re.search(r'class="col-count" aria-label="1 jobs">1<', page)
+    assert re.search(r'class="col-count" aria-label="1 job">1<', page)
+    assert f'<label class="visually-hidden" for="st-{job_id}">Stage for' in page
+    assert re.search(r'<button class="btn btn-secondary btn-sm js-hide" type="submit">Move', page)
     moved = client.patch(
         f"/tracker/{job_id}", data={"status": "interview"}, headers={**HX, "HX-Target": "board"}
     )
     assert moved.status_code == 200 and 'id="announcer"' in moved.text and "Moved to Interview." in moved.text
-    assert 'class="stagetabs"' not in moved.text and "data-autofocus" in moved.text
-    assert "Interview just now" in moved.text and "tcard is-moved" in moved.text  # stays visible under a tab
+    assert "data-autofocus" in moved.text and "Interview just now" in moved.text
 
 
 def test_connect_opens_with_the_room_band(plain):  # noqa: F811
+    """v2 contract (DESIGN.md Persuade rules, RA-25): the top band is paper with one big sentence-case headline and an
+    ink strip carrying the password promise; below it Gmail read-only sync, the extension, paste-a-link, sign-in."""
     main = _main(plain.get("/connect").text)
     band = main.split('<section class="connect-band"', 1)[1].split("</section>", 1)[0]
-    assert (
-        "Bring every alert into one ranked list." in band
-        and "JobLens never asks for a platform password" in band
-    )
+    assert '<h1 class="display" id="connect-h">Bring every alert into one ranked list.</h1>' in band
+    ink = band.split('<div class="connect-ink">', 1)[1]
+    assert "JobLens never asks for a platform password" in ink
     assert main.count("<h1") == 1 and 'id="connect"' in main and 'id="providers"' in main
+    for anchor in ('id="signin"', 'id="extension"', 'id="paste"', "read-only"):
+        assert anchor in main, anchor
 
 
 def test_connect_states_demo_does_not_move_to_account(plain):  # noqa: F811
@@ -95,13 +187,35 @@ def test_connect_states_demo_does_not_move_to_account(plain):  # noqa: F811
     assert "The demo resume does not" in main
 
 
-def test_legal_pages_are_read_mode(plain):  # noqa: F811
-    css = CSS.read_text()
-    assert "68ch" in css
+def test_legal_pages_are_read_mode(plain, chrome, tmp_path):  # noqa: F811
+    """v2 contract (DESIGN.md Read mode, RA-25/RA-17): measured in a browser, not a CSS substring: one column no
+    wider than 68ch of its own font, an h2 per section, a real last-updated date."""
+    from tests.test_redesign_feed_cards import page_file, show
+
     for path in ("/privacy", "/terms"):
-        main = _main(plain.get(path).text)
+        html = plain.get(path).text
+        main = _main(html)
         assert '<article class="wrap prose">' in main and 'class="lede"' in main, path
-        assert 'class="last-updated"' in main and "Last updated" in main, path
+        assert (
+            '<p class="last-updated">Last updated <time datetime="2026-11-02">2 November 2026</time></p>'
+            in main
+        )
+        assert main.count("<h2") >= 4, path
+        show(chrome, page_file(html, tmp_path, path.strip("/") + ".html"), 1440, 900, mobile=False)
+        m = chrome.eval("""(() => {
+          const a = document.querySelector('main article.prose');
+          const probe = document.createElement('div');  // 68ch in the column's own font, as CSS resolves it
+          probe.style.cssText = 'position:absolute;visibility:hidden;width:68ch;height:1px';
+          a.appendChild(probe);
+          const ch68 = probe.getBoundingClientRect().width; probe.remove();
+          const kids = [...a.children].map(k => k.getBoundingClientRect());
+          const cs = getComputedStyle(a);
+          return {w: a.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight), ch68, left: Math.min(...kids.map(r => r.left)),
+                  right: Math.max(...kids.map(r => r.right)), h2: a.querySelectorAll(':scope > h2').length};
+        })()""")
+        assert m["ch68"] * 0.9 <= m["w"] <= m["ch68"] + 1, (path, m)  # one 68ch content column at 1440
+        assert m["right"] - m["left"] <= m["ch68"] + 1, (path, m)
+        assert m["h2"] >= 4, (path, m)
     privacy = _main(plain.get("/privacy").text)
     promises = privacy.split('<ul class="promises promises-read">', 1)[1].split("</ul>", 1)[0]
     assert promises.count("<li>") == 4 and 'href="/delete"' in promises
@@ -182,56 +296,46 @@ V2_TOKENS = {
     "--on-ink": "#f4f6f8",
     "--on-ink-2": "#b9c0ca",
 }
-ALIAS_START = "/* ---------- transition aliases: removed in Task D11"
-ALIAS_END = "/* ---------- end of transition aliases ---------- */"
+LEGACY_ALIASES = (
+    "--room", "--chart", "--lamp", "--lit", "--rule-2", "--duo-red", "--duo-green", "--font-display", "--hl",
+    "--strong-ink", "--strong-bg", "--partial-ink", "--partial-bg", "--gap-bg", "--c-title", "--t-xs", "--r",
+    "--shadow-card", "--wrap", "--ease-out",
+)  # fmt: skip
 
 
 def test_css_has_no_alias_tokens_has_tab_rules_and_no_external_urls():
-    """v2 contract (Plan D, D1): DESIGN.md v2 tokens in the first :root block; the v1 component variables (--room,
-    --chart, --lit, ...) survive ONLY as transition aliases onto v2 tokens, in one marked block, until Task D11 rebuilds
-    the last v1 component and deletes the block. Outside that block the old names may be used (var()) but never
-    defined, and the old palette's colours (lamp yellow, duochrome red/green, Optician Sans) are gone."""
+    """v2 contract, strict again (Plan D, RA-24 part, audit Batch 4): DESIGN.md v2 tokens in the first :root block
+    and no transition aliases anywhere: the v1 component variables (--room, --chart, --lamp, --lit, --rule-2, the
+    duochrome pair, ...) are neither defined nor read in app.css or fit.css, and the old palette's colours are gone.
+    The tracker is five columns at >= 1061 px and a stage-grouped list below (DESIGN.md), so no tab rules remain."""
     css = CSS.read_text()
+    fit = FIT_CSS.read_text()
     assert not re.search(r"https?://", css)
     root = re.search(r":root\s*{(.*?)}", css, re.S)
     assert root, "app.css opens with the v2 :root token block"
     for name, value in V2_TOKENS.items():
         assert re.search(rf"{name}:\s*{value};", root.group(1), re.I), name
-    assert css.count(ALIAS_START) == 1 and css.count(ALIAS_END) == 1
-    head, rest = css.split(ALIAS_START, 1)
-    aliases, tail = rest.split(ALIAS_END, 1)
-    for legacy in ("--room", "--chart", "--lit", "--duo-red", "--duo-green", "--font-display", "--hl"):
-        assert re.search(rf"{legacy}:\s*var\(--", aliases), legacy  # each alias points at a v2 token
-    for name, value in re.findall(r"(--[\w-]+):\s*([^;]+);", aliases):
-        assert value.startswith("var(--") or value.endswith(("px", "rem", ")")) or value[0].isdigit(), name
-        assert not re.search(r"#[0-9a-f]{3,8}\b", value, re.I), (
-            f"{name}: aliases map onto v2 tokens, no new hex"
-        )
-    outside = head + tail
-    for alias in (
-        "--card:",
-        "--paper-2:",
-        "--accent",
-        "--mark",
-        "--font-body",
-        "--radius",
-        "--shadow:",
-        "--room:",
-        "--chart:",
-        "--lit:",
-        "--duo-red:",
-        "--duo-green:",
-    ):
-        assert alias not in outside, alias  # old palette names are never defined outside the alias block
+    assert "transition aliases" not in css
+    for sheet, text in (("app.css", css), ("fit.css", fit)):
+        for legacy in LEGACY_ALIASES:
+            assert not re.search(rf"{legacy}(?![\w-])\s*[:)]", text), f"{sheet}: {legacy}"
+        assert not re.search(
+            r"var\(--(card|paper-2|accent|mark|font-body|radius|radius-sm|shadow|room[\w-]*|lit[\w-]*|c-[\w-]+|t-[\w-]+)\)",
+            text,
+        ), sheet
     for old in ("#ffd23f", "#f05a4f", "#46b873", "#c42b2b", "#17784a", "optician", 'atkinson hyperlegible"'):
         assert old not in css.lower(), old  # lamp yellow, duochrome, the v1 faces: gone
-    assert not re.search(
-        r"var\(--(card|paper-2|accent|mark|font-body|radius|radius-sm|shadow)\)",
-        FIT_CSS.read_text(),
-    )
-    for s in STAGES:
-        assert f'.tracker:has(input[value="{s}"]:checked) .col:not(.col-{s})' in css, s
-    for gone in (".empty-state", ".error-code", ".hero-actions", ".page-head-row", ".count-pill"):
+    assert "stage-tab" not in css and ".stagetabs" not in css
+    board = re.search(r"@media \(min-width: 1061px\)\s*{[^@]*?\.board\s*{([^}]*)}", css, re.S)
+    assert board and "repeat(5" in board.group(1), "five stage columns at >= 1061 px"
+    for gone in (
+        ".empty-state",
+        ".error-code",
+        ".hero-actions",
+        ".page-head-row",
+        ".count-pill",
+        ".dropzone",
+    ):
         assert gone not in css, gone
 
 

@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{# Saved jobs: compact cards with stage select and notes (v2, Task D9) #}
+{# Saved jobs (DESIGN.md v2 Saved, RA-15): compact cards with the one score, a stage select and a note #}
 {% from "_macros.html" import icon %}
 {% block title %}Saved jobs · JobLens{% endblock %}
 {% block robots %}<meta name="robots" content="noindex">{% endblock %}
@@ -29,23 +29,21 @@
     {% for s in statuses %}<a href="/saved?status={{ s }}"{% if status == s %} aria-current="page"{% endif %}>{{ STATUS_LABELS[s] }}</a>{% endfor %}
   </nav>
   {% if rows %}
-  <p class="results-head"><strong>{{ rows|length }}</strong> {{ "job" if rows|length == 1 else "jobs" }}{% if status %} at {{ STATUS_LABELS[status] }}{% endif %}, newest activity first</p>
-  <ul class="saved-list">
+  <p class="saved-count"><strong>{{ rows|length }}</strong> {{ "job" if rows|length == 1 else "jobs" }}{% if status %} at {{ STATUS_LABELS[status] }}{% endif %}, newest activity first</p>
+  <ul class="saved-list scards">
     {% for r in rows %}{% include "partials/saved_row.html" %}{% endfor %}
   </ul>
   <p class="hint saved-note">Guest saves last 24 hours. <a href="/connect#signin">Signing in</a> keeps them.</p>
   {% else %}
   <section class="state" aria-labelledby="saved-empty-h">
-    <h2 class="h2" id="saved-empty-h">{{ "Nothing saved yet" if not status else "No jobs at " ~ STATUS_LABELS[status] }}</h2>
     {% if status %}
-    <p>Nothing you saved is at this stage. Change a job's stage on the <a href="/saved">full list</a> or the <a href="/tracker">board</a>.</p>
+    <h2 class="h2" id="saved-empty-h">No jobs at {{ STATUS_LABELS[status] }}</h2>
+    <p>Nothing you saved is at this stage. Change a job's stage on the <a href="/saved">full list</a> or the <a href="/tracker">tracker</a>.</p>
     {% else %}
-    <p>Press <strong>Save</strong> on a job in your feed and it lands here and in your tracker as Saved.</p>
+    <h2 class="h2" id="saved-empty-h">Nothing saved yet.</h2>
+    <p>Save a job with the bookmark on any card.</p>
+    {% if nav_profile_id %}<div class="state-actions"><a class="btn btn-primary" href="/p/{{ nav_profile_id }}/feed">Go to your feed</a></div>{% endif %}
     {% endif %}
-    <div class="state-actions">
-      {% if nav_profile_id %}<a class="btn btn-primary" href="/p/{{ nav_profile_id }}/feed">Open my ranked jobs</a>{% endif %}
-    </div>
-    <p class="hint">Guest saves last 24 hours. <a href="/connect#signin">Signing in</a> keeps them.</p>
   </section>
   {% endif %}
   {% endif %}

@@ -2,6 +2,9 @@
    In v2 (DR-022), every job has one score with state estimate/checked and cap on the same bar.
    Swapped out-of-band by deep check into .fit-slot (which has display: contents). #}
 {% from "_macros.html" import score, verdict, token %}
+{#- one_line (the saved list's compact card, DESIGN.md "at most one evidence line"): a capped fit shows only its cap
+    line, any other checked fit only its cited line. -#}
+{%- set one = one_line is defined and one_line -%}
 {%- set is_closed = closed or (it is defined and (it.closed or (it.closed_at is defined and it.closed_at is not none))) -%}
 {%- if fit -%}
 {%- set reqs = fit.requirements or [] -%}
@@ -23,7 +26,7 @@
 {%- if is_closed %}
 <p class="line closed-note">This posting has closed. It stays here because you saved it; the tracker keeps your notes.</p>
 {%- else %}
-  {%- if best %}
+  {%- if best and not (one and fit.capped) %}
   {#- RA-20: the token is the citation; with no line id there is nothing to cite, so no token (never a made-up
       [L4]), and it never falls back to job 1. On phones the quote and separator hide and the requirement clamps to
       two lines beside the token (app.css), so the token stays reachable. -#}
@@ -42,7 +45,7 @@
   {%- set cap_val = cap or CAP_ONE_GAP -%}
   {%- set first_gap = (gaps|first or "")|trim|trim(".")|trim -%}
   <p class="line cap"><span class="cap-text"><span class="cap-lead">{{ verdict("gap") }} Capped at {{ cap_val }}:</span> <span class="cap-req">{{ first_gap or "a must-have" }}</span></span> <span class="cap-tail">has no line in your resume{% if ngaps > 1 %}, and {{ ngaps - 1 }} more{% endif %}.</span></p>
-  {%- elif not gaps and n_must %}
+  {%- elif not gaps and n_must and not (one and best) %}
   <p class="line ok">{{ "All " if n_must != 1 else "" }}{{ n_must }} must-have{{ "s" if n_must != 1 else "" }} backed by your resume.</p>
   {%- endif %}
 {%- endif %}

@@ -131,9 +131,10 @@ def test_tailored_bullets_and_talking_points_markup():
     assert 'class="guard fail"' in html and "Rewrite rejected: adds 45" in html
     assert "<b>1 of 2</b> pass the guard" in html
     assert (
-        '<button class="btn btn-quiet" type="button" data-copy-bullets>Copy the 1 passing bullet</button>'
+        '<button class="btn btn-quiet" type="button" data-copy-bullets hidden>Copy the 1 passing bullet</button>'
         in html
-    )
+    )  # RA-30: hidden until the script can copy; the result is said in #copy-status
+    assert '<p class="visually-hidden" id="copy-status" role="status" aria-live="polite"></p>' in html
     assert '<div class="talk">' in html and 'class="say"' in html
     assert 'class="dont"' in html and "Don't claim experience with this" in html
 
@@ -222,7 +223,9 @@ def test_job_detail_single_score_invariant():
 
 def test_job_detail_banners_and_no_fit_state():
     closed = _job_page(closed_at="2026-10-01")
-    assert 'class="banner banner-gap job-banner"' in closed and "This posting has closed." in closed
+    # RA-23: closed is a fact, not a verdict: the neutral banner, never the gap colour
+    assert 'class="banner banner-closed job-banner"' in closed and "This posting has closed." in closed
+    assert "banner-gap" not in closed
     hidden = _job_page(visible=False)
     assert 'class="banner banner-muted job-banner"' in hidden
     assert "Upload a resume to see how you fit this job" in hidden and "emap" not in hidden

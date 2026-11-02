@@ -1,23 +1,41 @@
+{#- The save control (DESIGN.md Buttons, RA-22). Feed cards: the 40 px icon toggle, a real <button> with aria-pressed and
+    an object label. The job page (variant="text"): the "Save" secondary text button. A job already moved past Saved
+    is not a toggle (unsaving would drop its tracker stage and note): it is a plain link to the tracker, never
+    aria-pressed on a link. -#}
 {%- set job_title = title or "this job" -%}
+{%- set as_text = variant is defined and variant == "text" -%}
 <form class="save-form action" method="post" action="/saved/{{ job_id }}" hx-post="/saved/{{ job_id }}" hx-target="this" hx-swap="outerHTML">
   <input type="hidden" name="next" value="{{ nxt }}">
+  {% if as_text %}<input type="hidden" name="variant" value="text">{% endif %}
   {% if status and status != "saved" %}
-  <a class="icon-btn action" href="/tracker" aria-pressed="true" aria-label="Tracking at {{ STATUS_LABELS.get(status, status) }}: {{ job_title }} (open tracker)">
+  {%- set stage = STATUS_LABELS.get(status, status) -%}
+  {% if as_text %}
+  <a class="btn btn-secondary btn-saved" href="/tracker">Saved · {{ stage }}<span class="visually-hidden">: {{ job_title }}. Open the tracker</span></a>
+  {% else %}
+  <a class="icon-btn action is-on" href="/tracker" aria-label="Tracking at {{ stage }}: {{ job_title }} (open tracker)">
     <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="currentColor" stroke="currentColor" stroke-width="1.75"><path d="M6.5 3.5h11v17l-5.5-4-5.5 4z"/></svg>
-    <span class="visually-hidden">Saved. {{ STATUS_LABELS.get(status, status) }}</span>
   </a>
+  {% endif %}
   {% elif status %}
   <input type="hidden" name="action" value="unsave">
+  {% if as_text %}
+  <button class="btn btn-secondary btn-saved" type="submit" aria-pressed="true" aria-label="Saved: {{ job_title }}. Press to unsave." data-autofocus-target>Saved</button>
+  {% else %}
   <button class="icon-btn action" type="submit" aria-pressed="true" aria-label="Saved: {{ job_title }}. Press to unsave." data-autofocus-target>
     <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="currentColor" stroke="currentColor" stroke-width="1.75"><path d="M6.5 3.5h11v17l-5.5-4-5.5 4z"/></svg>
     <span class="visually-hidden">Saved</span>
   </button>
+  {% endif %}
   {% else %}
   <input type="hidden" name="action" value="save">
+  {% if as_text %}
+  <button class="btn btn-secondary" type="submit" aria-pressed="false" aria-label="Save {{ job_title }}" data-autofocus-target>Save</button>
+  {% else %}
   <button class="icon-btn action" type="submit" aria-pressed="false" aria-label="Save {{ job_title }}" data-autofocus-target>
     <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M6.5 3.5h11v17l-5.5-4-5.5 4z"/></svg>
     <span class="visually-hidden">Save</span>
   </button>
+  {% endif %}
   {% endif %}
   {% if error %}<span class="inline-error" role="alert">{{ error }}</span>{% endif %}
 </form>

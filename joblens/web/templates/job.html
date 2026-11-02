@@ -35,11 +35,11 @@
     <div class="actions">
       {% if job.apply_url %}<a class="btn btn-primary" href="{{ job.apply_url }}" rel="noopener nofollow" target="_blank">Apply on the original site {{ icon("external") }}<span class="visually-hidden"> (opens in a new tab)</span></a>{% endif %}
       <a class="btn btn-secondary fit-report-link" href="/jobs/{{ job.id }}/fit">{{ icon("lens") }} Full fit report</a>
-      {% with job_id = job.id, status = saved_status, error = None, nxt = "/jobs/" ~ job.id ~ ("?p=" ~ profile_id if profile_id else ""), title = job.title %}{% include "partials/save_button.html" %}{% endwith %}
+      {% with job_id = job.id, status = saved_status, error = None, nxt = "/jobs/" ~ job.id ~ ("?p=" ~ profile_id if profile_id else ""), title = job.title, variant = "text" %}{% include "partials/save_button.html" %}{% endwith %}
     </div>
   </div>
 
-  {% if job.closed_at %}<p class="banner banner-gap job-banner">This posting has closed. It stays here so your tracker still makes sense.</p>
+  {% if job.closed_at %}<p class="banner banner-closed job-banner">This posting has closed. It stays here so your tracker still makes sense.</p>
   {% elif not job.visible %}<p class="banner banner-muted job-banner">This posting is more than 45 days old, so it's hidden from feeds.</p>{% endif %}
 
   <div class="report-grid">

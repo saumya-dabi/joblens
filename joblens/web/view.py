@@ -2,8 +2,9 @@
 
 from __future__ import annotations
 
+import math
 import re
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 from typing import Any
 
 SOURCE_LABELS = {
@@ -286,3 +287,13 @@ def order_by_shown_score(items: list[dict[str, Any]]) -> list[dict[str, Any]]:
     """Page 1 best fit first by the score each card shows (audit RA-3). The sort is stable, so equal shown scores
     keep their Stage 2 order."""
     return sorted(items, key=lambda it: -shown_score(it))
+
+
+def reset_countdown(now: datetime | None = None) -> str:
+    """Time until the free deep checks reset at 00:00 UTC, as DESIGN.md writes it: "5 h 12 min", "1 min"."""
+    now = now or datetime.now(UTC)
+    now = now.astimezone(UTC) if now.tzinfo else now.replace(tzinfo=UTC)
+    midnight = (now + timedelta(days=1)).replace(hour=0, minute=0, second=0, microsecond=0)
+    mins = max(1, math.ceil((midnight - now).total_seconds() / 60))
+    h, m = divmod(mins, 60)
+    return f"{h} h {m} min" if h else f"{m} min"

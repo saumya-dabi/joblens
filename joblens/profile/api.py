@@ -64,15 +64,21 @@ class _InMemoryParser(MultiPartParser):
     spool_max_size = 64 * 1024 * 1024  # keep the uploaded file in memory; the body is already capped
 
 
+def _too_large(max_bytes: int) -> str:
+    """DESIGN.md Forms: name the problem and the recovery."""
+    mb = max(1, max_bytes // (1024 * 1024))
+    return f"This file is over {mb} MB. Upload a PDF, DOCX or TXT under {mb} MB."
+
+
 async def _read_capped(request: Request, limit: int) -> bytes:
     declared = request.headers.get("content-length")
     if declared and declared.isdigit() and int(declared) > limit:
-        raise HTTPException(413, "The file is too large.")
+        raise HTTPException(413, _too_large(limit - MULTIPART_OVERHEAD))
     chunks, size = [], 0
     async for chunk in request.stream():
         size += len(chunk)
         if size > limit:
-            raise HTTPException(413, "The file is too large.")
+            raise HTTPException(413, _too_large(limit - MULTIPART_OVERHEAD))
         chunks.append(chunk)
     return b"".join(chunks)
 
@@ -98,7 +104,7 @@ async def _read_upload(request: Request, max_bytes: int) -> tuple[bytes, dict[st
     await upload.close()
     fields = {k: v for k, v in form.items() if isinstance(v, str)}
     if len(data) > max_bytes:
-        raise HTTPException(413, f"The file is larger than {max_bytes // (1024 * 1024)} MB.")
+        raise HTTPException(413, _too_large(max_bytes))
     return data, fields
 
 

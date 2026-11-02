@@ -586,7 +586,7 @@ def test_deep_check_bar_running_state_in_polite_live_region():
     assert "<progress" in html
     assert 'aria-label="Deep check progress"' in html
     assert 'aria-busy="true"' in html
-    assert "Checking 6 jobs" in html
+    assert "Checking 3 jobs" in html  # RA-28: the number still unchecked (3 of 6 done), not the batch size
     assert 'class="spinner"' in html
 
 
@@ -639,7 +639,7 @@ def test_deep_check_bar_limit_state():
     }
     html = tpl.render(deep=deep, profile_id=1, ids="1,2,3,4,5,6,7,8,9,10", use_llm=True, message=None)
     assert "You've used today's 3 free deep checks." in html
-    assert "They reset at 00:00 UTC." in html
+    assert re.search(r"They reset at 00:00 UTC, in (\d+ h )?\d+ min\.", html)  # RA-28: the countdown
     assert "Sign in free for unlimited checks." in html
     assert "Estimates keep working." in html
     assert "/auth/login/google" in html

@@ -29,15 +29,18 @@
       <div class="field-row">
         <div class="field{% if errors.get('total_years') %} has-error{% endif %}">
           <label for="f-total_years">Years of experience</label>
-          <input id="f-total_years" name="total_years" type="number" min="0" max="60" step="0.5" inputmode="decimal" value="{{ profile.total_years }}"{% if errors.get('total_years') %} aria-invalid="true" aria-describedby="e-total_years"{% endif %}>
+          <input id="f-total_years" name="total_years" type="number" min="0" max="60" step="0.5" inputmode="decimal" value="{{ profile.total_years }}" aria-describedby="h-total_years{% if errors.get('total_years') %} e-total_years{% endif %}"{% if errors.get('total_years') %} aria-invalid="true"{% endif %}>
+          <p class="hint" id="h-total_years">Read from the dates on your resume. Half years are fine.</p>
           {% if errors.get('total_years') %}<p class="field-error" id="e-total_years">{{ errors.total_years }}</p>{% endif %}
         </div>
         <div class="field">
           <label for="f-seniority_level">Current level</label>
-          <select id="f-seniority_level" name="seniority_level">
+          <select id="f-seniority_level" name="seniority_level" aria-describedby="h-seniority_level{% if errors.get('seniority_level') %} e-seniority_level{% endif %}"{% if errors.get('seniority_level') %} aria-invalid="true"{% endif %}>
             <option value="">Not sure</option>
             {% for s in SENIORITIES %}<option value="{{ s }}"{% if profile.seniority == s %} selected{% endif %}>{{ view.SENIORITY_LABELS[s] }}</option>{% endfor %}
           </select>
+          <p class="hint" id="h-seniority_level">Your level now. Set the levels you want under What you want.</p>
+          {% if errors.get('seniority_level') %}<p class="field-error" id="e-seniority_level">{{ errors.seniority_level }}</p>{% endif %}
         </div>
       </div>
       {{ chips("skills", "Skills", profile.skills, "We look for these in each job posting. Commas or new lines.", "Add a skill", commas=True, rows=5, disabled=locked) }}
@@ -53,12 +56,12 @@
       </div>
       {{ chips("countries", "Countries", prefs.countries, "Two-letter codes or names, e.g. IN, DE, United States.", "Add a country", commas=True, rows=2) }}
 
-      <fieldset class="field">
+      <fieldset class="field" aria-describedby="h-seniority">
         <legend>Levels you want</legend>
         <div class="checks">
           {% for s in SENIORITIES %}<label class="check"><input type="checkbox" name="seniority" value="{{ s }}"{% if s in (prefs.seniority or []) %} checked{% endif %}> <span>{{ view.SENIORITY_LABELS[s] }}</span></label>{% endfor %}
         </div>
-        <p class="hint">Jobs within one level of these are kept.</p>
+        <p class="hint" id="h-seniority">Jobs within one level of these are kept.</p>
       </fieldset>
 
       <div class="field-row">
@@ -76,11 +79,12 @@
       </div>
       <p class="hint" id="h-salary">Only applied when a job states pay in the same currency.</p>
 
-      <fieldset class="field">
+      <fieldset class="field" aria-describedby="h-job_types">
         <legend>Job types</legend>
         <div class="checks">
           {% for k, label in view.JOB_TYPE_LABELS.items() %}<label class="check"><input type="checkbox" name="job_types" value="{{ k }}"{% if k in (prefs.job_types or []) %} checked{% endif %}> <span>{{ label }}</span></label>{% endfor %}
         </div>
+        <p class="hint" id="h-job_types">None ticked keeps every type. Jobs that don't state a type are always kept.</p>
       </fieldset>
       {{ chips("industries", "Industries", prefs.industries, "Optional. Helps the ranking, never filters.", "Add an industry", rows=2) }}
       {{ chips("dealbreakers", "Dealbreakers", prefs.dealbreakers, "A job is hidden when its title or description contains one, e.g. unpaid, night shift.", "Add a dealbreaker", commas=True, rows=2) }}

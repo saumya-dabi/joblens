@@ -4,7 +4,7 @@
   {% for s in statuses %}
   {%- set items = columns.get(s, []) -%}
   <section class="col col-{{ s }}" aria-labelledby="col-{{ s }}">
-    <h2 class="col-h" id="col-{{ s }}"><span class="col-name">{{ STATUS_LABELS[s] }}</span> <span class="col-count" aria-label="{{ items|length }} jobs">{{ items|length }}</span></h2>
+    <h2 class="col-h" id="col-{{ s }}"><span class="col-name">{{ STATUS_LABELS[s] }}</span> <span class="col-count" aria-label="{{ items|length }} {{ 'job' if items|length == 1 else 'jobs' }}">{{ items|length }}</span></h2>
     <ul class="col-list">
       {% for r in items %}
       <li class="tcard{% if r.closed %} is-closed{% endif %}{% if focus_job is defined and focus_job == r.job_id %} is-moved{% endif %}">

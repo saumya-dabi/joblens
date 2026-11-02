@@ -107,13 +107,16 @@
     var maxMb = parseInt(form.getAttribute("data-max-mb") || "5", 10);
     var okExt = /\.(pdf|docx|txt)$/i;
 
-    function setErr(msg) { err.textContent = msg || ""; err.hidden = !msg; }
+    function setErr(msg) {
+      err.textContent = msg || ""; err.hidden = !msg;
+      if (msg) input.setAttribute("aria-invalid", "true"); else input.removeAttribute("aria-invalid");
+    }
     function size(n) { return n < 1048576 ? Math.max(1, Math.round(n / 1024)) + " KB" : (n / 1048576).toFixed(1) + " MB"; }
     function check(f) {
-      if (!f) return "Choose a resume file first.";
-      if (!okExt.test(f.name)) return "That file type isn't supported. Use a PDF, DOCX or TXT file.";
-      if (f.size === 0) return "That file is empty.";
-      if (f.size > maxMb * 1048576) return "That file is " + size(f.size) + "; the limit is " + maxMb + " MB.";
+      if (!f) return "No file chosen yet. Press Upload your resume and pick a PDF, DOCX or TXT file.";
+      if (!okExt.test(f.name)) return "That file type isn't supported. Upload a PDF, DOCX or TXT resume.";
+      if (f.size === 0) return "This file is empty. Upload a PDF, DOCX or TXT resume with text in it.";
+      if (f.size > maxMb * 1048576) return "This file is " + size(f.size) + ", over " + maxMb + " MB. Upload a PDF, DOCX or TXT under " + maxMb + " MB.";
       return "";
     }
     function show(f) {
@@ -122,8 +125,11 @@
       var problem = f ? check(f) : "";
       dz.classList.toggle("has-file", !!f && !problem);
       setErr(problem);
+      return problem;
     }
-    input.addEventListener("change", function () { show(input.files[0]); });
+    // Picking a file is the action (DESIGN.md: one primary, "Upload your resume"): a valid file submits at once.
+    function pick(f) { if (f && !show(f)) { if (form.requestSubmit) form.requestSubmit(); else submit.click(); } }
+    input.addEventListener("change", function () { pick(input.files[0]); });
     ["dragenter", "dragover"].forEach(function (ev) {
       dz.addEventListener(ev, function (e) { e.preventDefault(); dz.classList.add("is-over"); });
     });
@@ -134,7 +140,7 @@
       var files = e.dataTransfer && e.dataTransfer.files;
       if (files && files.length) {
         try { var dt = new DataTransfer(); dt.items.add(files[0]); input.files = dt.files; } catch (_) { /* old browsers */ }
-        show(files[0]);
+        pick(files[0]);
       }
     });
     window.addEventListener("dragover", function (e) { e.preventDefault(); });
@@ -167,7 +173,7 @@
         }
         var detail = body.detail;
         if (Array.isArray(detail)) detail = detail.map(function (d) { return d.msg; }).join("; ");
-        fail(detail || "We couldn't read that file (error " + xhr.status + "). Try another format.");
+        fail(detail || "We couldn't read that file (error " + xhr.status + "). Upload it again, or try it as a PDF, DOCX or TXT.");
       };
       xhr.onerror = function () { fail("The upload didn't go through. Check your connection and try again."); };
       xhr.send(fd);
@@ -532,14 +538,12 @@
 
     /* sign-in providers + Gmail sync */
     function renderProviders(d) {
+      // The buttons (with their inline brand marks) come from the server; the script only hides them once signed in.
       var list = $("providers"), status = $("signin-status");
       var user = d.user;
-      list.innerHTML = "";
-      (d.providers || []).forEach(function (p) {
-        if (p.enabled && !user) {
-          list.appendChild(el("li", {}, [el("a", { cls: "btn btn-secondary", href: "/auth/login/" + encodeURIComponent(p.id) + "?next=/connect", text: "Sign in with " + p.name })]));
-        }
-      });
+      if (user) {
+        Array.prototype.forEach.call(list.querySelectorAll("li[data-provider]"), function (li) { li.hidden = true; });
+      }
       var google = (d.providers || []).filter(function (p) { return p.id === "google"; })[0];
       var anyOn = (d.providers || []).some(function (p) { return p.enabled; });
       pill("auth", anyOn ? "Live" : "Coming soon", anyOn);
@@ -553,14 +557,16 @@
       }
       var gbox = $("gmail-box");
       if (user && user.google_gmail) { gbox.hidden = false; }
-      else if (google && google.enabled && google.gmail) {
+      else if (google && google.enabled && google.gmail && !list.querySelector("[data-gmail-connect]")) {
         gbox.hidden = true;
-        list.appendChild(el("li", {}, [el("a", { cls: "btn btn-secondary", href: "/auth/login/google?gmail=1&next=/connect", text: "Connect Gmail alerts (read-only)" })]));
+        list.appendChild(el("li", { "data-gmail-connect": "1" }, [el("a", { cls: "btn btn-secondary", href: "/auth/login/google?gmail=1&next=/connect", text: "Connect Gmail alerts (read-only)" })]));
       }
     }
     function loadProviders() {
       api("GET", "/api/auth/providers").then(function (res) {
         if (res.ok && res.data && res.data.providers) { renderProviders(res.data); return; }
+        // The server already rendered a working button for each configured provider: never contradict it.
+        if ($("providers").querySelector("li[data-provider] a")) { pill("auth", "Live", true); return; }
         pill("auth", "Coming soon");
         $("signin-status").textContent = unavailable(res.status) || res.status === 0 ? "Sign-in isn't available yet. Guest mode keeps working." : "Couldn't load the sign-in options (error " + res.status + ").";
       });
@@ -659,48 +665,61 @@
     closeMenus(inside);
   });
 
-  /* ---------- copy passing bullets (fit report) ---------- */
+  /* ---------- copy passing bullets (fit report) ----------
+     RA-30: the button is `hidden` in the markup (it can't work without this script) and shown here; the result is
+     said in the polite #copy-status; when the clipboard API is missing or refuses, the bullets are selected instead
+     so the reader can copy them by hand. textContent only, never innerHTML. */
+  function showCopyButtons(root) {
+    Array.prototype.forEach.call((root || document).querySelectorAll("[data-copy-bullets][hidden]"), function (b) {
+      b.removeAttribute("hidden");
+    });
+  }
   document.addEventListener("click", function (e) {
     var btn = e.target && e.target.closest ? e.target.closest("[data-copy-bullets]") : null;
     if (!btn) return;
     var container = btn.closest(".panel") || document;
-    var nodes;
-    try {
-      nodes = container.querySelectorAll(".bullets li:has(.guard.pass) .text");
-    } catch (_) {
-      nodes = [];
-      Array.prototype.forEach.call(container.querySelectorAll(".bullets li"), function (li) {
-        if (li.querySelector(".guard.pass")) {
-          var t = li.querySelector(".text");
-          if (t) nodes.push(t);
-        }
-      });
-    }
+    var status = document.getElementById("copy-status");
+    function say(msg) { if (status) { status.textContent = ""; window.setTimeout(function () { status.textContent = msg; }, 50); } }
+    var nodes = [];
+    Array.prototype.forEach.call(container.querySelectorAll(".bullets li"), function (li) {
+      if (li.querySelector(".guard.pass")) {
+        var t = li.querySelector(".text");
+        if (t) nodes.push(t);
+      }
+    });
     var lines = [];
-    Array.prototype.forEach.call(nodes, function (el) {
+    nodes.forEach(function (el) {
       var s = (el.textContent || "").trim();
       if (s) lines.push(s);
     });
-    if (!lines.length) return;
+    if (!lines.length) { say("There are no passing bullets to copy."); return; }
     var text = lines.join("\n");
+    var n = lines.length + (lines.length === 1 ? " bullet" : " bullets");
+    function selectThem() {
+      try {
+        var sel = window.getSelection(), range = document.createRange();
+        var list = nodes[0].closest(".bullets") || nodes[0];
+        range.selectNodeContents(list);
+        sel.removeAllRanges(); sel.addRange(range);
+      } catch (_) { /* nothing more we can do */ }
+      say("Couldn't copy automatically. The bullets are selected: press Ctrl+C, or Cmd+C on a Mac, to copy them.");
+    }
     if (navigator.clipboard && navigator.clipboard.writeText) {
       navigator.clipboard.writeText(text).then(function () {
-        var prev = btn.textContent;
-        btn.textContent = "Copied!";
-        window.setTimeout(function () {
-          btn.textContent = prev;
-        }, 2000);
-      }).catch(function () {});
+        say("Copied " + n + " to the clipboard.");
+      }, selectThem);
+    } else {
+      selectThem();
     }
   });
 
-  function init(root) { enhanceChips(root); openWideDetails(root); }
+  function init(root) { enhanceChips(root); openWideDetails(root); showCopyButtons(root); }
   document.addEventListener("DOMContentLoaded", function () {
     enhanceUpload();
     enhanceHeroUpload();
     enhanceConnect();
     init(document);
     focusRequested();
-    if (window.htmx) window.htmx.onLoad(function (el) { enhanceChips(el); });
+    if (window.htmx) window.htmx.onLoad(function (el) { enhanceChips(el); showCopyButtons(el); });
   });
 })();

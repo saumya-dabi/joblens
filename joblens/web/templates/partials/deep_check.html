@@ -20,7 +20,7 @@
     {% if limited %}
       <div class="deep-limit-content" role="status">
         <h2 id="deep-h" class="deep-h">Deep check</h2>
-        <p>You've used today's {{ GUEST_DAILY_LIMIT|default(3) }} free deep checks. They reset at 00:00 UTC. Sign in free for unlimited checks. Estimates keep working.</p>
+        <p>You've used today's {{ GUEST_DAILY_LIMIT|default(3) }} free deep checks. They reset at 00:00 UTC, in {{ reset_countdown(now if now is defined else none) }}. Sign in free for unlimited checks. Estimates keep working.</p>
         {% if trial.providers %}
         <div class="trial-auth-buttons">
           {% for p in trial.providers %}<a class="btn btn-secondary btn-sm" href="/auth/login/{{ p.id }}?next=/p/{{ profile_id }}/feed">Sign in with {{ p.name }}</a>{% endfor %}
@@ -84,7 +84,7 @@
     <a class="btn btn-secondary{{ ' btn-sm' if st != 'none' else '' }}" href="/demo" rel="nofollow">Try the interactive demo</a>
     {% endif %}
     {% elif active %}
-    <button class="btn btn-secondary" type="button" aria-busy="true" disabled>Checking {{ n_total }} jobs&hellip;</button>
+    <button class="btn btn-secondary" type="button" aria-busy="true" disabled>Checking {{ [n_total - n_done, 1]|max }} {{ "job" if (n_total - n_done) == 1 else "jobs" }}&hellip;</button>
     <span class="spinner" aria-hidden="true"></span>
     {% endif %}
   </div>

@@ -61,6 +61,7 @@ templates.env.globals.update(
     CAP_ONE_GAP=CAP_ONE_GAP,
     CAP_MULTI_GAP=CAP_MULTI_GAP,
     GUEST_DAILY_LIMIT=GUEST_DAILY_LIMIT,
+    reset_countdown=view.reset_countdown,
 )
 
 router = APIRouter(include_in_schema=False)
@@ -279,6 +280,18 @@ def _extension_download() -> tuple[str, str]:
     return version, _static_url(f"extension/joblens-extension-{version}.zip")
 
 
+def _sign_in_providers(request: Request) -> list[dict[str, Any]]:
+    """Google, GitHub, LinkedIn: a working sign-in button when the provider's client id and secret are configured,
+    "coming soon" otherwise (one rule for all three; joblens.auth.providers.credentials)."""
+    from joblens.auth.providers import PROVIDERS, credentials
+
+    settings = request.app.state.settings
+    return [
+        {"id": p.id, "name": p.name, "enabled": credentials(settings, p.id) is not None}
+        for p in PROVIDERS.values()
+    ]
+
+
 @router.get("/connect", response_class=HTMLResponse)
 def connect_page(request: Request):
     """The P6 connect page. Server-side it only needs the session; paste, alert import, pairing, sign-in and Gmail
@@ -299,6 +312,7 @@ def connect_page(request: Request):
         _sid=sid,
         page="connect",
         connect_profile_id=_latest_profile_id(request, sid),
+        sign_in_providers=_sign_in_providers(request),
         extension_version=extension_version,
         extension_zip_url=extension_zip_url,
         my_jobs=mine,
@@ -963,13 +977,17 @@ def _tracker_or_error(request: Request):
 async def save_toggle(job_id: int, request: Request):
     form = await request.form()
     nxt = _safe_next(str(form.get("next") or ""), "/saved")
+    variant = (
+        "text" if form.get("variant") == "text" else "icon"
+    )  # the job page's text "Save" button keeps its form
     try:
         t, owner = _tracker_or_error(request)
     except PageError as err:
         if is_htmx(request):
             return render(
-                request, "partials/save_button.html", job_id=job_id, status=None, error=err.title, nxt=nxt
-            )
+                request, "partials/save_button.html", job_id=job_id, status=None, error=err.title, nxt=nxt,
+                variant=variant,
+            )  # fmt: skip
         return error_page(request, err)
     conn = _db(request)
     action = form.get("action", "save")
@@ -984,7 +1002,7 @@ async def save_toggle(job_id: int, request: Request):
             if is_htmx(request):
                 return render(
                     request, "partials/save_button.html", job_id=job_id, status=None,
-                    error="Couldn't save this job.", nxt=nxt,
+                    error="Couldn't save this job.", nxt=nxt, variant=variant,
                 )  # fmt: skip
             return error_page(request, _not_found("job"))
         status = t.saved_status_map(conn, owner, [job_id]).get(job_id, "saved")
@@ -1003,6 +1021,7 @@ async def save_toggle(job_id: int, request: Request):
             title=title,
             error=None,
             nxt=nxt,
+            variant=variant,
         )
     return _redirect(nxt)
 
@@ -1015,6 +1034,38 @@ def _board_ctx(request: Request, t: Any, owner: Any, **extra: Any) -> dict[str, 
     return {"columns": columns, "statuses": list(t.STATUSES), "rows": rows, **extra}
 
 
+def _with_scores(request: Request, rows: list[dict[str, Any]]) -> tuple[list[dict[str, Any]], int | None]:
+    """DESIGN.md Saved (RA-15): each saved job carries the one score the feed and the job page show, scored for the
+    session's own newest profile (job_detail: the cached deep check when there is one, else the estimate)."""
+    sid = _sid(request)
+    profile_id = profile_store.latest_profile_id(_db(request), sid) if sid else None
+    if not rows or profile_id is None:
+        return rows, profile_id
+    from joblens.jobs.detail import job_detail
+
+    owner = _owner(request)
+    llm = bool(request.app.state.settings.llm_enabled)
+    out = []
+    for r in rows:
+        r = dict(r)
+        try:
+            d = job_detail(
+                _db(request), int(r["job_id"]), profile_id=profile_id, owner=owner, llm_enabled=llm
+            )
+        except Exception:  # pragma: no cover - the list still renders, unscored
+            log.exception("saved score failed")
+            d = None
+        if d:
+            sc = d.get("score") or {}
+            r["score"] = sc.get("score")
+            r["evidence"] = sc.get("evidence") or {}
+            r["fit"] = d.get("fit")
+            r["sources"] = d.get("sources") or []
+            r["pay"] = view.salary_label(d)
+        out.append(r)
+    return out, profile_id
+
+
 @router.get("/saved", response_class=HTMLResponse)
 def saved_page(request: Request, status: str = ""):
     t, owner = _tracker(), _owner(request)
@@ -1022,10 +1073,12 @@ def saved_page(request: Request, status: str = ""):
     statuses = list(t.STATUSES) if t else list(view.STATUS_LABELS)
     if t is not None and owner is not None:
         rows = t.list_saved(_db(request), owner, status=status if status in statuses else None)
+    rows, profile_id = _with_scores(request, rows)
     return render(
         request,
         "saved.html",
         page="saved",
+        profile_id=profile_id,
         rows=rows,
         statuses=statuses,
         status=status if status in statuses else "",
@@ -1080,10 +1133,12 @@ async def _tracker_update(job_id: int, request: Request):
         return _redirect(nxt)
     target = request.headers.get("hx-target", "")
     if target.startswith("saved-row-"):
-        rows = [r for r in t.list_saved(conn, owner) if int(r.get("job_id", 0)) == job_id]
+        rows, profile_id = _with_scores(
+            request, [r for r in t.list_saved(conn, owner) if int(r.get("job_id", 0)) == job_id]
+        )
         return render(
             request, "partials/saved_row.html", r=rows[0] if rows else None, job_id=job_id, statuses=list(t.STATUSES),
-            announce=announce,
+            announce=announce, profile_id=profile_id,
         )  # fmt: skip
     return render(
         request, "partials/board.html", **_board_ctx(request, t, owner, focus_job=job_id, announce=announce)

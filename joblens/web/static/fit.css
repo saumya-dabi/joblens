@@ -3,7 +3,7 @@
    macro), .capnote, .receipt, .emap / .erow (the evidence-map rows both pages share), .bullets, .talk, .skel. */
 
 /* ---------- page heads ---------- */
-.fit-page .crumbs, .job-page .crumbs { margin: var(--s5) 0 0; font-size: var(--t-sm); }
+.fit-page .crumbs, .job-page .crumbs { margin: var(--s5) 0 0; font-size: 0.9375rem; }
 .fit-page .crumbs a, .job-page .crumbs a { color: var(--ink-2); }
 .fit-head { padding-block: var(--s5) var(--s5); }
 .fit-head .lead { margin: 0; }
@@ -11,20 +11,10 @@
 .fit-narrow { max-width: 760px; }
 
 /* ---------- job detail header ---------- */
-.job-page .job-head { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: var(--s4) var(--s6);
-  align-items: start; padding: var(--s5) 0 var(--s6); margin: 0; border-bottom: 0; }
-.job-page .job-h1 { margin: 0 0 var(--s2); max-width: 30ch; }
-.job-page .job-co-lg { font-size: var(--t-md); }
-.job-page .job-meta { margin-top: var(--s3); }
-.job-page .sources-row { margin-top: var(--s4); gap: var(--s2); }
-.job-page .sources-row .badges { display: flex; flex-wrap: wrap; gap: var(--s2); list-style: none; margin: 0; padding: 0; }
-.job-page .sources-label { font-size: var(--t-sm); color: var(--ink-3); font-weight: 700; }
-.job-page .job-head-actions { display: flex; flex-wrap: wrap; gap: var(--s3); justify-content: end; align-items: center; }
-.job-page .job-head-actions .save-form { display: contents; }
-.job-page .job-head-actions .save-form .btn-sm { min-height: 44px; padding: 0 18px; font-size: var(--t-base); }
 .job-banner { margin: 0 0 var(--s5); }
-.banner-gap { background: var(--gap-bg); border-color: var(--gap); color: var(--gap-ink); }
-.banner-muted { background: var(--paper); border-color: var(--rule-2); color: var(--ink-2); }
+/* RA-23: a closed posting is a fact, not a verdict: neutral ground, ink muted, never the gap colour */
+.banner-closed { background: var(--ground); border-color: var(--rule-strong); color: var(--ink-2); }
+.banner-muted { background: var(--paper); border-color: var(--rule-strong); color: var(--ink-2); }
 
 /* ---------- panel layout (app.css handles .report-grid and .rail) ---------- */
 .side { position: sticky; top: calc(var(--bar-h) + var(--s4)); display: grid; gap: var(--s4); min-width: 0; }
@@ -109,12 +99,12 @@
 
 /* ---------- progress skeleton while the report is made ---------- */
 .skel { display: block; border-radius: var(--r-sm); background: var(--rule); opacity: 0.7; }
-.skel-tile { height: 58px; } .skel-line { height: 46px; background: var(--chart); border: 1px solid var(--rule); }
+.skel-tile { height: 58px; } .skel-line { height: 46px; background: var(--ground); border: 1px solid var(--rule); }
 
 /* ---------- Tailored bullets ---------- */
-.guardsum { display: inline-flex; align-items: center; gap: var(--s2); font-weight: 700; font-size: var(--t-sm);
-  color: var(--strong-ink); white-space: nowrap; }
-.guardsum-flag { color: var(--partial-ink); }
+.guardsum { display: inline-flex; align-items: center; gap: var(--s2); font-weight: 700; font-size: 0.9375rem;
+  color: var(--strong); white-space: nowrap; }
+.guardsum-flag { color: var(--partial); }
 .bullets { list-style: none; padding: 0; margin: 18px 0 0; }
 .bullets li { display: grid; grid-template-columns: 56px minmax(0, 1fr); gap: 4px 16px; padding: 14px 0; border-top: 1px solid var(--rule); }
 .bullets .from { font: 600 .8125rem/1.6 var(--font-data); color: var(--lens); }
@@ -142,9 +132,8 @@
 .check-form input:not([type="radio"]) { width: 100%; }
 .check-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr)); gap: var(--s4); }
 .check-actions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s3) var(--s4); margin-top: var(--s2); }
-.trial-remaining { font-size: var(--t-sm); color: var(--ink-2); }
-.trial-remaining .cost-left { color: var(--ink-3); }
-.resume-choice { border: 1px solid var(--rule); border-radius: var(--r-sm); padding: var(--s3) var(--s4) var(--s2); margin: 0; background: var(--chart); }
+.trial-remaining { font-size: 0.9375rem; color: var(--ink-2); }
+.resume-choice { border: 1px solid var(--rule); border-radius: var(--r-sm); padding: var(--s3) var(--s4) var(--s2); margin: 0; background: var(--ground); }
 .resume-choice legend { font-weight: 700; padding: 0 var(--s1); }
 .resume-choice .radio { display: flex; gap: var(--s2); align-items: baseline; margin: var(--s1) 0; min-height: 32px; }
 .resume-choice .radio input { accent-color: var(--ink); }

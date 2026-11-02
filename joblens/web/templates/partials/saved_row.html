@@ -1,13 +1,32 @@
-{% from "_macros.html" import icon %}
+{#- Saved (DESIGN.md v2 Saved, RA-15): the compact card: the shared score block (estimate or checked, the cap on its
+    bar) and at most one evidence line from partials/fit_badge.html, the title link, company · place, the meta row, then
+    the stage select, the note and Remove. Every control is a real button or select. -#}
+{% from "_macros.html" import icon, source_text %}
 {% if r %}
-<li class="saved-row{% if r.closed %} is-closed{% endif %}" id="saved-row-{{ r.job_id }}">
-  <div class="saved-main">
-    <a class="saved-title" href="/jobs/{{ r.job_id }}">{{ r.title }}</a>
-    <p class="job-co"><span class="co">{{ r.company_name }}</span>{% if r.location_raw %} <span class="sep" aria-hidden="true">·</span> {{ r.location_raw }}{% endif %}
-      {% if r.closed %}<span class="tag tag-closed">Posting closed</span>{% endif %}</p>
-    <p class="saved-meta">{{ icon("clock", cls="icon-xs") }} Updated {{ age_label(r.updated_at) }}{% if r.posted_at %} · posted {{ age_label(r.posted_at) }}{% endif %}</p>
-  </div>
-  <form class="saved-edit" method="post" action="/tracker/{{ r.job_id }}" hx-patch="/tracker/{{ r.job_id }}" hx-target="#saved-row-{{ r.job_id }}" hx-swap="outerHTML">
+{%- set closed = r.closed -%}
+{%- set p_q = ("?p=" ~ profile_id) if profile_id is defined and profile_id else "" -%}
+<li class="scard" id="saved-row-{{ r.job_id }}">
+  <article class="job{% if closed %} closed{% endif %}" aria-labelledby="st-title-{{ r.job_id }}">
+    {% if r.score is defined and (r.score is not none or r.fit) %}
+    <div class="fit-slot">
+      {%- set it = {"job_id": r.job_id, "score": r.score, "evidence": r.evidence, "closed": closed} -%}
+      {% with fit = r.fit, jid = r.job_id, match_score = r.score, closed = closed, it = it, one_line = true, profile_id = (profile_id if profile_id is defined else none) %}
+        {% include "partials/fit_badge.html" %}
+      {% endwith %}
+    </div>
+    {% endif %}
+    <div class="head">
+      <h2 class="title job-title" id="st-title-{{ r.job_id }}"><a href="/jobs/{{ r.job_id }}{{ p_q }}">{{ r.title }}</a></h2>
+      <p class="job-co">{{ r.company_name }}{% if r.location_raw %} · {{ r.location_raw }}{% endif %}</p>
+      <p class="meta">
+        <span class="age">{{ ("Closed " ~ age_label(r.closed_at)) if closed else ("Posted " ~ age_label(r.posted_at) if r.posted_at else "Date not stated") }}</span>
+        <span>{{ STATUS_LABELS[r.status] }} {{ age_label(r.updated_at) }}</span>
+        {% if r.pay is defined %}<span>{{ r.pay or "Pay not stated" }}</span>{% endif %}
+        {% if r.sources %}{{ source_text(r.sources) }}{% endif %}
+      </p>
+    </div>
+  </article>
+  <form class="scard-edit" method="post" action="/tracker/{{ r.job_id }}" hx-patch="/tracker/{{ r.job_id }}" hx-target="#saved-row-{{ r.job_id }}" hx-swap="outerHTML">
     <input type="hidden" name="next" value="/saved">
     <div class="field">
       <label for="ss-{{ r.job_id }}">Stage</label>
@@ -17,19 +36,18 @@
     </div>
     <div class="field field-grow">
       <label for="sn-{{ r.job_id }}">Note</label>
-      <textarea id="sn-{{ r.job_id }}" name="note" rows="2" maxlength="2000" placeholder="Referral, recruiter, next step…">{{ r.note or "" }}</textarea>
+      <textarea id="sn-{{ r.job_id }}" name="note" rows="1" maxlength="2000" placeholder="Referral, recruiter, next step…">{{ r.note or "" }}</textarea>
     </div>
-    <div class="saved-actions">
+    <div class="scard-actions">
       <button class="btn btn-secondary btn-sm" type="submit">Save changes</button>
-      {% if r.apply_url %}<a class="btn btn-quiet btn-sm" href="{{ r.apply_url }}" rel="noopener nofollow" target="_blank">Apply {{ icon("external", cls="icon-xs") }}<span class="visually-hidden"> (opens in a new tab)</span></a>{% endif %}
     </div>
   </form>
-  <form class="saved-remove" method="post" action="/tracker/{{ r.job_id }}" hx-post="/tracker/{{ r.job_id }}" hx-target="#saved-row-{{ r.job_id }}" hx-swap="outerHTML">
+  <form class="scard-remove" method="post" action="/tracker/{{ r.job_id }}" hx-post="/tracker/{{ r.job_id }}" hx-target="#saved-row-{{ r.job_id }}" hx-swap="outerHTML">
     <input type="hidden" name="action" value="remove"><input type="hidden" name="next" value="/saved">
     <button class="btn-link btn-link-danger" type="submit">{{ icon("trash", cls="icon-xs") }} Remove<span class="visually-hidden"> {{ r.title }}</span></button>
   </form>
 </li>
 {% else %}
-<li class="saved-row saved-row-gone" id="saved-row-{{ job_id }}">Removed.</li>
+<li class="scard scard-gone" id="saved-row-{{ job_id }}">Removed.</li>
 {% endif %}
 {% if announce %}<div id="announcer" hx-swap-oob="innerHTML">{{ announce }}</div>{% endif %}

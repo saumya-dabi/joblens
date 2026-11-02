@@ -164,7 +164,7 @@
       {% endfor %}
     </ul>
     {% if n_ok > 0 %}
-    <div class="bullet-actions"><button class="btn btn-quiet" type="button" data-copy-bullets>Copy the {{ n_ok }} passing bullet{{ 's' if n_ok != 1 else '' }}</button></div>
+    <div class="bullet-actions"><button class="btn btn-quiet" type="button" data-copy-bullets hidden>Copy the {{ n_ok }} passing bullet{{ 's' if n_ok != 1 else '' }}</button><p class="visually-hidden" id="copy-status" role="status" aria-live="polite"></p></div>
     {% endif %}
     {% else %}
     <p class="empty-note">No resume line overlaps this job's requirements closely enough to tailor.</p>
