@@ -745,22 +745,22 @@ fieldset[disabled] { opacity: 0.7; }
 .quiet-link { display: inline-flex; align-items: center; min-height: 44px; color: var(--ink-2); font-weight: 700; font-size: var(--t-sm); }
 .quiet-link:hover { color: var(--ink); }
 
-/* ---------- upload /start ---------- */
+/* ---------- upload /start (v2, Task D9) ---------- */
 .start-grid { display: grid; grid-template-columns: minmax(0, 1.45fr) minmax(0, 1fr); gap: var(--s6) var(--s7); align-items: start; }
-.upload { display: grid; gap: var(--s5); }
+.upload { display: grid; gap: var(--s5); background: var(--paper); border: 1px solid var(--rule); border-radius: 10px; }
 .dropzone { display: grid; justify-items: center; text-align: center; gap: var(--s2); padding: var(--s7) var(--s5); font-weight: 400;
-  border: var(--line) dashed var(--rule-2); border-radius: var(--r-sm); background: var(--chart); cursor: pointer;
+  border: 1px dashed var(--rule-strong); border-radius: 8px; background: var(--ground); cursor: pointer;
   transition: border-color 150ms var(--ease-out), background-color 150ms var(--ease-out); }
 .dropzone .icon-xl { color: var(--ink); }
 .dropzone:hover, .dropzone.is-over { border-color: var(--ink); background: var(--paper); }
 .dropzone.has-file { border-style: solid; border-color: var(--ink); background: var(--paper); }
 .dz-title { font-size: var(--t-md); font-weight: 700; line-height: 1.3; text-wrap: balance; max-width: 26ch; }
 .dz-link { text-decoration: underline; text-decoration-thickness: 1.5px; text-decoration-color: var(--ink); text-underline-offset: 0.2em; }
-.dz-hint { color: var(--ink-3); font-size: var(--t-sm); }
+.dz-hint { color: var(--ink-3); font-size: 0.8125rem; }
 .dz-file { font-weight: 700; color: var(--ink); overflow-wrap: anywhere; }
 .file-input { position: absolute; width: 1px; height: 1px; opacity: 0; }
 .file-input:focus-visible { outline: none; box-shadow: none; }
-.upload:has(.file-input:focus-visible) .dropzone { border-color: var(--ink); outline: 2px solid var(--ink); outline-offset: 2px; box-shadow: 0 0 0 5px var(--lit); }
+.upload:has(.file-input:focus-visible) .dropzone { border-color: var(--lens); outline: 2px solid var(--lens); outline-offset: 2px; }
 .upload .form-error { margin: 0; }
 .upload-progress p { margin: 6px 0 0; font-weight: 700; }
 .upload-foot { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s3) var(--s5); padding-top: var(--s5); border-top: 1px solid var(--rule); }
@@ -777,10 +777,14 @@ progress::-moz-progress-bar { background: var(--ink); border-radius: 999px; }
 .pagehead-side { margin-left: auto; flex: none; }
 .pagehead-side .btn { white-space: nowrap; }
 
-/* ---------- profile and preferences ---------- */
+/* ---------- profile and preferences (v2, Task D9) ---------- */
 .profile-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr); gap: var(--s5); align-items: start; }
+.profile-form .field > label, .profile-form .field > legend { font-size: 0.875rem; font-weight: 600; color: var(--ink); }
+.profile-form .field > .hint { order: 3; margin: 2px 0 0; font-size: 0.8125rem; color: var(--ink-3); }
+.profile-form .field > .field-error { order: 4; }
+.profile-form input:focus-visible, .profile-form select:focus-visible, .profile-form textarea:focus-visible { border-color: var(--lens); outline: 2px solid var(--lens); outline-offset: 2px; }
 .savebar { position: sticky; bottom: 0; z-index: 5; display: flex; flex-wrap: wrap; justify-content: flex-end; gap: var(--s3);
-  padding: var(--s3) 0; margin-top: var(--s5); background: var(--chart); border-top: 1px solid var(--rule); }
+  padding: var(--s3) 0; margin-top: var(--s5); background: var(--ground); border-top: 1px solid var(--rule); }
 
 /* ---------- job detail & report grid (v2, Task D7) ---------- */
 .job-page { padding-top: var(--s5); padding-bottom: var(--s8); }
@@ -834,48 +838,47 @@ progress::-moz-progress-bar { background: var(--ink); border-radius: 999px; }
 .rail .breakdown td.why { grid-column: 1 / -1; color: var(--ink-3); font-size: var(--t-xs); }
 .rail .breakdown mark { font-size: var(--t-xs); }
 
-/* ---------- saved: rows on one panel, separated by rules (not cards) ---------- */
+/* ---------- saved: compact cards, stage select, notes (v2, Task D9) ---------- */
 .tabs { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 var(--s4); }
-.tabs a { display: inline-flex; align-items: center; min-height: 38px; padding: 0 14px; border-radius: 999px; border: 1px solid var(--rule-2);
-  background: var(--paper); color: var(--ink-2); font-weight: 700; font-size: var(--t-sm); text-decoration: none;
+.tabs a { display: inline-flex; align-items: center; min-height: 32px; padding: 0 12px; border-radius: 999px; border: 1px solid var(--rule);
+  background: var(--paper); color: var(--ink-2); font-weight: 500; font-size: 0.875rem; text-decoration: none;
   transition: background-color 150ms var(--ease-out), border-color 150ms var(--ease-out); }
 .tabs a:hover { border-color: var(--ink); color: var(--ink); }
 .tabs a[aria-current="page"] { background: var(--ink); border-color: var(--ink); color: var(--paper); }
-.saved-list { list-style: none; margin: 0; padding: 0 var(--s5); background: var(--paper); border: 1px solid var(--rule); border-radius: var(--r); }
-.saved-row { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr); gap: var(--s3) var(--s6); padding: var(--s5) 0; border-top: 1px solid var(--rule); }
-.saved-row:first-child { border-top: 0; }
+.saved-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 12px; }
+.saved-row { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr); gap: var(--s3) var(--s6); padding: var(--s4) var(--s5); background: var(--paper); border: 1px solid var(--rule); border-radius: 10px; }
 .saved-main { min-width: 0; }
-.saved-title { display: inline-block; font-size: var(--t-md); font-weight: 700; line-height: 1.25; text-decoration: none; overflow-wrap: anywhere; margin-bottom: 2px; }
+.saved-title { display: inline-block; font-size: 1.125rem; font-weight: 700; line-height: 1.3; letter-spacing: -0.01em; text-decoration: none; overflow-wrap: anywhere; margin-bottom: 2px; }
 .saved-title:hover { text-decoration: underline; text-decoration-color: var(--ink); }
 .saved-row .job-co { font-size: var(--t-sm); }
-.saved-meta { display: flex; align-items: center; gap: 6px; margin: 8px 0 0; font-size: var(--t-sm); color: var(--ink-3); }
+.saved-meta { display: flex; align-items: center; gap: 6px; margin: 8px 0 0; font-size: 0.875rem; color: var(--ink-3); }
 .saved-row.is-closed .saved-title { color: var(--ink-3); }
 .saved-edit { display: grid; grid-template-columns: 10.5rem minmax(0, 1fr); gap: 0 var(--s4); align-items: start; min-width: 0; }
 .saved-edit .field { margin-bottom: var(--s2); }
-.saved-edit label { font-size: var(--t-sm); }
+.saved-edit label { font-size: 0.875rem; font-weight: 600; }
+.saved-edit .hint { font-size: 0.8125rem; color: var(--ink-3); margin: 2px 0 0; }
 .saved-actions { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: var(--s2); }
 .saved-remove { grid-column: 2; justify-self: end; }
 .saved-row-gone { display: block; color: var(--ink-3); }
 .saved-note { margin-top: var(--s3); }
 
-/* ---------- tracker: five lanes on chart ground; cards on paper ---------- */
+/* ---------- tracker: five columns ≥ 1061 px, stage-grouped list below (v2, Task D9) ---------- */
 .board { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: var(--s4); align-items: start; }
 .col { min-width: 0; }
 .col-h { display: flex; align-items: baseline; justify-content: space-between; gap: var(--s2); margin: 0 0 var(--s3); padding-bottom: var(--s2);
-  border-bottom: 2px solid var(--ink); font-family: var(--font-display); font-weight: 400; line-height: 1.1; }
-.col-name { font-size: 1.1rem; }
-.col-count { font-size: 1.45rem; font-variant-numeric: tabular-nums; }
+  border-bottom: 2px solid var(--ink); font-weight: 700; line-height: 1.2; letter-spacing: -0.015em; }
+.col-name { font-size: 1.125rem; }
+.col-count { font-size: 1.375rem; font-variant-numeric: tabular-nums; font-weight: 700; }
 .col-list { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--s2); }
-.tcard { background: var(--paper); border: 1px solid var(--rule); border-radius: var(--r); padding: var(--s3) var(--s4); display: grid; gap: 6px;
-  box-shadow: var(--shadow-card); min-width: 0; }
+.tcard { background: var(--paper); border: 1px solid var(--rule); border-radius: 10px; padding: var(--s3) var(--s4); display: grid; gap: 6px; min-width: 0; }
 .tcard.is-closed .tcard-title { color: var(--ink-3); }
 .tcard-title { font-weight: 700; line-height: 1.3; overflow-wrap: anywhere; text-decoration: none; }
 .tcard-title:hover { text-decoration: underline; text-decoration-color: var(--ink); }
 .tcard-co { margin: 0; color: var(--ink-2); font-size: var(--t-sm); overflow-wrap: anywhere; }
-.tcard-age { display: flex; align-items: center; gap: 6px; margin: 0; color: var(--ink-3); font-size: var(--t-xs); }
-.tcard-note { margin: 0; font-size: var(--t-sm); background: var(--chart); padding: 6px 8px; border-radius: 4px; color: var(--ink-2); overflow-wrap: anywhere; }
+.tcard-age { display: flex; align-items: center; gap: 6px; margin: 0; color: var(--ink-3); font-size: 0.875rem; }
+.tcard-note { margin: 0; font-size: var(--t-sm); background: var(--ground); padding: 6px 8px; border-radius: 4px; color: var(--ink-2); overflow-wrap: anywhere; }
 .tcard-move { display: flex; gap: 6px; margin-top: 4px; }
-.tcard select { min-height: 40px; font-size: var(--t-sm); padding-block: 0.3rem; }
+.tcard select { min-height: 44px; font-size: 0.9375rem; padding-block: 0.3rem; }
 .tcard .tag-closed { justify-self: start; margin: 0; }
 .tcard-remove { margin: 0; }
 .col-empty { color: var(--ink-3); font-size: var(--t-sm); padding: var(--s2) 0; }
@@ -960,7 +963,7 @@ progress::-moz-progress-bar { background: var(--ink); border-radius: 999px; }
 
 /* ---------- responsive: operate and read pages ---------- */
 @media (max-width: 1100px) {
-  .board { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .board { grid-template-columns: minmax(0, 1fr); }
   .job-head { grid-template-columns: minmax(0, 1fr); }
   .detail-desc { position: static; max-height: none; }
 }
@@ -976,22 +979,24 @@ progress::-moz-progress-bar { background: var(--ink); border-radius: 999px; }
 }
 /* Phones and narrow tablets: stage tabs above one list. A move swaps #board but not the tabs, so the chosen tab
    stays; the column that holds the just-moved card (.is-moved) stays visible so focus is never lost. */
-@media (max-width: 860px) {
-  .report-grid { grid-template-columns: minmax(0, 1fr); }
-  .rail { position: static; grid-template-columns: 1fr; }
+@media (max-width: 1060px) {
   .board { grid-template-columns: minmax(0, 1fr); gap: var(--s5); }
   .stagetabs { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 var(--s4); }
   .stagetabs label { position: relative; font-weight: 400; }
   .stagetabs input { position: absolute; inset: 0; opacity: 0; margin: 0; cursor: pointer; }
-  .stagetabs span { display: inline-flex; align-items: center; min-height: 38px; padding: 0 14px; border-radius: 999px; border: 1px solid var(--rule-2);
-    background: var(--paper); font-size: var(--t-sm); font-weight: 700; color: var(--ink-2); cursor: pointer; }
+  .stagetabs span { display: inline-flex; align-items: center; min-height: 32px; padding: 0 12px; border-radius: 999px; border: 1px solid var(--rule);
+    background: var(--paper); font-size: 0.875rem; font-weight: 500; color: var(--ink-2); cursor: pointer; }
   .stagetabs input:checked + span { background: var(--ink); border-color: var(--ink); color: var(--paper); }
-  .stagetabs input:focus-visible + span { outline: 2px solid var(--ink); outline-offset: 2px; box-shadow: 0 0 0 5px var(--lit); }
+  .stagetabs input:focus-visible + span { outline: 2px solid var(--lens); outline-offset: 2px; }
   .tracker:has(input[value="saved"]:checked) .col:not(.col-saved):not(:has(.is-moved)),
   .tracker:has(input[value="applied"]:checked) .col:not(.col-applied):not(:has(.is-moved)),
   .tracker:has(input[value="interview"]:checked) .col:not(.col-interview):not(:has(.is-moved)),
   .tracker:has(input[value="offer"]:checked) .col:not(.col-offer):not(:has(.is-moved)),
   .tracker:has(input[value="rejected"]:checked) .col:not(.col-rejected):not(:has(.is-moved)) { display: none; }
+}
+@media (max-width: 860px) {
+  .report-grid { grid-template-columns: minmax(0, 1fr); }
+  .rail { position: static; grid-template-columns: 1fr; }
 }
 @media (max-width: 720px) {
   .btn-sm { min-height: 44px; }

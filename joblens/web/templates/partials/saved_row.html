@@ -24,7 +24,7 @@
       {% if r.apply_url %}<a class="btn btn-quiet btn-sm" href="{{ r.apply_url }}" rel="noopener nofollow" target="_blank">Apply {{ icon("external", cls="icon-xs") }}<span class="visually-hidden"> (opens in a new tab)</span></a>{% endif %}
     </div>
   </form>
-  <form class="saved-remove" method="post" action="/tracker/{{ r.job_id }}">
+  <form class="saved-remove" method="post" action="/tracker/{{ r.job_id }}" hx-post="/tracker/{{ r.job_id }}" hx-target="#saved-row-{{ r.job_id }}" hx-swap="outerHTML">
     <input type="hidden" name="action" value="remove"><input type="hidden" name="next" value="/saved">
     <button class="btn-link btn-link-danger" type="submit">{{ icon("trash", cls="icon-xs") }} Remove<span class="visually-hidden"> {{ r.title }}</span></button>
   </form>
