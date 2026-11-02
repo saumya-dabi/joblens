@@ -83,6 +83,8 @@ class RemoteError(Exception):
 class Remote(Protocol):
     def upsert(self, table: str, row: dict) -> None: ...
 
+    def upsert_many(self, table: str, rows: list[dict]) -> None: ...
+
     def delete(self, table: str, key: dict) -> None: ...
 
     def delete_user(self, user_uid: str) -> None: ...
@@ -137,6 +139,17 @@ class FakeRemote:
             if parent is not None and (parent,) not in self.tables["users"]:
                 raise RemoteError(f"{table}: user_uid has no row in users")
         self.tables[table][key] = merged
+
+    def upsert_many(self, table: str, rows: list[dict]) -> None:
+        """All of `rows` or none (one statement in Postgres)."""
+        self._check()
+        saved = copy.deepcopy(self.tables[table])
+        try:
+            for row in rows:
+                self.upsert(table, row)
+        except BaseException:
+            self.tables[table] = saved
+            raise
 
     def delete(self, table: str, key: dict) -> None:
         self._check()

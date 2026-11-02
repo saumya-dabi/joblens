@@ -80,7 +80,26 @@ class PgRemote:
         finally:
             self._in_transaction = False
 
-    def upsert(self, table: str, row: dict) -> None:
+    def _upsert_query(self, table: str, all_cols: list[str]) -> sql.Composed:
+        key_cols = list(TABLE_KEYS[table])
+        non_key_cols = [c for c in all_cols if c not in key_cols]
+        table_ident = sql.Identifier(self.schema, table)
+        col_idents = sql.SQL(", ").join(sql.Identifier(c) for c in all_cols)
+        placeholders = sql.SQL(", ").join([sql.Placeholder()] * len(all_cols))
+        key_idents = sql.SQL(", ").join(sql.Identifier(c) for c in key_cols)
+        if non_key_cols:
+            set_clauses = sql.SQL(", ").join(
+                sql.SQL("{} = EXCLUDED.{}").format(sql.Identifier(c), sql.Identifier(c)) for c in non_key_cols
+            )
+            return sql.SQL("INSERT INTO {} ({}) VALUES ({}) ON CONFLICT ({}) DO UPDATE SET {};").format(
+                table_ident, col_idents, placeholders, key_idents, set_clauses
+            )
+        return sql.SQL("INSERT INTO {} ({}) VALUES ({}) ON CONFLICT ({}) DO NOTHING;").format(
+            table_ident, col_idents, placeholders, key_idents
+        )
+
+    @staticmethod
+    def _check_row(table: str, row: dict) -> None:
         cols = TABLE_KEYS.get(table)
         if cols is None:
             raise ValueError(f"unknown remote table: {table}")
@@ -88,41 +107,35 @@ class PgRemote:
         if missing:
             raise ValueError(f"{table}: missing key column(s) {', '.join(missing)}")
 
+    def upsert(self, table: str, row: dict) -> None:
+        self._check_row(table, row)
         all_cols = list(row.keys())
-        key_cols = list(cols)
-        non_key_cols = [c for c in all_cols if c not in key_cols]
-
         conn = self._get_conn()
         try:
             with conn.cursor() as cur:
-                table_ident = sql.Identifier(self.schema, table)
-                col_idents = [sql.Identifier(c) for c in all_cols]
-                key_idents = [sql.Identifier(c) for c in key_cols]
+                cur.execute(self._upsert_query(table, all_cols), [row[c] for c in all_cols])
+            if not self._in_transaction:
+                conn.commit()
+        except psycopg.Error as e:
+            if not self._in_transaction:
+                conn.rollback()
+            raise RemoteError(f"{table} upsert: {type(e).__name__}") from None
 
-                if non_key_cols:
-                    set_clauses = [
-                        sql.SQL("{} = EXCLUDED.{}").format(sql.Identifier(c), sql.Identifier(c))
-                        for c in non_key_cols
-                    ]
-                    query = sql.SQL(
-                        "INSERT INTO {} ({}) VALUES ({}) ON CONFLICT ({}) DO UPDATE SET {};"
-                    ).format(
-                        table_ident,
-                        sql.SQL(", ").join(col_idents),
-                        sql.SQL(", ").join([sql.Placeholder()] * len(all_cols)),
-                        sql.SQL(", ").join(key_idents),
-                        sql.SQL(", ").join(set_clauses),
+    def upsert_many(self, table: str, rows: list[dict]) -> None:
+        """Upsert `rows` with one executemany per column set (audit SA-21; psycopg pipelines it: ~1 round trip)."""
+        if not rows:
+            return
+        groups: dict[tuple[str, ...], list[dict]] = {}
+        for row in rows:
+            self._check_row(table, row)
+            groups.setdefault(tuple(row.keys()), []).append(row)
+        conn = self._get_conn()
+        try:
+            with conn.cursor() as cur:
+                for cols, group in groups.items():
+                    cur.executemany(
+                        self._upsert_query(table, list(cols)), [[r[c] for c in cols] for r in group]
                     )
-                else:
-                    query = sql.SQL("INSERT INTO {} ({}) VALUES ({}) ON CONFLICT ({}) DO NOTHING;").format(
-                        table_ident,
-                        sql.SQL(", ").join(col_idents),
-                        sql.SQL(", ").join([sql.Placeholder()] * len(all_cols)),
-                        sql.SQL(", ").join(key_idents),
-                    )
-
-                values = [row[c] for c in all_cols]
-                cur.execute(query, values)
             if not self._in_transaction:
                 conn.commit()
         except psycopg.Error as e:

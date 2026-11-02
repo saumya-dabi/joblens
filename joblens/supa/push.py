@@ -13,6 +13,9 @@ Robustness (audit SA-6):
   remote: when that fails too it is an outage, nothing is counted and the batch error is re-raised (the worker backs
   off and the rows wait).
 
+Upserts are grouped per table (`Remote.upsert_many`: one executemany in PgRemote, audit SA-21); the per-op fallback
+above isolates a failing row.
+
 The outbox rows of an op are deleted only after its remote transaction committed.
 """
 
@@ -113,29 +116,49 @@ def _apply(local_conn: sqlite3.Connection, remote: Remote, box: Fernet, ops: Seq
         if o.tbl != "users" and o.op == "delete" and _remote_delete(remote, o.tbl, o.key):
             counts.deleted += 1
 
+    # Upserts are grouped per table (audit SA-21): one `upsert_many` per table instead of a round trip per row.
     parents: set[str] = set()  # user uids upserted in this remote transaction
-    for o in ops:
-        if o.op != "upsert":
-            continue
-        row = snapshot(local_conn, o.tbl, o.key, box)
-        if row is None:  # deleted locally (or no longer signed-in) since it was queued: delete on the remote
-            if _remote_delete(remote, o.tbl, o.key):
-                counts.deleted += 1
-            continue
-        if o.tbl == "identities" and _identity_conflict(remote, row):
-            continue
-        if o.tbl in CHILD_TABLES:
-            parent_uid = row.get("user_uid")
-            if parent_uid and parent_uid not in parents:
-                parent = snapshot(local_conn, "users", parent_uid, box)
-                if parent is not None:
-                    remote.upsert("users", parent)
-                    parents.add(parent_uid)
-        remote.upsert(o.tbl, row)
-        if o.tbl == "users":
-            parents.add(o.key)
-        counts.pushed += 1
+    tables = list(dict.fromkeys(o.tbl for o in ops if o.op == "upsert"))  # TABLE_ORDER (ops are sorted)
+    for tbl in tables:
+        rows: list[dict[str, Any]] = []
+        parent_rows: list[dict[str, Any]] = []
+        for o in ops:
+            if o.tbl != tbl or o.op != "upsert":
+                continue
+            row = snapshot(local_conn, o.tbl, o.key, box)
+            if (
+                row is None
+            ):  # deleted locally (or no longer signed-in) since it was queued: delete on the remote
+                if _remote_delete(remote, o.tbl, o.key):
+                    counts.deleted += 1
+                continue
+            if o.tbl == "identities" and _identity_conflict(remote, row):
+                continue
+            if o.tbl in CHILD_TABLES:
+                parent_uid = row.get("user_uid")
+                if parent_uid and parent_uid not in parents:
+                    parent = snapshot(local_conn, "users", parent_uid, box)
+                    if parent is not None:
+                        parent_rows.append(parent)
+                        parents.add(parent_uid)
+            elif o.tbl == "users":
+                parents.add(o.key)
+            rows.append(row)
+        _upsert_rows(remote, "users", parent_rows)  # parents before their children
+        _upsert_rows(remote, tbl, rows)
+        counts.pushed += len(rows)
     return counts
+
+
+def _upsert_rows(remote: Remote, table: str, rows: list[dict[str, Any]]) -> None:
+    if not rows:
+        return
+    many = getattr(remote, "upsert_many", None)
+    if callable(many):
+        many(table, rows)
+    else:  # a Remote without grouped upserts
+        for row in rows:
+            remote.upsert(table, row)
 
 
 def _reachable(remote: Remote) -> bool:
