@@ -80,18 +80,6 @@
 </span><span class="visually-hidden">Score {{ v }} out of 100, {{ state }}{% if cap is not none %}, capped at {{ cap|int }}{% endif %}.</span></div>
 {%- endmacro %}
 
-{# The cap gauge: a 0 to 100 semicircle (arc length 157.08) filled to the score, plus the must-have cap zone and cap
-   line when capped. kind: strong | partial | gap (deep-check band, from BAND_CLASS) or match (first pass). The 11
-   ticks are one shared <g id="gauge-ticks"> in base.html. Always aria-hidden; the caller writes the text version. #}
-{% macro gauge(value, kind="match", cap=None, big=False) -%}
-{%- set v = [[(value or 0)|float, 0]|max, 100]|min -%}
-<svg class="gauge g-{{ kind }}{% if big %} gauge-big{% endif %}" viewBox="0 -12 120 76" aria-hidden="true" focusable="false"><path class="track" d="M10,60 A50,50 0 0 1 110,60"/>
-{%- if cap is not none %}<path class="capzone" d="M10,60 A50,50 0 0 1 110,60" stroke-dasharray="0 {{ '%.2f'|format(157.08 * cap / 100) }} {{ '%.2f'|format(157.08 * (100 - cap) / 100) }} 999"/>{% endif -%}
-<path class="fill" d="M10,60 A50,50 0 0 1 110,60" stroke-dasharray="{{ '%.2f'|format(157.08 * v / 100) }} 999"/><use class="ticks" href="#gauge-ticks"/>
-{%- if cap is not none %}<line class="capline" x1="60" y1="20" x2="60" y2="-6" transform="rotate({{ '%.1f'|format((cap - 50) * 1.8) }} 60 60)"/>{% endif -%}
-</svg>
-{%- endmacro %}
-
 {# Verdict mark: shape + colour, followed by the word (Strong, Partial, Gap). v2 contract. #}
 {% macro vmark(verdict, word=True) -%}
 {%- set v = verdict|lower -%}

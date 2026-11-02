@@ -1,4 +1,4 @@
-"""Redesign: the v2 landing (Plan D, D3), the cap gauge macro, the feed card's fit block and the brand assets.
+"""Redesign: the v2 landing (Plan D, D3), the one-score macro, the feed card's fit block and the brand assets.
 Fictional data only."""
 
 from __future__ import annotations
@@ -17,7 +17,7 @@ def _macro(name: str):
     return getattr(templates.env.get_template("_macros.html").module, name)
 
 
-def test_gauge_fills_to_the_score_and_marks_the_cap():
+def test_score_bar_fills_to_the_score_and_marks_the_cap():
     plain = str(_macro("score")(81, "checked"))
     assert 'class="onescore"' in plain
     assert 'class="onescore-num" aria-hidden="true">81<' in plain
@@ -78,7 +78,7 @@ def test_fit_block_quotes_the_credited_line_and_names_the_cap():
     assert "sbar-cap" in html and "capped" in html
     assert "<q>Led a fictional checkout.</q>" in html
     assert "Fictional payments" in html
-    assert 'href="/jobs/7#L4"' in html and ">[L4]</a>" in html
+    assert 'href="/jobs/7?p=1#L4"' in html and ">[L4]</a>" in html  # RA-8: the token keeps the profile
     assert _lines(html, "cap") == [
         "Gap Capped at 69: Fictional PCI DSS compliance has no line in your resume."
     ]

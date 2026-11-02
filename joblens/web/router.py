@@ -56,9 +56,8 @@ templates.env.globals.update(
     yours_label=view.yours_label,
     fallback_reason=view.fallback_reason,
     fit_reason=view.fit_reason,
-    BAND_CLASS=view.BAND_CLASS,
     STATUS_LABELS=view.STATUS_LABELS,
-    # the cap gauge marks the must-have caps and the free-check meter counts dots from the real limits
+    # the score bar's cap tick marks the must-have caps and the free-check meter counts dots from the real limits
     CAP_ONE_GAP=CAP_ONE_GAP,
     CAP_MULTI_GAP=CAP_MULTI_GAP,
     GUEST_DAILY_LIMIT=GUEST_DAILY_LIMIT,
@@ -902,6 +901,10 @@ def job_page(job_id: int, request: Request, p: int | None = None):
     profile_id = None
     if p is not None and sid and profile_store.get_profile_row(_db(request), p, sid) is not None:
         profile_id = p  # only score against a profile this session owns
+    elif sid:
+        # RA-8: no (or a foreign) ?p falls back to the session's own newest profile, as /jobs/{id}/fit does; never
+        # another session's. A visitor without a session (crawlers) still gets the public page.
+        profile_id = profile_store.latest_profile_id(_db(request), sid)
     try:
         from joblens.jobs.detail import job_detail
     except ImportError:  # pragma: no cover - before the jobs module lands

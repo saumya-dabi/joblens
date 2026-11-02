@@ -1,0 +1,10 @@
+{#- The cap note under a checked score, shared by the job page and the full fit report. Expects gaps (the missing
+    must-haves), cap (69 or 49 for that many gaps), capped (the score sits at the cap) and optional raw (the uncapped
+    score, drawn as the dotted mark on the report's bar). RA-21: when must-haves are missing but the score is already
+    under the cap, the note says the cap doesn't lower it, never that it "applies". -#}
+{%- set n = gaps|length -%}
+{% if n %}
+<p class="capnote">{% if capped %}<b>Capped at {{ cap }}.</b>{% else %}<b>{{ n }} must-have{{ " is" if n == 1 else "s are" }} missing; the cap of {{ cap }} doesn't lower this score.</b>{% endif %} {% for gq in gaps %}{{ gq|trim|trim(".") }}{% if not loop.last %}; {% endif %}{% endfor %} {{ "is a must-have" if n == 1 else "are must-haves" }} and no line in your resume supports {{ "it" if n == 1 else "them" }}.{% if capped and raw is defined and raw %} Without the cap it would read {{ raw }}, the dotted mark on the bar.{% endif %}</p>
+{% else %}
+<p class="capnote capnote-ok">No must-have is missing, so nothing caps the score.</p>
+{% endif %}

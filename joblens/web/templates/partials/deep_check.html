@@ -43,7 +43,7 @@
     {% elif st == "fallback" and not use_llm %}
       <div role="status">
         <h2 id="deep-h" class="deep-h">Deep check</h2>
-        <p>Checked {{ n_checked }} jobs. The AI step is off for this upload, so these bands use the match score without resume citations.</p>
+        <p>Checked {{ n_checked }} jobs. The AI step is off for this upload, so these scores stay estimates, without resume citations.</p>
         <p class="tally"><span class="tally-80"><b>{{ s80 }}</b> 80+</span> <span class="tally-60"><b>{{ s60 }}</b> 60-79</span> <span class="tally-low"><b>{{ slow }}</b> &lt;60</span>{% if scapped %} <span class="tally-capped"><b>{{ scapped }}</b> capped</span>{% endif %}</p>
       </div>
     {% elif st == "error" or (st == "fallback" and use_llm) %}
@@ -65,7 +65,7 @@
         <p class="tally">Signed-in checks are unlimited.</p>
         {% endif %}
         {% if fq %}<p class="hint">Read your top 10 jobs with these filters against your resume.</p>{% endif %}
-        {% if not use_llm and not public_sample|default(false) %}<p class="hint">Takes a few seconds: the AI step is off for this upload, so you get first-pass bands without citations.</p>{% endif %}
+        {% if not use_llm and not public_sample|default(false) %}<p class="hint">Takes a few seconds: the AI step is off for this upload, so you get estimates without citations.</p>{% endif %}
       </div>
     {% endif %}
     {% if message %}<p class="inline-error" role="alert">{{ message }}</p>{% endif %}

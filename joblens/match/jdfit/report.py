@@ -320,17 +320,6 @@ def raw_score(requirements: list[dict[str, Any]]) -> int:
     return round(100 * got / total)
 
 
-def gauge(score: int, cap: int | None) -> dict[str, float]:
-    """SVG ring geometry (r=52 track, r=58 cap ring), as stroke-dasharray lengths."""
-    c, c2 = 2 * 3.141592653589793 * 52, 2 * 3.141592653589793 * 58
-    return {
-        "c": round(c, 2),
-        "fg": round(c * max(0, min(100, score)) / 100, 2),
-        "c2": round(c2, 2),
-        "cap": round(c2 * cap / 100, 2) if cap else 0.0,
-    }
-
-
 def map_view(fit: dict[str, Any], lines: list[ResumeLine]) -> dict[str, Any]:
     """Evidence map context: requirements (must first, then by verdict) with ids, the resume lines they cite, and
     the other lines. Credit whose line id isn't in this resume is shown as a gap (no credit without a cited line)."""
@@ -362,5 +351,4 @@ def map_view(fit: dict[str, Any], lines: list[ResumeLine]) -> dict[str, Any]:
         "raw": raw,
         "counts": counts,
         "n_must": sum(1 for r in reqs if r.get("must")),
-        "gauge": gauge(int(fit.get("score") or 0), cap if fit.get("capped") or (cap and raw > cap) else None),
     }

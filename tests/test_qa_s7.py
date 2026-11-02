@@ -61,7 +61,8 @@ def test_evidence_summary_names_must_have_gaps_even_when_not_capped(env, monkeyp
     client, pid = env
     page = _job_page_with_fit(client, pid, monkeypatch, UNCAPPED_GAPS_FIT)
     assert "No must-have is missing" not in page
-    assert "2 must-haves have no support in your resume" in page
+    # RA-21 wording (shared with the report): the gaps are named even though the cap doesn't lower the score
+    assert "2 must-haves are missing; the cap of 49 doesn't lower this score." in page
     assert "Fictional must-have one" in page
 
 
@@ -167,7 +168,9 @@ def test_deep_check_copy_when_the_ai_step_is_off():
         profile_id=1, ids="", use_llm=False, message=None,
     )  # fmt: skip
     assert "unavailable (you turned it off)" not in done
-    assert "The AI step is off for this upload, so these bands use the match score" in done
+    assert (
+        "The AI step is off for this upload, so these scores stay estimates" in done
+    )  # RA-18: no band words
 
 
 # ------------------------------------------------------------------------------------------- QA-08 404 links

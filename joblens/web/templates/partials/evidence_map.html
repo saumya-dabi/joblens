@@ -1,0 +1,38 @@
+{#- The evidence-map rows (DESIGN.md "Evidence map"), shared by the job page and the full fit report (RA-13): each row
+    is the requirement (must-have or nice to have, with its verdict), the wire, and the resume line it cites.
+    RA-9: the first row that cites a line carries the line's id (id="L4"), and so does each uncited line listed below
+    the map, so every citation token ([L4] on the report, /jobs/{id}?p=..#L4 from a feed card) lands on an element
+    with no script. A row without full credit also says why, in plain words (fit_reason: revoked credit, not
+    assessed). Expects emap_rows: [{text, must, verdict, lid, quote, reason}] in posting order; optional unused_lines:
+    [{id, ...}] (the report lists the resume lines no requirement cites). -#}
+{% from "_macros.html" import verdict %}
+{%- set seen = [] -%}
+<div class="emap">
+  <div class="emap-head"><span>What the job asks</span><span></span><span>What your resume says</span></div>
+  {% for r in emap_rows %}
+  <div class="erow">
+    <div class="ask">
+      <span class="r">{{ r.text }}</span>
+      <span class="kind">{{ "Must-have" if r.must else "Nice to have" }} · {{ verdict(r.verdict) }}</span>
+      {%- if r.verdict != "strong" and r.reason and fit_reason(r.reason) %}
+      <span class="why">{{ fit_reason(r.reason) }}</span>
+      {%- endif %}
+    </div>
+    <div class="wire">
+      {%- if r.verdict == "strong" -%}
+      <svg viewBox="0 0 64 20" preserveAspectRatio="none" aria-hidden="true"><path d="M0 10H64" stroke="var(--strong)" stroke-width="2"/><circle cx="3" cy="10" r="3" fill="var(--strong)"/><circle cx="61" cy="10" r="3" fill="var(--strong)"/></svg>
+      {%- elif r.verdict == "partial" -%}
+      <svg viewBox="0 0 64 20" preserveAspectRatio="none" aria-hidden="true"><path d="M0 10H64" stroke="var(--partial)" stroke-width="2" stroke-dasharray="4 4"/><circle cx="3" cy="10" r="3" fill="var(--partial)"/><circle cx="61" cy="10" r="3" fill="var(--partial)"/></svg>
+      {%- endif -%}
+    </div>
+    {% if r.lid and r.quote %}
+    <p class="has"{% if r.lid not in seen %} id="{{ r.lid }}"{% set _ = seen.append(r.lid) %}{% endif %}><span class="lid">{{ r.lid }}</span><q>{{ r.quote }}</q></p>
+    {% else %}
+    <p class="has none">No line in the resume supports this.</p>
+    {% endif %}
+  </div>
+  {% endfor %}
+</div>
+{% if unused_lines is defined and unused_lines %}
+<p class="unused">Other resume lines not cited: {% for ln in unused_lines %}<span class="lid"{% if ln.id not in seen %} id="{{ ln.id }}"{% endif %}>{{ ln.id }}</span>{% if not loop.last %}, {% endif %}{% endfor %}</p>
+{% endif %}

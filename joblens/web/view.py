@@ -106,7 +106,6 @@ CURRENCIES = [
     "BRL",
     "MXN",
 ]
-BAND_CLASS = {"High": "strong", "Medium": "partial", "Low": "gap"}
 
 
 def source_label(source_id: str | None) -> str:

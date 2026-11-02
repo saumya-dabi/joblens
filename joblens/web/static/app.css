@@ -100,7 +100,6 @@ q { quotes: "\201C" "\201D"; }
 .data { font-family: var(--font-data); font-variant-numeric: tabular-nums; }
 .nw { white-space: nowrap; }
 .visually-hidden { position: absolute !important; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
-.sprite { position: absolute; width: 0; height: 0; overflow: hidden; }
 .skip { position: absolute; left: 1rem; top: -4rem; z-index: 50; background: var(--ink); color: var(--paper);
   padding: 0.6rem 1rem; border-radius: var(--r-sm); font-weight: 700; }
 .skip:focus { top: 1rem; }
@@ -108,6 +107,8 @@ q { quotes: "\201C" "\201D"; }
 .narrow { max-width: 760px; }
 .icon { width: 1.15em; height: 1.15em; flex: none; }
 .icon-sm, .icon-xs { width: 0.95em; height: 0.95em; display: inline-block; vertical-align: -0.12em; }
+/* RA-12: one arrow glyph, mirrored where it points back ("Back to the job") */
+.flip { transform: scaleX(-1); }
 .icon-lg { width: 1.75rem; height: 1.75rem; }
 .icon-xl { width: 2.75rem; height: 2.75rem; }
 .icon-lens { color: var(--ink); }
@@ -235,8 +236,7 @@ q { quotes: "\201C" "\201D"; }
 .page-home .footer :focus-visible { outline-color: var(--paper); }
 
 /* ---------- verdict mark: 16 px shape + the word, in the verdict colour, on the text baseline ----------
-   Scoped to .v: v1 blocks (report cards, gap articles, gauges, tallies) still carry bare v-* classes, and the gap
-   colour is for the verdict mark only. */
+   Scoped to .v: the verdict colour is for the verdict mark only, never a whole block (a row, a tally, a card). */
 .v { display: inline; font-weight: 700; font-size: 0.875rem; white-space: nowrap; }
 .v svg { display: inline-block; width: 16px; height: 16px; vertical-align: -3px; margin-right: 6px; }
 .v.v-strong { color: var(--strong); }
@@ -447,28 +447,6 @@ sup.fn { margin-left: 3px; }
 .vmark { width: 20px; height: 20px; border-radius: 50%; display: inline-grid; place-items: center; flex: none;
   transform: translateY(3px); background: var(--paper); border: 2px solid var(--rule-2); }
 .vmark svg { width: 13px; height: 13px; stroke-width: 2.4; stroke: #fff; fill: none; stroke-linecap: round; stroke-linejoin: round; }
-.v-strong .vmark { background: var(--strong); border-color: var(--strong); }
-.v-partial .vmark { border-color: var(--partial); background-image: linear-gradient(90deg, var(--partial) 50%, transparent 50%); }
-.v-gap .vmark { border-color: var(--gap); }
-.v-gap .vmark svg { stroke: var(--gap); }
-.vword { font-weight: 700; font-size: var(--t-xs); }
-.v-strong .vword { color: var(--strong-ink); } .v-partial .vword { color: var(--partial-ink); } .v-gap .vword { color: var(--gap-ink); }
-
-/* ---------- the cap gauge ---------- */
-.gauge { width: 92px; height: 54px; overflow: visible; }
-.gauge .track { stroke: var(--rule); stroke-width: 8; fill: none; }
-.gauge .capzone { stroke: var(--gap); stroke-width: 8; fill: none; opacity: 0.18; }
-.gauge .fill { stroke: var(--ink-2); stroke-width: 8; fill: none; stroke-linecap: butt; }
-.gauge .ticks { stroke: var(--ink-3); stroke-width: 1.25; }
-.gauge .capline { stroke: var(--gap); stroke-width: 2.5; }
-.g-strong .fill { stroke: var(--strong); } .g-partial .fill { stroke: var(--partial); } .g-gap .fill { stroke: var(--gap); }
-.gauge-big { width: 260px; height: 150px; }
-.gauge-big .track, .gauge-big .capzone, .gauge-big .fill { stroke-width: 14; }
-.score { display: grid; justify-items: center; align-content: start; gap: 2px; text-align: center; }
-.score .score-num { font-family: var(--font-display); font-weight: 400; font-size: 1.9rem; line-height: 1; margin-top: -26px; letter-spacing: 0; font-variant-numeric: tabular-nums; }
-.score-band { font-size: var(--t-xs); font-weight: 700; margin-top: 4px; white-space: nowrap; }
-.band-strong .score-band { color: var(--strong-ink); } .band-partial .score-band { color: var(--partial-ink); }
-.band-gap .score-band { color: var(--gap-ink); } .band-match .score-band { color: var(--ink-3); }
 .score-kind { font-size: var(--t-xs); color: var(--ink-3); }
 
 /* ---------- feed ---------- */
@@ -1142,8 +1120,6 @@ progress::-moz-progress-bar { background: var(--ink); border-radius: 999px; }
   .job .ev-line .tok-wrap { flex: none; }
   .job .line .tok::after { inset: -13px -6px; }
   .job-card { display: contents; }
-  .gauge { width: 64px; height: 38px; }
-  .score .score-num { font-size: 1.45rem; margin-top: -19px; }
   .deepbar { grid-template-columns: minmax(0, 1fr); padding: 14px; }
   .deepbar .act { justify-content: space-between; width: 100%; }
   .deepbar .tally { font-size: 0.8125rem; }

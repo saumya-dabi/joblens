@@ -4,9 +4,11 @@
 {% block robots %}<meta name="robots" content="noindex">{% endblock %}
 {% block head %}<link rel="stylesheet" href="{{ static('fit.css') }}">{% endblock %}
 {% block main %}
+{#- RA-8: "Back to the job" keeps the profile the page reads (?p=); RA-12: the arrow is mirrored to point left. -#}
+{%- set p_q = ("?p=" ~ profile_id) if profile_id is defined and profile_id else "" -%}
 <div class="wrap fit-page">
   {% if start %}
-  <p class="crumbs"><a href="/jobs/{{ job.id }}">{{ icon("arrow", cls="icon-xs flip") }} Back to the job</a></p>
+  <p class="crumbs"><a href="/jobs/{{ job.id }}{{ p_q }}">{{ icon("arrow", cls="icon-xs flip") }} Back to the job</a></p>
   <header class="page-head fit-head">
     <h1 class="h1">Full fit report</h1>
     <p class="lead"><strong>{{ job.title }}</strong> at {{ job.company_name }}</p>
@@ -26,7 +28,7 @@
   </form>
   </div>
   {% else %}
-  <p class="crumbs">{% if rep.job_id %}<a href="/jobs/{{ rep.job_id }}">{{ icon("arrow", cls="icon-xs flip") }} Back to the job</a>{% else %}<a href="/check">{{ icon("arrow", cls="icon-xs flip") }} Check a JD</a>{% endif %}</p>
+  <p class="crumbs">{% if rep.job_id %}<a href="/jobs/{{ rep.job_id }}{{ p_q }}">{{ icon("arrow", cls="icon-xs flip") }} Back to the job</a>{% else %}<a href="/check">{{ icon("arrow", cls="icon-xs flip") }} Check a JD</a>{% endif %}</p>
   {% if job is defined and job %}
   <div class="jobhead">
     <div>

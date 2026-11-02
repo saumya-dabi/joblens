@@ -30,8 +30,10 @@
   {%- set lid = best.evidence_line_id or best.evidence_line or none -%}
   {%- set quote = best.evidence_text -%}
   {%- set j_id = jid if jid is defined and jid else (it.job_id if it is defined and it.job_id else none) -%}
+  {#- RA-8/RA-9: the token opens the job page scored for this profile (?p=) at the evidence row with this line's id. -#}
+  {%- set p_q = ("?p=" ~ profile_id) if profile_id is defined and profile_id else "" -%}
   <p class="line ev-line"><span class="ev-text">{{ verdict(best.verdict) }} <span class="req">{{ best.text|trim|trim(".")|trim }}</span></span><span class="cite-q"><span class="sep">·</span><q>{{ quote }}</q>{% if lid %}&nbsp;{% endif %}</span>
-  {%- if lid %}{{ token(lid, quote, source=best.source or None, href=(("/jobs/" ~ j_id ~ "#" ~ lid) if j_id else None), scope=(("pop-j" ~ j_id ~ "-" ~ lid) if j_id else None)) }}{% endif %}</p>
+  {%- if lid %}{{ token(lid, quote, source=best.source or None, href=(("/jobs/" ~ j_id ~ p_q ~ "#" ~ lid) if j_id else None), scope=(("pop-j" ~ j_id ~ "-" ~ lid) if j_id else None)) }}{% endif %}</p>
   {%- endif %}
   {%- if fit.capped %}
   {#- RA-5/RA-6: one cap line in DESIGN.md's form, naming the first missing must-have (its own trailing period

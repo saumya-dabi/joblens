@@ -364,8 +364,13 @@ def _report_ctx(request: Request, rep: dict[str, Any]) -> dict[str, Any]:
                 entry = _get(conn, owner, job["id"])
                 saved_note = entry.get("note") if entry else None
     sid = _sid(request)
+    # RA-8: the back links open the job page scored for the report's own profile, when this session still owns it
+    pid = rep.get("profile_id") if rep.get("resume_source") != "sample" else None
+    if pid and not (sid and profile_store.get_profile_row(conn, int(pid), sid) is not None):
+        pid = None
     return {
         "rep": rep,
+        "profile_id": pid,
         "st": st,
         "active": st in fit_report.ACTIVE,
         "fit": fit,
@@ -511,6 +516,8 @@ def _job_start(
         latest=latest,
         error=error,
         trial=_trial_info(request, sid),
+        # RA-8: "Back to the job" keeps the profile the session owns (the one the report would read)
+        profile_id=profile_store.latest_profile_id(_db(request), sid) if sid else None,
         **_resume_options(request, sid),
     )
 

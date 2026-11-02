@@ -1,5 +1,6 @@
-{% from "_macros.html" import icon, verdict, token, meter, vmark, cbar %}
-{# v1 legacy classes guard: <article class="v-gap class="reqcard v-{{ r.verdict }} #}
+{% from "_macros.html" import icon, verdict, token, meter, cbar %}
+{#- RA-8: links back to the job keep the profile this report read (?p=), when the session still owns it. -#}
+{%- set p_q = ("?p=" ~ profile_id) if profile_id is defined and profile_id else "" -%}
 <section id="fit-report" class="fit-report fit-st-{{ st }}"{% if active %} hx-get="/fit/{{ rep.id }}/status" hx-trigger="every 2s" hx-swap="outerHTML"{% endif %}>
 {% if active %}
   <div class="panel fit-progress" aria-busy="true">
@@ -18,7 +19,7 @@
       <p>Your ranked feed, estimates, saved jobs and tracker all keep working. The deep checks reset at midnight UTC.</p>
       <div class="state-actions">
         {% for p in providers %}<a class="btn btn-primary" href="/auth/login/{{ p.id }}?next={{ next_url }}">Sign in with {{ p.name }}</a>{% endfor %}
-        {% if rep.job_id %}<a class="btn btn-quiet" href="/jobs/{{ rep.job_id }}">Back to the job</a>{% else %}<a class="btn btn-quiet" href="/check">Back to Check a JD</a>{% endif %}
+        {% if rep.job_id %}<a class="btn btn-quiet" href="/jobs/{{ rep.job_id }}{{ p_q }}">Back to the job</a>{% else %}<a class="btn btn-quiet" href="/check">Back to Check a JD</a>{% endif %}
       </div>
       <p class="fineprint">We never ask for a job-board password.</p>
     </div>
@@ -47,7 +48,7 @@
     <div class="summary">
       <div class="bignum-wrap">
         <span class="bignum">{{ fit.score }}</span>
-        <span class="state">checked{% if fit.capped %} · <span>capped</span>{% endif %}</span>
+        <span class="bigstate">checked{% if fit.capped %} · <span>capped</span>{% endif %}</span>
       </div>
       <div class="bigbar">
         <h2 id="fit-h">JD Fit report</h2>
@@ -63,18 +64,14 @@
           {% if mv.cap %}<span class="c" style="left:{{ mv.cap }}%">cap {{ mv.cap }}</span>{% endif %}
           <span style="left:100%">100</span>
         </div>
-        <p class="visually-hidden">Score {{ fit.score }} out of 100, checked{% if mv.cap %}, capped at {{ mv.cap }}. It would be {{ mv.raw }}, but {{ 'one must-have has' if gaps|length == 1 else gaps|length ~ ' must-haves have' }} no line in the resume, which caps it at {{ mv.cap }}{% endif %}.</p>
+        <p class="visually-hidden">Score {{ fit.score }} out of 100, checked{% if fit.capped and mv.cap %}, capped at {{ mv.cap }}. It would be {{ mv.raw }}, but {{ 'one must-have has' if gaps|length == 1 else gaps|length ~ ' must-haves have' }} no line in the resume, which caps it at {{ mv.cap }}{% endif %}.</p>
       </div>
       <div class="tallies">
         {{ verdict("strong", mv.counts.strong ~ " strong") }}
         {{ verdict("partial", mv.counts.partial ~ " partial") }}
         {{ verdict("gap", mv.counts.gap ~ " gap" ~ (", a must-have" if (gaps and gaps|length == 1) else (", " ~ gaps|length ~ " must-haves" if (gaps and gaps|length > 1) else ("s" if mv.counts.gap != 1 else "")))) }}
       </div>
-      {% if gaps %}
-      <p class="capnote">{% if fit.capped %}<b>Capped at {{ mv.cap }}.</b>{% else %}<b>The cap of {{ mv.cap }} applies (capped at {{ mv.cap }}).</b>{% endif %} {% for gq in gaps %}{{ gq|trim|trim(".") }}{% if not loop.last %}; {% endif %}{% endfor %} {{ "is a must-have" if gaps|length == 1 else "are must-haves" }} and no line in your resume supports {{ "it" if gaps|length == 1 else "them" }}.{% if mv.raw and fit.capped %} Without the cap it would read {{ mv.raw }}, the dotted mark on the bar.{% endif %}</p>
-      {% else %}
-      <p class="capnote capnote-ok">All requirements backed by your resume lines, so nothing caps the score.</p>
-      {% endif %}
+      {% with cap = mv.cap, capped = fit.capped, raw = mv.raw %}{% include "partials/fit_capnote.html" %}{% endwith %}
     </div>
   </section>
 
@@ -135,34 +132,10 @@
 
   <section class="panel" aria-labelledby="map-h">
     <h2 id="map-h">Evidence map <span class="visually-hidden">Requirement to evidence map</span></h2>
-    <p class="sub">The posting's requirements in its own order, each joined to the resume line that backs it.<span class="hover-only"> Point at a requirement to trace its line.</span></p>
-    <div class="emap">
-      <div class="emap-head"><span>What the job asks</span><span></span><span>What your resume says</span></div>
-      {% for r in ordered %}
-      {%- set ln = LT.get(r.evidence_line_id) if r.evidence_line_id else none -%}
-      <div class="erow">
-        <div class="ask">
-          <span class="r">{{ r.text }}</span>
-          <span class="kind">{{ "Must-have" if r.must else "Nice to have" }} · {{ verdict(r.verdict) }}</span>
-        </div>
-        <div class="wire">
-          {%- if r.verdict == "strong" -%}
-          <svg viewBox="0 0 64 20" preserveAspectRatio="none" aria-hidden="true"><path d="M0 10H64" stroke="var(--strong)" stroke-width="2"/><circle cx="3" cy="10" r="3" fill="var(--strong)"/><circle cx="61" cy="10" r="3" fill="var(--strong)"/></svg>
-          {%- elif r.verdict == "partial" -%}
-          <svg viewBox="0 0 64 20" preserveAspectRatio="none" aria-hidden="true"><path d="M0 10H64" stroke="var(--partial)" stroke-width="2" stroke-dasharray="4 4"/><circle cx="3" cy="10" r="3" fill="var(--partial)"/><circle cx="61" cy="10" r="3" fill="var(--partial)"/></svg>
-          {%- endif -%}
-        </div>
-        {% if ln %}
-        <p class="has"><span class="lid">{{ ln.id }}</span><q>{{ ln.text }}</q></p>
-        {% else %}
-        <p class="has none">No line in the resume supports this.</p>
-        {% endif %}
-      </div>
-      {% endfor %}
-    </div>
-    {% if mv.other_lines %}
-    <p class="unused">Other resume lines not cited: {% for ln in mv.other_lines %}<span class="lid">{{ ln.id }}</span>{% if not loop.last %}, {% endif %}{% endfor %}</p>
-    {% endif %}
+    <p class="sub">The posting's requirements in its own order, each joined to the resume line that backs it.</p>
+    {%- set emap_rows = [] -%}
+    {%- for r in ordered %}{% set ln = LT.get(r.evidence_line_id) if r.evidence_line_id else none %}{% set _ = emap_rows.append({"text": r.text, "must": r.must, "verdict": r.verdict, "lid": ln.id if ln else none, "quote": ln.text if ln else none, "reason": r.reason}) %}{% endfor %}
+    {% with unused_lines = mv.other_lines %}{% include "partials/evidence_map.html" %}{% endwith %}
   </section>
 
   {% if tailoring %}
