@@ -1,6 +1,7 @@
 """The Remote protocol and its dict-backed FakeRemote (joblens.supa.remote)."""
 
 import sys
+from pathlib import Path
 
 import pytest
 
@@ -27,13 +28,25 @@ def test_fake_satisfies_protocol():
 
 
 def test_importing_the_app_and_supa_does_not_import_psycopg():
-    """RA5-1: psycopg is imported lazily by the Postgres Remote only, so the live API never loads it."""
+    """RA5-1: psycopg is imported lazily by the Postgres Remote only, so the live API never loads it.
+
+    Checks the checkout this test file lives in (audit SA-16), never a hard-coded path."""
+    import os
     import subprocess
 
-    code = "import sys; sys.path.insert(0, '/home/opc/projects/joblens'); import joblens.main, joblens.supa, joblens.supa.config, sys; "
-    code += "print('psycopg' in sys.modules)"
-    out = subprocess.run([sys.executable, "-c", code], capture_output=True, text=True, check=True)  # noqa: S603
-    assert out.stdout.strip() == "False"
+    repo = Path(__file__).resolve().parents[1]
+    code = (
+        "import joblens.main, joblens.supa, joblens.supa.remote, joblens.supa.config, joblens.supa.crypto, "
+        "joblens.supa.restore, joblens.supa.worker, joblens.supa.verify, sys; "
+        "print('psycopg' in sys.modules); print(joblens.__file__)"
+    )
+    env = {**os.environ, "PYTHONPATH": str(repo)}
+    out = subprocess.run(  # noqa: S603
+        [sys.executable, "-c", code], capture_output=True, text=True, check=True, cwd=repo, env=env
+    )
+    loaded, joblens_file = out.stdout.split()
+    assert Path(joblens_file).resolve().is_relative_to(repo)
+    assert loaded == "False"
 
 
 def test_upsert_inserts_then_updates_by_key():

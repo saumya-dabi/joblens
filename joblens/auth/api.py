@@ -289,6 +289,48 @@ def _finish_link(request: Request, provider_id: str, uid: int, ident: Identity, 
     return response
 
 
+# Restore-on-sign-in remote timeouts (seconds); the worker/CLI keep PgRemote's defaults (10 s / 15 s).
+SIGN_IN_CONNECT_TIMEOUT_S = 3
+SIGN_IN_STATEMENT_TIMEOUT_S = 5
+
+
+def _restore_before_sign_in(state, settings: Settings, provider: str, subject: str) -> None:
+    """Restore-on-sign-in (Plan A A9), called only with `settings.supa_restore` on.
+
+    Runs on a short-lived connection of its own (audit SA-8): the import's transaction must never meet another
+    request's open transaction on the shared `state.db` (it waits for the write lock instead)."""
+    from joblens.supa import config as supa_config
+    from joblens.supa import crypto as supa_crypto
+    from joblens.supa.restore import maybe_restore_on_sign_in
+
+    remote_factory = getattr(state, "supa_remote_factory", None)
+    if remote_factory is None and hasattr(state, "supa_remote"):
+
+        def make_app_remote():
+            return state.supa_remote
+
+        remote_factory = make_app_remote
+    if remote_factory is None:
+        dsn = supa_config.sync_dsn(supa_config.settings_env(settings))
+        if dsn:
+            from joblens.supa.pg import PgRemote
+
+            def make_remote() -> PgRemote:  # short timeouts: a user is waiting on this (audit SA-7)
+                return PgRemote(
+                    dsn,
+                    connect_timeout=SIGN_IN_CONNECT_TIMEOUT_S,
+                    statement_timeout_s=SIGN_IN_STATEMENT_TIMEOUT_S,
+                )
+
+            remote_factory = make_remote
+
+    restore_conn = connect(settings.db_path)
+    try:
+        maybe_restore_on_sign_in(restore_conn, remote_factory, supa_crypto.box(settings), provider, subject)
+    finally:
+        restore_conn.close()
+
+
 @router.get("/auth/callback/{provider}")
 async def callback(
     provider: str,
@@ -348,38 +390,10 @@ async def callback(
         del token_resp
         return _finish_link(request, p.id, link_uid, ident, nxt)
 
-    # Plan A Task A9: maybe restore user from Supabase before sign_in
-    from joblens.supa import config as supa_config
-    from joblens.supa import crypto as supa_crypto
-    from joblens.supa.restore import maybe_restore_on_sign_in
-
-    remote_factory = getattr(request.app.state, "supa_remote_factory", None)
-    if remote_factory is None and hasattr(request.app.state, "supa_remote"):
-
-        def make_app_remote():
-            return request.app.state.supa_remote
-
-        remote_factory = make_app_remote
-    if remote_factory is None:
-        env_creds = supa_config.settings_env(settings)
-        dsn = supa_config.sync_dsn(env_creds)
-        if dsn:
-            from joblens.supa.pg import PgRemote
-
-            def make_remote() -> PgRemote:
-                return PgRemote(dsn)
-
-            remote_factory = make_remote
-
-    box = supa_crypto.box(settings)
-    await run_in_threadpool(
-        maybe_restore_on_sign_in,
-        conn,
-        remote_factory,
-        box,
-        p.id,
-        ident.subject,
-    )
+    # Plan A Task A9: maybe restore the account from Supabase before sign_in. Only behind JOBLENS_SUPA_RESTORE
+    # (audit SA-12): the worker's SUPABASE_* in the shared env file alone build no remote and open no connection.
+    if settings.supa_restore:
+        await run_in_threadpool(_restore_before_sign_in, request.app.state, settings, p.id, ident.subject)
 
     try:
         uid, sid_token, info = store.sign_in(conn, ident, request.cookies.get(COOKIE))

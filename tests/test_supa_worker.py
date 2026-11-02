@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import threading
 from datetime import UTC, datetime, timedelta
+from pathlib import Path
 
 import pytest
 from cryptography.fernet import Fernet
@@ -19,6 +20,15 @@ from joblens.supa.remote import FakeRemote, RemoteError
 SYNTHETIC_SECRET = "x" * 32
 SYNTHETIC_URL = "postgresql://postgres.ref:[YOUR-PASSWORD]@aws-0.pooler.supabase.com:5432/postgres"
 SYNTHETIC_SYNC_PW = "sync_secret_pw"
+
+
+@pytest.fixture(autouse=True)
+def _fake_home(tmp_path, monkeypatch) -> Path:
+    """The supa CLI reads ~/.hermes/.env (cli._load_supa_env): point Path.home at an empty temp dir (audit SA-17)."""
+    home = tmp_path / "home"
+    home.mkdir()
+    monkeypatch.setattr(Path, "home", lambda: home)
+    return home
 
 
 @pytest.fixture
@@ -217,8 +227,12 @@ def test_health_block_shape_disabled(tmp_path):
 
     probe = HealthProbe(settings.db_path, settings=settings)
     snap = probe.check()
+    # Contract (audit SA-12): `enabled` = sync is actually running, `configured` = box + DSN present, `restore` =
+    # JOBLENS_SUPA_RESTORE. The outbox keys keep their meaning.
     assert snap.supa == {
         "enabled": False,
+        "configured": False,
+        "restore": False,
         "pending": 0,
         "oldest_age_s": None,
         "last_ok_at": None,
@@ -236,20 +250,69 @@ def test_health_block_shape_enabled(sync_settings):
         "INSERT INTO sync_outbox (tbl, key, op, queued_at) VALUES ('users', 'test-uid', 'upsert', ?);",
         (two_min_ago,),
     )
-    conn.execute(
-        "INSERT INTO sync_state (k, v) VALUES ('last_ok_at', '2026-11-01T10:00:00Z');",
-    )
+    five_min_ago = (datetime.now(UTC) - timedelta(minutes=5)).isoformat()  # the worker's format
+    conn.execute("INSERT INTO sync_state (k, v) VALUES ('last_ok_at', ?);", (five_min_ago,))
     conn.commit()
     conn.close()
 
     probe = HealthProbe(sync_settings.db_path, settings=sync_settings)
     snap = probe.check()
     assert snap.supa["enabled"] is True
+    assert snap.supa["configured"] is True
+    assert snap.supa["restore"] is False
     assert snap.supa["pending"] == 1
     assert snap.supa["oldest_age_s"] is not None
     assert 115 <= snap.supa["oldest_age_s"] <= 130
-    assert snap.supa["last_ok_at"] == "2026-11-01T10:00:00Z"
+    assert snap.supa["last_ok_at"] == five_min_ago
     probe.close()
+
+
+def _probe_supa(settings: Settings, last_ok_at: str | None) -> dict:
+    conn = connect(settings.db_path)
+    migrate(conn)
+    if last_ok_at is not None:
+        conn.execute("INSERT INTO sync_state (k, v) VALUES ('last_ok_at', ?);", (last_ok_at,))
+    conn.close()
+    probe = HealthProbe(settings.db_path, settings=settings)
+    try:
+        return probe.check().supa
+    finally:
+        probe.close()
+
+
+def test_health_configured_but_never_synced_is_not_enabled(sync_settings):
+    """Audit SA-12: env vars present (EC2's shared env file) no longer read as "sync on"."""
+    supa = _probe_supa(sync_settings, None)
+    assert (supa["enabled"], supa["configured"], supa["restore"]) == (False, True, False)
+
+
+def test_health_stale_last_ok_is_not_enabled(sync_settings):
+    """`enabled` needs a worker success in the last 30 minutes; an old one means the worker stopped."""
+    stale = (datetime.now(UTC) - timedelta(minutes=31)).isoformat()
+    supa = _probe_supa(sync_settings, stale)
+    assert (supa["enabled"], supa["configured"], supa["last_ok_at"]) == (False, True, stale)
+    fresh = (datetime.now(UTC) - timedelta(minutes=29)).strftime("%Y-%m-%dT%H:%M:%SZ")
+    sync_settings2 = sync_settings.model_copy(update={"db_path": sync_settings.db_path.with_name("t2.db")})
+    assert _probe_supa(sync_settings2, fresh)["enabled"] is True
+
+
+def test_health_recent_ok_without_config_is_not_enabled(tmp_path):
+    """A leftover last_ok_at on a box whose worker config was removed is not "running"."""
+    settings = Settings(PUBLIC_BASE_URL="https://getjoblens.vercel.app/", JOBLENS_DB_PATH=tmp_path / "t.db")
+    supa = _probe_supa(settings, datetime.now(UTC).isoformat())
+    assert (supa["enabled"], supa["configured"]) == (False, False)
+
+
+def test_health_reports_restore_flag(tmp_path):
+    settings = Settings(
+        PUBLIC_BASE_URL="https://getjoblens.vercel.app/",
+        JOBLENS_DB_PATH=tmp_path / "t.db",
+        JOBLENS_SECRET_KEY=SYNTHETIC_SECRET,
+        SUPABASE_DB_URL=SYNTHETIC_URL,
+        SUPABASE_SYNC_PASSWORD=SYNTHETIC_SYNC_PW,
+        JOBLENS_SUPA_RESTORE="1",
+    )
+    assert _probe_supa(settings, None)["restore"] is True
 
 
 def test_healthz_endpoint_includes_supa(sync_settings):
@@ -257,11 +320,16 @@ def test_healthz_endpoint_includes_supa(sync_settings):
         r = client.get("/healthz")
         assert r.status_code == 200
         data = r.json()
-        assert "supa" in data
-        assert data["supa"]["enabled"] is True
-        assert data["supa"]["pending"] == 0
-        assert data["supa"]["oldest_age_s"] is None
-        assert data["supa"]["last_ok_at"] is None
+        assert data["supa"] == {
+            "enabled": False,  # configured, but the worker has never reported success
+            "configured": True,
+            "restore": False,
+            "pending": 0,
+            "oldest_age_s": None,
+            "last_ok_at": None,
+        }
+        for secret in (SYNTHETIC_SYNC_PW, SYNTHETIC_SECRET, "pooler.supabase.com", "postgres"):
+            assert secret not in r.text
 
 
 def test_cli_supa_subcommands(tmp_path, monkeypatch, capsys):
@@ -276,6 +344,7 @@ def test_cli_supa_subcommands(tmp_path, monkeypatch, capsys):
 
     monkeypatch.setenv("JOBLENS_DB_PATH", str(db_path))
     monkeypatch.setenv("JOBLENS_SECRET_KEY", "")
+    assert Path.home().is_relative_to(tmp_path)  # cli._load_supa_env never reads the real ~/.hermes/.env
 
     # backfill works without Supabase secret (only local SQLite)
     ret_backfill = cli.main(["supa", "backfill"])

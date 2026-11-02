@@ -1,7 +1,8 @@
 """PostgreSQL / Supabase implementation of the `Remote` protocol (joblens.supa.remote).
 
-Connects via psycopg 3 with statement timeout 15 s, prepare_threshold=None (required for
-Supabase PgBouncer transaction pooling), and zero secret values logged on error.
+Connects via psycopg 3 with a connect timeout (10 s) and statement timeout (15 s) by default (the sign-in path passes
+shorter ones, audit SA-7), prepare_threshold=None (required for Supabase PgBouncer transaction pooling), and zero
+secret values logged on error.
 """
 
 from __future__ import annotations
@@ -28,9 +29,18 @@ def _validate_ident(name: str) -> str:
 class PgRemote:
     """PostgreSQL / Supabase remote store."""
 
-    def __init__(self, dsn: str, schema: str = "joblens") -> None:
+    def __init__(
+        self,
+        dsn: str,
+        schema: str = "joblens",
+        *,
+        connect_timeout: int = 10,
+        statement_timeout_s: int = 15,
+    ) -> None:
         self.schema = _validate_ident(schema)
         self._dsn = dsn
+        self.connect_timeout = int(connect_timeout)  # seconds; psycopg's own default is 130
+        self.statement_timeout_s = int(statement_timeout_s)
         self._conn: psycopg.Connection | None = None
         self._in_transaction = False
 
@@ -41,9 +51,10 @@ class PgRemote:
                     self._dsn,
                     prepare_threshold=None,
                     autocommit=False,
+                    connect_timeout=self.connect_timeout,
                 )
                 with self._conn.cursor() as cur:
-                    cur.execute("SET statement_timeout = 15000;")
+                    cur.execute(f"SET statement_timeout = {self.statement_timeout_s * 1000};")
                 self._conn.commit()
             except Exception as e:
                 raise RemoteError(f"connect failed: {type(e).__name__}") from None

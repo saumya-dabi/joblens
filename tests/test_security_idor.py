@@ -138,6 +138,38 @@ def test_other_guest_cannot_change_or_delete(world):
     assert len(c.get("/api/pairing").json()["devices"]) == 1
 
 
+def test_unsave_over_htmx_names_no_part_of_a_private_title(world):
+    """RA-2 (DR-014): POST /saved/{id} with action=unsave over HTMX labels the returned button from the job title
+    only when the caller may see the job. Guest B unsaving guest A's private job id gets exactly the response a
+    missing id gets, with no part of A's title."""
+    c, a = world["client"], world["a"]
+    _as(c, world["b"]["token"])
+    form = {"action": "unsave", "next": "/saved"}
+    r = c.post(f"/saved/{a['job']}", data=form, headers=HX)
+    assert r.status_code == 200
+    for word in ("Staff", "Engineer", "Fictional", "Secret", "Project"):
+        assert word not in r.text, word
+    assert 'aria-label="Save this job"' in r.text
+    missing = c.post("/saved/987654", data=form, headers=HX)
+    assert missing.status_code == 200
+    assert r.text.replace(f"/saved/{a['job']}", "/saved/N") == missing.text.replace(
+        "/saved/987654", "/saved/N"
+    )
+    # and A's saved row is untouched
+    rows = world["conn"].execute("SELECT status FROM saved_jobs WHERE job_id = ?", (a["job"],)).fetchall()
+    assert [tuple(row) for row in rows] == [("saved",)]
+
+
+def test_save_toggle_still_labels_the_callers_own_job_with_its_title(world):
+    """RA-2 guard: the owner's own (visible) private job keeps its title in the button label on both paths."""
+    c, a = world["client"], world["a"]
+    _as(c, a["token"])
+    r = c.post(f"/saved/{a['job']}", data={"action": "unsave", "next": "/saved"}, headers=HX)
+    assert 'aria-label="Save Staff Engineer, Fictional Secret Project"' in r.text
+    r = c.post(f"/saved/{a['job']}", data={"action": "save", "next": "/saved"}, headers=HX)
+    assert 'aria-label="Saved: Staff Engineer, Fictional Secret Project. Press to unsave."' in r.text
+
+
 def test_paste_score_ignores_someone_elses_profile(world):
     """POST /api/paste with profile_id of another session never scores against (or leaks) that profile."""
     from joblens.paste import api as paste_api

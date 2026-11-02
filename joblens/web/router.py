@@ -645,8 +645,7 @@ def _filter_query(f: dict[str, Any]) -> str:
 
 
 def _deep_state(request: Request, profile_id: int) -> dict[str, Any]:
-    if _is_demo_profile(request, profile_id):
-        web_demo.seed_demo_rerank(_db(request), profile_id)
+    # Read-only (RA-27): the demo's rerank_jobs row is seeded once, when /demo creates the profile.
     body = match_api.get_rerank(profile_id, request)
     fits = [it["fit"] for it in body.get("items", []) if it.get("fit")]
     if _is_demo_profile(request, profile_id) and not fits:
@@ -727,8 +726,6 @@ def feed_page(
         return error_page(request, err)
     f = _feed_filters(age, remote, seniority, source, min_fit)
     offset = max(0, min(offset, 1000))
-    if _is_demo_profile(request, profile_id):
-        web_demo.seed_demo_rerank(_db(request), profile_id)
     body = match_api.get_feed(
         profile_id,
         request,
@@ -957,8 +954,12 @@ async def save_toggle(job_id: int, request: Request):
             return error_page(request, _not_found("job"))
         status = t.saved_status_map(conn, owner, [job_id]).get(job_id, "saved")
     if is_htmx(request):
-        title_row = conn.execute("SELECT title FROM jobs WHERE id = ?", (job_id,)).fetchone()
-        title = title_row[0] if title_row else None
+        # RA-2 (DR-014): the button names the job only when the caller may see it; anything else (another
+        # session's private job, a missing id) gets the same "this job" label, so an id walk learns nothing.
+        title = None
+        if userjobs_store.can_view_job(conn, job_id, owner.session_id, owner.user_id):
+            title_row = conn.execute("SELECT title FROM jobs WHERE id = ?", (job_id,)).fetchone()
+            title = title_row[0] if title_row else None
         return render(
             request,
             "partials/save_button.html",
