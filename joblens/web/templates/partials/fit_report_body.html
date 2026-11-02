@@ -51,7 +51,7 @@
       </div>
       <div class="bigbar">
         <h2 id="fit-h">JD Fit report</h2>
-        <p class="sub" style="margin-top:0">{{ mv.reqs|length }} requirements found in the posting, {{ mv.n_must }} of them must-haves. Read against {{ resume_label }}{% if n_res_lines %}, {{ n_res_lines }} line{{ 's' if n_res_lines != 1 else '' }}{% endif %}.</p>
+        <p class="sub">{{ mv.reqs|length }} requirements found in the posting, {{ mv.n_must }} of them must-haves. Read against {{ resume_label }}{% if n_res_lines %}, {{ n_res_lines }} line{{ 's' if n_res_lines != 1 else '' }}{% endif %}.</p>
         <div class="bar" aria-hidden="true">
           {%- if fit.capped and show_cap %}<span class="capzone" style="left:{{ show_cap }}%"></span>{% endif -%}
           <span class="fill" style="width:{{ fit.score }}%"></span>
@@ -191,7 +191,7 @@
       {% endfor %}
     </ul>
     {% if n_ok > 0 %}
-    <div style="margin-top:14px"><button class="btn btn-quiet" type="button">Copy the {{ n_ok }} passing bullet{{ 's' if n_ok != 1 else '' }}</button></div>
+    <div class="bullet-actions"><button class="btn btn-quiet" type="button" data-copy-bullets>Copy the {{ n_ok }} passing bullet{{ 's' if n_ok != 1 else '' }}</button></div>
     {% endif %}
     {% else %}
     <p class="empty-note">No resume line overlaps this job's requirements closely enough to tailor.</p>
@@ -207,7 +207,7 @@
       <div class="ev-head">
         {{ verdict("gap" if gp.must else "partial", "Gap" if gp.must else "Partial") }}
         <b>{{ gp.requirement }}</b>
-        <span style="color:var(--ink-3);font-size:.875rem">{{ "must-have" if gp.must else "nice to have" }}</span>
+        <span class="kind">{{ "must-have" if gp.must else "nice to have" }}</span>
       </div>
       <p class="say"><q>{{ gp.point }}</q></p>
       {% if gp.must %}

@@ -315,6 +315,7 @@ def _resume_options(request: Request, sid: str | None) -> dict[str, Any]:
 
 def _job_row(request: Request, job_id: int) -> dict[str, Any] | None:
     """The job row (all columns) when this visitor may see it (private jobs only for their owner)."""
+    from joblens.jobs.detail import _sources
     from joblens.userjobs.store import can_view_job
 
     row = _db(request).execute("SELECT * FROM jobs WHERE id = ?", (job_id,)).fetchone()
@@ -327,6 +328,7 @@ def _job_row(request: Request, job_id: int) -> dict[str, Any] | None:
             _db(request), job_id, owner.session_id if owner else None, owner.user_id if owner else None
         ):
             return None
+    job["sources"] = _sources(_db(request), job_id)
     return job
 
 

@@ -659,6 +659,41 @@
     closeMenus(inside);
   });
 
+  /* ---------- copy passing bullets (fit report) ---------- */
+  document.addEventListener("click", function (e) {
+    var btn = e.target && e.target.closest ? e.target.closest("[data-copy-bullets]") : null;
+    if (!btn) return;
+    var container = btn.closest(".panel") || document;
+    var nodes;
+    try {
+      nodes = container.querySelectorAll(".bullets li:has(.guard.pass) .text");
+    } catch (_) {
+      nodes = [];
+      Array.prototype.forEach.call(container.querySelectorAll(".bullets li"), function (li) {
+        if (li.querySelector(".guard.pass")) {
+          var t = li.querySelector(".text");
+          if (t) nodes.push(t);
+        }
+      });
+    }
+    var lines = [];
+    Array.prototype.forEach.call(nodes, function (el) {
+      var s = (el.textContent || "").trim();
+      if (s) lines.push(s);
+    });
+    if (!lines.length) return;
+    var text = lines.join("\n");
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(text).then(function () {
+        var prev = btn.textContent;
+        btn.textContent = "Copied!";
+        window.setTimeout(function () {
+          btn.textContent = prev;
+        }, 2000);
+      }).catch(function () {});
+    }
+  });
+
   function init(root) { enhanceChips(root); openWideDetails(root); }
   document.addEventListener("DOMContentLoaded", function () {
     enhanceUpload();

@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% from "_macros.html" import icon %}
+{% from "_macros.html" import icon, source_text %}
 {% block title %}{% if start %}Full fit report: {{ job.title }} at {{ job.company_name }}{% else %}Fit report: {{ rep.title or "job description" }}{% endif %} · JobLens{% endblock %}
 {% block robots %}<meta name="robots" content="noindex">{% endblock %}
 {% block head %}<link rel="stylesheet" href="{{ static('fit.css') }}">{% endblock %}
@@ -35,8 +35,8 @@
       <p class="meta">
         {% if job.posted_at or job.first_seen_at %}<span>Posted {{ age_label(job.posted_at or job.first_seen_at) }}</span>{% endif %}
         {% if job.applicant_count is defined and job.applicant_count %}<span>{{ job.applicant_count }} applicants</span>{% else %}<span>Applicants not shared</span>{% endif %}
-        {% if job.salary_min or job.salary_max %}<span>{{ salary_range(job) }}</span>{% endif %}
-        {% if job.workplace or job.level %}<span>{{ [workplace_label(job.workplace) if job.workplace else none, level_label(job.level) if job.level else none]|select|join(" · ") }}</span>{% endif %}
+        {% if job.salary_min or job.salary_max %}<span>{{ salary_label(job) }}</span>{% endif %}
+        {% if job.workplace or job.seniority or job.level %}<span>{{ [workplace_label(job.workplace) if job.workplace else none, (level_label(job.level) if job.level else view.SENIORITY_LABELS.get(job.seniority, job.seniority)) if (job.level or job.seniority) else none]|select|join(" · ") }}</span>{% endif %}
         {% if job.sources %}{{ source_text(job.sources) }}{% endif %}
       </p>
     </div>

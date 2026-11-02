@@ -48,6 +48,8 @@ templates.env.globals.update(
     is_fresh=view.is_fresh,
     score_parts=view.score_parts,
     salary_label=view.salary_label,
+    salary_range=view.salary_label,
+    level_label=lambda v: view.SENIORITY_LABELS.get(v, v or ""),
     workplace_label=view.workplace_label,
     item_salary_label=view.item_salary_label,
     yours_label=view.yours_label,

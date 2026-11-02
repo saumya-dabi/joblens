@@ -277,6 +277,13 @@ def test_map_view_never_shows_credit_without_a_line_and_reports_the_cap():
 
 def test_job_report_renders_map_cap_bullets_and_gap_points(env):
     make_client, db = env
+    c = connect(db)
+    c.execute("INSERT OR IGNORE INTO sources(id, kind) VALUES ('linkedin', 'api')")
+    c.execute(
+        "INSERT INTO job_sources(job_id, source_id, external_id, source_url) VALUES (1, 'linkedin', 'ext1', 'https://linkedin.com/jobs/1')"
+    )
+    c.commit()
+    c.close()
     fake = FakeTailorGemini()
     client, _, pid = make_client(fake)
     page = client.get("/jobs/1")
@@ -286,6 +293,8 @@ def test_job_report_renders_map_cap_bullets_and_gap_points(env):
     assert "(3 deep checks left today)" in start.text
     rid = report_id(client.post("/jobs/1/fit", data={"resume": "profile"}, follow_redirects=False))
     html = poll_report(client, f"/fit/{rid}")
+    assert "Where it was seen" in html
+    assert "Linkedin" in html
     assert "Requirement to evidence map" in html
     assert "capped at 69" in html  # one must-have gap (the revoked Swift credit) caps the score
     assert "Shipped a RAG support assistant to 2,000 customers" in html  # the cited line, verbatim

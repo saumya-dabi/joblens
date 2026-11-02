@@ -125,6 +125,10 @@ def test_tailored_bullets_and_talking_points_markup():
     assert 'class="guard pass"' in html and "No new numbers or skills" in html
     assert 'class="guard fail"' in html and "Rewrite rejected: adds 45" in html
     assert "<b>1 of 2</b> pass the guard" in html
+    assert (
+        '<button class="btn btn-quiet" type="button" data-copy-bullets>Copy the 1 passing bullet</button>'
+        in html
+    )
     assert '<div class="talk">' in html and 'class="say"' in html
     assert 'class="dont"' in html and "Don't claim experience with this" in html
 
@@ -208,7 +212,15 @@ def test_report_assets_are_csp_safe():
     for name in ("job.html", "fit_report.html", "check.html", "partials/fit_report_body.html"):
         src = (TEMPLATES / name).read_text()
         assert "<script>" not in src and not re.search(r"\son[a-z]+=", src), name
+    body_src = (TEMPLATES / "partials/fit_report_body.html").read_text()
+    assert 'style="margin-top:0"' not in body_src
+    assert 'style="margin-top:14px"' not in body_src
+    assert 'style="color:var(--ink-3)' not in body_src
     css = (STATIC / "fit.css").read_text()
+    assert "#8f300a" not in css
+    assert "var(--gap-ink)" in css
+    assert ".bullet-actions" in css
+    assert ".talk .kind" in css
     for cls in (
         ".wiremap",
         ".wires",
@@ -222,3 +234,99 @@ def test_report_assets_are_csp_safe():
     ):
         assert cls in css, cls
     assert "@media (max-width: 860px)" in css and "prefers-reduced-motion" in css
+
+
+def test_fit_report_side_rail_renders_where_it_was_seen():
+    job = {
+        "id": 7,
+        "title": "Fictional PM",
+        "company_name": "Fictional Co",
+        "sources": [{"source_id": "linkedin", "source_url": "https://example.com/job/7", "gone": False}],
+    }
+    html = _body(job=job, fit=FIT, mv=fit_report.map_view(FIT, resume_lines(RESUME)))
+    assert "Where it was seen" in html
+    assert "Linkedin" in html
+    assert 'href="https://example.com/job/7"' in html
+
+
+def test_job_row_populates_sources(tmp_path):
+    from starlette.requests import Request
+
+    from joblens.db import connect, migrate
+    from joblens.web.fit import _job_row
+
+    db_path = tmp_path / "test.db"
+    conn = connect(db_path)
+    migrate(conn)
+    conn.execute(
+        "INSERT INTO jobs(id, fingerprint, title, company_name, description_text) VALUES (1, 'fp1', 'Dev', 'Co', 'desc')"
+    )
+    conn.execute("INSERT OR IGNORE INTO sources(id, kind) VALUES ('linkedin', 'api')")
+    conn.execute(
+        "INSERT INTO job_sources(job_id, source_id, external_id, source_url) VALUES (1, 'linkedin', 'ext1', 'https://linkedin.com/jobs/1')"
+    )
+    conn.commit()
+
+    class DummyApp:
+        state = type("State", (), {"db": conn})()
+
+    scope = {
+        "type": "http",
+        "method": "GET",
+        "path": "/fit/1",
+        "headers": [],
+        "app": DummyApp(),
+    }
+    req = Request(scope)
+    job = _job_row(req, 1)
+    assert job is not None
+    assert "sources" in job
+    assert len(job["sources"]) == 1
+    assert job["sources"][0]["source_id"] == "linkedin"
+    assert job["sources"][0]["source_url"] == "https://linkedin.com/jobs/1"
+    conn.close()
+
+
+def test_fit_report_full_page_renders_with_sources():
+    job = {
+        "id": 7,
+        "title": "Fictional PM",
+        "company_name": "Fictional Co",
+        "sources": [{"source_id": "linkedin", "source_url": "https://example.com/job/7", "gone": False}],
+    }
+    rep = {
+        "id": "r1",
+        "job_id": 7,
+        "note": "",
+        "title": "Fictional PM",
+        "company": "Fictional Co",
+        "status": "done",
+    }
+    settings = SimpleNamespace(absolute_url=lambda p: "https://getjoblens.vercel.app" + p)
+    html = templates.env.get_template("fit_report.html").render(
+        start=False,
+        rep=rep,
+        job=job,
+        st="done",
+        active=False,
+        fit=None,
+        mv=None,
+        tailoring=None,
+        stage2={},
+        trial_blocked=False,
+        trial_note="",
+        providers=[],
+        fallback_note="",
+        resume_label="your resume",
+        next_url="/fit/r1",
+        saved_status=None,
+        saved_note=None,
+        trial={"is_guest": True, "remaining": 3},
+        settings=settings,
+        canonical="",
+        og_image="",
+        view=view,
+        page="fit",
+    )
+    assert "Where it was seen" in html
+    assert "Linkedin" in html
