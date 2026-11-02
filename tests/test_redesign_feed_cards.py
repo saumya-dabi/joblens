@@ -266,10 +266,11 @@ def test_phone_cards_measure_under_240px_and_first_title_visible_at_390x844(env)
 
 
 def test_desktop_card_grid_layout_title_width_at_1440x900(env):  # noqa: F811
-    """Finding I1 & I2: At 1440x900 desktop viewport, card header is placed in
+    """Finding I1, I2 & Defect N1: At 1440x900 desktop viewport:
 
-    column 2 (not squeezed into the 40px action column), title width is > 500px,
-    and req badge in evidence line has 0px padding without overlapping verdict badge.
+    - Card header is placed in column 2 (not squeezed into the 40px action column), title width is > 500px.
+    - Req badge in evidence line has 0px padding without overlapping verdict badge.
+    - Multi-line cards have vertical separation between .line elements (line2_top >= line1_bottom, no stacking collision).
     """
     from pathlib import Path
 
@@ -278,7 +279,8 @@ def test_desktop_card_grid_layout_title_width_at_1440x900(env):  # noqa: F811
 
     client, pid = env
     D.seed_sample_fits(client.app.state.db)
-    feed_html = client.get(f"/p/{pid}/feed").text
+    client.cookies.clear()
+    feed_html = client.get("/demo", follow_redirects=True).text
     static_dir = Path("joblens/web/static").resolve()
     test_file = static_dir / f"tmp_feed_desktop_{pid}.html"
     test_html = feed_html.replace("/static/", "")
@@ -302,12 +304,24 @@ def test_desktop_card_grid_layout_title_width_at_1440x900(env):  # noqa: F811
             const action = document.querySelector('.job .action');
             const line = document.querySelector('.job .line');
             const req = document.querySelector('.job .line .req');
+
+            const multiLineCards = Array.from(document.querySelectorAll('.job')).map((card, i) => {
+                const lines = Array.from(card.querySelectorAll('.line'));
+                if (lines.length < 2) return null;
+                const rects = lines.map(l => {
+                    const r = l.getBoundingClientRect();
+                    return { top: r.top, bottom: r.bottom, height: r.height };
+                });
+                return { cardIndex: i, lines: rects };
+            }).filter(Boolean);
+
             return {
                 headWidth: head ? head.getBoundingClientRect().width : null,
                 titleWidth: title ? title.getBoundingClientRect().width : null,
                 actionWidth: action ? action.getBoundingClientRect().width : null,
                 lineWidth: line ? line.getBoundingClientRect().width : null,
                 reqPadding: req ? window.getComputedStyle(req).padding : null,
+                multiLineCards: multiLineCards,
             };
         })()
         """,
@@ -318,6 +332,7 @@ def test_desktop_card_grid_layout_title_width_at_1440x900(env):  # noqa: F811
         title_w = val.get("titleWidth")
         action_w = val.get("actionWidth")
         req_padding = val.get("reqPadding")
+        multi_line_cards = val.get("multiLineCards") or []
 
         assert head_w is not None and head_w > 500, (
             f"Card head width {head_w}px is squeezed into action column!"
@@ -326,6 +341,17 @@ def test_desktop_card_grid_layout_title_width_at_1440x900(env):  # noqa: F811
         assert action_w is not None and action_w <= 50, f"Action button width {action_w}px unexpected"
         if req_padding is not None:
             assert req_padding == "0px", f"Req badge padding {req_padding} is not reset"
+
+        # Defect N1 verification: multi-line cards must auto-flow vertically without stacking
+        assert len(multi_line_cards) > 0, "Expected at least one multi-line card in desktop feed"
+        for card_info in multi_line_cards:
+            lines = card_info["lines"]
+            for i in range(len(lines) - 1):
+                l1, l2 = lines[i], lines[i + 1]
+                assert l2["top"] >= l1["bottom"], (
+                    f"Card {card_info['cardIndex']} lines collide! "
+                    f"Line {i} bottom ({l1['bottom']}px) > Line {i + 1} top ({l2['top']}px)"
+                )
         b.close()
     finally:
         if test_file.exists():
