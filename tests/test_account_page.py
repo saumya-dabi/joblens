@@ -85,7 +85,7 @@ def test_signed_in_sees_email_methods_and_last_sign_in(tmp_path):
             assert name in methods, name
         assert methods.count("Connected") == 2
         assert "1 November 2026" in main  # the session's sign-in time, as a date people read
-        assert '<time datetime="2026-11-01T09:30:00Z">' in main
+        assert '<time class="nowrap" datetime="2026-11-01T09:30:00Z">' in main
 
 
 def test_link_and_unlink_controls_point_at_the_a4_routes(tmp_path):

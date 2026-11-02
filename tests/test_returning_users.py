@@ -33,12 +33,12 @@ def _main(html: str) -> str:
 
 
 def _notes(html: str) -> str:
-    m = re.search(r'<div class="wrap notes">.*?</div><!-- /notes -->', html, re.S)
+    m = re.search(r'<div class="wrap rnotes">.*?</div><!-- /rnotes -->', html, re.S)
     return m.group(0) if m else ""
 
 
 def _text(html: str) -> str:
-    return re.sub(r"\s+", " ", re.sub(r"<[^>]+>", " ", html)).strip()
+    return re.sub(r"\s+([.,:])", r"\1", re.sub(r"\s+", " ", re.sub(r"<[^>]+>", " ", html))).strip()
 
 
 def _sign_in(client, name="Asha Test", prev_seen: str | None = None) -> int:
@@ -65,15 +65,15 @@ def test_signed_in_root_goes_to_the_feed_with_welcome_back_once_per_visit(env): 
     assert r.status_code == 303 and r.headers["location"] == f"/p/{pid}/feed"
     html = client.get(f"/p/{pid}/feed").text
     note = _notes(html)
-    assert 'class="note note-welcome"' in note
+    assert 'class="rnote rnote-welcome"' in note
     text = _text(note)
     m = re.search(r"Welcome back, Asha\. (\d+) new match(?:es)? since (\d+ \w+)\.", text)
     assert m, text
     assert int(m.group(1)) > 0
-    assert re.search(r'<form class="note-dismiss" method="post" action="/notes/dismiss"', note)
+    assert re.search(r'<form class="rnote-dismiss" method="post" action="/notes/dismiss"', note)
     assert "Sign in" not in text  # a signed-in user is never invited
     # once per visit: the next render of the same visit doesn't repeat it
-    assert "note-welcome" not in client.get(f"/p/{pid}/feed").text
+    assert "rnote-welcome" not in client.get(f"/p/{pid}/feed").text
     # a new visit (prev_seen moves) greets again
     client.app.state.db.execute("UPDATE users SET prev_seen_at = ?", (ts(now_utc() - timedelta(hours=7)),))
     again = _text(_notes(client.get(f"/p/{pid}/feed").text))
@@ -83,7 +83,7 @@ def test_signed_in_root_goes_to_the_feed_with_welcome_back_once_per_visit(env): 
 def test_first_visit_and_landing_param_and_no_profile(env):  # noqa: F811
     client, pid = env
     uid = _sign_in(client)  # no prev_seen yet: the first visit
-    assert "note-welcome" not in client.get(f"/p/{pid}/feed").text
+    assert "rnote-welcome" not in client.get(f"/p/{pid}/feed").text
     # the landing stays reachable for a signed-in user (footer link)
     r = client.get("/?landing=1", follow_redirects=False)
     assert r.status_code == 200 and 'id="hero-h"' in r.text
@@ -121,7 +121,7 @@ def test_guest_with_a_live_session_gets_the_continue_bar(env):  # noqa: F811
     )
     html = client.get("/").text
     note = _notes(html)
-    assert 'class="note note-continue"' in note
+    assert 'class="rnote rnote-continue"' in note
     assert f'<a href="/p/{pid}/feed">Continue where you left off</a>' in note
     assert re.search(r"deleted in 5 h (29|30) min", _text(note)), _text(note)
     assert '<a class="btn btn-primary btn-sm" href="/connect#signin">Sign in to keep it</a>' in note
@@ -144,7 +144,7 @@ def test_demo_session_continue_bar_does_not_promise_to_keep_the_demo(plain):  # 
 
 def _assert_invitation(note: str) -> None:
     text = _text(note)
-    assert 'class="note note-invite"' in note
+    assert 'class="rnote rnote-invite"' in note
     assert "kept until you delete them" in text  # what is kept
     assert "free" in text
     assert "one click deletes everything" in text
@@ -159,17 +159,17 @@ def test_feed_invitation_shows_on_the_first_feed_render_only(env):  # noqa: F811
     assert "Keep this feed" in _notes(first.text)
     cookie = ",".join(first.headers.get_list("set-cookie"))
     assert "jl_notes=feed" in cookie and "HttpOnly" in cookie and "Secure" in cookie
-    assert "note-invite" not in client.get(f"/p/{pid}/feed").text  # at most once
+    assert "rnote-invite" not in client.get(f"/p/{pid}/feed").text  # at most once
     # an HTMX filter swap is not a feed render: never an invitation there
-    assert "note-invite" not in client.get(f"/p/{pid}/feed", headers={**HX, "HX-Target": "results"}).text
+    assert "rnote-invite" not in client.get(f"/p/{pid}/feed", headers={**HX, "HX-Target": "results"}).text
 
 
 def test_feed_invitation_skips_the_demo_and_signed_in_users(env, plain):  # noqa: F811
     demo_feed = plain.get("/demo", follow_redirects=True).text
-    assert "note-invite" not in demo_feed  # sign-in would not keep the demo
+    assert "rnote-invite" not in demo_feed  # sign-in would not keep the demo
     client, pid = env
     _sign_in(client)
-    assert "note-invite" not in client.get(f"/p/{pid}/feed").text
+    assert "rnote-invite" not in client.get(f"/p/{pid}/feed").text
 
 
 def test_first_save_invitation_comes_out_of_band_once(env):  # noqa: F811
@@ -193,7 +193,7 @@ def test_tracker_and_saved_invitations(env, path, title):  # noqa: F811
     note = _notes(client.get(path).text)
     _assert_invitation(note)
     assert title in note
-    assert "note-invite" not in client.get(path).text
+    assert "rnote-invite" not in client.get(path).text
 
 
 def test_session_ended_page_invites(plain):  # noqa: F811
@@ -209,12 +209,12 @@ def test_dismiss_persists_and_is_safe(env):  # noqa: F811
     r = client.post("/notes/dismiss", data={"key": "tracker", "next": "/tracker"}, follow_redirects=False)
     assert r.status_code == 303 and r.headers["location"] == "/tracker"
     assert "jl_notes=tracker" in ",".join(r.headers.get_list("set-cookie"))
-    assert "note-invite" not in client.get("/tracker").text  # dismissed before it ever showed: never shows
+    assert "rnote-invite" not in client.get("/tracker").text  # dismissed before it ever showed: never shows
     # HTMX: the note is swapped away (200, empty), the cookie keeps both keys
     r = client.post("/notes/dismiss", data={"key": "saved", "next": "/saved"}, headers=HX)
     assert r.status_code == 200 and r.text == ""
     assert re.search(r"jl_notes=\"?tracker\.saved", ",".join(r.headers.get_list("set-cookie")))
-    assert "note-invite" not in client.get("/saved").text
+    assert "rnote-invite" not in client.get("/saved").text
     # junk keys and off-site next are refused
     r = client.post(
         "/notes/dismiss", data={"key": "<script>", "next": "//evil.example"}, follow_redirects=False

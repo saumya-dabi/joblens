@@ -39,7 +39,7 @@
       {%- endfor %}
     </ul>
     {%- if last_sign_in %}
-    <p class="hint acct-last">Last sign-in on this browser: <time datetime="{{ last_sign_in }}">{{ date_label(last_sign_in) }}</time>.</p>
+    <p class="hint acct-last">Last sign-in on this browser: <time class="nowrap" datetime="{{ last_sign_in }}">{{ date_label(last_sign_in) }}</time>.</p>
     {%- endif %}
   </section>
 

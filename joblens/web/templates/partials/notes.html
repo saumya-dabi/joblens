@@ -2,32 +2,32 @@
     {kind: welcome|continue|invite, ...} built by router.render (joblens/web/notes.py). Invitations and the welcome
     line carry a dismiss form (no-JS POST + 303; HTMX removes the note in place). -#}
 {%- macro dismiss(key, nxt, what) -%}
-<form class="note-dismiss" method="post" action="/notes/dismiss" hx-post="/notes/dismiss" hx-target="closest .note" hx-swap="outerHTML">
+<form class="rnote-dismiss" method="post" action="/notes/dismiss" hx-post="/notes/dismiss" hx-target="closest .rnote" hx-swap="outerHTML">
   <input type="hidden" name="key" value="{{ key }}">
   <input type="hidden" name="next" value="{{ nxt }}">
-  <button class="icon-btn note-x" type="submit" aria-label="Dismiss {{ what }}"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
+  <button class="icon-btn rnote-x" type="submit" aria-label="Dismiss {{ what }}"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
 </form>
 {%- endmacro -%}
-<div class="{{ notes_class|default('wrap notes') }}">
+<div class="{{ notes_class|default('wrap rnotes') }}">
 {%- for n in notes %}
 {%- if n.kind == "welcome" %}
-  <div class="note note-welcome" role="status">
-    <p>Welcome back{% if n.first %}, {{ n.first }}{% endif %}. {% if n.n == 0 %}No new matches{% elif n.n == 1 %}1 new match{% else %}{{ n.n }} new matches{% endif %} since {{ n.since }}.</p>
+  <div class="rnote rnote-welcome" role="status">
+    <p>Welcome back{% if n.first %}, {{ n.first }}{% endif %}. {% if n.n == 0 %}No new matches{% elif n.n == 1 %}1 new match{% else %}{{ n.n }} new matches{% endif %} since <span class="nowrap">{{ n.since }}</span>.</p>
     {{ dismiss(n.key, n.next, "welcome message") }}
   </div>
 {%- elif n.kind == "continue" %}
-  <div class="note note-continue">
+  <div class="rnote rnote-continue">
     {%- if n.demo %}
-    <p><a href="{{ n.href }}">Continue the demo</a>, with the fictional resume. It is deleted in {{ n.left }}.</p>
+    <p><a href="{{ n.href }}">Continue the demo</a>, with the fictional resume. It is deleted in <span class="nowrap">{{ n.left }}</span>.</p>
     {%- else %}
-    <p><a href="{{ n.href }}">Continue where you left off</a>: your guest feed, saves and tracker are deleted in {{ n.left }}.</p>
+    <p><a href="{{ n.href }}">Continue where you left off</a>. Your guest data is deleted in <span class="nowrap">{{ n.left }}</span>.</p>
     <a class="btn btn-primary btn-sm" href="/connect#signin">Sign in to keep it</a>
     {%- endif %}
   </div>
 {%- elif n.kind == "invite" %}
-  <div class="note note-invite" role="note" aria-labelledby="note-{{ n.key }}-h">
-    <div class="note-body">
-      <p class="note-h" id="note-{{ n.key }}-h"><strong>{{ n.title }}</strong></p>
+  <div class="rnote rnote-invite" role="note" aria-labelledby="note-{{ n.key }}-h">
+    <div class="rnote-body">
+      <p class="rnote-h" id="note-{{ n.key }}-h"><strong>{{ n.title }}</strong></p>
       <p>{{ n.lead }} Sign in and your profile, saves and tracker are kept until you delete them. It's free, and one click deletes everything.</p>
     </div>
     <a class="btn btn-secondary btn-sm" href="/connect#signin">Sign in</a>
@@ -35,4 +35,4 @@
   </div>
 {%- endif %}
 {%- endfor %}
-</div><!-- /notes -->
+</div><!-- /rnotes -->
