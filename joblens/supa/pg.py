@@ -186,6 +186,60 @@ class PgRemote:
     def heartbeat(self) -> None:
         self.upsert("heartbeat", {"id": 1, "at": datetime.now(UTC)})
 
+    def _fetch_all(self, what: str, query: sql.Composable, params: tuple = ()) -> list[tuple]:
+        conn = self._get_conn()
+        try:
+            with conn.cursor() as cur:
+                cur.execute(query, params)
+                rows = cur.fetchall()
+            if not self._in_transaction:
+                conn.commit()  # end the read transaction (autocommit is off)
+            return rows
+        except psycopg.Error as e:
+            if not self._in_transaction:
+                conn.rollback()
+            raise RemoteError(f"{what}: {type(e).__name__}") from None
+
+    def user_uids_by_email(self, email: str) -> list[str]:
+        """Uids of the remote users whose plaintext email matches (case-insensitive); `restore --email` (SA-19)."""
+        query = sql.SQL("SELECT uid FROM {} WHERE lower(email) = lower(%s) ORDER BY uid;").format(
+            sql.Identifier(self.schema, "users")
+        )
+        return [r[0] for r in self._fetch_all("user_uids_by_email", query, (email.strip(),))]
+
+    def get_key_canary(self) -> str | None:
+        """The sealed key canary (schema migration 0003), or None when it was never written."""
+        query = sql.SQL("SELECT enc FROM {} WHERE id = 1;").format(sql.Identifier(self.schema, "key_canary"))
+        rows = self._fetch_all("key_canary", query)
+        return str(rows[0][0]) if rows else None
+
+    def put_key_canary(self, token: str) -> None:
+        """Write the canary once: INSERT ... ON CONFLICT DO NOTHING, never an update (joblens_sync has no UPDATE)."""
+        conn = self._get_conn()
+        query = sql.SQL("INSERT INTO {} (id, enc) VALUES (1, %s) ON CONFLICT (id) DO NOTHING;").format(
+            sql.Identifier(self.schema, "key_canary")
+        )
+        try:
+            with conn.cursor() as cur:
+                cur.execute(query, (token,))
+            if not self._in_transaction:
+                conn.commit()
+        except psycopg.Error as e:
+            if not self._in_transaction:
+                conn.rollback()
+            raise RemoteError(f"key_canary: {type(e).__name__}") from None
+
+    def sample_sealed(self, table: str, n: int) -> list[str]:
+        """Up to `n` random non-null `enc` tokens of a sealed table (`supa migrate`, before writing an absent canary)."""
+        from joblens.supa.canary import SEALED_TABLES
+
+        if table not in SEALED_TABLES:
+            raise ValueError(f"not a sealed table: {table}")
+        query = sql.SQL("SELECT enc FROM {} WHERE enc IS NOT NULL ORDER BY random() LIMIT %s;").format(
+            sql.Identifier(self.schema, table)
+        )
+        return [str(r[0]) for r in self._fetch_all(f"{table} sample", query, (n,))]
+
     def user_bundle(self, user_uid: str) -> dict | None:
         """Fetch everything for one user in ONE round trip (JSON aggregation)."""
         conn = self._get_conn()

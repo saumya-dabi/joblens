@@ -106,3 +106,9 @@ it `[handled run N]`.
   1. "Pause JobLens until the Claude limit renews (no free-model builds)" -> driver 2afc46ddc292 re-pinned to claude-opus-5-5/anthropic (`hermes cron edit --model claude-opus-5-5 --provider anthropic --pin`); fallback 1e13c842c34f stays paused. Free models never build JobLens.
   2. AWS cutover (B11): "Any time after the rehearsal passes, with a Telegram heads-up 30 min before".
   3. LinkedIn sign-in: "Try a different automated upload; if it fails, I'll do a 2-min step in a live browser".
+
+- 2026-11-02T11:03Z [Saumya, Telegram]: "Can you use this model for continue the work of joblens" -> driver 2afc46ddc292 switched to cc/claude-opus-5-5 via provider omniroute-claude (same Opus 5.5, routed through OmniRoute at 127.0.0.1:20128) from its next run; the run in progress finishes on the direct anthropic provider. Still Claude-only: no free-model builds.
+- 2026-11-02T11:08Z [Saumya, Telegram]: "This one won't hit the limit thats why asking the switch" -> gate: on OmniRoute a 429 is transient (15-min retry, no wait for the 21:00Z renewal).
+- 2026-11-02T11:25Z [Saumya, Telegram]: "If disrupted use the model I asked you" -> every JobLens restart/resume uses cc/claude-opus-5-5 via omniroute-claude: driver 2afc46ddc292 pinned to it; the paused fallback 1e13c842c34f is also pinned to it (was free auto-best) so it can never resume on a free model. Subagents inherit the run's model.
+- 2026-11-02T11:55Z [Saumya, Telegram]: "Go for more then this will reduce the complete time" -> wave 5 (D12+D13) runs in parallel in worktree joblens-wt/wave5; driver reviews/merges it after D11.
+- 2026-11-02T12:14Z [Saumya, Telegram]: "Go for 6 agents" -> 6 parallel Opus agents (B4 fix, wave5, S4 dedupe, B11 prep, E2E harness, read-only pre-sign-off audit).

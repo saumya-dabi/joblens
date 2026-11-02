@@ -157,13 +157,14 @@ def badge_view(badge: sqlite3.Row | dict, row: sqlite3.Row | dict, cache_dir: Pa
             row["city"],
             row["country_code"],
         )
-        region = (
-            row["region"]
-            if same_place
-            else parse_location(
+        if "region" in snap:  # stored since S4: the region the store judged with
+            region = snap["region"]
+        elif same_place:
+            region = row["region"]
+        else:
+            region = parse_location(
                 snap.get("location_raw"), city=snap.get("city"), country=snap.get("country_code")
             ).region
-        )
         text = row["description_text"] or ""
         owns_text = (
             bool(text) and snap.get("desc_len") == len(text) and text.startswith(snap.get("desc_head") or "")
@@ -215,6 +216,36 @@ def merge_decision(
     if veto:
         return "split", veto
     return "merge", why
+
+
+def joins_group(new: dict, members: list[dict]) -> tuple[bool, str]:
+    """Would badge view `new` stay in a job whose badges (insertion order, primary first) have these views? The
+    rule plan_groups applies to each badge after the primary, so the store can ask it at ingest time and a later
+    resplit finds nothing to split (scorecard S4)."""
+    same = next((m for m in members if m["source_id"] == new["source_id"]), None)
+    verdict, why = merge_decision(new, members[0], same, members)
+    return verdict != "split", why
+
+
+def job_badge_views(conn: sqlite3.Connection, row: sqlite3.Row | dict) -> list[dict]:
+    """Every badge's own view (stored snapshot or inherited; no re-fetch) of public job `row`, insertion order."""
+    badges = conn.execute(
+        "SELECT source_id, external_id, source_url, raw_json FROM job_sources WHERE job_id = ? ORDER BY rowid",
+        (row["id"],),
+    ).fetchall()
+    return [badge_view(b, row, None) for b in badges]
+
+
+def ingest_view(job) -> dict:
+    """A freshly normalized posting (store Job) as a badge view: the connector's own fields and full text."""
+    return {
+        **_view_of(job),
+        "description_text": job.description_text or None,
+        "source_id": job.source_id,
+        "external_id": job.external_id,
+        "source_url": job.source_url,
+        "how": "ingest",
+    }
 
 
 def plan_groups(views: list[dict]) -> list[list[tuple[dict, str]]]:

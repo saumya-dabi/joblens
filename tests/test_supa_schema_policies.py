@@ -163,3 +163,31 @@ def test_admin_connect_raises_sanitized_remote_error(monkeypatch):
         migrate.connect_admin("postgresql://x:hunter2-secret@h/db")
     assert "hunter2-secret" not in str(ei.value)
     assert ei.value.__cause__ is None and ei.value.__suppress_context__
+
+
+# --- AF3 / audit SA-3: the key canary table (schema migration 0003) ---
+
+
+def test_0003_key_canary_table_is_locked_down_like_the_others():
+    raw = (SCHEMA_DIR / "0003_key_canary.sql").read_text("utf-8")
+    text = "\n".join(line for line in raw.splitlines() if not line.lstrip().startswith("--"))
+    assert "CREATE TABLE IF NOT EXISTS {schema}.key_canary" in text
+    assert _rls_tables(text) == {"key_canary"}
+    assert _policy_tables(text) == {"key_canary"}
+    assert text.index("DROP POLICY IF EXISTS joblens_sync_all ON {schema}.key_canary;") < text.index(
+        "CREATE POLICY"
+    )
+    assert text.index("CREATE ROLE joblens_sync") < text.index("CREATE POLICY")
+    assert "{" not in raw.replace("{schema}", "")
+    assert raw.format(schema="joblens")
+    assert [v for v, _ in migrate.get_migrations()][:3] == [1, 2, 3]
+
+
+def test_sync_role_may_read_and_insert_the_canary_but_never_change_it():
+    stmts = _grant_sql()
+    canary = [s for s in stmts if '"joblens"."key_canary"' in s]
+    assert canary, "ensure_sync_role grants nothing on key_canary"
+    grants = [s for s in canary if s.upper().startswith("GRANT")]
+    assert grants == ['GRANT SELECT, INSERT ON TABLE "joblens"."key_canary" TO "joblens_sync";']
+    # an older grant (if any) of UPDATE/DELETE is revoked
+    assert any(s.upper().startswith("REVOKE UPDATE, DELETE") for s in canary)

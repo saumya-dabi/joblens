@@ -518,8 +518,12 @@ def test_import_bundle_and_idempotency(tmp_path, box: Fernet):
     assert n2 == 0
 
 
-def test_sign_in_restores_user_and_lands_on_feed(tmp_path, fake, monkeypatch, box: Fernet):
+def test_sign_in_restores_user_and_lands_on_feed(tmp_path, fake, monkeypatch):
     remote = FakeRemote()
+    # sealed with the app's own key (JOBLENS_SECRET_KEY=FAKE_SECRET): since AF3 a column that does not open aborts
+    # the restore (audit SA-3) instead of importing a placeholder profile
+    box = crypto.box(Settings(JOBLENS_SECRET_KEY=FAKE_SECRET, JOBLENS_DB_PATH=tmp_path / "unused.db"))
+    assert box is not None
 
     # Seed remote with user and profile (matching fake google user info: sub='g-100')
     user_uid = "u_remote1234567890abcdef12345678"

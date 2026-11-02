@@ -19,6 +19,7 @@ from joblens.supa import crypto
 from joblens.supa.push import TABLE_ORDER
 from joblens.supa.remote import Remote
 from joblens.supa.serialize import snapshot
+from joblens.supa.worker import MAX_BACKOFF_S
 
 
 def _enqueue_all(local_conn: sqlite3.Connection) -> int:
@@ -116,8 +117,10 @@ def backfill(local_conn: sqlite3.Connection) -> int:
 
 
 # `backfill --reset` refuses while any of these sync_state stamps (written by the joblens-supa worker) is this fresh.
+# The worker stamps worker_seen_at once per loop, and one loop can sleep up to MAX_BACKOFF_S while it backs off, so
+# the window is that longest sleep plus a minute, never less than 2 minutes (AF3 item 7).
 WORKER_ACTIVE_KEYS = ("worker_seen_at", "last_ok_at", "last_heartbeat_at", "last_error_at")
-WORKER_ACTIVE_WINDOW_S = 120.0
+WORKER_ACTIVE_WINDOW_S = max(120.0, MAX_BACKOFF_S + 60.0)
 
 
 def worker_recently_active(
@@ -156,14 +159,17 @@ def reset_and_backfill(local_conn: sqlite3.Connection) -> dict[str, int]:
 def requeue_dead(local_conn: sqlite3.Connection) -> int:
     """Move every sync_dead row back to sync_outbox (one transaction); returns how many.
 
-    The recovery path for dead-lettered ops once their cause is fixed (review AF2 Important 2). Unlike `backfill`,
-    which only enqueues rows that still exist locally, this brings back deletes too (a deleted account's remote data
-    must still go, spec section 6 "Delete"). Rows get new outbox ids (so no old attempt count carries over) and keep
-    their original queued_at (so /healthz oldest_age_s shows how long they have really waited). Safe while the worker
-    runs: it is an insert, like the sync triggers."""
+    The recovery path for dead-lettered ops once their cause is fixed (review AF2 Important 2). Every row comes back
+    as an UPSERT, deletes included (AF3 item 7): push re-reads the local row, and an upsert whose row is gone locally
+    becomes a remote delete, so a deleted account's remote data still goes (spec section 6 "Delete"), while an old
+    delete can never wipe a row recreated since (an identity linked again). Unlike `backfill`, keys whose row is gone
+    come back too. Rows get new outbox ids (so no old attempt count carries over) and keep their original queued_at
+    (so /healthz oldest_age_s shows how long they have really waited). Safe while the worker runs: it is an insert,
+    like the sync triggers."""
     with transaction(local_conn):
         n = local_conn.execute(
-            "INSERT INTO sync_outbox (tbl, key, op, queued_at) SELECT tbl, key, op, queued_at FROM sync_dead ORDER BY id;"
+            "INSERT INTO sync_outbox (tbl, key, op, queued_at)"
+            " SELECT tbl, key, 'upsert', queued_at FROM sync_dead ORDER BY id;"
         ).rowcount
         local_conn.execute("DELETE FROM sync_dead;")
     return int(n)

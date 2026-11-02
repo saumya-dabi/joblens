@@ -1,8 +1,29 @@
-"""Restore user data from Supabase into local SQLite (Plan A Task A9).
+"""Restore user data from Supabase into local SQLite (Plan A Task A9; made safe by fix batch AF3).
 
 - import_bundle: restores user, identities, profiles, saved_jobs, user_jobs (and private jobs), fit_reports.
 - maybe_restore_on_sign_in: checks remote on OAuth sign-in when identity is locally unknown; skips on error/timeout.
 - restore_all: pulls all user UIDs and imports each bundle (disaster recovery / server rebuild).
+
+Safety rules (AF3). Every refusal logs `restore_skipped` with a `reason` and writes nothing:
+- `pending` (audit SA-1): the sign-in path refuses while the outbox or sync_dead holds ANY row for the identity key or
+  for a key of the bundle (its user uid included): that is a deletion (or change) the remote has not seen yet, e.g.
+  "Delete my data" a moment ago. The operator path skips the whole bundle when its users delete is pending and skips
+  each row whose own delete is pending. So a restore never resurrects what was deleted locally.
+- `tombstone` (SA-2): the sign-in path refuses when the identity has a local `identity_unlinks` tombstone, and
+  import_bundle never inserts a tombstoned identity (tombstones in the bundle are imported first and count too).
+- `user_exists` (SA-2): the sign-in path never merges into a user that already exists locally (its uid is present).
+  Merging (adding missing rows to an existing user) belongs to the operator `restore --uid/--email/--all` only.
+- `key` (SA-3): a sealed column that does not open (InvalidToken) aborts the WHOLE import inside its transaction
+  (KeyMismatch), so no placeholder is ever written; callers also open the remote key canary first (canary.py).
+- Outbox (SA-11): rows written by the import do not re-enter sync_outbox. The import deletes the outbox rows its own
+  INSERTs queued (ids above the mark taken when its BEGIN IMMEDIATE transaction started), in the same transaction:
+  SQLite has one writer, so every outbox row with a higher id was written by this import. Chosen over a "restoring"
+  flag in the 0015/0017 trigger WHEN clauses because it needs no trigger rewrite and cannot leave sync switched off
+  by a stuck flag. The remote already holds these rows verbatim; re-pushing them could only lose information
+  (an email that collided locally, a re-linked job's snapshot, a placeholder's source keys).
+- Placeholders (SA-11): a saved job whose public job is not local is linked to a private placeholder job, and its
+  original `source_keys` are kept in `restored_job_keys` (migration 0018), so a later push re-sends them and a later
+  restore can still re-link the save.
 """
 
 from __future__ import annotations
@@ -16,7 +37,7 @@ from collections.abc import Callable
 from datetime import UTC, datetime
 from typing import Any
 
-from cryptography.fernet import Fernet
+from cryptography.fernet import Fernet, InvalidToken
 
 from joblens.auth import store
 from joblens.db import transaction
@@ -24,6 +45,7 @@ from joblens.ingest.dedupe import normalize_title
 from joblens.ingest.store import ensure_source, now_iso
 from joblens.match.jdfit.lines import resume_sha256 as compute_text_sha
 from joblens.supa import crypto
+from joblens.supa.canary import KeyMismatch, check_key
 from joblens.supa.remote import Remote
 
 log = logging.getLogger("joblens.supa.restore")
@@ -39,13 +61,87 @@ def _to_iso(val: Any) -> str | None:
     return str(val)
 
 
-def import_bundle(local_conn: sqlite3.Connection, bundle: dict[str, Any], box: Fernet) -> int:
+class RestoreRefused(Exception):
+    """The sign-in restore was refused for `reason` (pending | tombstone | user_exists); nothing was written."""
+
+    def __init__(self, reason: str) -> None:
+        super().__init__(reason)
+        self.reason = reason
+
+
+def _bundle_keys(bundle: dict[str, Any]) -> list[tuple[str, str]]:
+    """Every (outbox tbl, outbox key) the bundle would write."""
+    keys = [("users", str(bundle["user"]["uid"]))]
+    for tbl in ("identities", "identity_unlinks"):
+        keys += [
+            (tbl, f"{r['provider']}|{r['subject']}")
+            for r in bundle.get(tbl) or []
+            if r.get("provider") and r.get("subject")
+        ]
+    for tbl in ("profiles", "saved_jobs", "user_jobs"):
+        keys += [(tbl, str(r["uid"])) for r in bundle.get(tbl) or [] if r.get("uid")]
+    keys += [("fit_reports", str(r["id"])) for r in bundle.get("fit_reports") or [] if r.get("id")]
+    return keys
+
+
+def _queued(conn: sqlite3.Connection, tbl: str, key: str, *, deletes_only: bool = False) -> bool:
+    """True when sync_outbox or sync_dead holds a row (a delete, with `deletes_only`) for (tbl, key) that the remote
+    has not seen. sync_dead counts: a dead-lettered delete never reached Supabase either."""
+    op = " AND op = 'delete'" if deletes_only else ""
+    for table in ("sync_outbox", "sync_dead"):
+        if conn.execute(
+            f"SELECT 1 FROM {table} WHERE tbl = ? AND key = ?{op} LIMIT 1;", (tbl, key)
+        ).fetchone():
+            return True
+    return False
+
+
+def _tombstoned(conn: sqlite3.Connection, provider: str, subject: str) -> bool:
+    return (
+        conn.execute(
+            "SELECT 1 FROM identity_unlinks WHERE provider = ? AND subject = ?;", (provider, subject)
+        ).fetchone()
+        is not None
+    )
+
+
+def _sign_in_refusal(conn: sqlite3.Connection, provider: str, subject: str) -> str | None:
+    """The reason to refuse a sign-in restore for (provider, subject) known before any remote call, or None."""
+    if _tombstoned(conn, provider, subject):
+        return "tombstone"
+    key = f"{provider}|{subject}"
+    if _queued(conn, "identities", key) or _queued(conn, "identity_unlinks", key):
+        return "pending"
+    return None
+
+
+def _unseal(box: Fernet, token: str) -> dict[str, Any]:
+    """Open a sealed column; a token that does not open aborts the whole import (audit SA-3), never a placeholder."""
+    try:
+        data = crypto.unseal(box, token)
+    except InvalidToken:
+        raise KeyMismatch("a sealed column does not open with JOBLENS_SECRET_KEY") from None
+    return data if isinstance(data, dict) else {}
+
+
+def import_bundle(
+    local_conn: sqlite3.Connection,
+    bundle: dict[str, Any],
+    box: Fernet,
+    *,
+    sign_in: tuple[str, str] | None = None,
+) -> int:
     """Insert user (uid), identities, profiles (session_id=NULL), saved jobs (re-linked or placeholder),
 
     user jobs (including private jobs), and fit reports from a Supabase user bundle.
 
-    Idempotent: records whose uid (or primary key) already exists locally are skipped.
-    Returns the count of restored rows.
+    Idempotent: records whose uid (or primary key) already exists locally are skipped (the operator path merges the
+    missing ones into an existing user). Returns the count of restored rows.
+
+    `sign_in=(provider, subject)` is the restore-on-sign-in path: it raises RestoreRefused (writing nothing) on a
+    tombstone for that identity, any pending outbox/dead row for the identity or the bundle, or a user that already
+    exists locally. Raises KeyMismatch (writing nothing, logged `restore_skipped reason=key`) when a sealed column
+    does not open. The rows the import writes are not left in sync_outbox (module docstring, SA-11).
 
     Atomic (audit SA-8): everything runs in one BEGIN IMMEDIATE transaction on `local_conn`, so a failure half-way
     leaves no partial account (and no outbox rows for one). `local_conn` must have no transaction open.
@@ -53,8 +149,35 @@ def import_bundle(local_conn: sqlite3.Connection, bundle: dict[str, Any], box: F
     user_row = bundle.get("user")
     if not user_row or not user_row.get("uid"):
         return 0
-    with transaction(local_conn):
-        return _import_bundle_rows(local_conn, bundle, user_row, box)
+    try:
+        with transaction(local_conn):
+            mark = local_conn.execute("SELECT COALESCE(MAX(id), 0) FROM sync_outbox;").fetchone()[0]
+            if sign_in is not None:
+                _check_sign_in(local_conn, bundle, sign_in)
+            elif _queued(local_conn, "users", str(user_row["uid"]), deletes_only=True):
+                log.info("restore_skipped", extra={"reason": "pending"})
+                return 0
+            n = _import_bundle_rows(local_conn, bundle, user_row, box)
+            local_conn.execute("DELETE FROM sync_outbox WHERE id > ?;", (mark,))  # SA-11: not re-pushed
+            return n
+    except KeyMismatch:
+        log.warning("restore_skipped", extra={"reason": "key"})
+        raise
+
+
+def _check_sign_in(conn: sqlite3.Connection, bundle: dict[str, Any], identity: tuple[str, str]) -> None:
+    """Inside the import transaction (so a concurrent delete/unlink either committed before it or waits): refuse the
+    sign-in restore on a tombstone, any pending row for the identity or the bundle, or an existing local user."""
+    reason = _sign_in_refusal(conn, *identity)
+    if reason is None and any(_queued(conn, tbl, key) for tbl, key in _bundle_keys(bundle)):
+        reason = "pending"
+    if (
+        reason is None
+        and conn.execute("SELECT 1 FROM users WHERE uid = ?;", (str(bundle["user"]["uid"]),)).fetchone()
+    ):
+        reason = "user_exists"
+    if reason is not None:
+        raise RestoreRefused(reason)
 
 
 def _import_bundle_rows(
@@ -90,7 +213,24 @@ def _import_bundle_rows(
         local_user_id = cur.lastrowid
         restored_count += 1
 
-    # 2. Identities
+    # 2. Identity unlinks first: a tombstone (local or in the bundle) keeps its identity out (audit SA-2)
+    for iu in bundle.get("identity_unlinks") or []:
+        provider = iu.get("provider")
+        subject = iu.get("subject")
+        if not provider or not subject:
+            continue
+        if _tombstoned(local_conn, provider, subject) or _queued(
+            local_conn, "identity_unlinks", f"{provider}|{subject}", deletes_only=True
+        ):
+            continue
+        unlinked_at = _to_iso(iu.get("unlinked_at")) or now_iso()
+        cur.execute(
+            "INSERT INTO identity_unlinks (provider, subject, user_id, unlinked_at) VALUES (?, ?, ?, ?);",
+            (provider, subject, local_user_id, unlinked_at),
+        )
+        restored_count += 1
+
+    # 3. Identities: never one with a tombstone or a pending delete
     for ident in bundle.get("identities") or []:
         provider = ident.get("provider")
         subject = ident.get("subject")
@@ -102,28 +242,13 @@ def _import_bundle_rows(
         )
         if cur.fetchone():
             continue
+        if _tombstoned(local_conn, provider, subject) or _queued(
+            local_conn, "identities", f"{provider}|{subject}", deletes_only=True
+        ):
+            continue
         cur.execute(
             "INSERT INTO identities (provider, subject, user_id) VALUES (?, ?, ?);",
             (provider, subject, local_user_id),
-        )
-        restored_count += 1
-
-    # 3. Identity unlinks
-    for iu in bundle.get("identity_unlinks") or []:
-        provider = iu.get("provider")
-        subject = iu.get("subject")
-        if not provider or not subject:
-            continue
-        cur.execute(
-            "SELECT 1 FROM identity_unlinks WHERE provider = ? AND subject = ?;",
-            (provider, subject),
-        )
-        if cur.fetchone():
-            continue
-        unlinked_at = _to_iso(iu.get("unlinked_at")) or now_iso()
-        cur.execute(
-            "INSERT INTO identity_unlinks (provider, subject, user_id, unlinked_at) VALUES (?, ?, ?, ?);",
-            (provider, subject, local_user_id, unlinked_at),
         )
         restored_count += 1
 
@@ -133,15 +258,10 @@ def _import_bundle_rows(
         if not prof_uid:
             continue
         cur.execute("SELECT 1 FROM profiles WHERE uid = ?;", (prof_uid,))
-        if cur.fetchone():
+        if cur.fetchone() or _queued(local_conn, "profiles", prof_uid, deletes_only=True):
             continue
 
-        enc_data: dict[str, Any] = {}
-        if prof.get("enc"):
-            try:
-                enc_data = crypto.unseal(box, prof["enc"])
-            except Exception:
-                enc_data = {}
+        enc_data: dict[str, Any] = _unseal(box, prof["enc"]) if prof.get("enc") else {}
 
         resume_text = enc_data.get("resume_text")
         profile_json = enc_data.get("profile_json") or "{}"
@@ -193,15 +313,10 @@ def _import_bundle_rows(
         if not sj_uid:
             continue
         cur.execute("SELECT 1 FROM saved_jobs WHERE uid = ?;", (sj_uid,))
-        if cur.fetchone():
+        if cur.fetchone() or _queued(local_conn, "saved_jobs", sj_uid, deletes_only=True):
             continue
 
-        enc_data = {}
-        if sj.get("enc"):
-            try:
-                enc_data = crypto.unseal(box, sj["enc"])
-            except Exception:
-                enc_data = {}
+        enc_data = _unseal(box, sj["enc"]) if sj.get("enc") else {}
 
         note = enc_data.get("note")
         title = enc_data.get("title") or "Restored saved job"
@@ -252,6 +367,12 @@ def _import_bundle_rows(
                     ),
                 )
                 matched_job_id = cur.lastrowid
+            # keep the original keys: a later push re-sends them, a later restore re-links (SA-11)
+            if source_keys:
+                cur.execute(
+                    "INSERT OR IGNORE INTO restored_job_keys (job_id, source_keys) VALUES (?, ?);",
+                    (matched_job_id, json.dumps(source_keys, separators=(",", ":"))),
+                )
 
         updated_at = _to_iso(sj.get("updated_at")) or now_iso()
         status = sj.get("status") or "saved"
@@ -279,15 +400,10 @@ def _import_bundle_rows(
         if not uj_uid:
             continue
         cur.execute("SELECT 1 FROM user_jobs WHERE uid = ?;", (uj_uid,))
-        if cur.fetchone():
+        if cur.fetchone() or _queued(local_conn, "user_jobs", uj_uid, deletes_only=True):
             continue
 
-        enc_data = {}
-        if uj.get("enc"):
-            try:
-                enc_data = crypto.unseal(box, uj["enc"])
-            except Exception:
-                enc_data = {}
+        enc_data = _unseal(box, uj["enc"]) if uj.get("enc") else {}
 
         title = enc_data.get("title") or "Restored user job"
         company = enc_data.get("company") or "Unknown"
@@ -378,15 +494,10 @@ def _import_bundle_rows(
         if not fr_id:
             continue
         cur.execute("SELECT 1 FROM fit_reports WHERE id = ?;", (fr_id,))
-        if cur.fetchone():
+        if cur.fetchone() or _queued(local_conn, "fit_reports", str(fr_id), deletes_only=True):
             continue
 
-        enc_data = {}
-        if fr.get("enc"):
-            try:
-                enc_data = crypto.unseal(box, fr["enc"])
-            except Exception:
-                enc_data = {}
+        enc_data = _unseal(box, fr["enc"]) if fr.get("enc") else {}
 
         title = enc_data.get("title") or ""
         company = enc_data.get("company")
@@ -447,24 +558,39 @@ def maybe_restore_on_sign_in(
 ) -> int | None:
     """Check remote by identity before sign_in if no local identity matches.
 
-    If remote is unconfigured, unreachable, or times out, logs `restore_skipped` and returns None.
+    If remote is unconfigured, unreachable, or times out, logs `restore_skipped` and returns None. Also None, with
+    `restore_skipped` and nothing written, for the AF3 refusals (module docstring): `tombstone`, `pending`,
+    `user_exists`, `key` (the remote key canary or a sealed column does not open).
     If restored, returns the integer user_id.
     """
     if store.get_identity(local_conn, provider, subject) is not None:
+        return None
+
+    # Local refusals first: no remote call is needed to know the answer (audit SA-1, SA-2).
+    reason = _sign_in_refusal(local_conn, provider, subject)
+    if reason is not None:
+        log.info("restore_skipped", extra={"reason": reason, "provider": provider})
         return None
 
     if remote_factory is None or box is None:
         log.info("restore_skipped", extra={"reason": "unconfigured", "provider": provider})
         return None
 
-    def _fetch() -> dict[str, Any] | None:
+    def _fetch() -> tuple[dict[str, Any] | None, str | None]:
         remote: Any
         if callable(remote_factory) and not hasattr(remote_factory, "user_bundle_by_identity"):
             remote = remote_factory()
         else:
             remote = remote_factory
         try:
-            return remote.user_bundle_by_identity(provider, subject)
+            found = remote.user_bundle_by_identity(provider, subject)
+            if not found:
+                return None, None
+            try:
+                check_key(remote, box)  # the key canary, before anything is imported (audit SA-3)
+            except KeyMismatch:
+                return found, "key"
+            return found, None
         finally:
             if hasattr(remote, "close") and callable(remote.close):
                 with contextlib.suppress(Exception):
@@ -477,7 +603,7 @@ def maybe_restore_on_sign_in(
     ex = concurrent.futures.ThreadPoolExecutor(max_workers=1, thread_name_prefix="supa-restore")
     try:
         fut = ex.submit(_fetch)
-        bundle = fut.result(timeout=timeout_s)
+        bundle, refused = fut.result(timeout=timeout_s)
     except concurrent.futures.TimeoutError:
         log.warning("restore_skipped", extra={"reason": "timeout", "provider": provider})
         return None
@@ -493,13 +619,21 @@ def maybe_restore_on_sign_in(
     if not bundle:
         log.info("restore_skipped", extra={"reason": "not_found", "provider": provider})
         return None
+    if refused is not None:
+        log.warning("restore_skipped", extra={"reason": refused, "provider": provider})
+        return None
 
     try:
-        import_bundle(local_conn, bundle, box)
+        import_bundle(local_conn, bundle, box, sign_in=(provider, subject))
         cur = local_conn.cursor()
         cur.execute("SELECT id FROM users WHERE uid = ?;", (bundle["user"]["uid"],))
         row = cur.fetchone()
         return int(row[0]) if row else None
+    except RestoreRefused as exc:
+        log.info("restore_skipped", extra={"reason": exc.reason, "provider": provider})
+        return None
+    except KeyMismatch:
+        return None  # import_bundle logged restore_skipped reason=key
     except Exception as exc:
         log.warning(
             "restore_skipped",
@@ -508,15 +642,39 @@ def maybe_restore_on_sign_in(
         return None
 
 
-def restore_all(local_conn: sqlite3.Connection, remote: Remote, box: Fernet) -> dict[str, int]:
-    """Pull all user UIDs from remote and import each bundle.
+def restore_all(
+    local_conn: sqlite3.Connection, remote: Remote, box: Fernet, *, include_orphans: bool = False
+) -> dict[str, Any]:
+    """Pull all user UIDs from remote and import each bundle (the operator path: merges into existing users).
 
-    Returns {"users": int, "restored_records": int}.
+    Refuses (raises KeyMismatch, nothing written) when the remote key canary does not open with `box`; a bundle with a
+    sealed column that does not open also raises KeyMismatch (earlier bundles stay imported, each is atomic).
+    Users with no identities (audit SA-19: nobody can sign into them) are reported and skipped unless
+    `include_orphans`.
+
+    Returns {"users": remote users, "restored_records": n, "orphans": {"count", "uids", "restored"}}.
     """
+    check_key(remote, box)
     uids = remote.all_user_uids()
     total_restored = 0
+    bundles_done = 0
+    orphans: list[str] = []
     for uid in uids:
         bundle = remote.user_bundle(uid)
-        if bundle:
+        if not bundle:
+            continue
+        if not bundle.get("identities"):
+            orphans.append(uid)
+            if not include_orphans:
+                continue
+        try:
             total_restored += import_bundle(local_conn, bundle, box)
-    return {"users": len(uids), "restored_records": total_restored}
+        except KeyMismatch as exc:  # the CLI says how many bundles were restored before (AF3 fix round 1)
+            exc.restored_bundles, exc.total_bundles = bundles_done, len(uids)
+            raise
+        bundles_done += 1
+    return {
+        "users": len(uids),
+        "restored_records": total_restored,
+        "orphans": {"count": len(orphans), "uids": orphans, "restored": bool(include_orphans and orphans)},
+    }

@@ -11,7 +11,10 @@ WorkingDirectory=/srv/joblens/current
 Environment=PYTHONUNBUFFERED=1
 Environment=JOBLENS_REQUIRE_SECRET=1
 ExecStart=/srv/joblens/current/.venv/bin/python -m joblens.ops.envexec /srv/joblens/shared/.env -- /srv/joblens/current/.venv/bin/joblens supa run
-Restart=always
+# Exit 2 = a refusal (missing key or DSN, key canary absent or not matching): a restart cannot fix it, so systemd
+# does not loop on it; fix the config, then `systemctl restart joblens-supa`. Crashes (exit 1, signals) restart.
+Restart=on-failure
+RestartPreventExitStatus=2
 RestartSec=10
 MemoryMax=400M
 CPUWeight=50

@@ -88,6 +88,7 @@ def badge_json(job: Job) -> str:
         "company_name": job.company_name,
         "location_raw": job.location_raw,
         "city": job.city,
+        "region": job.region,  # resplit re-derives it from location_raw for older snapshots, not always the same
         "country_code": job.country_code,
         "workplace": job.workplace,
         "posted_at": job.posted_at,
@@ -315,9 +316,30 @@ def _find_existing(conn: sqlite3.Connection, job: Job, company_id: int, title_ke
     }
     for cand in candidates:
         dup, reason = is_duplicate(new, dict(cand))
-        if dup and (reason in _STRONG or merge_veto(conn, job, cand) is None):
+        if not dup:
+            continue
+        if reason in _STRONG or (merge_veto(conn, job, cand) is None and _joins_badges(conn, job, cand)):
             return cand
     return None
+
+
+def _joins_badges(conn: sqlite3.Connection, job: Job, cand: sqlite3.Row) -> bool:
+    """resplit's rule at ingest time: the merged row keeps the place its first posting had when it was created, so
+    a posting can match the row yet differ from the badges it would join (their place changed since, or the row was
+    a vaguer copy). Judge it against every badge's own view, as `joblens resplit` does, so ingest never makes a merge
+    resplit would undo (scorecard S4)."""
+    # Imported here: resplit imports this module.
+    from joblens.ingest.resplit import ingest_view, job_badge_views, joins_group
+
+    members = job_badge_views(conn, cand)
+    if not members:
+        return True
+    view = ingest_view(job)
+    view["company_name"] = cand["company_name"]  # one company per merged row, as in resplit's views
+    ok, why = joins_group(view, members)
+    if not ok:
+        log.debug("merge refused by badge views", extra={"job_id": cand["id"], "why": why})
+    return ok
 
 
 def upsert_jobs(conn: sqlite3.Connection, jobs: list[Job], seen_at: str | None = None) -> UpsertStats:
