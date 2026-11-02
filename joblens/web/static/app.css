@@ -1118,29 +1118,27 @@ progress::-moz-progress-bar { background: var(--ink); border-radius: 999px; }
   .pagehead-actions { margin-left: auto; }
   .pagehead-actions .btn { width: 44px; min-height: 44px; padding: 0; }
   .pagehead-actions .btn-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
-  .job { grid-template-columns: minmax(0, 1fr) 44px; gap: 2px 12px; padding: 10px 16px 12px; }
+  .job { grid-template-columns: minmax(0, 1fr) 44px; gap: 2px 12px; padding: 10px 16px; }
   .job .onescore, .job .score { grid-column: 1; grid-row: 1; display: flex; align-items: center; gap: 10px; align-self: center; }
   .job .onescore-num, .job .score .num { font-size: 1.375rem; }
   .job .sbar, .job .bar { width: 72px; }
-  .job .action { grid-column: 2; grid-row: 1; margin: -6px 0 -4px; }  /* a 44 px target (RA-19), little row height */
+  .job .action { grid-column: 2; grid-row: 1; margin: -8px 0 -6px; }  /* a 44 px target (RA-19), little row height */
   .job .action .icon-btn { width: 44px; height: 44px; }
   .job .head { grid-column: 1 / -1; grid-row: 2; margin-top: 2px; }
   .job .title { font-size: 1.0625rem; line-height: 1.25; }
-  .job .co, .job .job-co { font-size: 0.9375rem; line-height: 1.4; }
-  .job .meta { gap: 0 8px; margin-top: 2px; font-size: 0.8125rem; line-height: 1.5; }
+  .job .co, .job .job-co { font-size: 0.9375rem; line-height: 1.3; }
+  .job .meta { gap: 0 8px; margin-top: 2px; font-size: 0.8125rem; line-height: 1.4; }
   .job .meta .src { display: none; }
-  .job .line { grid-column: 1 / -1; font-size: 0.9375rem; line-height: 1.4; margin-top: 6px; }
+  .job .line { grid-column: 1 / -1; font-size: 0.9375rem; line-height: 1.3; margin-top: 4px; }
   .job .line + .line { margin-top: 2px; }
   /* DR-022 / RA-5: the quote opens from the token. The cited requirement clamps to two lines beside its token (the
-     clamp never hides the token); the cap line is two lines at most: "Gap Capped at 69: <requirement, shortened to
-     fit>" then "has no line in your resume, and 2 more." (the prototype's phone form). */
+     clamp never hides the token); the cap line's lead and requirement clamp to two lines ("Gap Capped at 69:
+     <requirement>"), then "has no line in your resume, and 2 more." on the line below, never cut. */
   .job .cite-q { display: none; }
   .job .ev-line { display: flex; align-items: flex-start; gap: 8px; }
   .job .ev-line .ev-text { flex: 1 1 auto; min-width: 0; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow: hidden; }
-  .job .line.cap { display: flex; flex-wrap: wrap; column-gap: 0.3em; }
-  .job .line.cap .cap-lead { flex: none; }
-  .job .line.cap .cap-req { flex: 1 1 0; min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
-  .job .line.cap .cap-tail { flex: 1 0 100%; }
+  .job .line.cap .cap-text { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow: hidden; }
+  .job .line.cap .cap-tail { display: block; }
   .job .ev-line .tok-wrap { flex: none; }
   .job .line .tok::after { inset: -13px -6px; }
   .job-card { display: contents; }

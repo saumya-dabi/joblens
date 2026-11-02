@@ -97,7 +97,7 @@ def test_job_card_checked_has_verdict_quote_token_and_screen_reader_sentence():
         "must_gaps": [],
         "requirements": [
             {
-                "text": "SQL for self-serve analysis",
+                "text": "SQL for self-serve analysis.",
                 "must": True,
                 "verdict": "strong",
                 "evidence_line_id": "L4",
@@ -129,12 +129,14 @@ def test_job_card_checked_has_verdict_quote_token_and_screen_reader_sentence():
     assert "About 20 applicants" in html
     assert "via Lever" in html
     assert "Strong" in html
-    assert "SQL for self-serve analysis" in html
+    # the requirement's own trailing period is trimmed before the separator (review B2 minor 6)
+    assert '<span class="req">SQL for self-serve analysis</span>' in html
     assert "<q>Wrote the SQL behind the funnel dashboard.</q>" in html
     assert "[L4]" in html
     assert 'id="pop-j10-L4"' in html
     assert 'aria-describedby="pop-j10-L4"' in html
-    assert "All 1 must-have backed by your resume" in html
+    # singular: no "All" for one must-have (review B2 minor 6); plural keeps DESIGN.md's "All 4 must-haves backed"
+    assert ">1 must-have backed by your resume.</p>" in html and "All 1 must-have" not in html
     assert 'aria-label="Save Senior PM, Growth"' in html
     # V1 artifacts removed
     assert "Not deep-checked yet" not in html
@@ -279,13 +281,15 @@ def test_phone_cards_fit_the_budget_with_checked_capped_multi_gap_cards(client, 
     without scrolling."""
     f = page_file(worst_case_demo(client), tmp_path, "feed-390.html")
     show(chrome, f, 390, 844, mobile=True)
+    # the clamp boxes: the evidence line's verdict + requirement, and the cap line's lead + requirement (its
+    # "has no line in your resume, and N more." tail takes the line below, outside the clamp)
     m = chrome.eval("""(() => {
       const px = (el, p) => parseFloat(getComputedStyle(el)[p]);
       const cards = [...document.querySelectorAll('.job')];
       return {
         heights: cards.map(c => c.getBoundingClientRect().height),
         firstTitleTop: document.querySelector('.job .title').getBoundingClientRect().top,
-        clamp: [...document.querySelectorAll('.job .line .ev-text, .job .line.cap')].map(el => ({
+        clamp: [...document.querySelectorAll('.job .line .ev-text, .job .line.cap .cap-text')].map(el => ({
           lines: el.getBoundingClientRect().height / px(el, 'lineHeight'), text: el.textContent.trim() })),
         tails: [...document.querySelectorAll('.job .line.cap .cap-tail')].map(t => {
           const r = t.getBoundingClientRect(), p = t.parentElement.getBoundingClientRect();
@@ -309,6 +313,36 @@ def test_phone_cards_fit_the_budget_with_checked_capped_multi_gap_cards(client, 
     assert m["toks"] and all(m["toks"]), "a checked card lost its token"
     # the clamp shortens the requirement, never the sentence: "has no line in your resume, and 2 more." stays
     assert m["tails"] and all(m["tails"]), m["tails"]
+
+
+def test_phone_cap_line_clamps_the_requirement_to_two_lines_not_a_few_characters(client, chrome, tmp_path):  # noqa: F811
+    """RA-5 (review fix): on phones the cap line's requirement wraps and clamps to two lines (CSS line clamp), so a
+    60+ character must-have still reads as one ("Experience taking machine-learning products to market..."), not
+    "Experience taking ma..." cut on line 1. The sentence's tail ("has no line in your resume, and 2 more.") stays
+    whole below it."""
+    f = page_file(worst_case_demo(client), tmp_path, "feed-390-cap.html")
+    show(chrome, f, 390, 844, mobile=True)
+    caps = chrome.eval("""(() => [...document.querySelectorAll('.job .line.cap')].map(line => {
+      const req = line.querySelector('.cap-req');
+      let box = req;
+      while (box && box !== line && getComputedStyle(box).webkitLineClamp !== '2') box = box.parentElement;
+      const clamp = box && box !== line ? box : null;
+      const lh = clamp ? parseFloat(getComputedStyle(clamp).lineHeight) : 0;
+      return {
+        text: req.textContent.trim(),
+        nowrap: getComputedStyle(req).whiteSpace === 'nowrap',
+        clamped: !!clamp,
+        lines: clamp ? clamp.getBoundingClientRect().height / lh : 0,
+        overflows: clamp ? clamp.scrollHeight > clamp.clientHeight + 1 : false,
+      };
+    }))()""")
+    assert caps and any(len(c["text"]) >= 60 for c in caps)
+    for c in caps:
+        assert not c["nowrap"] and c["clamped"], c  # a two-line clamp, not a one-line ellipsis
+        assert c["lines"] <= 2.05, c
+        # a long requirement fills both lines before the clamp cuts it
+        if c["overflows"]:
+            assert c["lines"] >= 1.95, c
 
 
 def test_filter_chips_draw_one_pill_each_and_no_group_box(client, chrome, tmp_path):  # noqa: F811

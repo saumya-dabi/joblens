@@ -49,15 +49,25 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             from joblens.profile.api import _as_of
             from joblens.web import demo as web_demo
 
-            as_of = _as_of()
-            s = web_demo.sample(as_of)  # parses once (~1 s) and caches it
-            # cache hit now. With the configured database (not None, which would mark the month warmed without
-            # ranking) the demo warm-up runs its budget-bounded real pre-check of the sample's top jobs; it runs in
-            # its own daemon thread, off the request path, and this hook never runs under pytest.
-            web_demo.warm(as_of, str(settings.db_path))
+            s = web_demo.sample(_as_of())  # parses once (~1 s) and caches it
             return s.profile, s.prefs
 
-        app.state.warmup = warmup.start_if_enabled(settings.db_path, demo_sample)
+        def demo_precheck(conn):
+            # The demo's budget-bounded real pre-check of the sample's top jobs, as the warm-up's last step: after
+            # its ranking, in its thread, behind its memory guard (one ranking at a time). Writes go through a
+            # connection on the configured database; the warm-up's own connection stays read-only.
+            from joblens.web import demo as web_demo
+
+            web_demo.warm_sample_deep_check(conn, db_path=str(settings.db_path))
+
+        if warmup.enabled(settings.db_path):
+            from joblens.profile.api import _as_of
+            from joblens.web import demo as web_demo
+
+            # The warm-up owns this month's demo warm-up, so the landing page doesn't start a second ranking (and
+            # pre-check) in its own thread next to it, outside the memory guard.
+            web_demo.claim_warm(_as_of())
+        app.state.warmup = warmup.start_if_enabled(settings.db_path, demo_sample, demo_precheck)
         yield
         app.state.health.close()
         conn.close()

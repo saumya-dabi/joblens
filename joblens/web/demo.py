@@ -114,13 +114,22 @@ def _warm(data: bytes, as_of: tuple[int, int], db_path: str | None) -> None:
         log.warning("demo warm-up ranking failed", exc_info=True)
 
 
-def warm(as_of: tuple[int, int], db_path: str | None = None) -> bool:
-    """Parse the sample (and warm the ranking caches for `db_path`) in a daemon thread, once per month per process,
-    so the first demo click after a restart is fast. Called from the landing page. True when it started a thread."""
+def claim_warm(as_of: tuple[int, int]) -> bool:
+    """Take the month's demo warm-up for the caller (once per month per process). The API's startup warm-up claims
+    it and runs the pre-check as its own sequential step, so the landing page never starts a second ranking next to
+    it. True when the caller got it."""
     with _warm_lock:
         if as_of in _warm_started:
             return False
         _warm_started.add(as_of)
+        return True
+
+
+def warm(as_of: tuple[int, int], db_path: str | None = None) -> bool:
+    """Parse the sample (and warm the ranking caches for `db_path`) in a daemon thread, once per month per process,
+    so the first demo click after a restart is fast. Called from the landing page. True when it started a thread."""
+    if not claim_warm(as_of):
+        return False
     threading.Thread(
         target=_warm, args=(_sample_bytes(), as_of, db_path), name="demo-warm", daemon=True
     ).start()

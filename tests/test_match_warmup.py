@@ -50,7 +50,7 @@ def test_start_returns_at_once_and_runs_the_steps_in_a_background_thread(tmp_pat
 def test_lifespan_starts_the_warmup_without_blocking_startup_or_healthz(settings, monkeypatch):
     release, got = threading.Event(), {}
 
-    def fake_steps(sample):
+    def fake_steps(sample, precheck=None):
         def block(conn):
             got["sample"] = sample()  # the demo sample the API ranks (rules parser, no model)
             assert release.wait(10)
@@ -174,3 +174,48 @@ def test_ranking_step_is_skipped_once_a_real_feed_has_started(tmp_path, monkeypa
     state = W.run(W.Warmup(str(db)), [("index", steps["index"]), bump, ("ranking", steps["ranking"])])
     assert state.error is None and called == [] and "ranking" not in state.stages_ms
     assert state.skipped == ["ranking: a feed ran first"] and state.as_dict()["skipped"] == state.skipped
+
+
+def test_precheck_runs_after_the_ranking_in_the_same_thread_and_only_when_memory_allows(
+    tmp_path, monkeypatch
+):
+    """Review fix (B2): the demo's real pre-check is the warm-up's last step. It runs after the warm-up's own ranking
+    has finished, in the warm-up thread (never two rankings at once), and the memory guard can stop it."""
+    db = tmp_path / "w.db"
+    sqlite3.connect(db).close()
+    events: list = []
+    active = [0]
+
+    def rank(conn, *a, **k):
+        active[0] += 1
+        events.append(("rank", threading.current_thread().name, active[0]))
+        time.sleep(0.05)
+        active[0] -= 1
+        return []
+
+    monkeypatch.setattr(F, "rank_feed", rank)
+    monkeypatch.setattr(R, "retrieval_count", lambda: 0)  # no real feed ran during this warm-up
+    prefs = Preferences(countries=["US"], remote_ok=True)
+
+    def precheck(conn):
+        events.append(("precheck", threading.current_thread().name, active[0]))
+
+    steps = W._steps(lambda: (BACKEND, prefs), precheck)
+    assert [n for n, _ in steps][-2:] == ["ranking", "precheck"]
+    tail = steps[-2:]
+    state = W.start(db, steps=tail)
+    assert state.wait(10) and state.error is None
+    assert events == [("rank", "joblens-warmup", 1), ("precheck", "joblens-warmup", 0)]
+    assert list(state.stages_ms) == ["ranking", "precheck"]
+
+    # memory above the guard after the ranking: the pre-check never runs
+    events.clear()
+    reads = iter([(int(0.5 * 2560e6), int(2560e6)), (int(0.9 * 2560e6), int(2560e6))])
+    monkeypatch.setattr(W, "cgroup_memory", lambda: next(reads))
+    state = W.run(W.Warmup(str(db)), tail)
+    assert [e[0] for e in events] == ["rank"] and state.stopped and "precheck" in state.stopped
+
+    # no pre-check hook (e.g. tests, scripts): the step is skipped, never an error
+    monkeypatch.setattr(W, "cgroup_memory", lambda: None)
+    state = W.run(W.Warmup(str(db)), W._steps(lambda: (BACKEND, prefs))[-1:])
+    assert state.error is None and state.skipped == ["precheck: no pre-check"]

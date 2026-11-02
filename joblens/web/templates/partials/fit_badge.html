@@ -30,18 +30,18 @@
   {%- set lid = best.evidence_line_id or best.evidence_line or none -%}
   {%- set quote = best.evidence_text -%}
   {%- set j_id = jid if jid is defined and jid else (it.job_id if it is defined and it.job_id else none) -%}
-  <p class="line ev-line"><span class="ev-text">{{ verdict(best.verdict) }} <span class="req">{{ best.text }}</span></span><span class="cite-q"><span class="sep">·</span><q>{{ quote }}</q>{% if lid %}&nbsp;{% endif %}</span>
+  <p class="line ev-line"><span class="ev-text">{{ verdict(best.verdict) }} <span class="req">{{ best.text|trim|trim(".")|trim }}</span></span><span class="cite-q"><span class="sep">·</span><q>{{ quote }}</q>{% if lid %}&nbsp;{% endif %}</span>
   {%- if lid %}{{ token(lid, quote, source=best.source or None, href=(("/jobs/" ~ j_id ~ "#" ~ lid) if j_id else None), scope=(("pop-j" ~ j_id ~ "-" ~ lid) if j_id else None)) }}{% endif %}</p>
   {%- endif %}
   {%- if fit.capped %}
   {#- RA-5/RA-6: one cap line in DESIGN.md's form, naming the first missing must-have (its own trailing period
-      trimmed) and counting the rest. On phones the requirement shortens to fit the first line and the rest of the
-      sentence takes the second (app.css), so the line never grows past two lines nor loses "and N more". -#}
+      trimmed) and counting the rest. On phones the lead and requirement clamp to two lines and the rest of the
+      sentence takes the line below (app.css), so the requirement still reads and "and N more" is never lost. -#}
   {%- set cap_val = cap or CAP_ONE_GAP -%}
   {%- set first_gap = (gaps|first or "")|trim|trim(".")|trim -%}
-  <p class="line cap"><span class="cap-lead">{{ verdict("gap") }} Capped at {{ cap_val }}:</span> <span class="cap-req">{{ first_gap or "a must-have" }}</span> <span class="cap-tail">has no line in your resume{% if ngaps > 1 %}, and {{ ngaps - 1 }} more{% endif %}.</span></p>
+  <p class="line cap"><span class="cap-text"><span class="cap-lead">{{ verdict("gap") }} Capped at {{ cap_val }}:</span> <span class="cap-req">{{ first_gap or "a must-have" }}</span></span> <span class="cap-tail">has no line in your resume{% if ngaps > 1 %}, and {{ ngaps - 1 }} more{% endif %}.</span></p>
   {%- elif not gaps and n_must %}
-  <p class="line ok">All {{ n_must }} must-have{{ "s" if n_must != 1 else "" }} backed by your resume.</p>
+  <p class="line ok">{{ "All " if n_must != 1 else "" }}{{ n_must }} must-have{{ "s" if n_must != 1 else "" }} backed by your resume.</p>
   {%- endif %}
 {%- endif %}
 {%- endif %}

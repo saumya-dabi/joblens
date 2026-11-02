@@ -342,10 +342,13 @@ def test_no_real_fits_means_a_not_checked_bar_and_no_checked_cards(client):  # n
 # ------------------------------------------------------------------------------------------ startup warm-up
 
 
-def test_startup_warm_up_hands_the_configured_db_path_to_the_demo_warm(tmp_path, monkeypatch):
-    """Batch-1 follow-up: the startup warm-up's sample hook warms the demo for the configured database (so its
-    budget-bounded real pre-check can run) instead of marking the month done with no database. Fakes only: the
-    background warm-up itself never starts under pytest."""
+def test_startup_runs_the_demo_pre_check_as_a_sequential_warm_up_step_not_a_second_thread(
+    tmp_path, monkeypatch
+):
+    """Batch-1 follow-up, fix round 1: the startup warm-up runs the demo's budget-bounded real pre-check as its own
+    step after its ranking (same thread, behind its memory guard), for the configured database. The sample hook
+    starts no thread of its own, and the month is claimed so the landing page doesn't start a second ranking next to
+    the warm-up. Fakes only: the background warm-up itself never starts under pytest."""
     from types import SimpleNamespace
 
     from fastapi.testclient import TestClient
@@ -353,15 +356,30 @@ def test_startup_warm_up_hands_the_configured_db_path_to_the_demo_warm(tmp_path,
     from joblens.config import Settings
     from joblens.main import create_app
     from joblens.match import warmup
+    from joblens.profile.api import _as_of
 
-    hooks: list = []
-    monkeypatch.setattr(warmup, "start_if_enabled", lambda db_path, sample=None: hooks.append(sample))
-    warmed: list = []
-    monkeypatch.setattr(D, "warm", lambda as_of, db_path=None: warmed.append(db_path) or True)
+    hooks: dict = {}
+
+    def fake_start(db_path, sample=None, precheck=None):
+        hooks.update(db_path=db_path, sample=sample, precheck=precheck)
+
+    monkeypatch.setattr(warmup, "enabled", lambda db_path: True)
+    monkeypatch.setattr(warmup, "start_if_enabled", fake_start)
+    monkeypatch.setattr(D, "_warm_started", set())
+    threads: list = []
+    monkeypatch.setattr(D, "_warm", lambda *a: threads.append(a))  # the landing page's demo-warm thread body
     monkeypatch.setattr(D, "sample", lambda as_of: SimpleNamespace(profile="P", prefs="Q"))
+    prechecked: list = []
+    monkeypatch.setattr(
+        D, "warm_sample_deep_check", lambda conn, db_path=None: prechecked.append((conn, db_path)) or 0
+    )
     db = tmp_path / "warm.db"
     with TestClient(create_app(Settings(JOBLENS_DB_PATH=db, JOBLENS_LLM_ENABLED=False))):
         pass
-    assert len(hooks) == 1 and hooks[0] is not None
-    assert hooks[0]() == ("P", "Q")
-    assert warmed == [str(db)]
+    assert hooks["sample"] is not None and hooks["precheck"] is not None
+    assert hooks["sample"]() == ("P", "Q")
+    assert prechecked == [] and threads == []  # the ranking step's hook only parses: no pre-check, no thread
+    hooks["precheck"]("CONN")  # the warm-up's own step, on its own (read-only) connection
+    assert prechecked == [("CONN", str(db))]
+    # the landing page finds the month taken: no demo-warm ranking next to the warm-up's
+    assert D.warm(_as_of(), str(db)) is False and threads == []
