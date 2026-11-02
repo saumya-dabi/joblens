@@ -82,18 +82,31 @@ def test_tracker_has_stage_tabs_outside_the_board_and_announces_moves(env):  # n
 
 def test_connect_opens_with_the_room_band(plain):  # noqa: F811
     main = _main(plain.get("/connect").text)
-    band = main.split('<section class="room connect-band"', 1)[1].split("</section>", 1)[0]
-    assert "Bring in your own jobs" in band and "JobLens never asks for a platform password" in band
+    band = main.split('<section class="connect-band"', 1)[1].split("</section>", 1)[0]
+    assert (
+        "Bring every alert into one ranked list." in band
+        and "JobLens never asks for a platform password" in band
+    )
     assert main.count("<h1") == 1 and 'id="connect"' in main and 'id="providers"' in main
 
 
+def test_connect_states_demo_does_not_move_to_account(plain):  # noqa: F811
+    main = _main(plain.get("/connect").text)
+    assert "The demo resume does not" in main
+
+
 def test_legal_pages_are_read_mode(plain):  # noqa: F811
+    css = CSS.read_text()
+    assert "68ch" in css
     for path in ("/privacy", "/terms"):
         main = _main(plain.get(path).text)
         assert '<article class="wrap prose">' in main and 'class="lede"' in main, path
+        assert 'class="last-updated"' in main and "Last updated" in main, path
     privacy = _main(plain.get("/privacy").text)
     promises = privacy.split('<ul class="promises promises-read">', 1)[1].split("</ul>", 1)[0]
     assert promises.count("<li>") == 4 and 'href="/delete"' in promises
+    terms = _main(plain.get("/terms").text)
+    assert "https://www.linkedin.com/company/getjoblens" in terms
 
 
 def test_delete_is_one_panel_with_a_gap_coloured_action(env, plain):  # noqa: F811

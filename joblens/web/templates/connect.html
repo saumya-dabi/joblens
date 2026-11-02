@@ -4,21 +4,21 @@
 {% block description %}Bring your own job alerts, the jobs you browse and any job link into one ranked feed, without ever giving JobLens a platform password.{% endblock %}
 {% block main %}
 {%- set pq = "?p=" ~ connect_profile_id if connect_profile_id else "" -%}
-<section class="room connect-band" aria-labelledby="connect-h">
+<section class="connect-band" aria-labelledby="connect-h">
   <div class="wrap">
-    <h1 class="h1" id="connect-h">Bring in your own jobs</h1>
+    <h1 class="h1" id="connect-h">Bring every alert into one ranked list.</h1>
     <p class="lede">Some boards don't allow anyone to pull their jobs from a server. Their listings can still reach your feed from your side: a link you paste, the alerts they already email you, or the pages you already browse. Jobs you bring in are private to you, scored like every other job, and marked in your feed.</p>
     <p class="connect-promise">{{ icon("shield") }} <span><strong>JobLens never asks for a platform password</strong>, not for LinkedIn, Naukri or Indeed. Every connection below uses a sign-in you already have, where it already lives.</span></p>
   </div>
 </section>
 <div class="wrap" id="connect" data-profile-id="{{ connect_profile_id or '' }}" data-has-session="{{ '1' if has_session else '0' }}">
   <noscript><p class="banner banner-warn">These tools run in your browser and need JavaScript. Everything else on JobLens works without it.</p></noscript>
-  {% if not connect_profile_id %}<p class="hint">Tip: <a href="/start">upload your resume</a> first, so the jobs you bring in get a match score straight away.</p>{% endif %}
+  {% if not connect_profile_id %}<p class="hint">Tip: <a href="/start">upload your resume</a> first, so the jobs you bring in get an estimate straight away.</p>{% endif %}
   <ul class="connect-list">
     <li class="connect-row" id="paste">
       <div class="connect-name">{{ icon("link", cls="icon-lg") }}<h2 class="h3">Paste a job link</h2><span class="status-pill" data-pill="paste" hidden></span></div>
       <div class="connect-body">
-        <p><strong>What it does:</strong> fetches the posting behind any job URL, reads it, and scores it against your profile with the same match score, evidence map and tracker as indexed jobs.</p>
+        <p><strong>What it does:</strong> fetches the posting behind any job URL, reads it, and scores it against your profile with the same estimate, evidence map and tracker as indexed jobs.</p>
         <div class="connect-tool">
           <form id="paste-form" class="connect-inline" novalidate>
             <div class="field">
@@ -83,12 +83,14 @@
     <li class="connect-row" id="signin">
       <div class="connect-name">{{ icon("mail", cls="icon-lg") }}<h2 class="h3">Sign in and Gmail job alerts</h2><span class="status-pill" data-pill="auth" hidden></span></div>
       <div class="connect-body">
-        <p><strong>Sign in</strong> to keep your profile, saved jobs, tracker and brought-in jobs beyond the 24-hour guest window. What you did as a guest moves to your account.</p>
-        <p><strong>Gmail job alerts</strong> (Google sign-in): read-only access, limited to the job-alert emails LinkedIn, Naukri, Indeed, Glassdoor, Wellfound and Instahyre already send you. It can't send, delete or change mail; disconnecting or deleting your data removes the tokens.</p>
+        <p><strong>Account continuity:</strong> Saves, tracker, your jobs and uploaded resumes move into your account at sign-in. The demo resume does not.</p>
+        <p><strong>What each stores:</strong> Google stores your email address and name. GitHub stores your email address and username. Neither receives access to private repositories or data outside what you authorize.</p>
+        <p><strong>Gmail job alerts</strong> (Google sign-in): read-only access, limited to the job-alert emails LinkedIn, Naukri, Indeed, Glassdoor, Wellfound and Instahyre already send you. It can't send, delete or change mail; disconnecting or deleting your data removes the tokens immediately.</p>
         <div class="connect-tool">
           <ul class="provider-list" id="providers" aria-label="Sign-in options">
-            <li><a class="btn btn-secondary" href="/auth/login/google?next=/connect">Sign in with Google</a></li>
-            <li><a class="btn btn-secondary" href="/auth/login/github?next=/connect">Sign in with GitHub</a></li>
+            <li><a class="btn btn-secondary btn-provider btn-google" href="/auth/login/google?next=/connect">Sign in with Google</a></li>
+            <li><a class="btn btn-secondary btn-provider btn-github" href="/auth/login/github?next=/connect">Sign in with GitHub</a></li>
+            <li><span class="btn btn-secondary btn-provider btn-linkedin btn-soon" aria-disabled="true">Sign in with LinkedIn <span class="badge badge-soon">Coming soon</span></span></li>
           </ul>
           <p class="hint" id="signin-status" role="status" aria-live="polite"></p>
           <div id="gmail-box" hidden>
