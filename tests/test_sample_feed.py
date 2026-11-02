@@ -156,14 +156,106 @@ def test_sample_ranking_is_cached_and_refreshed_at_most_once_per_ttl(client, mon
     assert len(calls) == 2
 
 
-def test_sample_feed_renders_cited_cards_when_precomputed_reports_exist_and_zero_trial_cost(client):
-    """When cached reports exist, /jobs/sample opens with >= 3 cited lines with [L...] tokens
+def _sample_top_ids(conn, n: int = 10) -> list[int]:
+    """The sample persona's top n job ids in feed order (the same ranking the warm-up pre-checks)."""
+    from joblens.match.feed import filter_feed, pool_seniority
+    from joblens.match.retrieve import FeedOptions
+    from joblens.profile import api as profile_api
 
-    and never spends visitor trial or AI budget.
-    """
+    s = D.sample(profile_api._as_of())
+    items = F.rank_feed(
+        conn, s.profile, s.prefs, links=[], options=FeedOptions(seniority=pool_seniority(s.prefs, None))
+    )
+    return [r.job_id for r in filter_feed(items, s.prefs, FeedOptions())[:n]]
+
+
+def put_fixture_fits(conn, n: int = 3) -> list[int]:
+    """TEST-LOCAL fixture fits: n rows in the real engine's match_cache format (stage 'rerank', keyed by the sample
+    resume hash) for the sample persona's top n jobs, standing in for rows the real rerank engine wrote. Their
+    model id is 'fixture-model' so nothing can mistake them for production output. Returns the job ids."""
+    from joblens.match.jdfit.engine import PROMPT_VERSION, band_for
+    from joblens.match.jdfit.lines import resume_lines, resume_sha256
+    from joblens.profile import api as profile_api
+
+    s = D.sample(profile_api._as_of())
+    rsha = resume_sha256(s.text)
+    line_ids = [ln.id for ln in resume_lines(s.text)]
+    ids = _sample_top_ids(conn, n)
+    for i, jid in enumerate(ids):
+        score = 84 - 7 * i
+        payload = {
+            "v": PROMPT_VERSION,
+            "score": score,
+            "band": band_for(score),
+            "capped": False,
+            "must_gaps": [],
+            "models": ["fixture-model"],
+            "requirements": [
+                {
+                    "text": f"Fixture requirement A for job {jid}",
+                    "must": True,
+                    "category": "experience",
+                    "verdict": "strong",
+                    "evidence_line_id": line_ids[0],
+                    "reason": "fixture",
+                },
+                {
+                    "text": f"Fixture requirement B for job {jid}",
+                    "must": False,
+                    "category": "skills",
+                    "verdict": "partial",
+                    "evidence_line_id": line_ids[1],
+                    "reason": "fixture",
+                },
+            ],
+        }
+        conn.execute(
+            "INSERT INTO match_cache(resume_sha256, job_id, stage, result_json) VALUES (?, ?, 'rerank', ?)",
+            (rsha, jid, json.dumps(payload)),
+        )
+    return ids
+
+
+def _rerank_rows(conn) -> dict[int, str]:
+    return {
+        int(r[0]): r[1]
+        for r in conn.execute("SELECT job_id, result_json FROM match_cache WHERE stage = 'rerank'")
+    }
+
+
+def _llm(fake=None, **kw):
+    import httpx
+
+    from joblens.llm import LLMClient
+    from tests.test_rerank_flow import FakeGemini
+
+    fake = fake or FakeGemini()
+    kw.setdefault("keys", {"gemini": "k"})
+    kw.setdefault("daily_calls_cap", 600)
+    return fake, LLMClient("gemini:fake-model", transport=httpx.MockTransport(fake), **kw)
+
+
+def _cards(html: str) -> list[str]:
+    return re.findall(r'<li class="job[^"]*" id="job-\d+".*?</li>', html, re.S)
+
+
+def _assert_estimates_only(html: str) -> None:
+    """Every card shows the estimate state and the bar claims no checked jobs."""
+    cards = _cards(html)
+    assert cards
+    for card in cards:
+        assert "is-estimate" in card and "is-checked" not in card
+    assert "is-checked" not in html
+    assert "Checked " not in html
+    assert not re.findall(r"\[L\d+\]</a>", "".join(cards))
+
+
+def test_sample_feed_renders_cited_cards_when_real_cached_fits_exist_and_zero_trial_cost(client):
+    """When the cache holds deep checks for the sample's top jobs (here: test-local fixture rows in the engine's
+    format), /jobs/sample opens with >= 3 cited lines with [L...] tokens and never spends visitor trial or AI
+    budget."""
     conn = client.app.state.db
-    seeded = D.seed_sample_fits(conn)
-    assert seeded >= 3, f"Expected at least 3 seeded sample fits, got {seeded}"
+    assert len(put_fixture_fits(conn)) >= 3
     S.clear_cache()
 
     r = client.get(S.PATH)
@@ -192,34 +284,118 @@ def test_sample_feed_renders_cited_cards_when_precomputed_reports_exist_and_zero
     assert '<script type="application/ld+json">' in html
 
 
-def test_warmup_persists_sample_fits_when_called_with_readonly_conn(client, monkeypatch):
-    """When warm_sample_deep_check is invoked with a read-only SQLite connection,
-
-    it detects the disk database path, opens a write connection to persist sample
-    fits without failing or swallowing write errors, and subsequent reads see the fits.
-    """
+@pytest.mark.parametrize("cause", ["kill_switch", "no_keys", "budget", "cooldown"])
+def test_warmup_writes_nothing_and_feeds_show_estimates_when_the_ai_cannot_run(client, cause):
+    """RA-1: with a cold cache and the LLM unavailable (kill switch, no keys, site budget spent, every model cooling
+    down), the warm-up writes 0 match_cache rows and makes no LLM call, and /demo and /jobs/sample render
+    estimate cards with no "checked" state anywhere."""
     import sqlite3
+    import time
 
+    from joblens import llm as llm_mod
+    from joblens.trial import record_global_ai_call
+
+    llm_mod.reset_cooldowns()
+    conn = client.app.state.db
     db_path = client.app.state.settings.db_path
-
-    # Open with mode=ro
+    if cause == "kill_switch":
+        fake, llm = _llm(enabled=False)
+    elif cause == "no_keys":
+        fake, llm = _llm(keys={})
+    elif cause == "budget":
+        fake, llm = _llm(daily_calls_cap=2)
+        record_global_ai_call(conn, count=2)
+    else:
+        fake, llm = _llm()
+        llm_mod._cool("gemini:fake-model", 3600.0, time.monotonic())
     ro_conn = sqlite3.connect(f"file:{db_path}?mode=ro", uri=True)
     ro_conn.row_factory = sqlite3.Row
     try:
-        # 1. Direct seed on read-only conn fails and does not report seeded
-        failed_seed = D.seed_sample_fits(ro_conn)
-        assert failed_seed == 0
-
-        # 2. warm_sample_deep_check opens rw connection to persist fits
-        count = D.warm_sample_deep_check(ro_conn, db_path=str(db_path))
-        assert count >= 3
-
-        # 3. ro_conn can now read the persisted rows
-        cached = ro_conn.execute("SELECT COUNT(*) FROM match_cache WHERE stage = 'rerank'").fetchone()[0]
-        assert cached >= 3
-
-        # 4. Calling warm_sample_deep_check again reuses existing fits
-        re_count = D.warm_sample_deep_check(ro_conn, db_path=str(db_path))
-        assert re_count == count
+        assert D.warm_sample_deep_check(ro_conn, client=llm, db_path=str(db_path)) == 0
     finally:
         ro_conn.close()
+        llm_mod.reset_cooldowns()
+    assert fake.calls == 0
+    assert _rerank_rows(conn) == {}
+    assert conn.execute("SELECT COUNT(*) FROM ai_usage WHERE kind = 'deep_check'").fetchone()[0] == 0
+
+    S.clear_cache()
+    _assert_estimates_only(client.get(S.PATH).text)
+    _assert_estimates_only(client.get("/demo", follow_redirects=True).text)
+
+
+def test_warmup_prechecks_through_the_real_engine_and_never_replaces_a_cached_row(client):
+    """RA-1: the warm-up pre-checks the sample's top jobs only through the real rerank engine (the rows carry the
+    engine's model id and the site AI budget counts the calls), never charges a guest trial, and leaves an
+    existing cached row byte for byte as it was. It reads through a read-only connection and writes via db_path."""
+    import sqlite3
+
+    from joblens.trial import get_global_ai_calls
+
+    conn = client.app.state.db
+    db_path = client.app.state.settings.db_path
+    (kept_id,) = put_fixture_fits(conn, n=1)
+    kept_raw = _rerank_rows(conn)[kept_id]
+    top = _sample_top_ids(conn)
+    assert len(top) >= 3
+
+    fake, llm = _llm()
+    ro_conn = sqlite3.connect(f"file:{db_path}?mode=ro", uri=True)
+    ro_conn.row_factory = sqlite3.Row
+    try:
+        count = D.warm_sample_deep_check(ro_conn, client=llm, db_path=str(db_path))
+        rows = _rerank_rows(conn)
+        assert count == len(rows) == len(top)
+        assert rows[kept_id] == kept_raw  # never replaced
+        for jid in set(top) - {kept_id}:
+            assert json.loads(rows[jid])["models"] == ["gemini:fake-model"]  # written by the engine
+        assert fake.calls > 0
+        assert get_global_ai_calls(conn) > 0  # under the site AI budget
+        assert conn.execute("SELECT COUNT(*) FROM ai_usage WHERE kind = 'deep_check'").fetchone()[0] == 0
+
+        # a second warm-up has nothing left to compute: no LLM call, no row touched
+        calls = fake.calls
+        assert D.warm_sample_deep_check(ro_conn, client=llm, db_path=str(db_path)) == count
+        assert fake.calls == calls and _rerank_rows(conn) == rows
+    finally:
+        ro_conn.close()
+
+
+def test_demo_feed_get_writes_no_rerank_rows(client):
+    """RA-27: a demo feed GET (page, results fragment, deep-check bar) is read-only. Real fits that appear after
+    the demo profile was created show on the cards, but no GET writes a rerank_jobs row."""
+    r = client.get("/demo", follow_redirects=False)
+    pid = int(re.search(r"/p/(\d+)/feed", r.headers["location"]).group(1))
+    conn = client.app.state.db
+    assert conn.execute("SELECT COUNT(*) FROM rerank_jobs").fetchone()[0] == 0
+    put_fixture_fits(conn)
+    page = client.get(f"/p/{pid}/feed")
+    assert page.status_code == 200
+    client.get(f"/p/{pid}/feed", headers={"HX-Request": "true", "HX-Target": "results"})
+    client.get(f"/p/{pid}/deep-check", headers={"HX-Request": "true"})  # the bar's poll
+    assert conn.execute("SELECT COUNT(*) FROM rerank_jobs").fetchone()[0] == 0
+    assert page.text.count("is-checked") == 3  # the cards show exactly the real cached fits
+    # the bar may claim checked jobs only up to the real fits (its count agreeing with the cards is RA-4, later)
+    assert all(int(n) <= 3 for n in re.findall(r"Checked (\d+) jobs", page.text))
+
+
+def test_no_source_file_can_fabricate_a_deep_check():
+    """RA-1 guard: the canned demo fits (fixed requirement texts, a hard-coded model id) never come back."""
+    from pathlib import Path
+
+    root = Path(__file__).resolve().parents[1] / "joblens"
+    banned = (
+        "gpt-4o-mini",
+        "Data-informed product roadmaps and feature discovery",
+        "B2B SaaS product ownership and revenue growth",
+        "Product metrics, dashboards and SQL analysis",
+        "seed_sample_fits",
+    )
+    hits = [
+        f"{path.relative_to(root.parent)}: {word}"
+        for path in root.rglob("*")
+        if path.is_file() and path.suffix in {".py", ".html", ".js", ".txt", ".json", ".css"}
+        for word in banned
+        if word in path.read_text(encoding="utf-8", errors="ignore")
+    ]
+    assert hits == []

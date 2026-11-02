@@ -19,6 +19,8 @@ import sqlite3
 import time
 from datetime import UTC, datetime, timedelta
 
+import pytest
+
 from joblens.auth import store as auth_store
 from joblens.db import connect, migrate
 from joblens.llm import LLMClient, _cool, reset_cooldowns
@@ -269,6 +271,70 @@ def test_all_models_in_cooldown_falls_back(env):
         assert it["fit"]["source"] == "fallback"
         assert it["fit"]["note"] == "all models in cooldown"
     reset_cooldowns()
+
+
+def _deep_check_rows(conn) -> list[tuple]:
+    return [
+        tuple(r)
+        for r in conn.execute(
+            "SELECT entity_type, entity_id, count FROM ai_usage WHERE kind = 'deep_check' ORDER BY entity_type"
+        )
+    ]
+
+
+@pytest.mark.parametrize("cause", ["budget", "cooldown"])
+def test_guest_is_not_charged_when_the_ai_cannot_run(env, cause):
+    """RA-14 (DR-016): with the site budget spent or every model cooling down, a guest's deep check falls back and
+    the guest's trial counters (ai_usage, kind deep_check, per session and per IP) are left exactly as they were,
+    so the bar's "this check wasn't counted" is true and the meter still shows 3 of 3."""
+    reset_cooldowns()
+    make_client, _db = env
+    extra = {"JOBLENS_LLM_DAILY_CALLS": 2} if cause == "budget" else {}
+    client, token, pid = make_client(FakeGemini(), **extra)
+    conn = client.app.state.db
+    if cause == "budget":
+        record_global_ai_call(conn, count=2)
+    else:
+        _cool("gemini:fake-model", 3600.0, time.monotonic())
+    sid = auth_store.session_for_token(conn, token)
+    before = _deep_check_rows(conn)
+
+    r = client.post(f"/api/feed/{pid}/rerank")
+    assert r.status_code == 202
+    assert poll_done(client, pid)["status"] == "fallback"
+
+    assert _deep_check_rows(conn) == before == []
+    assert get_guest_usage(conn, "deep_check", sid, "testclient") == (0, 3)
+    page = client.get(f"/p/{pid}/feed")
+    assert "this check wasn't counted" in page.text
+    assert "3 of 3 free deep checks left today" in page.text
+    reset_cooldowns()
+
+
+@pytest.mark.parametrize("cause", ["kill_switch", "opted_out"])
+def test_guest_is_not_charged_when_the_ai_step_is_off(env, cause):
+    """RA-14: the AI kill switch or a profile that opted out of the AI step can't run the AI either; no charge."""
+    make_client, _db = env
+    if cause == "kill_switch":
+        client, token, pid = make_client(FakeGemini(), JOBLENS_LLM_ENABLED=False)
+    else:
+        client, token, pid = make_client(FakeGemini(), use_llm=False)
+    conn = client.app.state.db
+    r = client.post(f"/api/feed/{pid}/rerank")
+    assert r.status_code == 202
+    assert poll_done(client, pid)["status"] == "fallback"
+    assert _deep_check_rows(conn) == []
+
+
+def test_guest_is_still_charged_when_the_ai_runs(env):
+    """RA-14 guard: the reorder must not make real deep checks free; one AI run costs the guest one check."""
+    make_client, _db = env
+    client, token, pid = make_client(FakeGemini())
+    conn = client.app.state.db
+    sid = auth_store.session_for_token(conn, token)
+    client.post(f"/api/feed/{pid}/rerank")
+    assert poll_done(client, pid)["status"] == "done"
+    assert get_guest_usage(conn, "deep_check", sid, "testclient") == (1, 2)
 
 
 def test_resume_upload_guest_trial_limit_and_rules_fallback(env):

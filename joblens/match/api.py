@@ -280,6 +280,15 @@ def _rerank_brief(profile_id: int, st: dict[str, Any] | None) -> dict[str, Any]:
     return {"status": st["status"], "n_done": st["n_done"], "n_total": st["n_total"], "poll": url}
 
 
+def _ai_step_runs(db: sqlite3.Connection, profile_id: int, llm: LLMClient) -> bool:
+    """False when the background job will fall back without asking the AI: the kill switch is on, or the profile
+    opted out of the AI step (or has no resume text), exactly the cases rerank_jobs._run turns into fallbacks."""
+    if not getattr(llm, "enabled", False):
+        return False
+    inp = store.get_rerank_inputs(db, profile_id)
+    return bool(inp and inp["use_llm"] and inp["resume_text"])
+
+
 @router.post("/feed/{profile_id}/rerank", status_code=202)
 def start_rerank(
     profile_id: int,
@@ -302,21 +311,20 @@ def start_rerank(
     is_signed_in = user_id is not None
     ip = client_ip(request)
 
+    db = request.app.state.db
     fallback_reason = None
-    if not is_signed_in:
-        allowed, _ = check_guest_trial(request.app.state.db, "deep_check", sid, ip)
+    # RA-14 (DR-016): budget and cooldown first (as web.fit._ai_gate does), so a guest is never charged a trial
+    # for a check whose AI step can't run; the bar then truthfully says "this check wasn't counted".
+    if not check_global_budget(db, getattr(request.app.state.settings, "llm_daily_calls", 600)):
+        fallback_reason = "daily budget reached"
+    elif llm.all_cooling():
+        fallback_reason = "all models in cooldown"
+    elif not is_signed_in:
+        allowed, _ = check_guest_trial(db, "deep_check", sid, ip)
         if not allowed:
             fallback_reason = "guest limit reached"
-        else:
-            record_guest_trial(request.app.state.db, "deep_check", sid, ip)
-
-    if not fallback_reason:
-        if not check_global_budget(
-            request.app.state.db, getattr(request.app.state.settings, "llm_daily_calls", 600)
-        ):
-            fallback_reason = "daily budget reached"
-        elif llm.all_cooling():
-            fallback_reason = "all models in cooldown"
+        elif _ai_step_runs(db, profile_id, llm):
+            record_guest_trial(db, "deep_check", sid, ip)
 
     try:
         if fallback_reason:

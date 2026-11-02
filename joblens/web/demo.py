@@ -234,114 +234,6 @@ def get_sample_fits(conn: Any, job_ids: list[int]) -> dict[int, dict[str, Any]]:
     return fits
 
 
-def seed_sample_fits(conn: Any, job_ids: list[int] | None = None) -> int:
-    """Offline/warmup helper to seed pre-computed fit reports for the sample persona's jobs.
-
-    Stores rich JD Fit evaluations with citations to demo_resume.txt in match_cache and fit_reports.
-    Returns number of seeded jobs.
-    """
-    import json
-
-    from joblens.db import transaction
-    from joblens.match.feed import filter_feed, pool_seniority, rank_feed
-    from joblens.match.jdfit.lines import resume_sha256
-    from joblens.match.jdfit.rerank import PROMPT_VERSION
-    from joblens.match.retrieve import FeedOptions
-    from joblens.profile import api as profile_api
-
-    s = sample(profile_api._as_of())
-    rsha = resume_sha256(s.text)
-
-    if job_ids is None:
-        try:
-            items = rank_feed(
-                conn,
-                s.profile,
-                s.prefs,
-                links=[],
-                options=FeedOptions(seniority=pool_seniority(s.prefs, None)),
-            )
-            kept = filter_feed(items, s.prefs, FeedOptions())
-            job_ids = [r.job_id for r in kept[:10]]
-        except Exception:
-            log.warning("seed_sample_fits: could not rank feed", exc_info=True)
-            return 0
-
-    if not job_ids:
-        return 0
-
-    seeded = 0
-
-    try:
-        with transaction(conn):
-            for idx, jid in enumerate(job_ids, start=1):
-                score = max(65, 88 - (idx - 1) * 2)
-                band = "High" if score >= 80 else "Medium"
-
-                requirements = [
-                    {
-                        "text": "Data-informed product roadmaps and feature discovery",
-                        "must": True,
-                        "category": "experience",
-                        "verdict": "strong",
-                        "evidence_line_id": "L4",
-                        "evidence_text": "Ships data-informed roadmaps with engineering and design teams, from discovery to launch and growth.",
-                        "reason": "Direct experience shipping roadmaps from discovery to launch.",
-                    },
-                    {
-                        "text": "B2B SaaS product ownership and revenue growth",
-                        "must": True,
-                        "category": "experience",
-                        "verdict": "strong",
-                        "evidence_line_id": "L5",
-                        "evidence_text": "Owned the roadmap for a B2B analytics platform used by 1,200 companies; grew annual recurring revenue 35%.",
-                        "reason": "Owned B2B analytics platform and grew ARR 35%.",
-                    },
-                    {
-                        "text": "Product metrics, dashboards and SQL analysis",
-                        "must": False,
-                        "category": "skills",
-                        "verdict": "strong",
-                        "evidence_line_id": "L8",
-                        "evidence_text": "Defined product metrics and dashboards in SQL and Amplitude; ran quarterly OKR planning with stakeholders.",
-                        "reason": "Defined dashboards in SQL and Amplitude.",
-                    },
-                ]
-
-                cache_payload = json.dumps(
-                    {
-                        "v": PROMPT_VERSION,
-                        "score": score,
-                        "band": band,
-                        "capped": False,
-                        "must_gaps": [],
-                        "models": ["gpt-4o-mini"],
-                        "requirements": [
-                            {
-                                "text": r["text"],
-                                "must": r["must"],
-                                "category": r["category"],
-                                "verdict": r["verdict"],
-                                "evidence_line_id": r["evidence_line_id"],
-                                "reason": r["reason"],
-                            }
-                            for r in requirements
-                        ],
-                    }
-                )
-
-                conn.execute(
-                    "INSERT OR REPLACE INTO match_cache(resume_sha256, job_id, stage, result_json) VALUES (?, ?, 'rerank', ?)",
-                    (rsha, jid, cache_payload),
-                )
-                seeded += 1
-    except Exception:
-        log.warning("seed_sample_fits: transaction failed", exc_info=True)
-        return 0
-
-    return seeded
-
-
 def seed_demo_rerank(conn: Any, profile_id: int) -> bool:
     """Pre-seed rerank_jobs for a demo profile if pre-computed fits exist.
 
@@ -472,41 +364,90 @@ def sample_deep_state(items: list[dict[str, Any]], fits: dict[int, dict[str, Any
 
 
 def warm_sample_deep_check(conn: Any, client: Any = None, top_n: int = 10, db_path: str | None = None) -> int:
-    """Warmup hook for sample deep check. Prepares or returns count of cached fits for top N jobs."""
+    """Pre-check the sample persona's top N jobs with the real rerank engine (jdfit.rerank, the code path a user's
+    deep check runs), from the warm-up thread, never on a request. Returns how many of the top N have a real
+    cached fit afterwards.
+
+    It computes only the jobs with no match_cache row yet (an existing row is never replaced), asks nothing of the
+    AI when the kill switch is on, no model has a key or all are cooling down, or the site AI budget is spent (the
+    client also counts every call against that budget), and never touches a guest's trial counters. When it
+    can't compute, it writes nothing and the feeds keep showing estimates. `conn` may be read-only: writes go
+    through a connection opened on `db_path` (else the database file behind `conn`)."""
     try:
+        from joblens.config import get_settings
+        from joblens.llm import LLMClient
         from joblens.match.feed import filter_feed, pool_seniority, rank_feed
+        from joblens.match.jdfit.lines import resume_sha256
+        from joblens.match.jdfit.rerank import STAGE
         from joblens.match.retrieve import FeedOptions
         from joblens.profile import api as profile_api
+        from joblens.trial import check_global_budget
 
         s = sample(profile_api._as_of())
         items = rank_feed(
             conn, s.profile, s.prefs, links=[], options=FeedOptions(seniority=pool_seniority(s.prefs, None))
         )
-        kept = filter_feed(items, s.prefs, FeedOptions())
-        job_ids = [r.job_id for r in kept[:top_n]]
-        existing = get_sample_fits(conn, job_ids)
-        if len(existing) >= min(3, len(job_ids)):
-            return len(existing)
-
-        target_path = db_path
-        if not target_path:
-            try:
-                row = conn.execute("PRAGMA database_list").fetchone()
-                if row and row[2]:
-                    target_path = str(row[2])
-            except Exception:
-                pass
-
-        if target_path and target_path != ":memory:":
-            import joblens.db
-
-            write_conn = joblens.db.connect(target_path)
-            try:
-                return seed_sample_fits(write_conn, job_ids)
-            finally:
-                write_conn.close()
-
-        return seed_sample_fits(conn, job_ids)
+        top = filter_feed(items, s.prefs, FeedOptions())[:top_n]
+        job_ids = [r.job_id for r in top]
+        if not job_ids:
+            return 0
+        marks = ",".join("?" * len(job_ids))
+        have = {
+            int(r[0])
+            for r in conn.execute(
+                f"SELECT job_id FROM match_cache WHERE resume_sha256 = ? AND stage = ? AND job_id IN ({marks})",
+                [resume_sha256(s.text), STAGE, *job_ids],
+            )
+        }
+        todo = [j for j in job_ids if j not in have]
+        if todo:
+            if client is None:
+                client = LLMClient.from_settings(get_settings())
+            cap = (
+                client.daily_calls_cap
+                if client.daily_calls_cap is not None
+                else get_settings().llm_daily_calls
+            )
+            if client.enabled and not client.all_cooling() and check_global_budget(conn, cap):
+                _precheck(conn, db_path, s, todo, {int(r.job_id): float(r.score) for r in top}, client)
+        return len(get_sample_fits(conn, job_ids))
     except Exception:
         log.warning("warm_sample_deep_check failed", exc_info=True)
         return 0
+
+
+def _precheck(
+    conn: Any, db_path: str | None, s: Sample, job_ids: list[int], stage2: dict[int, float], client: Any
+) -> None:
+    """Run jdfit.rerank on `job_ids` for the sample resume, writing through a connection on the database file."""
+    import joblens.db
+    from joblens.match.jdfit.rerank import rerank
+
+    target = db_path
+    if not target:
+        row = conn.execute("PRAGMA database_list").fetchone()
+        target = str(row[2]) if row and row[2] else None
+    if not target or target == ":memory:":
+        write_conn, close = conn, False
+    else:
+        write_conn, close = joblens.db.connect(target), True
+    try:
+        marks = ",".join("?" * len(job_ids))
+        jobs = [
+            (int(r[0]), r[1] or "", r[2] or "")
+            for r in write_conn.execute(
+                f"SELECT id, title, description_text FROM jobs WHERE id IN ({marks})", job_ids
+            )
+        ]
+        rerank(
+            write_conn,
+            s.text,
+            jobs,
+            stage2_scores={j: stage2.get(j, 0.0) for j, _, _ in jobs},
+            top_n=len(jobs),
+            client=client,
+            candidate_years=s.profile.total_years,
+        )
+    finally:
+        if close:
+            write_conn.close()

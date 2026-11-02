@@ -274,11 +274,11 @@ def test_desktop_card_grid_layout_title_width_at_1440x900(env):  # noqa: F811
     """
     from pathlib import Path
 
-    from joblens.web import demo as D
     from scripts.scorecard_cdp import Browser, Page
+    from tests.test_sample_feed import put_fixture_fits
 
     client, pid = env
-    D.seed_sample_fits(client.app.state.db)
+    put_fixture_fits(client.app.state.db)  # test-local fixture fits (RA-1: no production seeder)
     client.cookies.clear()
     feed_html = client.get("/demo", follow_redirects=True).text
     static_dir = Path("joblens/web/static").resolve()
@@ -530,7 +530,7 @@ def test_demo_feed_cold_cache_vs_warm_cache_display(env):  # noqa: F811
     """
     import re
 
-    from joblens.web import demo as D
+    from tests.test_sample_feed import put_fixture_fits
 
     client, _pid = env
     client.cookies.clear()
@@ -551,9 +551,8 @@ def test_demo_feed_cold_cache_vs_warm_cache_display(env):  # noqa: F811
     db = client.app.state.db
     assert db.execute("SELECT COUNT(*) FROM ai_usage").fetchone()[0] == 0
 
-    # 2. Warm cache:
-    seeded = D.seed_sample_fits(db)
-    assert seeded >= 3
+    # 2. Warm cache (test-local fixture fits in the engine's cache format; RA-1: no production seeder):
+    assert len(put_fixture_fits(db)) >= 3
 
     # Clear session to start fresh demo
     client.cookies.clear()
