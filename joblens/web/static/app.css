@@ -98,6 +98,7 @@ q { quotes: "\201C" "\201D"; }
 .num { font-variant-numeric: tabular-nums; }
 /* line ids ([L4], L10) only: the one place the mono face appears */
 .data { font-family: var(--font-data); font-variant-numeric: tabular-nums; }
+.nw { white-space: nowrap; }
 .visually-hidden { position: absolute !important; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
 .sprite { position: absolute; width: 0; height: 0; overflow: hidden; }
 .skip { position: absolute; left: 1rem; top: -4rem; z-index: 50; background: var(--ink); color: var(--paper);
@@ -545,7 +546,7 @@ sup.fn { margin-left: 3px; }
 .job .fit-slot { display: contents; }
 .job .onescore, .job .score { grid-row: 1 / span 2; }
 .job .sbar, .job .bar { width: 64px; }
-.job .head { min-width: 0; }
+.job .head { grid-column: 2 / 3; grid-row: 1; min-width: 0; }
 .job .title { font-weight: 700; font-size: 1.125rem; line-height: 1.3; letter-spacing: -0.01em; margin: 0 0 2px; }
 .job .title a { color: var(--ink); text-decoration: none; }
 .job .title a:where(:hover) { text-decoration: underline; text-decoration-color: var(--ink); }
@@ -557,9 +558,9 @@ sup.fn { margin-left: 3px; }
 .icon-btn { display: inline-grid; place-items: center; width: 40px; height: 40px; border-radius: var(--r-md); border: 1px solid var(--rule); background: var(--paper); color: var(--ink-2); cursor: pointer; text-decoration: none; border-style: solid; padding: 0; }
 .icon-btn:where(:hover) { color: var(--ink); border-color: var(--rule-strong); }
 .icon-btn[aria-pressed="true"] { background: var(--ink); color: #fff; border-color: var(--ink); }
-.job .line { grid-column: 2 / 3; font-size: 0.9375rem; line-height: 1.5; margin: 0; }
+.job .line { grid-column: 2 / 3; grid-row: 2; font-size: 0.9375rem; line-height: 1.5; margin: 0; }
 .job .line q { quotes: "\201C" "\201D"; }
-.job .line .req { font-weight: 700; color: var(--ink); }
+.job .line .req { display: inline; padding: 0; background: none; border: none; font-weight: 500; color: var(--ink); }
 .job .line.est { color: var(--ink-2); }
 .job .line.cap { color: var(--gap); font-weight: 600; }
 .job .line.ok { color: var(--strong); font-weight: 600; }

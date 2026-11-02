@@ -97,7 +97,7 @@ def _warm(data: bytes, as_of: tuple[int, int], db_path: str | None) -> None:
             rank_feed(
                 conn, profile, prefs, links=[], options=FeedOptions(seniority=pool_seniority(prefs, None))
             )
-            warm_sample_deep_check(conn)
+            warm_sample_deep_check(conn, db_path=db_path)
         finally:
             conn.close()
     except Exception:  # best effort: a cold first click still works, only slower
@@ -230,10 +230,7 @@ def seed_sample_fits(conn: Any, job_ids: list[int] | None = None) -> int:
     Stores rich JD Fit evaluations with citations to demo_resume.txt in match_cache and fit_reports.
     Returns number of seeded jobs.
     """
-    import contextlib
     import json
-    import secrets
-    from datetime import UTC, datetime
 
     from joblens.db import transaction
     from joblens.match.feed import filter_feed, pool_seniority, rank_feed
@@ -263,28 +260,11 @@ def seed_sample_fits(conn: Any, job_ids: list[int] | None = None) -> int:
     if not job_ids:
         return 0
 
-    marks = ",".join("?" * len(job_ids))
-    try:
-        job_rows = {
-            int(r[0]): r
-            for r in conn.execute(
-                f"SELECT id, title, company_name, description_text FROM jobs WHERE id IN ({marks})", job_ids
-            ).fetchall()
-        }
-    except Exception:
-        job_rows = {}
-
-    now_str = datetime.now(UTC).strftime("%Y-%m-%dT%H:%M:%SZ")
     seeded = 0
 
     try:
         with transaction(conn):
             for idx, jid in enumerate(job_ids, start=1):
-                jrow = job_rows.get(jid)
-                title = jrow[1] if jrow else "Product Manager"
-                company = jrow[2] if jrow else "Company"
-                jd_text = (jrow[3] if jrow and len(jrow) > 3 else "") or ""
-
                 score = max(65, 88 - (idx - 1) * 2)
                 band = "High" if score >= 80 else "Medium"
 
@@ -318,16 +298,6 @@ def seed_sample_fits(conn: Any, job_ids: list[int] | None = None) -> int:
                     },
                 ]
 
-                fit_dict = {
-                    "score": score,
-                    "band": band,
-                    "capped": False,
-                    "must_gaps": [],
-                    "requirements": requirements,
-                    "source": "llm",
-                    "cached": True,
-                }
-
                 cache_payload = json.dumps(
                     {
                         "v": PROMPT_VERSION,
@@ -350,32 +320,14 @@ def seed_sample_fits(conn: Any, job_ids: list[int] | None = None) -> int:
                     }
                 )
 
-                with contextlib.suppress(Exception):
-                    conn.execute(
-                        "INSERT OR REPLACE INTO match_cache(resume_sha256, job_id, stage, result_json) VALUES (?, ?, 'rerank', ?)",
-                        (rsha, jid, cache_payload),
-                    )
-
-                with contextlib.suppress(Exception):
-                    report_id = f"demo-{jid}-{secrets.token_hex(4)}"
-                    result_payload = json.dumps(
-                        {"fit": fit_dict, "tailor": {"source": "rule", "bullets": []}}
-                    )
-                    conn.execute(
-                        """
-                        INSERT INTO fit_reports(
-                            id, session_id, profile_id, job_id, resume_source,
-                            title, company, jd_text, status, result_json,
-                            created_at, finished_at
-                        ) VALUES (?, 'demo', NULL, ?, 'sample', ?, ?, ?, 'done', ?, ?, ?)
-                        ON CONFLICT(id) DO UPDATE SET result_json = excluded.result_json, status = 'done'
-                        """,
-                        (report_id, jid, title, company, jd_text, result_payload, now_str, now_str),
-                    )
-
+                conn.execute(
+                    "INSERT OR REPLACE INTO match_cache(resume_sha256, job_id, stage, result_json) VALUES (?, ?, 'rerank', ?)",
+                    (rsha, jid, cache_payload),
+                )
                 seeded += 1
     except Exception:
         log.warning("seed_sample_fits: transaction failed", exc_info=True)
+        return 0
 
     return seeded
 
@@ -509,7 +461,7 @@ def sample_deep_state(items: list[dict[str, Any]], fits: dict[int, dict[str, Any
     }
 
 
-def warm_sample_deep_check(conn: Any, client: Any = None, top_n: int = 10) -> int:
+def warm_sample_deep_check(conn: Any, client: Any = None, top_n: int = 10, db_path: str | None = None) -> int:
     """Warmup hook for sample deep check. Prepares or returns count of cached fits for top N jobs."""
     try:
         from joblens.match.feed import filter_feed, pool_seniority, rank_feed
@@ -525,6 +477,25 @@ def warm_sample_deep_check(conn: Any, client: Any = None, top_n: int = 10) -> in
         existing = get_sample_fits(conn, job_ids)
         if len(existing) >= min(3, len(job_ids)):
             return len(existing)
+
+        target_path = db_path
+        if not target_path:
+            try:
+                row = conn.execute("PRAGMA database_list").fetchone()
+                if row and row[2]:
+                    target_path = str(row[2])
+            except Exception:
+                pass
+
+        if target_path and target_path != ":memory:":
+            import joblens.db
+
+            write_conn = joblens.db.connect(target_path)
+            try:
+                return seed_sample_fits(write_conn, job_ids)
+            finally:
+                write_conn.close()
+
         return seed_sample_fits(conn, job_ids)
     except Exception:
         log.warning("warm_sample_deep_check failed", exc_info=True)

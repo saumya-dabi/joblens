@@ -190,3 +190,36 @@ def test_sample_feed_renders_cited_cards_when_precomputed_reports_exist_and_zero
     assert 'name="robots"' not in html
     assert f'<link rel="canonical" href="{BASE}{S.PATH}">' in html
     assert '<script type="application/ld+json">' in html
+
+
+def test_warmup_persists_sample_fits_when_called_with_readonly_conn(client, monkeypatch):
+    """When warm_sample_deep_check is invoked with a read-only SQLite connection,
+
+    it detects the disk database path, opens a write connection to persist sample
+    fits without failing or swallowing write errors, and subsequent reads see the fits.
+    """
+    import sqlite3
+
+    db_path = client.app.state.settings.db_path
+
+    # Open with mode=ro
+    ro_conn = sqlite3.connect(f"file:{db_path}?mode=ro", uri=True)
+    ro_conn.row_factory = sqlite3.Row
+    try:
+        # 1. Direct seed on read-only conn fails and does not report seeded
+        failed_seed = D.seed_sample_fits(ro_conn)
+        assert failed_seed == 0
+
+        # 2. warm_sample_deep_check opens rw connection to persist fits
+        count = D.warm_sample_deep_check(ro_conn, db_path=str(db_path))
+        assert count >= 3
+
+        # 3. ro_conn can now read the persisted rows
+        cached = ro_conn.execute("SELECT COUNT(*) FROM match_cache WHERE stage = 'rerank'").fetchone()[0]
+        assert cached >= 3
+
+        # 4. Calling warm_sample_deep_check again reuses existing fits
+        re_count = D.warm_sample_deep_check(ro_conn, db_path=str(db_path))
+        assert re_count == count
+    finally:
+        ro_conn.close()

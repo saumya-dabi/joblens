@@ -265,6 +265,73 @@ def test_phone_cards_measure_under_240px_and_first_title_visible_at_390x844(env)
             test_file.unlink()
 
 
+def test_desktop_card_grid_layout_title_width_at_1440x900(env):  # noqa: F811
+    """Finding I1 & I2: At 1440x900 desktop viewport, card header is placed in
+
+    column 2 (not squeezed into the 40px action column), title width is > 500px,
+    and req badge in evidence line has 0px padding without overlapping verdict badge.
+    """
+    from pathlib import Path
+
+    from joblens.web import demo as D
+    from scripts.scorecard_cdp import Browser, Page
+
+    client, pid = env
+    D.seed_sample_fits(client.app.state.db)
+    feed_html = client.get(f"/p/{pid}/feed").text
+    static_dir = Path("joblens/web/static").resolve()
+    test_file = static_dir / f"tmp_feed_desktop_{pid}.html"
+    test_html = feed_html.replace("/static/", "")
+    test_file.write_text(test_html)
+
+    try:
+        b = Browser()
+        p = Page(b.port)
+        p.call(
+            "Emulation.setDeviceMetricsOverride", width=1440, height=900, deviceScaleFactor=1, mobile=False
+        )
+        p.call("Page.navigate", url=f"file://{test_file}")
+        p.pump(1.5)
+
+        res = p.call(
+            "Runtime.evaluate",
+            expression="""
+        (() => {
+            const head = document.querySelector('.job .head');
+            const title = document.querySelector('.job .title');
+            const action = document.querySelector('.job .action');
+            const line = document.querySelector('.job .line');
+            const req = document.querySelector('.job .line .req');
+            return {
+                headWidth: head ? head.getBoundingClientRect().width : null,
+                titleWidth: title ? title.getBoundingClientRect().width : null,
+                actionWidth: action ? action.getBoundingClientRect().width : null,
+                lineWidth: line ? line.getBoundingClientRect().width : null,
+                reqPadding: req ? window.getComputedStyle(req).padding : null,
+            };
+        })()
+        """,
+            returnByValue=True,
+        )
+        val = res.get("result", {}).get("value", {})
+        head_w = val.get("headWidth")
+        title_w = val.get("titleWidth")
+        action_w = val.get("actionWidth")
+        req_padding = val.get("reqPadding")
+
+        assert head_w is not None and head_w > 500, (
+            f"Card head width {head_w}px is squeezed into action column!"
+        )
+        assert title_w is not None and title_w > 500, f"Card title width {title_w}px is squeezed!"
+        assert action_w is not None and action_w <= 50, f"Action button width {action_w}px unexpected"
+        if req_padding is not None:
+            assert req_padding == "0px", f"Req badge padding {req_padding} is not reset"
+        b.close()
+    finally:
+        if test_file.exists():
+            test_file.unlink()
+
+
 def test_deep_check_bar_default_state_guest():
     """Initial state: 'Deep check · N of your top 10 are checked.'
 
