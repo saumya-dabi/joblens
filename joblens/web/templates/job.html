@@ -184,10 +184,10 @@
         {% endif %}
       </section>
 
-      {% if sc %}
+      {% if not (fit and fit.requirements) and sc %}
       <section class="panel side-score" aria-labelledby="sc-h">
-        <h2 class="side-h" id="sc-h">Match score <span class="score-inline">{{ sc.score|round|int }}</span></h2>
-        <p class="hint">The first-pass score that ranks your feed: seven signals, weighted to 100 points. Unknown values count as half.</p>
+        <h2 class="side-h" id="sc-h">Estimate <span class="score-inline">{{ sc.score|round|int }}</span> <span class="fit-rules-tag">no AI</span></h2>
+        <p class="hint">The first-pass estimate that ranks your feed: seven signals, weighted to 100 points. Check it to read against your resume.</p>
         {{ cbar(sc.components) }}
         <table class="breakdown">
           <caption class="visually-hidden">Score components</caption>
@@ -203,7 +203,7 @@
               {%- elif p.key == "title" -%}{% if ev.matched_title_tokens %}Shared title words: {{ ev.matched_title_tokens|join(", ") }}{% else %}{{ p.help }}{% endif %}
               {%- elif p.key == "location" -%}{% set loc_txt = ev.location if ev.location is string else p.help %}{{ loc_txt[:1]|upper }}{{ loc_txt[1:] }}
               {%- elif p.key == "seniority" -%}{% if ev.seniority and ev.seniority.required_years %}Asks for {{ ev.seniority.required_years }}+ years. {% endif %}{% if ev.seniority and ev.seniority.band_distance is not none %}{{ ["Same level as yours.", "One level from yours.", "Two levels from yours."][ev.seniority.band_distance] if ev.seniority.band_distance < 3 else "Far from your level." }}{% else %}Level not stated.{% endif %}
-              {%- elif p.key == "freshness" -%}{% if ev.age_days is not none %}Posted {{ ev.age_days|round|int }} days ago.{% else %}{{ p.help }}{% endif %}
+              {%- elif p.key == "freshness" -%}{% if ev.age_days is defined and ev.age_days is not none %}Posted {{ ev.age_days|round|int }} days ago.{% else %}{{ p.help }}{% endif %}
               {%- elif p.key == "salary" -%}{% if ev.annual_salary %}About {{ "{:,.0f}".format(ev.annual_salary) }} a year stated.{% else %}No pay stated.{% endif %}
               {%- else -%}{{ p.help }}{%- endif -%}
             </td>
@@ -211,7 +211,6 @@
           {% endfor %}
           </tbody>
         </table>
-        {% if fit and fit.requirements %}<p class="hint side-foot">The fit on the left is the deep check, and it wins over this first pass.</p>{% endif %}
         {% if sc.filtered_out %}<p class="banner banner-warn">Your preferences would hide this job: {{ sc.filtered_out|join(", ") }}.</p>{% endif %}
       </section>
       {% endif %}
@@ -223,7 +222,7 @@
         {%- set sid = s.source_id if s.source_id is defined else s.id -%}
         {%- set url = s.source_url if s.source_url is defined else s.url -%}
         <div class="row">
-          <span>{% if url %}<a href="{{ url }}" rel="noopener nofollow" target="_blank">{{ source_label(sid) }}</a>{% else %}{{ source_label(sid) }}{% endif %}</span>
+          <span>{% if url %}<a href="{{ url }}" rel="noopener nofollow" target="_blank">{{ source_label(sid) }}<span class="visually-hidden"> (opens in a new tab)</span></a>{% else %}{{ source_label(sid) }}{% endif %}</span>
           <span>{% if s.gone %}Listing removed{% elif job.posted_at or job.first_seen_at %}{{ age_label(job.posted_at or job.first_seen_at) }}{% endif %}</span>
         </div>
         {% endfor %}

@@ -187,6 +187,27 @@ def test_job_detail_renders_the_report_grid_wire_map_and_side_rail():
         sources=[{"source_id": "greenhouse", "source_url": "https://boards.example.com", "gone": False}]
     )
     assert "Seen on" in with_sources and "Greenhouse" in with_sources and "Where it was seen" in with_sources
+    assert "(opens in a new tab)" in with_sources
+
+
+def test_job_detail_single_score_invariant():
+    sc = {"score": 82, "components": {}, "evidence": {}}
+    fit = {
+        **FIT,
+        "requirements": [
+            {**r, "evidence_text": "Fictional line." if r["evidence_line_id"] else None} for r in REQS
+        ],
+    }
+    # When a deep check exists (fit with requirements), the rail hides the first-pass estimate breakdown
+    with_fit = _job_page(fit=fit, score=sc)
+    assert 'class="panel side-score"' not in with_fit
+    assert "Estimate" not in with_fit
+
+    # When no deep check exists, the rail renders the Estimate breakdown
+    without_fit = _job_page(fit=None, score=sc)
+    assert 'class="panel side-score"' in without_fit
+    assert "Estimate" in without_fit
+    assert "The first-pass estimate that ranks your feed" in without_fit
 
 
 def test_job_detail_banners_and_no_fit_state():

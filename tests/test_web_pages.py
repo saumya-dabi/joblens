@@ -264,7 +264,7 @@ def test_job_detail_save_track_and_delete(env):
     feed = client.get(f"/p/{pid}/feed").text
     job_id = int(re.search(r'href="/jobs/(\d+)\?p=', feed).group(1))
     page = client.get(f"/jobs/{job_id}", params={"p": pid})
-    assert page.status_code == 200 and "Evidence map" in page.text and "Match score" in page.text
+    assert page.status_code == 200 and "Evidence map" in page.text and "Estimate" in page.text
     assert "Apply on the original site" in page.text
     # save (HTMX) -> button flips; the tracker shows it in Saved
     saved = client.post(f"/saved/{job_id}", data={"action": "save", "next": "/saved"}, headers=HX)
