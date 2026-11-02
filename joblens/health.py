@@ -125,6 +125,15 @@ class HealthProbe:
         except sqlite3.OperationalError:
             pass
 
+        dead = (
+            0  # ops that failed DEAD_AFTER times while Supabase was reachable (audit SA-6), see `sync_dead`
+        )
+        try:
+            d_row = conn.execute("SELECT count(*) FROM sync_dead;").fetchone()
+            dead = int(d_row[0]) if d_row else 0
+        except sqlite3.OperationalError:
+            pass
+
         # `enabled` means "sync is actually running" (audit SA-12), not "the env vars are present": the worker is
         # configured and reported success within ENABLED_WINDOW_S. `configured`/`restore` carry the other two facts.
         return {
@@ -134,6 +143,7 @@ class HealthProbe:
             "pending": pending,
             "oldest_age_s": oldest_age_s,
             "last_ok_at": last_ok_at,
+            "dead": dead,
         }
 
     def check(self) -> HealthSnapshot:
