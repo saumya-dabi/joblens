@@ -1,0 +1,154 @@
+"""`joblens supa backfill [--reset]`, `push-once`, `verify` CLI output (audit SA-13, SA-15 b). FakeRemote only."""
+
+from __future__ import annotations
+
+import json
+from datetime import UTC, datetime, timedelta
+from pathlib import Path
+
+import pytest
+
+from joblens import cli
+from joblens.db import connect, migrate
+from joblens.supa.remote import FakeRemote
+
+SYNTHETIC_SECRET = "y" * 40
+SYNTHETIC_URL = "postgresql://postgres.ref:[YOUR-PASSWORD]@aws-0.pooler.supabase.com:5432/postgres"
+TABLES = ("users", "identities", "identity_unlinks", "profiles", "saved_jobs", "user_jobs", "fit_reports")
+
+
+class CliFakeRemote(FakeRemote):
+    def close(self) -> None:
+        return None
+
+
+@pytest.fixture
+def env(tmp_path, monkeypatch):
+    home = tmp_path / "home"
+    home.mkdir()
+    monkeypatch.setattr(Path, "home", lambda: home)  # cli._load_supa_env never reads the real ~/.hermes/.env
+    db = tmp_path / "cli.db"
+    monkeypatch.setenv("JOBLENS_DB_PATH", str(db))
+    monkeypatch.setenv("JOBLENS_SECRET_KEY", SYNTHETIC_SECRET)
+    monkeypatch.setenv("SUPABASE_DB_URL", SYNTHETIC_URL)
+    monkeypatch.setenv("SUPABASE_SYNC_PASSWORD", "sync-pw-synthetic-123")
+    remote = CliFakeRemote()
+    import joblens.supa.pg as pg
+
+    monkeypatch.setattr(pg, "PgRemote", lambda *a, **k: remote)
+    conn = connect(db)
+    migrate(conn)
+    conn.close()
+    return {"db": db, "remote": remote}
+
+
+def _seed(db: Path) -> None:
+    conn = connect(db)
+    cur = conn.cursor()
+    cur.execute("INSERT INTO users (email, display_name) VALUES ('cli@example.test', 'CLI');")
+    uid = cur.lastrowid
+    cur.execute("INSERT INTO identities (provider, subject, user_id) VALUES ('google', 'g-cli', ?);", (uid,))
+    cur.execute(
+        "INSERT INTO profiles (user_id, resume_sha256, profile_json, parser) VALUES (?, 'sha', '{}', 'rules');",
+        (uid,),
+    )
+    cur.execute("INSERT INTO jobs (fingerprint, title, company_name) VALUES ('fp-cli', 'Eng', 'Co');")
+    cur.execute("INSERT INTO saved_jobs (user_id, job_id) VALUES (?, ?);", (uid, cur.lastrowid))
+    conn.close()
+
+
+def _run(capsys, *args: str) -> tuple[int, dict, str]:
+    rc = cli.main(["supa", *args])
+    out, err = capsys.readouterr()
+    return rc, json.loads(out) if out.strip() else {}, err
+
+
+def _count(db: Path, sql: str) -> int:
+    conn = connect(db)
+    try:
+        return int(conn.execute(sql).fetchone()[0])
+    finally:
+        conn.close()
+
+
+def test_verify_always_prints_per_table_counts(env, capsys):
+    _seed(env["db"])
+    rc, out, _ = _run(capsys, "push-once")
+    assert rc == 0 and out["pending"] == 0 and out["pushed"] == 4
+
+    rc, out, _ = _run(capsys, "verify")
+    assert rc == 0
+    assert out["status"] == "ok" and out["tables_verified"] == 7
+    expected = {"users": 1, "identities": 1, "identity_unlinks": 0, "profiles": 1, "saved_jobs": 1}
+    assert out["tables"] == {t: {"local": expected.get(t, 0), "remote": expected.get(t, 0)} for t in TABLES}
+
+    env["remote"].tables["saved_jobs"].clear()
+    rc, out, _ = _run(capsys, "verify")
+    assert rc == 1
+    assert out["status"] == "mismatch"
+    assert out["tables"]["saved_jobs"] == {"local": 1, "remote": 0}
+    assert out["tables"]["users"] == {"local": 1, "remote": 1}
+    assert list(out["discrepancies"]) == ["saved_jobs"]
+
+
+def test_backfill_reset_empties_only_the_outbox_then_backfills(env, capsys):
+    _seed(env["db"])  # 4 trigger rows queued
+    conn = connect(env["db"])
+    conn.execute("INSERT INTO sync_outbox (tbl, key, op) VALUES ('users', 'stale-uid', 'delete');")
+    conn.execute(
+        "INSERT INTO sync_dead (id, tbl, key, op, queued_at, attempts) VALUES (999, 'users', 'x', 'upsert', 'q', 5);"
+    )
+    old = (datetime.now(UTC) - timedelta(minutes=10)).isoformat()
+    conn.execute("INSERT INTO sync_state (k, v) VALUES ('worker_seen_at', ?), ('last_ok_at', ?);", (old, old))
+    conn.close()
+
+    rc, out, _ = _run(capsys, "backfill", "--reset")
+    assert rc == 0
+    assert out == {"reset": 5, "enqueued": 4}
+    conn = connect(env["db"])
+    assert sorted(r[0] for r in conn.execute("SELECT tbl FROM sync_outbox;")) == sorted(
+        ["users", "identities", "profiles", "saved_jobs"]
+    )
+    assert conn.execute("SELECT count(*) FROM sync_dead;").fetchone()[0] == 1  # nothing else touched
+    assert dict(conn.execute("SELECT k, v FROM sync_state;").fetchall()) == {
+        "worker_seen_at": old,
+        "last_ok_at": old,
+    }
+    conn.close()
+
+    rc, out, _ = _run(capsys, "backfill")  # plain backfill keeps its output
+    assert (rc, out) == (0, {"enqueued": 4})
+
+
+@pytest.mark.parametrize("key", ["worker_seen_at", "last_ok_at", "last_heartbeat_at", "last_error_at"])
+def test_backfill_reset_refuses_while_the_worker_is_running(env, capsys, key):
+    _seed(env["db"])
+    fresh = (datetime.now(UTC) - timedelta(seconds=30)).isoformat()
+    conn = connect(env["db"])
+    conn.execute("INSERT INTO sync_state (k, v) VALUES (?, ?);", (key, fresh))
+    conn.close()
+    before = _count(env["db"], "SELECT count(*) FROM sync_outbox;")
+
+    rc, out, err = _run(capsys, "backfill", "--reset")
+    assert rc == 2
+    assert out == {}
+    assert "joblens-supa" in err and "stop" in err
+    assert _count(env["db"], "SELECT count(*) FROM sync_outbox;") == before
+
+
+def test_backfill_reset_is_one_transaction(env, monkeypatch):
+    """If the backfill half fails, the reset is rolled back: the outbox is never left empty."""
+    from joblens.supa import verify
+
+    _seed(env["db"])
+    before = _count(env["db"], "SELECT count(*) FROM sync_outbox;")
+
+    def boom(_conn):
+        raise RuntimeError("disk full")
+
+    monkeypatch.setattr(verify, "_enqueue_all", boom)
+    conn = connect(env["db"])
+    with pytest.raises(RuntimeError):
+        verify.reset_and_backfill(conn)
+    conn.close()
+    assert _count(env["db"], "SELECT count(*) FROM sync_outbox;") == before
