@@ -3,6 +3,8 @@
 {% block title %}Delete my data · JobLens{% endblock %}
 {% block robots %}<meta name="robots" content="noindex">{% endblock %}
 {% block main %}
+{#- DESIGN.md Buttons: destructive = the page's one ink primary, labelled with the consequence, on a confirmation page
+    that names what goes; never a verdict colour (gap means a missing requirement, not danger). -#}
 <div class="wrap readcol">
   {% if deleted is not none %}
   <div class="readhead">
@@ -51,7 +53,7 @@
     </ul>
     <p class="delete-warn">There is no undo. Public jobs stay in the index; only your copy of them goes.</p>
     <form class="delete-form" method="post" action="/delete">
-      <button class="btn btn-danger btn-lg" type="submit">{{ icon("trash") }} Delete everything now</button>
+      <button class="btn btn-primary btn-lg" type="submit">{{ icon("trash") }} Delete everything now</button>
       <a class="btn btn-quiet btn-lg" href="/">Keep my data</a>
     </form>
   </section>

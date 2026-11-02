@@ -12,7 +12,7 @@
   {% if as_text %}
   <a class="btn btn-secondary btn-saved" href="/tracker">Saved · {{ stage }}<span class="visually-hidden">: {{ job_title }}. Open the tracker</span></a>
   {% else %}
-  <a class="icon-btn action is-on" href="/tracker" aria-label="Tracking at {{ stage }}: {{ job_title }} (open tracker)">
+  <a class="icon-btn action" href="/tracker" aria-label="Tracking at {{ stage }}: {{ job_title }} (open tracker)">
     <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="currentColor" stroke="currentColor" stroke-width="1.75"><path d="M6.5 3.5h11v17l-5.5-4-5.5 4z"/></svg>
   </a>
   {% endif %}

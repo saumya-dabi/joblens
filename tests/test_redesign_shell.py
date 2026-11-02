@@ -32,9 +32,11 @@ def test_score_bar_fills_to_the_score_and_marks_the_cap():
     assert 'class="sbar-fill" style="width: 100%"' in clamped
 
 
-def test_vmark_carries_shape_and_word():
+def test_verdict_mark_carries_shape_and_word():
+    """v2 contract (D11: the duplicate vmark() macro is gone; verdict() is the one mark): shape (an aria-hidden SVG)
+    plus the word, on class="v v-<kind>"."""
     for verdict, word in (("strong", "Strong"), ("partial", "Partial"), ("gap", "Gap")):
-        html = str(_macro("vmark")(verdict))
+        html = str(_macro("verdict")(verdict))
         assert f'class="v v-{verdict}"' in html and 'aria-hidden="true"' in html
         assert word in html
 
@@ -243,8 +245,10 @@ def test_brand_favicon_is_the_j_loupe():
     assert "#f05a4f" not in svg and "#46b873" not in svg
     macros = (STATIC.parent / "templates" / "_macros.html").read_text()
     assert "#f05a4f" not in macros and "#46b873" not in macros
-    assert (STATIC / "fonts" / "optician-sans.woff2").stat().st_size < 20_000
-    assert (STATIC / "fonts" / "OPTICIAN-SANS-LICENSE.md").exists()
+    assert not (STATIC / "fonts" / "optician-sans.woff2").exists()  # the v1 face is deleted (D11, RD-D11-1)
+    assert (STATIC / "fonts" / "OFL-public-sans.txt").exists() and (
+        STATIC / "fonts" / "OFL-atkinson-mono.txt"
+    ).exists()
 
 
 def test_stylesheet_requests_nothing_external():

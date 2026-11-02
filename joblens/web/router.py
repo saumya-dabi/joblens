@@ -222,7 +222,7 @@ def _account_brief(request: Request, uid: int) -> dict[str, str] | None:
     return {"email": email, "name": name, "initial": view.initial(name, email)}
 
 
-def error_page(request: Request, err: PageError) -> HTMLResponse:
+def error_page(request: Request, err: PageError, **extra: Any) -> HTMLResponse:
     notes = _invite_notes(request, err.invite, "/start", signed_in=False) if err.invite else []
     return render(
         request,
@@ -234,6 +234,7 @@ def error_page(request: Request, err: PageError) -> HTMLResponse:
         status_code=err.status,
         notes=notes,
         _sid=None,
+        **extra,
     )
 
 
@@ -249,12 +250,21 @@ def _no_session() -> PageError:
 
 
 def _not_found(what: str = "page") -> PageError:
+    """DESIGN.md states: the 404 is "This page isn't here", one sentence and links (error.html), no buttons."""
     return PageError(
         404,
-        "Nothing here",
+        "This page isn't here",
         f"We couldn't find that {what}. It may have expired with a guest session, or the link is wrong.",
-        ("/", "Go to the start"),
     )
+
+
+def _retry_href(request: Request) -> str:
+    """The failing request's own path and query, for the 500 page's "Try again". Only a same-site absolute path
+    (never `//host` or `/\\host`, which browsers read as another host); anything else retries from the start."""
+    path = request.url.path or ""
+    if not path.startswith("/") or path.startswith("//") or path.startswith("/\\"):
+        return "/"
+    return path + (f"?{request.url.query}" if request.url.query else "")
 
 
 def _owned_profile(request: Request, profile_id: int) -> tuple[str, sqlite3.Row]:
@@ -1392,14 +1402,15 @@ def install_error_pages(app: Any) -> None:
             from fastapi.responses import JSONResponse
 
             return JSONResponse({"detail": "Internal Server Error"}, status_code=500)
+        # DESIGN.md states: "Something broke on our side" + "Try again" (the same request) + "Your data is unchanged."
         err = PageError(
             500,
             "Something broke on our side",
-            "The error is logged. Try again in a moment; your guest data is unchanged.",
+            "The error is logged and we'll look at it. Your data is unchanged.",
             ("/", "Go to the start"),
         )
         try:
-            return error_page(request, err)
+            return error_page(request, err, retry=_retry_href(request))
         except Exception:  # pragma: no cover
             return HTMLResponse("<h1>Something broke on our side</h1>", status_code=500)
 

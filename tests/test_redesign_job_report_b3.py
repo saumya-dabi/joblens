@@ -265,7 +265,7 @@ def test_job_page_uses_the_one_score_and_the_report_rows():
     assert "estimate" not in html.split('id="evidence"', 1)[1].split("</section>", 1)[0].lower()
 
 
-def test_job_page_without_ai_citations_says_checked_not_band():
+def test_job_page_without_ai_citations_says_estimate_not_band():
     html = job_page(profile_id=3, fit={"source": "fallback", "score": 45, "band": "Low", "requirements": []})
     ev = html.split('id="evidence"', 1)[1].split("</section>", 1)[0]
     assert "band" not in ev.lower() and "first-pass" not in ev

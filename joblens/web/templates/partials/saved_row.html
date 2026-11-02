@@ -44,7 +44,7 @@
   </form>
   <form class="scard-remove" method="post" action="/tracker/{{ r.job_id }}" hx-post="/tracker/{{ r.job_id }}" hx-target="#saved-row-{{ r.job_id }}" hx-swap="outerHTML">
     <input type="hidden" name="action" value="remove"><input type="hidden" name="next" value="/saved">
-    <button class="btn-link btn-link-danger" type="submit">{{ icon("trash", cls="icon-xs") }} Remove<span class="visually-hidden"> {{ r.title }}</span></button>
+    <button class="btn-link btn-remove" type="submit">{{ icon("trash", cls="icon-xs") }} Remove<span class="visually-hidden"> {{ r.title }}</span></button>
   </form>
 </li>
 {% else %}
