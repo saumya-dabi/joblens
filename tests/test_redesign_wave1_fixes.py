@@ -33,9 +33,8 @@ def _decl(body: str, prop: str) -> str | None:
 
 
 def test_verdict_colour_applies_only_to_the_verdict_mark():
-    """v1 blocks (li.reqcard.v-*, article.v-gap, .biggauge.v-*, the tallies, p.evidence.v-*) reuse the verdict class
-    names on whole blocks; a colour set on the bare .v-* class would turn them orange/teal. Any rule whose subject
-    carries a .v-* class and sets `color` must be the verdict mark itself: `.v.v-*`."""
+    """A colour set on a bare .v-* class would paint any block carrying it orange/teal. Any rule whose subject carries
+    a .v-* class and sets `color` must be the verdict mark itself: `.v.v-*`."""
     for name in ("app.css", "fit.css"):
         for selectors, body in _rules((STATIC / name).read_text()):
             if _decl(body, "color") is None:
@@ -49,10 +48,24 @@ def test_verdict_colour_applies_only_to_the_verdict_mark():
         assert f".v.v-{kind} {{ color: var(--{kind}); }}" in css
 
 
-def test_old_templates_still_use_the_v_classes_the_scope_protects(plain):  # noqa: F811
-    """Guard that the test above guards something: the v1 report markup still carries bare v-* block classes."""
-    body = (ROOT / "joblens" / "web" / "templates" / "partials" / "fit_report_body.html").read_text()
-    assert '<article class="v-gap' in body and 'class="reqcard v-{{ r.verdict }}' in body
+def test_verdict_classes_live_only_on_the_verdict_mark(plain):  # noqa: F811
+    """The v2 contract the scope rule above protects (RA-17: replaces the v1 guard that a planted comment kept alive):
+    every element in every template that carries a verdict class (v-strong / v-partial / v-gap / v-{{ ... }}) is the
+    verdict mark itself, i.e. also carries the class `v`; and the verdict macros (the only sources) emit
+    `class="v v-..."`. No template comment may carry v1 block markup."""
+    templates_dir = ROOT / "joblens" / "web" / "templates"
+    found = 0
+    for f in sorted(templates_dir.rglob("*.html")):
+        src = f.read_text()
+        assert "reqcard" not in src and '<article class="v-gap' not in src, f.name
+        for cls in re.findall(r'class="([^"]*)"', src):
+            tokens = cls.split()
+            if any(re.fullmatch(r"v-(?:strong|partial|gap|\{\{.*)", t) for t in tokens):
+                assert "v" in tokens, f"{f.name}: bare verdict class on a block: {cls}"
+                found += 1
+    assert found >= 1  # the verdict() macro (D11 deleted the duplicate vmark())
+    macros = (templates_dir / "_macros.html").read_text()
+    assert 'class="v v-{{ kind }}"' in macros
 
 
 # ------------------------------------------------------------------------------------------------ I2 sticky offsets

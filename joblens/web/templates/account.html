@@ -1,0 +1,70 @@
+{% extends "base.html" %}
+{% from "_macros.html" import icon, provider_mark %}
+{% import "partials/hosting_facts.html" as hosting %}
+{% block title %}Your account · JobLens{% endblock %}
+{% block robots %}<meta name="robots" content="noindex">{% endblock %}
+{% block main %}
+{#- DESIGN.md "Account /account" (Operate, signed in; spec §7, Plan D D12): email, sign-in methods with add/remove (at
+    least one must remain; Plan A A4 routes), what is stored and where, last sign-in, sign out, delete. -#}
+<div class="wrap readcol account">
+  <div class="readhead">
+    <h1 class="h1">Your account</h1>
+    <p class="lede">Signed in as <strong class="acct-email">{{ user.email or "your sign-in account" }}</strong>.</p>
+  </div>
+
+  <section class="panel acct-panel" id="methods" aria-labelledby="methods-h">
+    <h2 class="h3" id="methods-h">Sign-in methods</h2>
+    <p class="hint">Any of these opens the same account. Keep at least one.</p>
+    <ul class="acct-methods">
+      {%- for m in methods %}
+      <li class="acct-method" data-provider="{{ m.id }}">
+        <span class="acct-method-name">{{ provider_mark(m.id) }}<span>{{ m.name }}</span></span>
+        {%- if m.linked %}
+        <span class="acct-state">{{ icon("check", cls="icon-sm") }} Connected</span>
+        {%- if m.removable %}
+        <form class="acct-action" method="post" action="/auth/unlink/{{ m.id }}">
+          <button class="btn btn-quiet" type="submit">Remove<span class="visually-hidden"> {{ m.name }} sign-in</span></button>
+        </form>
+        {%- else %}
+        <span class="acct-action hint">You can't remove your only sign-in method.</span>
+        {%- endif %}
+        {%- elif m.enabled %}
+        <span class="acct-state hint">Not connected</span>
+        <a class="btn btn-secondary acct-action" href="/auth/login/{{ m.id }}?link=1">Add<span class="visually-hidden"> {{ m.name }} sign-in</span></a>
+        {%- else %}
+        <span class="acct-state hint">Not connected</span>
+        <span class="acct-action badge badge-soon">coming soon</span>
+        {%- endif %}
+      </li>
+      {%- endfor %}
+    </ul>
+    {%- if last_sign_in %}
+    <p class="hint acct-last">Last sign-in: <time class="nowrap" datetime="{{ last_sign_in }}">{{ date_label(last_sign_in) }}</time>.</p>
+    {%- endif %}
+  </section>
+
+  <section class="panel acct-panel" id="stored" aria-labelledby="stored-h">
+    <h2 class="h3" id="stored-h">What we keep, and where</h2>
+    <ul class="acct-stored">
+      <li>{{ icon("file") }} <span>Your resume text, profile and preferences ({{ counts.profiles or 0 }} profile{{ "s" if (counts.profiles or 0) != 1 else "" }}). Never the file itself.</span></li>
+      <li>{{ icon("bookmark") }} <span>Saved jobs and your tracker ({{ counts.saved or 0 }}), with your notes.</span></li>
+      <li>{{ icon("link") }} <span>Jobs you brought in ({{ counts.user_jobs or 0 }}) and the fit reports you made.</span></li>
+      <li>{{ icon("mail") }} <span>{% if user.google_gmail %}Your Gmail job-alert access: an encrypted, read-only token.{% else %}Gmail job-alert access: none. If you connect it, an encrypted, read-only token.{% endif %}</span></li>
+      <li>{{ icon("key") }} <span>Your email, name and the sign-in methods above.</span></li>
+    </ul>
+    <p>Signed-in data is kept until you delete it. It lives on {{ hosting.server(hosting_region) }}. {{ hosting.backup(supa_backup) }}</p>
+    <p class="hint">The details, including what is encrypted: <a href="/privacy">Privacy</a>.</p>
+  </section>
+
+  <section class="panel acct-panel acct-end" aria-labelledby="end-h">
+    <h2 class="h3" id="end-h">Sign out or delete</h2>
+    <p>Signing out keeps your data for your next sign-in. Deleting removes your account and everything in it, after one confirmation.</p>
+    <div class="state-actions">
+      <form method="post" action="/auth/logout">
+        <button class="btn btn-primary" type="submit">Sign out</button>
+      </form>
+      <a class="btn btn-secondary" href="/delete">Delete my account and data</a>
+    </div>
+  </section>
+</div>
+{% endblock %}

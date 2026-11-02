@@ -194,8 +194,10 @@ def test_top_bar_meter_for_guests_and_account_menu_when_signed_in(env):  # noqa:
     bar = _header(client.get(f"/jobs/{job_id}").text)
     assert 'class="meter"' not in bar and "Sign in</a>" not in bar  # signed in: unlimited, no meter
     acct = bar.split('<details class="acct">', 1)[1].split("</details>", 1)[0]
-    assert '<summary class="icon-btn" aria-label="Account">' in acct
-    assert '<a href="/connect#signin">Account</a>' in acct
+    # D12 (spec §7): the account button carries the user's initial and the menu opens /account
+    assert '<summary class="icon-btn acct-btn" aria-label="Account">' in acct
+    assert '<span class="acct-initial" aria-hidden="true">F</span>' in acct
+    assert '<a href="/account">Account</a>' in acct
     assert re.search(
         r'<form method="post" action="/auth/logout">\s*<button [^>]*type="submit">Sign out</button>', acct
     )
@@ -253,7 +255,7 @@ def test_stylesheet_carries_the_v2_shell_components():
         ".acct {",
         ".icon-btn {",
         ".btn-quiet {",
-        '.chip[aria-pressed="true"]',
+        ".fchip:has(input:checked)",  # filter chips (RA-7); D11 removed the unused .chip[aria-pressed] copy
         ".meter .dots i.used",
         ".tok {",
         ".pop {",

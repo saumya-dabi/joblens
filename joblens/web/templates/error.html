@@ -2,29 +2,33 @@
 {% block title %}{{ title }} · JobLens{% endblock %}
 {% block robots %}<meta name="robots" content="noindex">{% endblock %}
 {% block main %}
+{#- DESIGN.md "Empty, limit and error states": one heading (display-page), one sentence that says what happened and
+    what to do, at most two actions, no illustrations; the same top bar and footer, no dead ends. The 404 is links
+    only ("This page isn't here"); the 500 is "Try again" (the same request) and the start. -#}
 <div class="wrap readcol">
-  <section class="panel error-page" aria-labelledby="error-h">
-    {% if status_code == 404 %}
-    <p class="chartmini" aria-hidden="true"><span class="a">404</span><span class="b">This page</span><span class="c">isn't on the chart</span></p>
-    {% else %}
-    <p class="chartmini" aria-hidden="true"><span class="a">{{ status_code }}</span></p>
-    {% endif %}
-    <h1 class="h2" id="error-h">{{ title }}</h1>
+  <section class="state state-page" aria-labelledby="error-h">
+    <h1 class="h1" id="error-h">{{ title }}</h1>
     <p>{{ message }}</p>
-    <div class="state-actions">
-      {% if cta %}<a class="btn btn-primary" href="{{ cta[0] }}">{{ cta[1] }}</a>{% endif %}
-      {% if not cta or cta[0] != "/" %}<a class="btn btn-quiet" href="/">Home</a>{% endif %}
-      {% if nav_profile_id and status_code == 404 %}<a class="quiet-link" href="/p/{{ nav_profile_id }}/feed">My ranked jobs</a>{% endif %}
-    </div>
     {% if status_code == 404 %}
-    <nav class="error-links" aria-label="Places to go instead">
-      <p>Or try one of these:</p>
+    <nav class="state-links" aria-label="Places to go instead">
       <ul>
-        <li><a href="/start">Upload your resume</a> to get a ranked feed</li>
-        <li><a href="/demo" rel="nofollow">Try with a sample resume</a>, no upload needed</li>
-        <li><a href="/saved">Your saved jobs</a> and <a href="/tracker">tracker</a></li>
+        {% if cta %}<li><a href="{{ cta[0] }}">{{ cta[1] }}</a></li>{% endif %}
+        {% if nav_profile_id %}<li><a href="/p/{{ nav_profile_id }}/feed">Your ranked jobs</a></li>
+        {% else %}<li><a href="/demo" rel="nofollow">Try with a sample resume</a></li>{% endif %}
+        <li><a href="/start">Upload a resume</a></li>
+        <li><a href="/#how">How the score works</a></li>
       </ul>
     </nav>
+    {% elif retry %}
+    <div class="state-actions">
+      <a class="btn btn-primary" href="{{ retry }}">Try again</a>
+      {% if cta %}<a class="btn btn-secondary" href="{{ cta[0] }}">{{ cta[1] }}</a>{% endif %}
+    </div>
+    {% else %}
+    <div class="state-actions">
+      {% if cta %}<a class="btn btn-primary" href="{{ cta[0] }}">{{ cta[1] }}</a>{% endif %}
+      {% if not cta or cta[0] != "/" %}<a class="btn btn-secondary" href="/">Go to the start</a>{% endif %}
+    </div>
     {% endif %}
   </section>
 </div>

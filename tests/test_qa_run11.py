@@ -5,7 +5,6 @@ and tests.test_jdfit_report (FakeTailorGemini answers every AI call)."""
 from __future__ import annotations
 
 import re
-from pathlib import Path
 
 import pytest
 
@@ -95,7 +94,11 @@ def test_free_checks_left_keep_the_normal_cost_line(env):
     make_client, _ = env
     client, _, _ = make_client(FakeTailorGemini())
     check = client.get("/check").text
-    assert "Uses 1 of your 3 deep checks left today" in check and "(3 deep checks left today)" in check
+    # RA-10: the count appears once (the old line repeated it in parentheses)
+    assert (
+        "Uses 1 of your 3 deep checks left today.</span>" in check
+        and "(3 deep checks left today)" not in check
+    )
     assert "without AI" not in check and "fit-spent" not in check
 
 
@@ -174,13 +177,12 @@ def test_privacy_and_delete_pages_name_fit_reports(env):
 # ------------------------------------------------------------------------------------------- QA-25 touch copy
 
 
-def test_pointer_only_hint_is_hidden_on_touch_screens():
+def test_no_pointer_only_hint_survives_the_wire_map():
+    """The "point at a requirement to trace its line" hints described fitmap.js's hover tracing. The v2 evidence-map
+    rows (RA-13) draw each requirement's wire beside its line with no script, so no template may still promise a
+    pointer interaction (this test used to count the two hints and check they were hidden on touch screens)."""
     src = "".join(
         templates.env.loader.get_source(templates.env, name)[0]
-        for name in ("job.html", "partials/fit_report_body.html")
+        for name in ("job.html", "partials/fit_report_body.html", "partials/evidence_map.html")
     )
-    hints = re.findall(r"[Pp]oint at a requirement", src)
-    wrapped = re.findall(r'<span class="hover-only">[^<]*[Pp]oint at a requirement', src)
-    assert len(hints) == 2 and len(wrapped) == len(hints)
-    css = (Path(__file__).parents[1] / "joblens/web/static/app.css").read_text()
-    assert "@media (hover: none) { .hover-only { display: none; } }" in css
+    assert not re.search(r"[Pp]oint at a requirement", src)

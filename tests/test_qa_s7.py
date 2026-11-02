@@ -61,7 +61,8 @@ def test_evidence_summary_names_must_have_gaps_even_when_not_capped(env, monkeyp
     client, pid = env
     page = _job_page_with_fit(client, pid, monkeypatch, UNCAPPED_GAPS_FIT)
     assert "No must-have is missing" not in page
-    assert "2 must-haves have no support in your resume" in page
+    # RA-21 wording (shared with the report): the gaps are named even though the cap doesn't lower the score
+    assert "2 must-haves are missing; the cap of 49 doesn't lower this score." in page
     assert "Fictional must-have one" in page
 
 
@@ -73,15 +74,23 @@ def test_evidence_summary_still_says_no_gap_when_there_is_none(env, monkeypatch)
     assert "No must-have is missing" in page
 
 
-def test_feed_fit_badge_counts_must_have_gaps_when_not_capped():
+def test_feed_fit_badge_never_claims_backed_must_haves_when_some_are_missing():
+    """QA-01 under the v2 card contract (audit RA-5/RA-6, DESIGN.md "a second line only if capped"): an uncapped
+    card with missing must-haves shows no second line and never claims they are backed; a capped card shows the one
+    DESIGN.md cap line. (This test used to pin the "2 must-haves missing" line and "Capped: 1 must-have missing",
+    the copy the audit named as defective.)"""
     html = templates.env.get_template("partials/fit_badge.html").render(
         fit=UNCAPPED_GAPS_FIT, jid=1, profile_id=1
     )
-    assert "2 must-haves missing" in html and "Capped" not in html
+    assert "backed by your resume" not in html and "Capped" not in html
+    assert "must-haves missing" not in html and html.count('class="line') == 1
     capped = templates.env.get_template("partials/fit_badge.html").render(
-        fit={**UNCAPPED_GAPS_FIT, "capped": True, "must_gaps": ["x"]}, jid=1, profile_id=1
+        fit={**UNCAPPED_GAPS_FIT, "capped": True, "must_gaps": ["Fictional must-have one."]},
+        jid=1,
+        profile_id=1,
     )
-    assert "Capped: 1 must-have missing" in capped
+    text = " ".join(re.sub(r"<[^>]+>", " ", capped).split())
+    assert "Gap Capped at 69: Fictional must-have one has no line in your resume." in text
 
 
 # ------------------------------------------------------------------------------------------- QA-02 reason jargon
@@ -159,16 +168,22 @@ def test_deep_check_copy_when_the_ai_step_is_off():
         profile_id=1, ids="", use_llm=False, message=None,
     )  # fmt: skip
     assert "unavailable (you turned it off)" not in done
-    assert "The AI step is off for this upload, so these bands use the match score" in done
+    assert (
+        "The AI step is off for this upload, so these scores stay estimates" in done
+    )  # RA-18: no band words
 
 
 # ------------------------------------------------------------------------------------------- QA-08 404 links
 
 
-def test_error_page_has_one_link_home(plain):  # noqa: F811
+def test_error_page_has_links_and_no_dead_end(plain):  # noqa: F811
+    """QA-08, v2 contract (D11, DESIGN.md states: the 404 is a heading and links, no buttons): the page offers the
+    sample, the upload and how the score works, and the top bar and footer lockups still lead home."""
     page = plain.get("/no-such-page").text
     main = page.split('<main id="main"', 1)[1].split("</main>", 1)[0]
-    assert len(re.findall(r'class="btn[^"]*" href="/"', main)) == 1
+    hrefs = re.findall(r'<a href="([^"]+)"', main.split('class="state-links"', 1)[1])
+    assert hrefs == ["/demo", "/start", "/#how"] and 'class="btn' not in main
+    assert page.count('<a class="lockup" href="/"') == 2  # home from the top bar and the footer
 
 
 # ------------------------------------------------------------------------------------------- QA-09/10 demo entry points

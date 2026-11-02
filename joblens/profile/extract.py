@@ -175,7 +175,7 @@ def _docx_text(data: bytes) -> str:
     with zipfile.ZipFile(io.BytesIO(data)) as z:
         infos = z.infolist()
         if sum(i.file_size for i in infos) > MAX_DOCX_UNCOMPRESSED:
-            raise ExtractionError("This DOCX is too large once unpacked.")
+            raise ExtractionError("This DOCX is too large once unpacked. Upload a PDF or TXT version.")
         if any(i.file_size > MAX_DOCX_XML for i in infos if i.filename.lower().endswith(".xml")):
             raise ExtractionError("This DOCX has more text than a resume can. Upload a PDF or TXT version.")
     try:
@@ -246,9 +246,11 @@ def _visible_chars(text: str) -> int:
 def extract_text(data: bytes, max_bytes: int | None = None) -> Extracted:
     """Bytes in, text out. Never touches the filesystem."""
     if max_bytes is not None and len(data) > max_bytes:
-        raise FileTooLarge(f"The file is larger than {max_bytes // (1024 * 1024)} MB.")
+        raise FileTooLarge(
+            f"This file is over {max_bytes // (1024 * 1024)} MB. Upload a PDF, DOCX or TXT under {max_bytes // (1024 * 1024)} MB."
+        )
     if not data:
-        raise EmptyDocument("The file is empty.")
+        raise EmptyDocument("This file is empty. Upload a PDF, DOCX or TXT resume with text in it.")
     kind = sniff(data)
     pages = None
     if kind == "pdf":
@@ -259,5 +261,7 @@ def extract_text(data: bytes, max_bytes: int | None = None) -> Extracted:
         text = _decode_text(data) or ""
     text = text.replace("\r\n", "\n").replace("\r", "\n").replace("\x00", "")[:MAX_TEXT_CHARS]
     if _visible_chars(text) < MIN_TEXT_CHARS:
-        raise EmptyDocument("We found almost no text in this file. Is it the right document?")
+        raise EmptyDocument(
+            "We found almost no text in this file. Check it is your resume, or upload a DOCX or TXT version."
+        )
     return Extracted(text=text, kind=kind, sha256=hashlib.sha256(data).hexdigest(), pages=pages)

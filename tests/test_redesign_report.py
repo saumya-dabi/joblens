@@ -1,5 +1,6 @@
-"""Redesign wave 2a: the job detail page, the JD Fit report and Check any JD keep the wire-map class contract
-(REDESIGN_PLAN step 9), render the inline citation server-side, and style every report state. Fictional data only."""
+"""Redesign: the job detail page, the JD Fit report and Check any JD keep the v2 class contract (DESIGN.md v2: the
+one-score macro, the shared evidence-map rows with line ids, the receipt), render the citation server-side, and style
+every report state. Fictional data only."""
 
 from __future__ import annotations
 
@@ -99,11 +100,15 @@ def test_report_emits_the_wire_map_class_contract():
 
 
 def test_inline_citation_is_always_server_rendered():
+    """Each evidence row quotes its line server-side; the first row citing a line carries the line's id (the anchor
+    the [L1] tokens link to, RA-9), and the uncited lines listed under the map carry theirs."""
     html = _done()
     assert (
-        '<p class="has"><span class="lid">L1</span><q>Shipped a fictional RAG support assistant to 2,000 customers.</q></p>'
-        in html
+        '<p class="has" id="L1"><span class="lid">L1</span><q>Shipped a fictional RAG support assistant to 2,000'
+        " customers.</q></p>" in html
     )
+    assert '<span class="lid" id="L2">L2</span>' in html  # an uncited line, still addressable
+    assert html.count('href="#L1"') >= 1 and html.count('id="L1"') == 1
     assert '<p class="has none">No line in the resume supports this.</p>' in html
     assert html.count('class="has') == len(REQS)
 
@@ -126,9 +131,10 @@ def test_tailored_bullets_and_talking_points_markup():
     assert 'class="guard fail"' in html and "Rewrite rejected: adds 45" in html
     assert "<b>1 of 2</b> pass the guard" in html
     assert (
-        '<button class="btn btn-quiet" type="button" data-copy-bullets>Copy the 1 passing bullet</button>'
+        '<button class="btn btn-quiet" type="button" data-copy-bullets hidden>Copy the 1 passing bullet</button>'
         in html
-    )
+    )  # RA-30: hidden until the script can copy; the result is said in #copy-status
+    assert '<p class="visually-hidden" id="copy-status" role="status" aria-live="polite"></p>' in html
     assert '<div class="talk">' in html and 'class="say"' in html
     assert 'class="dont"' in html and "Don't claim experience with this" in html
 
@@ -168,7 +174,9 @@ def _job_page(**job) -> str:
     )  # fmt: skip
 
 
-def test_job_detail_renders_the_report_grid_wire_map_and_side_rail():
+def test_job_detail_renders_the_report_grid_evidence_rows_and_side_rail():
+    """v2 job page (RA-13): the one-score macro (no gauge, no band words) and the report's evidence-map rows, each
+    cited line with its id; fit.css only (fitmap.js is gone)."""
     fit = {
         **FIT,
         "requirements": [
@@ -178,10 +186,13 @@ def test_job_detail_renders_the_report_grid_wire_map_and_side_rail():
     html = _job_page(fit=fit)
     assert 'class="jobhead"' in html and '<p class="co">' in html and '<p class="crumbs">' in html
     assert 'class="report-grid"' in html and '<aside class="rail"' in html and 'id="track-box"' in html
-    assert "Evidence map" in html and 'id="wiremap"' in html and html.count('class="cite-inline') == 3
-    assert re.search(r'<li class="rline" data-id="L1">', html) and 'data-ev="L3"' in html
+    assert html.count('class="onescore"') == 1 and "Score 69 out of 100, checked, capped at 69." in html
+    assert "gauge" not in html and "Low fit" not in html and "Medium fit" not in html
+    assert "Evidence map" in html and '<div class="emap">' in html and html.count('<div class="erow">') == 3
+    assert '<p class="has" id="L1">' in html and '<p class="has" id="L3">' in html
+    assert html.count('<p class="has none">') == 1
     assert 'href="/jobs/7/fit"' in html and "Full fit report" in html and "Deep checks" in html
-    assert static_link(html, "fit.css") and static_link(html, "fitmap.js")
+    assert static_link(html, "fit.css") and "fitmap" not in html
 
     with_sources = _job_page(
         sources=[{"source_id": "greenhouse", "source_url": "https://boards.example.com", "gone": False}]
@@ -212,10 +223,12 @@ def test_job_detail_single_score_invariant():
 
 def test_job_detail_banners_and_no_fit_state():
     closed = _job_page(closed_at="2026-10-01")
-    assert 'class="banner banner-gap job-banner"' in closed and "This posting has closed." in closed
+    # RA-23: closed is a fact, not a verdict: the neutral banner, never the gap colour
+    assert 'class="banner banner-closed job-banner"' in closed and "This posting has closed." in closed
+    assert "banner-gap" not in closed
     hidden = _job_page(visible=False)
     assert 'class="banner banner-muted job-banner"' in hidden
-    assert "Upload a resume to see how you fit this job" in hidden and "wiremap" not in hidden
+    assert "Upload a resume to see how you fit this job" in hidden and "emap" not in hidden
 
 
 def static_link(html: str, name: str) -> bool:
@@ -223,13 +236,9 @@ def static_link(html: str, name: str) -> bool:
 
 
 def test_report_assets_are_csp_safe():
-    js = (STATIC / "fitmap.js").read_text()
-    assert ".wiremap" not in js or "data-fitmap" in js
-    assert (
-        "innerHTML" not in js
-        and "eval(" not in js
-        and "http" not in js.replace("http://www.w3.org/2000/svg", "")
-    )
+    """No inline script or handler on the job page, the report or Check a JD (they ship no page script at all since
+    fitmap.js went, RA-13), no inline style the CSP would block, and fit.css carries the v2 report classes."""
+    assert not (STATIC / "fitmap.js").exists()
     for name in ("job.html", "fit_report.html", "check.html", "partials/fit_report_body.html"):
         src = (TEMPLATES / name).read_text()
         assert "<script>" not in src and not re.search(r"\son[a-z]+=", src), name
@@ -242,18 +251,10 @@ def test_report_assets_are_csp_safe():
     assert "var(--gap-ink)" in css
     assert ".bullet-actions" in css
     assert ".talk .kind" in css
-    for cls in (
-        ".wiremap",
-        ".wires",
-        ".reqcard",
-        ".rline",
-        ".tailor",
-        ".talk",
-        ".mapfilters",
-        ".cite-inline",
-        ".skel",
-    ):
+    for cls in (".summary", ".jsum", ".capnote", ".receipt", ".emap", ".erow", ".bullets", ".talk", ".skel"):
         assert cls in css, cls
+    for dead in (".wiremap", ".wires", ".reqcard", ".rline", ".tailor", ".mapfilters", ".cite-inline"):
+        assert dead not in css, dead
     assert "@media (max-width: 860px)" in css and "prefers-reduced-motion" in css
 
 

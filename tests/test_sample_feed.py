@@ -375,8 +375,8 @@ def test_demo_feed_get_writes_no_rerank_rows(client):
     client.get(f"/p/{pid}/deep-check", headers={"HX-Request": "true"})  # the bar's poll
     assert conn.execute("SELECT COUNT(*) FROM rerank_jobs").fetchone()[0] == 0
     assert page.text.count("is-checked") == 3  # the cards show exactly the real cached fits
-    # the bar may claim checked jobs only up to the real fits (its count agreeing with the cards is RA-4, later)
-    assert all(int(n) <= 3 for n in re.findall(r"Checked (\d+) jobs", page.text))
+    # RA-4: the bar counts exactly the cards that render as checked
+    assert re.findall(r"Checked (\d+) jobs", page.text) == ["3"]
 
 
 def test_no_source_file_can_fabricate_a_deep_check():

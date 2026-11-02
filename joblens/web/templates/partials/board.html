@@ -1,9 +1,10 @@
 {% from "_macros.html" import icon %}
+{# Tracker board: stage columns with cards and live announcer (v2, Task D9) #}
 <div id="board" class="board">
   {% for s in statuses %}
   {%- set items = columns.get(s, []) -%}
   <section class="col col-{{ s }}" aria-labelledby="col-{{ s }}">
-    <h2 class="col-h" id="col-{{ s }}"><span class="col-name">{{ STATUS_LABELS[s] }}</span> <span class="col-count" aria-label="{{ items|length }} jobs">{{ items|length }}</span></h2>
+    <h2 class="col-h" id="col-{{ s }}"><span class="col-name">{{ STATUS_LABELS[s] }}</span> <span class="col-count" aria-label="{{ items|length }} {{ 'job' if items|length == 1 else 'jobs' }}">{{ items|length }}</span></h2>
     <ul class="col-list">
       {% for r in items %}
       <li class="tcard{% if r.closed %} is-closed{% endif %}{% if focus_job is defined and focus_job == r.job_id %} is-moved{% endif %}">
@@ -22,7 +23,7 @@
         </form>
         <form class="tcard-remove" method="post" action="/tracker/{{ r.job_id }}" hx-post="/tracker/{{ r.job_id }}" hx-target="#board" hx-swap="outerHTML">
           <input type="hidden" name="action" value="remove">
-          <button class="btn-link btn-link-danger" type="submit">{{ icon("trash", cls="icon-xs") }} Remove<span class="visually-hidden"> {{ r.title }}</span></button>
+          <button class="btn-link btn-remove" type="submit">{{ icon("trash", cls="icon-xs") }} Remove<span class="visually-hidden"> {{ r.title }}</span></button>
         </form>
       </li>
       {% else %}

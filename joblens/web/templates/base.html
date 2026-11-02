@@ -39,7 +39,6 @@
 {%- set quota = trial if (trial is defined and trial) else (deep.trial if (deep is defined and deep and deep.trial is defined) else None) -%}
 <body class="page-{{ page or 'other' }}">
 <a class="skip" href="#main">Skip to content</a>
-<svg class="sprite" width="0" height="0" aria-hidden="true" focusable="false"><defs><g id="gauge-ticks"><line x1="2" y1="60" x2="-3" y2="60"/><line x1="4.84" y1="42.08" x2="0.08" y2="40.53"/><line x1="13.08" y1="25.91" x2="9.03" y2="22.97"/><line x1="25.91" y1="13.08" x2="22.97" y2="9.03"/><line x1="42.08" y1="4.84" x2="40.53" y2="0.08"/><line x1="60" y1="2" x2="60" y2="-3"/><line x1="77.92" y1="4.84" x2="79.47" y2="0.08"/><line x1="94.09" y1="13.08" x2="97.03" y2="9.03"/><line x1="106.92" y1="25.91" x2="110.97" y2="22.97"/><line x1="115.16" y1="42.08" x2="119.92" y2="40.53"/><line x1="118" y1="60" x2="123" y2="60"/></g></defs></svg>
 {#- One link list for the bar (list items) and the small-screen menu sheet (bare links). DESIGN.md v2 top bar: the app
     nav is Feed, Check a JD, Saved, Tracker, Connect (Feed is "Upload resume" until there is a profile); the landing
     nav is How the score works, Check a JD, Privacy. The current page carries aria-current="page". -#}
@@ -69,10 +68,14 @@
       {%- if guest %}
       <a class="btn btn-quiet" href="/connect#signin">Sign in</a>
       {%- else %}
+      {#- wave 5 (D12): the account menu. The button carries the user's initial; the sheet names the account. -#}
       <details class="acct">
-        <summary class="icon-btn" aria-label="Account">{{ icon("user") }}</summary>
+        <summary class="icon-btn acct-btn" aria-label="Account">{% if account and account.initial %}<span class="acct-initial" aria-hidden="true">{{ account.initial }}</span>{% else %}{{ icon("user") }}{% endif %}</summary>
         <div class="menu-sheet">
-          <a href="/connect#signin">Account</a>
+          {%- if account and account.email %}
+          <p class="menu-who">{{ account.email }}</p>
+          {%- endif %}
+          <a href="/account"{% if page == "account" %} aria-current="page"{% endif %}>Account</a>
           <form method="post" action="/auth/logout">
             <button class="menu-item" type="submit">Sign out</button>
           </form>
@@ -88,13 +91,15 @@
 </header>
 <main id="main" tabindex="-1">
 {% if demo_profile and not htmx and page not in ("home", "start") %}{% include "partials/demo_banner.html" %}{% endif %}
+{#- wave 5 (D13): returning-user notes (welcome back, continue bar, sign-in invitations), spec §7. -#}
+{% if notes is defined and notes and not htmx %}{% include "partials/notes.html" %}{% endif %}
 {% block main %}{% endblock %}
 </main>
 <footer class="footer">
   <div class="wrap footer-inner">
     <a class="lockup" href="/" aria-label="JobLens home">{{ brand_mark(size=22) }}<span class="lockup-word" aria-hidden="true">JobLens</span></a>
     <nav aria-label="Footer"><ul class="footer-links">
-      <li><a href="/#how">How the score works</a></li>
+      <li><a href="{{ '/?landing=1#how' if signed_in else '/#how' }}">How the score works</a></li>
       <li><a href="/privacy">Privacy</a></li>
       <li><a href="/terms">Terms</a></li>
       <li><a href="/delete">Delete my data</a></li>

@@ -2,8 +2,9 @@
 
 from __future__ import annotations
 
+import math
 import re
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 from typing import Any
 
 SOURCE_LABELS = {
@@ -106,7 +107,6 @@ CURRENCIES = [
     "BRL",
     "MXN",
 ]
-BAND_CLASS = {"High": "strong", "Medium": "partial", "Low": "gap"}
 
 
 def source_label(source_id: str | None) -> str:
@@ -146,6 +146,33 @@ def age_label(value: str | None, now: datetime | None = None) -> str:
     if days < 60:
         return f"{int(days)} days ago"
     return f"{int(days // 30)} months ago"
+
+
+def date_label(value: str | None) -> str:
+    """A stored timestamp as a date people read: "1 November 2026" (UTC); "" when unknown."""
+    dt = parse_ts(value)
+    if dt is None:
+        return ""
+    dt = dt.astimezone(UTC)
+    return f"{dt.day} {dt.strftime('%B')} {dt.year}"
+
+
+def first_name(display_name: str | None, email: str | None = None) -> str:
+    """The name to greet a signed-in user by: the display name's first word, else the email's local part, else ""."""
+    name = (display_name or "").strip().split()
+    if name:
+        return name[0][:40]
+    local = (email or "").split("@", 1)[0].strip()
+    return local[:40]
+
+
+def initial(display_name: str | None, email: str | None = None) -> str:
+    """The account button's letter: the first letter of the name or email, upper-cased; "" when there is none."""
+    for value in (display_name, email):
+        for ch in (value or "").strip():
+            if ch.isalnum():
+                return ch.upper()
+    return ""
 
 
 def is_fresh(value: str | None) -> bool:
@@ -273,3 +300,27 @@ def item_salary_label(salary: dict[str, Any] | None) -> str:
             "salary_period": salary.get("period"),
         }
     )
+
+
+def shown_score(item: dict[str, Any]) -> int:
+    """The one number a feed card shows (DR-022): the deep check's score when the job has a fit, else the estimate,
+    clamped and rounded exactly as the score() macro in _macros.html does."""
+    fit = item.get("fit")
+    n = fit.get("score") if fit else item.get("score")
+    return round(max(0.0, min(100.0, float(n or 0))))
+
+
+def order_by_shown_score(items: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    """Page 1 best fit first by the score each card shows (audit RA-3). The sort is stable, so equal shown scores
+    keep their Stage 2 order."""
+    return sorted(items, key=lambda it: -shown_score(it))
+
+
+def reset_countdown(now: datetime | None = None) -> str:
+    """Time until the free deep checks reset at 00:00 UTC, as DESIGN.md writes it: "5 h 12 min", "1 min"."""
+    now = now or datetime.now(UTC)
+    now = now.astimezone(UTC) if now.tzinfo else now.replace(tzinfo=UTC)
+    midnight = (now + timedelta(days=1)).replace(hour=0, minute=0, second=0, microsecond=0)
+    mins = max(1, math.ceil((midnight - now).total_seconds() / 60))
+    h, m = divmod(mins, 60)
+    return f"{h} h {m} min" if h else f"{m} min"

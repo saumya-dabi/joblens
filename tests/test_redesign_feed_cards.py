@@ -4,7 +4,13 @@ Fictional data only.
 
 from __future__ import annotations
 
+import re
+from pathlib import Path
+
+import pytest
+
 from joblens.web.router import reset_pop_ids, templates
+from tests.test_sample_feed import client  # noqa: F401 - pytest fixture
 from tests.test_web_pages import env, plain  # noqa: F401 - pytest fixture
 
 
@@ -91,7 +97,7 @@ def test_job_card_checked_has_verdict_quote_token_and_screen_reader_sentence():
         "must_gaps": [],
         "requirements": [
             {
-                "text": "SQL for self-serve analysis",
+                "text": "SQL for self-serve analysis.",
                 "must": True,
                 "verdict": "strong",
                 "evidence_line_id": "L4",
@@ -123,12 +129,14 @@ def test_job_card_checked_has_verdict_quote_token_and_screen_reader_sentence():
     assert "About 20 applicants" in html
     assert "via Lever" in html
     assert "Strong" in html
-    assert "SQL for self-serve analysis" in html
+    # the requirement's own trailing period is trimmed before the separator (review B2 minor 6)
+    assert '<span class="req">SQL for self-serve analysis</span>' in html
     assert "<q>Wrote the SQL behind the funnel dashboard.</q>" in html
     assert "[L4]" in html
     assert 'id="pop-j10-L4"' in html
     assert 'aria-describedby="pop-j10-L4"' in html
-    assert "All 1 must-have backed by your resume" in html
+    # singular: no "All" for one must-have (review B2 minor 6); plural keeps DESIGN.md's "All 4 must-haves backed"
+    assert ">1 must-have backed by your resume.</p>" in html and "All 1 must-have" not in html
     assert 'aria-label="Save Senior PM, Growth"' in html
     # V1 artifacts removed
     assert "Not deep-checked yet" not in html
@@ -189,7 +197,7 @@ def test_job_card_closed_state():
 
 def test_feed_page_structure_pagehead_filters_results_header(env):  # noqa: F811
     """feed.html: page head, desktop aside, phone details, results header with explanation."""
-    client, pid = env
+    client, pid = env  # noqa: F811 - the env fixture's client
     res = client.get(f"/p/{pid}/feed")
     assert res.status_code == 200
     html = res.text
@@ -211,151 +219,288 @@ def test_feed_page_structure_pagehead_filters_results_header(env):  # noqa: F811
     assert '<ol class="jobs' in html or '<ol class="job-list' in html
 
 
-def test_phone_cards_measure_under_240px_and_first_title_visible_at_390x844(env):  # noqa: F811
-    """Acceptance: phone cards <= 240 px with real data;
+STATIC_DIR = Path(__file__).resolve().parents[1] / "joblens" / "web" / "static"
 
-    at 390 x 844 the first job card's title is visible without scrolling.
-    """
-    from pathlib import Path
 
+def page_file(html: str, tmp_path: Path, name: str) -> Path:
+    """The page's HTML as a file outside the source tree, its /static/ assets pointing at the real files."""
+    f = tmp_path / name
+    f.write_text(html.replace('"/static/', f'"{STATIC_DIR.as_uri()}/'), encoding="utf-8")
+    return f
+
+
+@pytest.fixture(scope="module")
+def chrome():
     from scripts.scorecard_cdp import Browser, Page
 
-    client, pid = env
-    feed_html = client.get(f"/p/{pid}/feed").text
-    static_dir = Path("joblens/web/static").resolve()
-    static_dir.mkdir(parents=True, exist_ok=True)
-    test_file = static_dir / f"tmp_feed_test_{pid}.html"
-    test_html = feed_html.replace("/static/", "")
-    test_file.write_text(test_html)
-
+    b = Browser()
     try:
-        b = Browser()
-        p = Page(b.port)
-        p.call("Emulation.setDeviceMetricsOverride", width=390, height=844, deviceScaleFactor=3, mobile=True)
-        p.call("Page.navigate", url=f"file://{test_file}")
-        p.pump(1.5)
-
-        res = p.call(
-            "Runtime.evaluate",
-            expression="""
-        (() => {
-            const cards = Array.from(document.querySelectorAll('.job'));
-            const cardHeights = cards.map(c => c.getBoundingClientRect().height);
-            const firstTitle = document.querySelector('.job .title');
-            const firstTitleTop = firstTitle ? firstTitle.getBoundingClientRect().top : null;
-            return {
-                firstTitleTop,
-                cardHeights
-            };
-        })()
-        """,
-            returnByValue=True,
-        )
-        val = res.get("result", {}).get("value", {})
-        first_title_top = val.get("firstTitleTop")
-        card_heights = val.get("cardHeights", [])
-        assert first_title_top is not None, "First job title not found on feed"
-        assert first_title_top < 844, f"First job title Y {first_title_top} is not visible without scrolling"
-        assert card_heights, "No job cards rendered"
-        for i, h in enumerate(card_heights):
-            assert h <= 240, f"Card {i} height {h}px exceeds 240px maximum"
-        b.close()
+        yield Page(b.port)
     finally:
-        if test_file.exists():
-            test_file.unlink()
+        b.close()
 
 
-def test_desktop_card_grid_layout_title_width_at_1440x900(env):  # noqa: F811
+def show(page, f: Path, w: int, h: int, *, mobile: bool, touch: bool = False) -> None:
+    page.call("Emulation.setDeviceMetricsOverride", width=w, height=h, deviceScaleFactor=1, mobile=mobile)
+    page.call("Emulation.setTouchEmulationEnabled", enabled=touch, maxTouchPoints=5 if touch else 1)
+    page.call("Page.navigate", url=f.as_uri())
+    page.pump(1.2)
+    page.eval("document.fonts.ready.then(() => true)")
+
+
+def worst_case_demo(client) -> str:  # noqa: F811 - a TestClient, not the fixture
+    """The /demo feed with every card of the rerank window deep-checked in its tallest form: capped with three
+    missing must-haves, capped with one, or checked; every requirement 60+ characters (test-local fixture fits)."""
+    from tests.test_redesign_feed_truth import LONG_CREDIT, LONG_GAPS, put_fits
+    from tests.test_sample_feed import _sample_top_ids
+
+    conn = client.app.state.db
+    top = _sample_top_ids(conn)
+    specs = {}
+    for i, jid in enumerate(top):
+        kind = i % 3
+        specs[jid] = {
+            "score": (49, 69, 81)[kind],
+            "capped": kind < 2,
+            "gaps": (LONG_GAPS, LONG_GAPS[:1], ())[kind],
+            "credit": LONG_CREDIT,
+            "verdict": "strong" if kind == 2 else "partial",
+        }
+    put_fits(conn, specs)
+    client.cookies.clear()
+    html = client.get("/demo", follow_redirects=True).text
+    assert html.count("has no line in your resume, and 2 more.") >= 3  # the fixture really is the worst case
+    assert html.count('class="onescore-state is-checked"') == len(top)
+    return html
+
+
+def test_phone_cards_fit_the_budget_with_checked_capped_multi_gap_cards(client, chrome, tmp_path):  # noqa: F811
+    """RA-5 / DR-022 acceptance, on the cards that broke it live: at 390 x 844 every card (checked, capped with
+    several 60+ character gaps) is <= 240 px tall, at least 3 cards fit in 844 px, the requirement text takes at most
+    two lines, every checked card keeps its token, the cap line keeps its "and N more" and the first title shows
+    without scrolling."""
+    f = page_file(worst_case_demo(client), tmp_path, "feed-390.html")
+    show(chrome, f, 390, 844, mobile=True)
+    # the clamp boxes: the evidence line's verdict + requirement, and the cap line's lead + requirement (its
+    # "has no line in your resume, and N more." tail takes the line below, outside the clamp)
+    m = chrome.eval("""(() => {
+      const px = (el, p) => parseFloat(getComputedStyle(el)[p]);
+      const cards = [...document.querySelectorAll('.job')];
+      return {
+        heights: cards.map(c => c.getBoundingClientRect().height),
+        firstTitleTop: document.querySelector('.job .title').getBoundingClientRect().top,
+        clamp: [...document.querySelectorAll('.job .line .ev-text, .job .line.cap .cap-text')].map(el => ({
+          lines: el.getBoundingClientRect().height / px(el, 'lineHeight'), text: el.textContent.trim() })),
+        tails: [...document.querySelectorAll('.job .line.cap .cap-tail')].map(t => {
+          const r = t.getBoundingClientRect(), p = t.parentElement.getBoundingClientRect();
+          return r.height > 0 && r.bottom <= p.bottom + 0.5 && r.right <= p.right + 0.5;
+        }),
+        toks: cards.filter(c => c.querySelector('.is-checked')).map(c => {
+          const t = c.querySelector('.line .tok');
+          if (!t) return null;
+          const r = t.getBoundingClientRect(), cr = c.getBoundingClientRect();
+          return r.width > 0 && r.height > 0 && r.right <= cr.right + 0.5 && r.bottom <= cr.bottom + 0.5;
+        }),
+      };
+    })()""")
+    heights = m["heights"]
+    assert len(heights) >= 10
+    assert max(heights) <= 240, f"phone card heights {heights}"
+    assert 844 // max(heights) >= 3 and 844 / (sum(heights) / len(heights)) >= 3
+    assert m["firstTitleTop"] < 844
+    assert all(c["lines"] <= 2.05 for c in m["clamp"]), m["clamp"]
+    assert any(len(c["text"]) >= 60 for c in m["clamp"])
+    assert m["toks"] and all(m["toks"]), "a checked card lost its token"
+    # the clamp shortens the requirement, never the sentence: "has no line in your resume, and 2 more." stays
+    assert m["tails"] and all(m["tails"]), m["tails"]
+
+
+def test_phone_cap_line_clamps_the_requirement_to_two_lines_not_a_few_characters(client, chrome, tmp_path):  # noqa: F811
+    """RA-5 (review fix): on phones the cap line's requirement wraps and clamps to two lines (CSS line clamp), so a
+    60+ character must-have still reads as one ("Experience taking machine-learning products to market..."), not
+    "Experience taking ma..." cut on line 1. The sentence's tail ("has no line in your resume, and 2 more.") stays
+    whole below it."""
+    f = page_file(worst_case_demo(client), tmp_path, "feed-390-cap.html")
+    show(chrome, f, 390, 844, mobile=True)
+    caps = chrome.eval("""(() => [...document.querySelectorAll('.job .line.cap')].map(line => {
+      const req = line.querySelector('.cap-req');
+      let box = req;
+      while (box && box !== line && getComputedStyle(box).webkitLineClamp !== '2') box = box.parentElement;
+      const clamp = box && box !== line ? box : null;
+      const lh = clamp ? parseFloat(getComputedStyle(clamp).lineHeight) : 0;
+      return {
+        text: req.textContent.trim(),
+        nowrap: getComputedStyle(req).whiteSpace === 'nowrap',
+        clamped: !!clamp,
+        lines: clamp ? clamp.getBoundingClientRect().height / lh : 0,
+        overflows: clamp ? clamp.scrollHeight > clamp.clientHeight + 1 : false,
+      };
+    }))()""")
+    assert caps and any(len(c["text"]) >= 60 for c in caps)
+    for c in caps:
+        assert not c["nowrap"] and c["clamped"], c  # a two-line clamp, not a one-line ellipsis
+        assert c["lines"] <= 2.05, c
+        # a long requirement fills both lines before the clamp cuts it
+        if c["overflows"]:
+            assert c["lines"] >= 1.95, c
+
+
+def test_filter_chips_draw_one_pill_each_and_no_group_box(client, chrome, tmp_path):  # noqa: F811
+    """RA-7: each filter chip is one 32 px pill (one border; selected = ink) and its group draws no box."""
+    client.cookies.clear()
+    html = client.get("/demo", follow_redirects=True).text
+    assert 'class="seg' not in html and 'class="seg chips"' not in html
+    f = page_file(html, tmp_path, "feed-1440.html")
+    show(chrome, f, 1440, 900, mobile=False)
+    m = chrome.eval("""(() => {
+      const bordered = el => ['Top', 'Right', 'Bottom', 'Left'].some(s => {
+        const cs = getComputedStyle(el);
+        return parseFloat(cs['border' + s + 'Width']) > 0 && cs['border' + s + 'Style'] !== 'none';
+      });
+      const chips = [...document.querySelectorAll('.filters-side .fchips .fchip')];
+      const groups = [...document.querySelectorAll('.filters-side .fchips')];
+      return {
+        n: chips.length,
+        borders: chips.map(c => [c, ...c.querySelectorAll('*')].filter(bordered).length),
+        heights: chips.map(c => c.getBoundingClientRect().height),
+        selected: chips.filter(c => c.querySelector('input:checked')).map(c => getComputedStyle(c).backgroundColor),
+        groups: groups.map(g => ({ border: bordered(g), bg: getComputedStyle(g).backgroundColor,
+                                    pad: getComputedStyle(g).padding })),
+      };
+    })()""")
+    assert m["n"] >= 6
+    assert m["borders"] == [1] * m["n"], m["borders"]
+    assert all(abs(h - 32) < 0.5 for h in m["heights"]), m["heights"]
+    assert m["selected"] and all(c == "rgb(20, 23, 28)" for c in m["selected"])  # --ink
+    assert m["groups"] and all(
+        not g["border"] and g["bg"] == "rgba(0, 0, 0, 0)" and g["pad"] == "0px" for g in m["groups"]
+    ), m["groups"]
+
+
+def test_phone_feed_head_stacks_and_filters_summary_groups_icon_and_label(client, chrome, tmp_path):  # noqa: F811
+    """RA-11: at 390 the title sits above "Edit profile and preferences"; RA-26: the Filters disclosure keeps its
+    icon next to its label on the left and the active count on the right."""
+    r = client.get("/demo", follow_redirects=False)
+    pid = int(re.search(r"/p/(\d+)/feed", r.headers["location"]).group(1))
+    f = page_file(client.get(f"/p/{pid}/feed?age=7").text, tmp_path, "head-390.html")
+    show(chrome, f, 390, 844, mobile=True)
+    m = chrome.eval("""(() => {
+      const r = s => { const e = document.querySelector(s); return e && e.getBoundingClientRect().toJSON(); };
+      return { h1: r('.page-head h1'), edit: r('.page-head .edit'), box: r('.filters-m'), summary: r('.filters-m summary'),
+               icon: r('.filters-m summary svg'), label: r('.filters-m summary .filters-label'),
+               count: r('.filters-m summary .count') };
+    })()""")
+    assert m["edit"]["top"] >= m["h1"]["bottom"] - 0.5, m
+    assert m["label"] and m["count"], m
+    assert 0 <= m["label"]["left"] - m["icon"]["right"] <= 12, m
+    assert m["icon"]["left"] - m["box"]["left"] <= 20, m
+    assert m["box"]["right"] - m["count"]["right"] <= 20, m
+    assert m["count"]["left"] - m["label"]["right"] > 100, m
+
+
+def test_phone_feed_targets_are_comfortable_on_touch(client, chrome, tmp_path):  # noqa: F811
+    """RA-19: at 390 with touch, every token has a hit area >= 24 px tall (card tokens >= 44 px) without growing
+    visually, Save is 44 x 44 and the filter chips are >= 40 px tall."""
+    f = page_file(worst_case_demo(client), tmp_path, "touch-390.html")
+    show(chrome, f, 390, 844, mobile=True, touch=True)
+    m = chrome.eval("""(() => {
+      const coarse = matchMedia('(pointer: coarse)').matches;
+      const hits = (el, half) => {
+        el.scrollIntoView({ block: 'center' });
+        const r = el.getBoundingClientRect(), x = r.left + r.width / 2, y = r.top + r.height / 2;
+        return [y - half, y + half].every(py => { const e = document.elementFromPoint(x, py);
+                                                    return e && (e === el || el.contains(e)); });
+      };
+      const toks = [...document.querySelectorAll('.tok')];
+      document.querySelector('#filters-m').open = true;
+      return {
+        coarse,
+        tokVisual: toks.map(t => t.getBoundingClientRect().height),
+        tok24: toks.map(t => hits(t, 11.5)),
+        card44: [...document.querySelectorAll('.job .tok')].map(t => hits(t, 21.5)),
+        save: [...document.querySelectorAll('.job .action .icon-btn')].map(b => {
+          const r = b.getBoundingClientRect(); return [r.width, r.height]; }),
+        chips: [...document.querySelectorAll('.filters-m .fchip')].map(c => c.getBoundingClientRect().height),
+      };
+    })()""")
+    assert m["coarse"], "touch emulation did not switch to a coarse pointer"
+    assert m["tok24"] and all(m["tok24"]), m["tok24"]
+    assert m["card44"] and all(m["card44"]), m["card44"]
+    assert all(h < 24 for h in m["tokVisual"]), m["tokVisual"]  # the token itself keeps its size
+    assert m["save"] and all(w >= 44 and h >= 44 for w, h in m["save"]), m["save"]
+    assert m["chips"] and all(h >= 40 for h in m["chips"]), m["chips"]
+
+
+def test_desktop_card_grid_layout_title_width_at_1440x900(env, chrome, tmp_path):  # noqa: F811
     """Finding I1, I2 & Defect N1: At 1440x900 desktop viewport:
 
     - Card header is placed in column 2 (not squeezed into the 40px action column), title width is > 500px.
     - Req badge in evidence line has 0px padding without overlapping verdict badge.
     - Multi-line cards have vertical separation between .line elements (line2_top >= line1_bottom, no stacking collision).
     """
-    from pathlib import Path
-
-    from scripts.scorecard_cdp import Browser, Page
     from tests.test_sample_feed import put_fixture_fits
 
-    client, pid = env
+    client, pid = env  # noqa: F811 - the env fixture's client
     put_fixture_fits(client.app.state.db)  # test-local fixture fits (RA-1: no production seeder)
     client.cookies.clear()
     feed_html = client.get("/demo", follow_redirects=True).text
-    static_dir = Path("joblens/web/static").resolve()
-    test_file = static_dir / f"tmp_feed_desktop_{pid}.html"
-    test_html = feed_html.replace("/static/", "")
-    test_file.write_text(test_html)
+    show(chrome, page_file(feed_html, tmp_path, "desktop-1440.html"), 1440, 900, mobile=False)
 
-    try:
-        b = Browser()
-        p = Page(b.port)
-        p.call(
-            "Emulation.setDeviceMetricsOverride", width=1440, height=900, deviceScaleFactor=1, mobile=False
-        )
-        p.call("Page.navigate", url=f"file://{test_file}")
-        p.pump(1.5)
+    res = chrome.call(
+        "Runtime.evaluate",
+        expression="""
+    (() => {
+        const head = document.querySelector('.job .head');
+        const title = document.querySelector('.job .title');
+        const action = document.querySelector('.job .action');
+        const line = document.querySelector('.job .line');
+        const req = document.querySelector('.job .line .req');
 
-        res = p.call(
-            "Runtime.evaluate",
-            expression="""
-        (() => {
-            const head = document.querySelector('.job .head');
-            const title = document.querySelector('.job .title');
-            const action = document.querySelector('.job .action');
-            const line = document.querySelector('.job .line');
-            const req = document.querySelector('.job .line .req');
+        const multiLineCards = Array.from(document.querySelectorAll('.job')).map((card, i) => {
+            const lines = Array.from(card.querySelectorAll('.line'));
+            if (lines.length < 2) return null;
+            const rects = lines.map(l => {
+                const r = l.getBoundingClientRect();
+                return { top: r.top, bottom: r.bottom, height: r.height };
+            });
+            return { cardIndex: i, lines: rects };
+        }).filter(Boolean);
 
-            const multiLineCards = Array.from(document.querySelectorAll('.job')).map((card, i) => {
-                const lines = Array.from(card.querySelectorAll('.line'));
-                if (lines.length < 2) return null;
-                const rects = lines.map(l => {
-                    const r = l.getBoundingClientRect();
-                    return { top: r.top, bottom: r.bottom, height: r.height };
-                });
-                return { cardIndex: i, lines: rects };
-            }).filter(Boolean);
+        return {
+            headWidth: head ? head.getBoundingClientRect().width : null,
+            titleWidth: title ? title.getBoundingClientRect().width : null,
+            actionWidth: action ? action.getBoundingClientRect().width : null,
+            lineWidth: line ? line.getBoundingClientRect().width : null,
+            reqPadding: req ? window.getComputedStyle(req).padding : null,
+            multiLineCards: multiLineCards,
+        };
+    })()
+    """,
+        returnByValue=True,
+    )
+    val = res.get("result", {}).get("value", {})
+    head_w = val.get("headWidth")
+    title_w = val.get("titleWidth")
+    action_w = val.get("actionWidth")
+    req_padding = val.get("reqPadding")
+    multi_line_cards = val.get("multiLineCards") or []
 
-            return {
-                headWidth: head ? head.getBoundingClientRect().width : null,
-                titleWidth: title ? title.getBoundingClientRect().width : null,
-                actionWidth: action ? action.getBoundingClientRect().width : null,
-                lineWidth: line ? line.getBoundingClientRect().width : null,
-                reqPadding: req ? window.getComputedStyle(req).padding : null,
-                multiLineCards: multiLineCards,
-            };
-        })()
-        """,
-            returnByValue=True,
-        )
-        val = res.get("result", {}).get("value", {})
-        head_w = val.get("headWidth")
-        title_w = val.get("titleWidth")
-        action_w = val.get("actionWidth")
-        req_padding = val.get("reqPadding")
-        multi_line_cards = val.get("multiLineCards") or []
+    assert head_w is not None and head_w > 500, f"Card head width {head_w}px is squeezed into action column!"
+    assert title_w is not None and title_w > 500, f"Card title width {title_w}px is squeezed!"
+    assert action_w is not None and action_w <= 50, f"Action button width {action_w}px unexpected"
+    if req_padding is not None:
+        assert req_padding == "0px", f"Req badge padding {req_padding} is not reset"
 
-        assert head_w is not None and head_w > 500, (
-            f"Card head width {head_w}px is squeezed into action column!"
-        )
-        assert title_w is not None and title_w > 500, f"Card title width {title_w}px is squeezed!"
-        assert action_w is not None and action_w <= 50, f"Action button width {action_w}px unexpected"
-        if req_padding is not None:
-            assert req_padding == "0px", f"Req badge padding {req_padding} is not reset"
-
-        # Defect N1 verification: multi-line cards must auto-flow vertically without stacking
-        assert len(multi_line_cards) > 0, "Expected at least one multi-line card in desktop feed"
-        for card_info in multi_line_cards:
-            lines = card_info["lines"]
-            for i in range(len(lines) - 1):
-                l1, l2 = lines[i], lines[i + 1]
-                assert l2["top"] >= l1["bottom"], (
-                    f"Card {card_info['cardIndex']} lines collide! "
-                    f"Line {i} bottom ({l1['bottom']}px) > Line {i + 1} top ({l2['top']}px)"
-                )
-        b.close()
-    finally:
-        if test_file.exists():
-            test_file.unlink()
+    # Defect N1 verification: multi-line cards must auto-flow vertically without stacking
+    assert len(multi_line_cards) > 0, "Expected at least one multi-line card in desktop feed"
+    for card_info in multi_line_cards:
+        lines = card_info["lines"]
+        for i in range(len(lines) - 1):
+            l1, l2 = lines[i], lines[i + 1]
+            assert l2["top"] >= l1["bottom"], (
+                f"Card {card_info['cardIndex']} lines collide! "
+                f"Line {i} bottom ({l1['bottom']}px) > Line {i + 1} top ({l2['top']}px)"
+            )
 
 
 def test_deep_check_bar_default_state_guest():
@@ -441,7 +586,7 @@ def test_deep_check_bar_running_state_in_polite_live_region():
     assert "<progress" in html
     assert 'aria-label="Deep check progress"' in html
     assert 'aria-busy="true"' in html
-    assert "Checking 6 jobs" in html
+    assert "Checking 3 jobs" in html  # RA-28: the number still unchecked (3 of 6 done), not the batch size
     assert 'class="spinner"' in html
 
 
@@ -494,7 +639,7 @@ def test_deep_check_bar_limit_state():
     }
     html = tpl.render(deep=deep, profile_id=1, ids="1,2,3,4,5,6,7,8,9,10", use_llm=True, message=None)
     assert "You've used today's 3 free deep checks." in html
-    assert "They reset at 00:00 UTC." in html
+    assert re.search(r"They reset at 00:00 UTC, in (\d+ h )?\d+ min\.", html)  # RA-28: the countdown
     assert "Sign in free for unlimited checks." in html
     assert "Estimates keep working." in html
     assert "/auth/login/google" in html
@@ -532,7 +677,7 @@ def test_demo_feed_cold_cache_vs_warm_cache_display(env):  # noqa: F811
 
     from tests.test_sample_feed import put_fixture_fits
 
-    client, _pid = env
+    client, _pid = env  # noqa: F811 - the env fixture's client
     client.cookies.clear()
 
     # 1. Cold cache:

@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{# Upload resume: one panel upload with dropzone and sample resume (v2, Task D9) #}
 {% from "_macros.html" import icon %}
 {% block title %}Upload your resume · JobLens{% endblock %}
 {% block main %}
@@ -10,16 +11,8 @@
 </div></div>
 <div class="wrap start-grid">
   <form id="upload-form" class="upload panel" method="post" action="/start" enctype="multipart/form-data" data-max-mb="{{ max_mb }}" novalidate>
-    <label class="dropzone" for="resume-file" id="dropzone">
-      {{ icon("file", cls="icon-xl") }}
-      <span class="dz-title">Drop a PDF, DOCX or TXT here, or <span class="dz-link">choose a file</span></span>
-      <span class="dz-hint" id="file-hint">PDF, DOCX or TXT, up to {{ max_mb }} MB</span>
-      <span class="dz-file" id="file-name" hidden></span>
-    </label>
-    <input class="file-input" type="file" id="resume-file" name="file" required
-           accept=".pdf,.docx,.txt,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document,text/plain"
-           aria-describedby="file-hint">
-
+    {#- RD-B4-1: the AI-step opt-out comes before the upload (DOM, tab and visual order): picking a file submits at
+        once, so the choice has to be made first (privacy.html: "switch it off when you upload"). #}
     <fieldset class="toggle-field">
       <legend class="visually-hidden">AI step</legend>
       <input type="hidden" name="use_llm" value="0">
@@ -31,6 +24,19 @@
       <p class="hint" id="llm-help">On: your resume text goes to a free AI provider to refine the profile and run the deep check that cites resume lines. Off: nothing leaves JobLens; you get the rules-based profile and first-pass scores only.</p>
     </fieldset>
 
+    {#- DESIGN.md Forms: the native input is visually hidden inside label.btn.btn-primary, so it stays a real,
+        focusable file input (keyboard and screen readers operate it; the ring draws on the label). The panel is also
+        a drop target when the script runs. #}
+    <div class="upload-drop" id="dropzone">
+      <label class="btn btn-primary btn-lg upload-btn" id="upload-label">{{ icon("upload") }} <span class="upload-label">Upload your resume</span>
+        <input type="file" id="resume-file" name="file" required
+               accept=".pdf,.docx,.txt,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document,text/plain"
+               aria-describedby="file-hint upload-error"{% if error %} aria-invalid="true"{% endif %}>
+      </label>
+      <p class="dz-hint" id="file-hint">PDF, DOCX or TXT up to {{ max_mb }} MB. You can also drop the file here.</p>
+      <p class="dz-file" id="file-name" hidden></p>
+    </div>
+
     <div class="form-error" id="upload-error" role="alert"{% if not error %} hidden{% endif %}>{{ error or "" }}</div>
 
     <div class="upload-progress" id="upload-progress" hidden>
@@ -39,7 +45,7 @@
     </div>
 
     <div class="upload-foot">
-      <button class="btn btn-primary btn-lg" type="submit" id="upload-submit">{{ icon("upload") }} Read my resume</button>
+      <button class="btn btn-secondary" type="submit" id="upload-submit">Read my resume</button>
       <a class="quiet-link" href="/demo" rel="nofollow">Or try a sample resume</a>
     </div>
   </form>

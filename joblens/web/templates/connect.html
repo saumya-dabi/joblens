@@ -1,24 +1,79 @@
 {% extends "base.html" %}
-{% from "_macros.html" import icon %}
+{% from "_macros.html" import icon, provider_mark %}
 {% block title %}Connect your platforms · JobLens{% endblock %}
 {% block description %}Bring your own job alerts, the jobs you browse and any job link into one ranked feed, without ever giving JobLens a platform password.{% endblock %}
 {% block main %}
 {%- set pq = "?p=" ~ connect_profile_id if connect_profile_id else "" -%}
-<section class="room connect-band" aria-labelledby="connect-h">
-  <div class="wrap">
-    <h1 class="h1" id="connect-h">Bring in your own jobs</h1>
-    <p class="lede">Some boards don't allow anyone to pull their jobs from a server. Their listings can still reach your feed from your side: a link you paste, the alerts they already email you, or the pages you already browse. Jobs you bring in are private to you, scored like every other job, and marked in your feed.</p>
-    <p class="connect-promise">{{ icon("shield") }} <span><strong>JobLens never asks for a platform password</strong>, not for LinkedIn, Naukri or Indeed. Every connection below uses a sign-in you already have, where it already lives.</span></p>
+<section class="connect-band" aria-labelledby="connect-h">
+  <div class="wrap connect-paper">
+    <h1 class="display" id="connect-h">Bring every alert into one ranked list.</h1>
+    <p class="lede">Some boards don't allow anyone to pull their jobs from a server. Their listings can still reach your feed from your side: the alerts they already email you, the pages you already browse, or a link you paste. Jobs you bring in are private to you, scored like every other job, and marked in your feed.</p>
+    <ul class="connect-jump" aria-label="Ways to bring jobs in">
+      <li><a href="#signin">Gmail alerts, read-only</a></li>
+      <li><a href="#extension">Browser extension</a></li>
+      <li><a href="#paste">Paste a job link</a></li>
+      <li><a href="#alerts">Import an alert email</a></li>
+    </ul>
+  </div>
+  <div class="connect-ink">
+    <div class="wrap"><p class="connect-promise">{{ icon("shield") }} <span><strong>JobLens never asks for a platform password</strong>, not for LinkedIn, Naukri or Indeed. Every connection below uses a sign-in you already have, where it already lives.</span></p></div>
   </div>
 </section>
 <div class="wrap" id="connect" data-profile-id="{{ connect_profile_id or '' }}" data-has-session="{{ '1' if has_session else '0' }}">
   <noscript><p class="banner banner-warn">These tools run in your browser and need JavaScript. Everything else on JobLens works without it.</p></noscript>
-  {% if not connect_profile_id %}<p class="hint">Tip: <a href="/start">upload your resume</a> first, so the jobs you bring in get a match score straight away.</p>{% endif %}
+  {% if not connect_profile_id %}<p class="hint">Tip: <a href="/start">upload your resume</a> first, so the jobs you bring in get an estimate straight away.</p>{% endif %}
   <ul class="connect-list">
+    <li class="connect-row" id="signin">
+      <div class="connect-name">{{ icon("mail", cls="icon-lg") }}<h2 class="h3">Sign in and Gmail job alerts</h2><span class="status-pill" data-pill="auth" hidden></span></div>
+      <div class="connect-body">
+        <p><strong>Account continuity:</strong> Saves, tracker, your jobs and uploaded resumes move into your account at sign-in. The demo resume does not.</p>
+        <p><strong>What JobLens stores:</strong> JobLens keeps the email and name your provider shares (and an encrypted read-only token if you connect Gmail alerts).</p>
+        <p><strong>Gmail job alerts</strong> (Google sign-in): read-only access, limited to the job-alert emails LinkedIn, Naukri, Indeed, Glassdoor, Wellfound and Instahyre already send you. It can't send, delete or change mail; disconnecting or deleting your data removes the tokens immediately.</p>
+        <div class="connect-tool">
+          <ul class="provider-list" id="providers" aria-label="Sign-in options">
+            {%- for p in sign_in_providers %}
+            <li data-provider="{{ p.id }}">{% if p.enabled %}<a class="btn btn-secondary btn-provider btn-{{ p.id }}" href="/auth/login/{{ p.id }}?next=/connect">{{ provider_mark(p.id) }}<span>Sign in with {{ p.name }}</span></a>{% else %}<span class="btn btn-secondary btn-provider btn-{{ p.id }} btn-soon" aria-disabled="true">{{ provider_mark(p.id) }}<span>Sign in with {{ p.name }}</span> <span class="badge badge-soon">Coming soon</span></span>{% endif %}</li>
+            {%- endfor %}
+          </ul>
+          <p class="hint" id="signin-status" role="status" aria-live="polite"></p>
+          <div id="gmail-box" hidden>
+            <div class="connect-actions"><button class="btn btn-primary" type="button" id="gmail-sync">Sync Gmail alerts</button></div>
+          </div>
+          <div class="connect-result" id="gmail-result" role="status" aria-live="polite"></div>
+        </div>
+      </div>
+    </li>
+    <li class="connect-row" id="extension">
+      <div class="connect-name">{{ icon("puzzle", cls="icon-lg") }}<h2 class="h3">Browser extension</h2><span class="status-pill" data-pill="pairing" hidden></span></div>
+      <div class="connect-body">
+        <p><strong>What it does:</strong> a <em>Sync</em> button that captures the job cards you are already looking at on LinkedIn, Naukri, Indeed, Wellfound or Instahyre, in your own logged-in browser, and sends them to your feed. It pairs with a one-time code, never with a password.</p>
+        <p><strong>Honest limits:</strong> it only sees pages you open, it never browses on its own, and for now you load it by hand (developer mode).</p>
+        <div class="connect-tool">
+          <div class="connect-actions"><a class="btn btn-secondary" href="{{ extension_zip_url }}" download>Download the extension (v{{ extension_version }}, zip)</a></div>
+          <details>
+            <summary><strong>How to install</strong></summary>
+            <ol class="next-list">
+              <li>Download the zip and unzip it.</li>
+              <li>Open <code>chrome://extensions</code> in Chrome 110 or later, or in another Chromium browser such as Edge or Brave, and turn on <strong>Developer mode</strong>.</li>
+              <li>Click <strong>Load unpacked</strong> and pick the unzipped <code>joblens-extension-{{ extension_version }}</code> folder, the one with <code>manifest.json</code> inside.</li>
+              <li>Use <strong>Get a pairing code</strong> below and enter the code in the extension's popup.</li>
+            </ol>
+          </details>
+          <div class="connect-actions"><button class="btn btn-primary" type="button" id="pair-btn">Get a pairing code</button></div>
+          <div class="connect-result" id="pair-result" role="status" aria-live="polite"></div>
+          <div id="devices" hidden>
+            <h3 class="h3" id="devices-h">Paired browsers</h3>
+            <ul class="device-list" id="device-list" aria-labelledby="devices-h"></ul>
+            <div class="connect-actions"><button class="btn btn-sm btn-secondary" type="button" id="unpair-btn">Unpair all</button></div>
+          </div>
+          <p class="hint" id="device-status" role="status" aria-live="polite"></p>
+        </div>
+      </div>
+    </li>
     <li class="connect-row" id="paste">
       <div class="connect-name">{{ icon("link", cls="icon-lg") }}<h2 class="h3">Paste a job link</h2><span class="status-pill" data-pill="paste" hidden></span></div>
       <div class="connect-body">
-        <p><strong>What it does:</strong> fetches the posting behind any job URL, reads it, and scores it against your profile with the same match score, evidence map and tracker as indexed jobs.</p>
+        <p><strong>What it does:</strong> fetches the posting behind any job URL, reads it, and scores it against your profile with the same estimate, evidence map and tracker as indexed jobs.</p>
         <div class="connect-tool">
           <form id="paste-form" class="connect-inline" novalidate>
             <div class="field">
@@ -50,51 +105,6 @@
             <div class="connect-actions"><button class="btn btn-primary" type="submit" id="alert-submit">Import jobs</button></div>
           </form>
           <div class="connect-result" id="alert-result" role="status" aria-live="polite"></div>
-        </div>
-      </div>
-    </li>
-    <li class="connect-row" id="extension">
-      <div class="connect-name">{{ icon("puzzle", cls="icon-lg") }}<h2 class="h3">Browser extension</h2><span class="status-pill" data-pill="pairing" hidden></span></div>
-      <div class="connect-body">
-        <p><strong>What it does:</strong> a <em>Sync</em> button that captures the job cards you are already looking at on LinkedIn, Naukri, Indeed, Wellfound or Instahyre, in your own logged-in browser, and sends them to your feed. It pairs with a one-time code, never with a password.</p>
-        <p><strong>Honest limits:</strong> it only sees pages you open, it never browses on its own, and for now you load it by hand (developer mode).</p>
-        <div class="connect-tool">
-          <div class="connect-actions"><a class="btn btn-secondary" href="{{ extension_zip_url }}" download>Download the extension (v{{ extension_version }}, zip)</a></div>
-          <details>
-            <summary><strong>How to install</strong></summary>
-            <ol class="next-list">
-              <li>Download the zip and unzip it.</li>
-              <li>Open <code>chrome://extensions</code> in Chrome 110 or later, or in another Chromium browser such as Edge or Brave, and turn on <strong>Developer mode</strong>.</li>
-              <li>Click <strong>Load unpacked</strong> and pick the unzipped <code>joblens-extension-{{ extension_version }}</code> folder, the one with <code>manifest.json</code> inside.</li>
-              <li>Use <strong>Get a pairing code</strong> below and enter the code in the extension's popup.</li>
-            </ol>
-          </details>
-          <div class="connect-actions"><button class="btn btn-primary" type="button" id="pair-btn">Get a pairing code</button></div>
-          <div class="connect-result" id="pair-result" role="status" aria-live="polite"></div>
-          <div id="devices" hidden>
-            <h3 class="h3" id="devices-h">Paired browsers</h3>
-            <ul class="device-list" id="device-list" aria-labelledby="devices-h"></ul>
-            <div class="connect-actions"><button class="btn btn-sm btn-secondary" type="button" id="unpair-btn">Unpair all</button></div>
-          </div>
-          <p class="hint" id="device-status" role="status" aria-live="polite"></p>
-        </div>
-      </div>
-    </li>
-    <li class="connect-row" id="signin">
-      <div class="connect-name">{{ icon("mail", cls="icon-lg") }}<h2 class="h3">Sign in and Gmail job alerts</h2><span class="status-pill" data-pill="auth" hidden></span></div>
-      <div class="connect-body">
-        <p><strong>Sign in</strong> to keep your profile, saved jobs, tracker and brought-in jobs beyond the 24-hour guest window. What you did as a guest moves to your account.</p>
-        <p><strong>Gmail job alerts</strong> (Google sign-in): read-only access, limited to the job-alert emails LinkedIn, Naukri, Indeed, Glassdoor, Wellfound and Instahyre already send you. It can't send, delete or change mail; disconnecting or deleting your data removes the tokens.</p>
-        <div class="connect-tool">
-          <ul class="provider-list" id="providers" aria-label="Sign-in options">
-            <li><a class="btn btn-secondary" href="/auth/login/google?next=/connect">Sign in with Google</a></li>
-            <li><a class="btn btn-secondary" href="/auth/login/github?next=/connect">Sign in with GitHub</a></li>
-          </ul>
-          <p class="hint" id="signin-status" role="status" aria-live="polite"></p>
-          <div id="gmail-box" hidden>
-            <div class="connect-actions"><button class="btn btn-primary" type="button" id="gmail-sync">Sync Gmail alerts</button></div>
-          </div>
-          <div class="connect-result" id="gmail-result" role="status" aria-live="polite"></div>
         </div>
       </div>
     </li>

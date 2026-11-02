@@ -31,7 +31,7 @@ def client(tmp_path):
 def test_cache_policy_rules():
     assert static_cache_control("app.css", b"v=1793323315") == STATIC_IMMUTABLE
     assert static_cache_control("app.js", b"x=1&v=2") == STATIC_IMMUTABLE
-    assert static_cache_control("fonts/atkinson-400.woff2", b"") == STATIC_IMMUTABLE
+    assert static_cache_control("fonts/public-sans.woff2", b"") == STATIC_IMMUTABLE
     assert static_cache_control("app.css", b"") == STATIC_DEFAULT
     assert static_cache_control("og.png", b"version=1") == STATIC_DEFAULT
     assert "immutable" in STATIC_IMMUTABLE and "max-age=31536000" in STATIC_IMMUTABLE
@@ -54,8 +54,8 @@ V2_FONTS = {"/static/fonts/public-sans.woff2", "/static/fonts/atkinson-mono.woff
 
 def test_fonts_are_immutable_and_preloads_match_css(client):
     """v2 type (Plan D D1, DR-023): exactly two self-hosted OFL faces, Public Sans (text) and Atkinson Hyperlegible
-    Mono (line ids only), both preloaded and declared once each; nothing preloads the v1 faces (their files stay on disk
-    until Task D11). Together they stay within the 50 KB font budget."""
+    Mono (line ids only), both preloaded and declared once each; nothing preloads the v1 faces (deleted in Task D11).
+    Together they stay within the 50 KB font budget."""
     page = client.get("/").text
     preloads = re.findall(
         r'<link rel="preload" href="([^"]+)" as="font" type="font/woff2" crossorigin>', page

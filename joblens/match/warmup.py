@@ -9,7 +9,9 @@ feed after `systemctl restart joblens-api` took 9.8 s, close to the 10 s limit.
 every request are served while it runs. A request that needs a cache the warm-up is still loading waits on the
 same lock instead of loading it a second time (get_meta, get_index and the embedder are guarded), so a request
 during the warm-up is never slower than a cold one and memory never holds two snapshots. The final ranking (the
-demo sample's feed, which pages in the vectors and FTS data) is skipped when a real feed already started.
+demo sample's feed, which pages in the vectors and FTS data) is skipped when a real feed already started. After it,
+an optional pre-check step (the API passes the demo's budget-bounded real pre-check) runs in the same thread, so the
+warm-up never runs two rankings at once.
 
 Safety:
 - read-only: its only database connection is opened with `mode=ro` (no writes, no migrations);
@@ -41,6 +43,8 @@ WARM_TEXT = "Software engineer. Python, SQL."  # embeds one throwaway text to lo
 
 # (profile, preferences) of a ranking to run once at the end (the API passes the fictional demo sample).
 SampleFn = Callable[[], tuple[Any, Any] | None]
+# Work to run after that ranking, on the warm-up's read-only connection (the API passes the demo's real pre-check).
+PrecheckFn = Callable[[sqlite3.Connection], None]
 
 
 @dataclass
@@ -111,7 +115,9 @@ class SkipStep(Exception):
     """Raised by a step that has nothing left to do; run() records it in Warmup.skipped and goes on."""
 
 
-def _steps(sample: SampleFn | None) -> list[tuple[str, Callable[[sqlite3.Connection], None]]]:
+def _steps(
+    sample: SampleFn | None, precheck: PrecheckFn | None = None
+) -> list[tuple[str, Callable[[sqlite3.Connection], None]]]:
     seen: dict[str, int] = {}
 
     def index(_conn: sqlite3.Connection) -> None:
@@ -147,7 +153,20 @@ def _steps(sample: SampleFn | None) -> list[tuple[str, Callable[[sqlite3.Connect
         # Touches the vector pages, the FTS pages and the sample's query vectors (the feed of the one-click demo).
         rank_feed(conn, profile, prefs, links=[], options=FeedOptions(seniority=pool_seniority(prefs, None)))
 
-    return [("index", index), ("meta", meta), ("embedder", embedder), ("ranking", ranking)]
+    def precheck_step(conn: sqlite3.Connection) -> None:
+        # Last, after the ranking has finished and behind the memory guard (run() checks it before every step):
+        # the pre-check ranks again on warm caches, so it never runs a second ranking next to another one here.
+        if precheck is None:
+            raise SkipStep("no pre-check")
+        precheck(conn)
+
+    return [
+        ("index", index),
+        ("meta", meta),
+        ("embedder", embedder),
+        ("ranking", ranking),
+        ("precheck", precheck_step),
+    ]
 
 
 def run(state: Warmup, steps: list[tuple[str, Callable[[sqlite3.Connection], None]]]) -> Warmup:
@@ -187,13 +206,14 @@ def start(
     db_path: str | Path,
     sample: SampleFn | None = None,
     *,
+    precheck: PrecheckFn | None = None,
     steps: list[tuple[str, Callable[[sqlite3.Connection], None]]] | None = None,
 ) -> Warmup:
     """Start the warm-up in a daemon thread and return at once (call from the API lifespan)."""
     state = Warmup(str(db_path))
     state.thread = threading.Thread(
         target=run,
-        args=(state, steps if steps is not None else _steps(sample)),
+        args=(state, steps if steps is not None else _steps(sample, precheck)),
         name="joblens-warmup",
         daemon=True,
     )
@@ -201,8 +221,10 @@ def start(
     return state
 
 
-def start_if_enabled(db_path: str | Path | None, sample: SampleFn | None = None) -> Warmup | None:
+def start_if_enabled(
+    db_path: str | Path | None, sample: SampleFn | None = None, precheck: PrecheckFn | None = None
+) -> Warmup | None:
     """start() unless enabled() says no (tests, `:memory:`, JOBLENS_WARMUP=0)."""
     if not enabled(db_path):
         return None
-    return start(str(db_path), sample)
+    return start(str(db_path), sample, precheck=precheck)

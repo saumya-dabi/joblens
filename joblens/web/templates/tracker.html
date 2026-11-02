@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{# Application tracker (DESIGN.md v2 Tracker, RA-15): 5 columns >= 1061 px, a stage-grouped list below #}
 {% from "_macros.html" import icon %}
 {% block title %}Application tracker · JobLens{% endblock %}
 {% block robots %}<meta name="robots" content="noindex">{% endblock %}
@@ -24,21 +25,16 @@
   </section>
   {% elif not rows %}
   <section class="state" aria-labelledby="tracker-empty-h">
-    <h2 class="h2" id="tracker-empty-h">Nothing tracked yet</h2>
-    <p>Save a job from your feed to start tracking it. It lands in the Saved column here.</p>
+    <h2 class="h2" id="tracker-empty-h">No applications tracked yet.</h2>
+    <p>Move a saved job to Applied when you apply.</p>
     <div class="state-actions">
-      {% if nav_profile_id %}<a class="btn btn-primary" href="/p/{{ nav_profile_id }}/feed">Open my ranked jobs</a>{% endif %}
+      {% if nav_profile_id %}<a class="btn btn-primary" href="/p/{{ nav_profile_id }}/feed">Go to your feed</a>{% endif %}
     </div>
   </section>
   {% else %}
+  {#- DESIGN.md Tracker: five stage columns at >= 1061 px, the same sections as a stage-grouped list below. A move is
+      the card's stage select (or its Move button without JS), announced in the page's polite live region. -#}
   <div class="tracker">
-    {# Phones: stage tabs above one list. Plain radios outside #board, so a move (which swaps #board) keeps the
-       chosen tab; CSS :has() shows the matching column. Without :has() every column shows, stacked. #}
-    <fieldset class="stagetabs">
-      <legend class="visually-hidden">Show stage</legend>
-      <label><input type="radio" name="stage-tab" value="all" checked> <span>All</span></label>
-      {% for s in statuses %}<label><input type="radio" name="stage-tab" value="{{ s }}"> <span>{{ STATUS_LABELS[s] }}</span></label>{% endfor %}
-    </fieldset>
     {% include "partials/board.html" %}
   </div>
   {% endif %}

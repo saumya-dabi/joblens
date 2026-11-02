@@ -140,7 +140,7 @@ def test_404_page_is_html_but_api_404_stays_json(plain):
     r = plain.get("/no-such-page")
     assert (
         r.status_code == 404
-        and "Nothing here" in r.text
+        and "This page isn&#39;t here" in r.text
         and r.headers["content-type"].startswith("text/html")
     )
     api = plain.get("/api/no-such-thing")

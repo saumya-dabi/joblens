@@ -1,9 +1,9 @@
-/* Job detail, JD Fit report and Check any JD (DESIGN.md: job detail, JD Fit report, Check any JD).
-   Tokens come from app.css :root. Class contract: .wiremap, .wires, .reqcard, .rline, .tailor, .talk,
-   .mapfilters, .cite-inline, .skel, .receipt, .emap, .erow, .summary, .bullets. */
+/* Job detail, JD Fit report and Check any JD (DESIGN.md v2: job page, JD Fit report, Check any JD).
+   Tokens come from app.css :root. Class contract (v2): .summary (report) and .jsum (job page, around the one-score
+   macro), .capnote, .receipt, .emap / .erow (the evidence-map rows both pages share), .bullets, .talk, .skel. */
 
 /* ---------- page heads ---------- */
-.fit-page .crumbs, .job-page .crumbs { margin: var(--s5) 0 0; font-size: var(--t-sm); }
+.fit-page .crumbs, .job-page .crumbs { margin: var(--s5) 0 0; font-size: 0.9375rem; }
 .fit-page .crumbs a, .job-page .crumbs a { color: var(--ink-2); }
 .fit-head { padding-block: var(--s5) var(--s5); }
 .fit-head .lead { margin: 0; }
@@ -11,20 +11,10 @@
 .fit-narrow { max-width: 760px; }
 
 /* ---------- job detail header ---------- */
-.job-page .job-head { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: var(--s4) var(--s6);
-  align-items: start; padding: var(--s5) 0 var(--s6); margin: 0; border-bottom: 0; }
-.job-page .job-h1 { margin: 0 0 var(--s2); max-width: 30ch; }
-.job-page .job-co-lg { font-size: var(--t-md); }
-.job-page .job-meta { margin-top: var(--s3); }
-.job-page .sources-row { margin-top: var(--s4); gap: var(--s2); }
-.job-page .sources-row .badges { display: flex; flex-wrap: wrap; gap: var(--s2); list-style: none; margin: 0; padding: 0; }
-.job-page .sources-label { font-size: var(--t-sm); color: var(--ink-3); font-weight: 700; }
-.job-page .job-head-actions { display: flex; flex-wrap: wrap; gap: var(--s3); justify-content: end; align-items: center; }
-.job-page .job-head-actions .save-form { display: contents; }
-.job-page .job-head-actions .save-form .btn-sm { min-height: 44px; padding: 0 18px; font-size: var(--t-base); }
 .job-banner { margin: 0 0 var(--s5); }
-.banner-gap { background: var(--gap-bg); border-color: var(--gap); color: var(--gap-ink); }
-.banner-muted { background: var(--paper); border-color: var(--rule-2); color: var(--ink-2); }
+/* RA-23: a closed posting is a fact, not a verdict: neutral ground, ink muted, never the gap colour */
+.banner-closed { background: var(--ground); border-color: var(--rule-strong); color: var(--ink-2); }
+.banner-muted { background: var(--paper); border-color: var(--rule-strong); color: var(--ink-2); }
 
 /* ---------- panel layout (app.css handles .report-grid and .rail) ---------- */
 .side { position: sticky; top: calc(var(--bar-h) + var(--s4)); display: grid; gap: var(--s4); min-width: 0; }
@@ -39,8 +29,8 @@
 .summary { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 8px 36px; align-items: center; }
 .summary .bignum { font: 700 4.75rem/.9 var(--font-text); letter-spacing: -.04em; color: var(--ink); }
 .summary .bignum-wrap { display: grid; gap: 6px; }
-.summary .state { font-weight: 700; font-size: 1rem; color: var(--ink); }
-.summary .state span { color: var(--gap); }
+.summary .bigstate { font-weight: 700; font-size: 1rem; color: var(--ink); }
+.summary .bigstate span { color: var(--gap); }
 .summary .bigbar { display: grid; gap: 10px; }
 .summary .sub { margin-top: 0; }
 .summary .bar { position: relative; height: 12px; background: var(--rule); border-radius: 6px; overflow: visible; }
@@ -57,6 +47,18 @@
 .capnote { grid-column: 1 / -1; background: var(--gap-tint); color: var(--gap-ink); border-radius: var(--r-sm); padding: 12px 16px; font-size: .9375rem; margin-top: 14px; }
 .capnote b, .capnote strong { color: var(--gap); }
 .capnote-ok { background: var(--strong-tint); color: var(--strong); }
+
+/* ---------- job page summary v2: the one-score macro beside the heading, tallies and the cap note ---------- */
+.jsum { display: grid; grid-template-columns: 9rem minmax(0, 1fr); gap: 8px 32px; align-items: start; }
+.jsum .onescore { gap: 8px; }
+.jsum .onescore-num { font-size: 3.5rem; letter-spacing: -0.04em; }
+.jsum .onescore-state, .jsum .onescore-capped { font-size: 1rem; font-weight: 700; }
+.jsum .sbar { height: 8px; border-radius: 4px; margin-top: 4px; }
+.jsum-text .h2 { margin-bottom: var(--s2); }
+.jsum-text .sub { margin: 0; color: var(--ink-2); max-width: 62ch; }
+.jsum .tallies { display: flex; flex-wrap: wrap; gap: 8px 24px; margin-top: 14px; }
+.jsum .capnote { grid-column: 1 / -1; }
+.panel > .sub { color: var(--ink-2); margin: 0 0 var(--s2); max-width: 62ch; }
 
 /* ---------- Fit receipt table ---------- */
 .receipt { width: 100%; border-collapse: collapse; margin-top: 20px; font-size: .9375rem; }
@@ -85,6 +87,7 @@
 .erow .ask { display: grid; gap: 4px; }
 .erow .ask .r { font-weight: 600; }
 .erow .ask .kind { font-size: .8125rem; color: var(--ink-3); }
+.erow .ask .why { font-size: .8125rem; color: var(--ink-2); }
 .erow .wire { height: 20px; }
 .erow .wire svg { width: 100%; height: 20px; overflow: visible; }
 .erow .has { font-size: .9375rem; margin: 0; }
@@ -94,59 +97,14 @@
 .unused { margin-top: 14px; font-size: .875rem; color: var(--ink-3); }
 .unused .lid { font-family: var(--font-data); font-weight: 600; margin-right: 4px; }
 
-/* ---------- Wiremap classes (for job.html backward compatibility) ---------- */
-.wiremap { position: relative; display: grid; grid-template-columns: minmax(0, 1fr); }
-.wires { display: none; }
-.gutter, .col-lines { display: none; }
-.col-label { font-size: var(--t-sm); font-weight: 700; color: var(--ink-3); margin: 0 0 var(--s3); }
-.group-label { font-family: var(--font-text); font-size: var(--t-xs); font-weight: 700; color: var(--ink-3);
-  margin: var(--s4) 0 var(--s2); line-height: 1.3; }
-.col-label + .group-label { margin-top: 0; }
-.group-label .count { font-weight: 400; }
-.wiremap .reqs, .rlines { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--s2); }
-.reqcard { position: relative; display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 4px 10px;
-  border: 1px solid var(--rule); border-radius: var(--r-sm); padding: 10px 12px; background: var(--paper); }
-.reqcard[hidden] { display: none; }
-.reqcard p { margin: 0; }
-.reqcard .vmark { transform: translateY(2px); }
-.reqcard .rt { font-weight: 700; line-height: 1.35; overflow-wrap: anywhere; }
-.reqcard .rmeta, .reqcard .cite-inline { grid-column: 2; }
-.reqcard .rmeta { display: flex; flex-wrap: wrap; gap: 2px 10px; font-size: var(--t-xs); color: var(--ink-3); }
-.reqcard .rmeta .cites { display: none; font-variant-numeric: tabular-nums; }
-.reqcard.v-gap { background: var(--gap-bg); border-color: #efc2be; }
-.reqcard.v-gap .rmeta { color: var(--gap-ink); }
-.cite-inline { display: block; margin-top: 4px !important; font-size: var(--t-sm); color: var(--ink-2);
-  background: var(--chart); border-radius: 4px; padding: 6px 8px; overflow-wrap: anywhere; }
-.cite-inline strong { color: var(--ink); margin-right: 4px; font-variant-numeric: tabular-nums; }
-.cite-none { background: transparent; padding: 0; color: var(--gap-ink); font-weight: 700; }
-.rline { position: relative; border: 1px solid var(--rule); border-radius: var(--r-sm); padding: 10px 12px 10px 14px;
-  font-size: var(--t-sm); background: var(--chart); overflow-wrap: anywhere; }
-.rline .lid { font-weight: 700; color: var(--ink); margin-right: 6px; font-variant-numeric: tabular-nums; }
-.rline .sec { display: block; font-size: var(--t-xs); color: var(--ink-3); }
-.rline.unused { opacity: 0.6; }
+/* ---------- progress skeleton while the report is made ---------- */
 .skel { display: block; border-radius: var(--r-sm); background: var(--rule); opacity: 0.7; }
-.skel-tile { height: 58px; } .skel-line { height: 46px; background: var(--chart); border: 1px solid var(--rule); }
-
-@media (min-width: 861px) {
-  .js .wiremap { grid-template-columns: minmax(0, 1fr) 120px minmax(0, 1fr); }
-  .js .wiremap .gutter { display: block; }
-  .js .wiremap .col-lines { display: block; padding-top: 0; }
-  .js .wiremap .rlines { margin-top: 30px; }
-  .js .wiremap .wires { display: block; position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; overflow: visible; }
-  .js .wiremap .reqcard .cite-inline:not(.cite-none) { display: none; }
-  .js .wiremap .reqcard .cite-none { display: none; }
-  .js .wiremap .reqcard .rmeta .cites { display: inline; }
-}
-.mapfilters { display: flex; gap: 6px; flex-wrap: wrap; }
-.mapfilters[hidden] { display: none; }
-.mapfilters button { min-height: 36px; padding: 0 14px; border-radius: 999px; border: 1px solid var(--rule-2);
-  background: var(--paper); color: var(--ink-2); font-size: var(--t-sm); font-weight: 700; cursor: pointer; }
-.mapfilters button[aria-pressed="true"] { background: var(--ink); border-color: var(--ink); color: var(--paper); }
+.skel-tile { height: 58px; } .skel-line { height: 46px; background: var(--ground); border: 1px solid var(--rule); }
 
 /* ---------- Tailored bullets ---------- */
-.guardsum { display: inline-flex; align-items: center; gap: var(--s2); font-weight: 700; font-size: var(--t-sm);
-  color: var(--strong-ink); white-space: nowrap; }
-.guardsum-flag { color: var(--partial-ink); }
+.guardsum { display: inline-flex; align-items: center; gap: var(--s2); font-weight: 700; font-size: 0.9375rem;
+  color: var(--strong); white-space: nowrap; }
+.guardsum-flag { color: var(--partial); }
 .bullets { list-style: none; padding: 0; margin: 18px 0 0; }
 .bullets li { display: grid; grid-template-columns: 56px minmax(0, 1fr); gap: 4px 16px; padding: 14px 0; border-top: 1px solid var(--rule); }
 .bullets .from { font: 600 .8125rem/1.6 var(--font-data); color: var(--lens); }
@@ -156,7 +114,6 @@
 .bullets .guard.fail { color: var(--gap); }
 .bullets .guard svg { width: 14px; height: 14px; }
 .bullet-actions { margin-top: 14px; }
-.tailor { list-style: none; margin: 0; padding: 0; display: grid; }
 
 /* ---------- Gap talking points ---------- */
 .talk { display: grid; gap: 10px; padding: 18px 0; border-top: 1px solid var(--rule); }
@@ -175,9 +132,8 @@
 .check-form input:not([type="radio"]) { width: 100%; }
 .check-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr)); gap: var(--s4); }
 .check-actions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s3) var(--s4); margin-top: var(--s2); }
-.trial-remaining { font-size: var(--t-sm); color: var(--ink-2); }
-.trial-remaining .cost-left { color: var(--ink-3); }
-.resume-choice { border: 1px solid var(--rule); border-radius: var(--r-sm); padding: var(--s3) var(--s4) var(--s2); margin: 0; background: var(--chart); }
+.trial-remaining { font-size: 0.9375rem; color: var(--ink-2); }
+.resume-choice { border: 1px solid var(--rule); border-radius: var(--r-sm); padding: var(--s3) var(--s4) var(--s2); margin: 0; background: var(--ground); }
 .resume-choice legend { font-weight: 700; padding: 0 var(--s1); }
 .resume-choice .radio { display: flex; gap: var(--s2); align-items: baseline; margin: var(--s1) 0; min-height: 32px; }
 .resume-choice .radio input { accent-color: var(--ink); }
@@ -198,12 +154,15 @@
 @media (max-width: 860px) {
   .jobhead { grid-template-columns: minmax(0, 1fr); }
   .jobhead .actions { justify-content: start; }
-  .summary { grid-template-columns: minmax(0, 1fr); justify-items: center; gap: var(--s4); }
-  .sum-text { justify-self: stretch; }
+  .summary { grid-template-columns: minmax(0, 1fr); justify-items: stretch; gap: var(--s4); }
 }
 @media (max-width: 600px) {
   .summary { grid-template-columns: minmax(0, 1fr); gap: 14px; }
   .summary .bignum { font-size: 3.5rem; }
+  .jsum { grid-template-columns: minmax(0, 1fr); gap: 14px; }
+  .jsum .onescore { grid-template-columns: auto auto minmax(0, 1fr); align-items: baseline; column-gap: 10px; }
+  .jsum .onescore-num { font-size: 2.75rem; }
+  .jsum .sbar { grid-column: 1 / -1; }
   .receipt thead { display: none; }
   .receipt, .receipt tbody, .receipt tfoot { display: block; width: 100%; }
   .receipt tfoot tr { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 12px; align-items: baseline; padding: 12px 0; border-bottom: 1px solid var(--rule); }

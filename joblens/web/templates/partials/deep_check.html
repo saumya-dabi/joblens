@@ -20,7 +20,7 @@
     {% if limited %}
       <div class="deep-limit-content" role="status">
         <h2 id="deep-h" class="deep-h">Deep check</h2>
-        <p>You've used today's {{ GUEST_DAILY_LIMIT|default(3) }} free deep checks. They reset at 00:00 UTC. Sign in free for unlimited checks. Estimates keep working.</p>
+        <p>You've used today's {{ GUEST_DAILY_LIMIT|default(3) }} free deep checks. They reset at 00:00 UTC, in {{ reset_countdown(now if now is defined else none) }}. Sign in free for unlimited checks. Estimates keep working.</p>
         {% if trial.providers %}
         <div class="trial-auth-buttons">
           {% for p in trial.providers %}<a class="btn btn-secondary btn-sm" href="/auth/login/{{ p.id }}?next=/p/{{ profile_id }}/feed">Sign in with {{ p.name }}</a>{% endfor %}
@@ -43,7 +43,7 @@
     {% elif st == "fallback" and not use_llm %}
       <div role="status">
         <h2 id="deep-h" class="deep-h">Deep check</h2>
-        <p>Checked {{ n_checked }} jobs. The AI step is off for this upload, so these bands use the match score without resume citations.</p>
+        <p>Checked {{ n_checked }} jobs. The AI step is off for this upload, so these scores stay estimates, without resume citations.</p>
         <p class="tally"><span class="tally-80"><b>{{ s80 }}</b> 80+</span> <span class="tally-60"><b>{{ s60 }}</b> 60-79</span> <span class="tally-low"><b>{{ slow }}</b> &lt;60</span>{% if scapped %} <span class="tally-capped"><b>{{ scapped }}</b> capped</span>{% endif %}</p>
       </div>
     {% elif st == "error" or (st == "fallback" and use_llm) %}
@@ -65,7 +65,7 @@
         <p class="tally">Signed-in checks are unlimited.</p>
         {% endif %}
         {% if fq %}<p class="hint">Read your top 10 jobs with these filters against your resume.</p>{% endif %}
-        {% if not use_llm and not public_sample|default(false) %}<p class="hint">Takes a few seconds: the AI step is off for this upload, so you get first-pass bands without citations.</p>{% endif %}
+        {% if not use_llm and not public_sample|default(false) %}<p class="hint">Takes a few seconds: the AI step is off for this upload, so you get estimates without citations.</p>{% endif %}
       </div>
     {% endif %}
     {% if message %}<p class="inline-error" role="alert">{{ message }}</p>{% endif %}
@@ -84,10 +84,11 @@
     <a class="btn btn-secondary{{ ' btn-sm' if st != 'none' else '' }}" href="/demo" rel="nofollow">Try the interactive demo</a>
     {% endif %}
     {% elif active %}
-    <button class="btn btn-secondary" type="button" aria-busy="true" disabled>Checking {{ n_total }} jobs&hellip;</button>
+    <button class="btn btn-secondary" type="button" aria-busy="true" disabled>{%- set left = [n_total - n_done, 1]|max -%}Checking {{ left }} {{ "job" if left == 1 else "jobs" }}&hellip;</button>
     <span class="spinner" aria-hidden="true"></span>
     {% endif %}
   </div>
+  {% if reload_results|default(false) and profile_id %}<div hidden hx-get="/p/{{ profile_id }}/feed{% if fq %}?{{ fq }}{% endif %}" hx-trigger="load" hx-target="#results" hx-swap="outerHTML"></div>{% endif %}
 </section>
 {% if oob_ids is defined %}{% for jid in oob_ids %}
 <div class="fit-slot" id="fit-{{ jid }}" hx-swap-oob="true">{% with fit = deep.fits[jid] %}{% include "partials/fit_badge.html" %}{% endwith %}</div>

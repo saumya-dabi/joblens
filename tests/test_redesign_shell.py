@@ -1,4 +1,4 @@
-"""Redesign: the v2 landing (Plan D, D3), the cap gauge macro, the feed card's fit block and the brand assets.
+"""Redesign: the v2 landing (Plan D, D3), the one-score macro, the feed card's fit block and the brand assets.
 Fictional data only."""
 
 from __future__ import annotations
@@ -17,7 +17,7 @@ def _macro(name: str):
     return getattr(templates.env.get_template("_macros.html").module, name)
 
 
-def test_gauge_fills_to_the_score_and_marks_the_cap():
+def test_score_bar_fills_to_the_score_and_marks_the_cap():
     plain = str(_macro("score")(81, "checked"))
     assert 'class="onescore"' in plain
     assert 'class="onescore-num" aria-hidden="true">81<' in plain
@@ -32,38 +32,59 @@ def test_gauge_fills_to_the_score_and_marks_the_cap():
     assert 'class="sbar-fill" style="width: 100%"' in clamped
 
 
-def test_vmark_carries_shape_and_word():
+def test_verdict_mark_carries_shape_and_word():
+    """v2 contract (D11: the duplicate vmark() macro is gone; verdict() is the one mark): shape (an aria-hidden SVG)
+    plus the word, on class="v v-<kind>"."""
     for verdict, word in (("strong", "Strong"), ("partial", "Partial"), ("gap", "Gap")):
-        html = str(_macro("vmark")(verdict))
+        html = str(_macro("verdict")(verdict))
         assert f'class="v v-{verdict}"' in html and 'aria-hidden="true"' in html
         assert word in html
 
 
-def test_fit_block_quotes_the_credited_line_and_names_the_cap():
-    fit = {
+def _fit(score: int, gaps: list[str], *, capped: bool = True, line_id: str | None = "L4") -> dict:
+    return {
         "source": "llm",
-        "score": 69,
+        "score": score,
         "band": "Medium",
-        "capped": True,
-        "must_gaps": ["Fictional PCI DSS compliance"],
+        "capped": capped,
+        "must_gaps": gaps,
         "requirements": [
             {
                 "text": "Fictional payments",
                 "must": True,
                 "verdict": "strong",
+                "evidence_line_id": line_id,
                 "evidence_text": "Led a fictional checkout.",
             },
-            {"text": "Fictional PCI DSS compliance", "must": True, "verdict": "gap"},
+            *({"text": g, "must": True, "verdict": "gap"} for g in gaps),
         ],
     }
-    html = templates.env.get_template("partials/fit_badge.html").render(fit=fit, jid=1, profile_id=1)
+
+
+def _badge(fit: dict, **ctx) -> str:
+    ctx.setdefault("jid", 7)
+    return templates.env.get_template("partials/fit_badge.html").render(fit=fit, profile_id=1, **ctx)
+
+
+def _lines(html: str, cls: str) -> list[str]:
+    """The visible text of each `p.line.<cls>` (tags stripped, whitespace collapsed)."""
+    found = re.findall(rf'<p class="line {cls}">(.*?)</p>', html, re.S)
+    return [" ".join(re.sub(r"<[^>]+>", " ", f).split()) for f in found]
+
+
+def test_fit_block_quotes_the_credited_line_and_names_the_cap():
+    """RA-6: one cap line in DESIGN.md's form, its requirement's own trailing period trimmed."""
+    html = _badge(_fit(69, ["Fictional PCI DSS compliance."]))
     assert 'class="onescore"' in html
     assert 'class="onescore-num" aria-hidden="true">69<' in html
     assert "sbar-cap" in html and "capped" in html
     assert "<q>Led a fictional checkout.</q>" in html
     assert "Fictional payments" in html
-    assert "Capped at 69" in html
-    assert "Fictional PCI DSS compliance" in html
+    assert 'href="/jobs/7?p=1#L4"' in html and ">[L4]</a>" in html  # RA-8: the token keeps the profile
+    assert _lines(html, "cap") == [
+        "Gap Capped at 69: Fictional PCI DSS compliance has no line in your resume."
+    ]
+    assert html.count("Capped") == 1
     first_pass = templates.env.get_template("partials/fit_badge.html").render(
         fit=None, jid=1, profile_id=1, match_score=74.4, skills=["Jira", "SQL"]
     )
@@ -72,6 +93,42 @@ def test_fit_block_quotes_the_credited_line_and_names_the_cap():
     assert "Closest overlap" in first_pass
     assert "Not deep-checked yet" not in first_pass
     assert "skillchips" not in first_pass
+
+
+def test_cap_line_names_the_first_gap_and_counts_the_rest():
+    """RA-6: with several missing must-haves the cap line names the first and counts the rest (singular, plural)."""
+    three = _badge(
+        _fit(49, ["Fictional market launch experience.", "Fictional travel.", "Fictional audits."])
+    )
+    assert _lines(three, "cap") == [
+        "Gap Capped at 49: Fictional market launch experience has no line in your resume, and 2 more."
+    ]
+    two = _badge(_fit(49, ["Fictional market launch experience..", "Fictional travel."]))
+    assert _lines(two, "cap") == [
+        "Gap Capped at 49: Fictional market launch experience has no line in your resume, and 1 more."
+    ]
+    for html in (three, two):
+        assert html.count("Capped") == 1 and "must-haves missing" not in html
+        assert html.count('class="line') == 2  # the cited line and the one cap line
+
+
+def test_no_gap_line_on_a_card_that_is_not_capped():
+    """RA-5: DESIGN.md allows a second line only when the score is capped."""
+    html = _badge(_fit(74, ["Fictional nice-to-have."], capped=False))
+    assert _lines(html, "cap") == []
+    assert "must-have" not in html.replace("must-haves backed", "")
+    assert html.count('class="line') == 1
+
+
+def test_no_invented_token_without_a_line_id_and_no_job_1_fallback():
+    """RA-20: a credited requirement with a quote but no line id shows no token (never a made-up [L4]); without a
+    job id the token never points at job 1."""
+    no_lid = _badge(_fit(81, [], capped=False, line_id=None))
+    assert "<q>Led a fictional checkout.</q>" in no_lid
+    assert 'class="tok"' not in no_lid and "[L4]" not in no_lid
+    no_job = templates.env.get_template("partials/fit_badge.html").render(fit=_fit(81, [], capped=False))
+    assert ">[L4]</a>" in no_job
+    assert "/jobs/1#" not in no_job and "pop-j1-" not in no_job
 
 
 STATS_A = {  # fictional index sizes
@@ -188,8 +245,10 @@ def test_brand_favicon_is_the_j_loupe():
     assert "#f05a4f" not in svg and "#46b873" not in svg
     macros = (STATIC.parent / "templates" / "_macros.html").read_text()
     assert "#f05a4f" not in macros and "#46b873" not in macros
-    assert (STATIC / "fonts" / "optician-sans.woff2").stat().st_size < 20_000
-    assert (STATIC / "fonts" / "OPTICIAN-SANS-LICENSE.md").exists()
+    assert not (STATIC / "fonts" / "optician-sans.woff2").exists()  # the v1 face is deleted (D11, RD-D11-1)
+    assert (STATIC / "fonts" / "OFL-public-sans.txt").exists() and (
+        STATIC / "fonts" / "OFL-atkinson-mono.txt"
+    ).exists()
 
 
 def test_stylesheet_requests_nothing_external():

@@ -1,16 +1,16 @@
 {% extends "base.html" %}
-{% from "_macros.html" import icon, cbar, source_badges, gauge, vmark, meter %}
+{% from "_macros.html" import icon, cbar, score, verdict, meter %}
 {% block title %}{{ job.title }} at {{ job.company_name }} · JobLens{% endblock %}
 {% block description %}{{ job.title }} at {{ job.company_name }}{% if job.location_raw %}, {{ job.location_raw }}{% endif %}. Ranked and explained by JobLens.{% endblock %}
 {% block robots %}{% if profile_id or job.private %}<meta name="robots" content="noindex">{% endif %}{% endblock %}
-{% block head %}<link rel="stylesheet" href="{{ static('fit.css') }}"><script src="{{ static('fitmap.js') }}" defer></script>{% endblock %}
+{% block head %}<link rel="stylesheet" href="{{ static('fit.css') }}">{% endblock %}
 {% block main %}
 {%- set sc = job.score -%}
 {%- set fit = job.fit -%}
 {%- set wp = workplace_label(job.workplace) -%}
-{%- set VERDICT = {"strong": "Strong", "partial": "Partial", "gap": "Gap"} -%}
 <div class="wrap job-page">
-  <p class="crumbs">{% if profile_id %}<a href="/p/{{ profile_id }}/feed">Your ranked jobs</a>{% else %}<a href="/jobs/sample">Your ranked jobs</a>{% endif %} / {{ job.company_name }}</p>
+  {#- RA-29: a visitor without a profile came from (or can go to) the public sample feed, not "your" jobs. -#}
+  <p class="crumbs">{% if profile_id %}<a href="/p/{{ profile_id }}/feed">Your ranked jobs</a>{% else %}<a href="/jobs/sample">Sample feed</a>{% endif %} / {{ job.company_name }}</p>
 
   <div class="jobhead">
     <div>
@@ -35,94 +35,45 @@
     <div class="actions">
       {% if job.apply_url %}<a class="btn btn-primary" href="{{ job.apply_url }}" rel="noopener nofollow" target="_blank">Apply on the original site {{ icon("external") }}<span class="visually-hidden"> (opens in a new tab)</span></a>{% endif %}
       <a class="btn btn-secondary fit-report-link" href="/jobs/{{ job.id }}/fit">{{ icon("lens") }} Full fit report</a>
-      {% with job_id = job.id, status = saved_status, error = None, nxt = "/jobs/" ~ job.id ~ ("?p=" ~ profile_id if profile_id else ""), title = job.title %}{% include "partials/save_button.html" %}{% endwith %}
+      {% with job_id = job.id, status = saved_status, error = None, nxt = "/jobs/" ~ job.id ~ ("?p=" ~ profile_id if profile_id else ""), title = job.title, variant = "text" %}{% include "partials/save_button.html" %}{% endwith %}
     </div>
   </div>
 
-  {% if job.closed_at %}<p class="banner banner-gap job-banner">This posting has closed. It stays here so your tracker still makes sense.</p>
+  {% if job.closed_at %}<p class="banner banner-closed job-banner">This posting has closed. It stays here so your tracker still makes sense.</p>
   {% elif not job.visible %}<p class="banner banner-muted job-banner">This posting is more than 45 days old, so it's hidden from feeds.</p>{% endif %}
 
   <div class="report-grid">
     <div class="report-main">
       {% if fit and fit.requirements %}
-      {%- set kind = BAND_CLASS.get(fit.band, "gap") -%}
+      {#- RA-13 (DR-022): one score per job, the same score() macro the feed and the report use, and the report's
+          evidence-map rows (partials/evidence_map.html, with the line ids the citation tokens link to). -#}
       {%- set gaps = fit.must_gaps or [] -%}
-      {%- set cap = (CAP_ONE_GAP if gaps|length == 1 else CAP_MULTI_GAP) if gaps else none -%}
-      {%- set reqs_all = [] -%}{%- for r in fit.requirements %}{% set _ = reqs_all.append(dict(r, rid="R" ~ loop.index)) %}{% endfor -%}
-      {%- set LT = {} -%}{%- for r in reqs_all if r.evidence_line_id and r.evidence_text %}{% set _ = LT.update({r.evidence_line_id|string: r.evidence_text}) %}{% endfor -%}
-      {%- set rlines = [] -%}{%- for lid, txt in LT.items() %}{% set _ = rlines.append({"id": lid, "n": (lid|replace("L", ""))|int(0), "text": txt}) %}{% endfor -%}
-      {%- set counts = {"strong": reqs_all|selectattr("verdict", "equalto", "strong")|list|length, "partial": reqs_all|selectattr("verdict", "equalto", "partial")|list|length, "gap": reqs_all|selectattr("verdict", "equalto", "gap")|list|length} -%}
-      {%- set musts = reqs_all|selectattr("must")|list -%}
-      {%- set nices = reqs_all|rejectattr("must")|list -%}
-      <section class="panel fit-summary-panel" aria-labelledby="sum-h">
-        <div class="summary">
-          <div class="biggauge v-{{ kind }}" data-draw role="img" aria-label="Fit score {{ fit.score }} out of 100, {{ (fit.band or '')|lower }} fit{% if cap %}, capped at {{ cap }} because {{ 'one must-have is' if gaps|length == 1 else gaps|length ~ ' must-haves are' }} missing{% endif %}">
-            {{ gauge(fit.score, kind, cap=cap, big=True) }}
-            {% if cap %}<span class="caplab" aria-hidden="true">cap {{ cap }}</span>{% endif %}
-            <p class="bignum" aria-hidden="true" data-count="{{ fit.score }}">{{ fit.score }}</p>
-            <p class="bigband" aria-hidden="true">{{ fit.band }} fit{% if fit.capped %}, capped{% endif %}</p>
+      {%- set cap_val = (CAP_ONE_GAP if gaps|length == 1 else CAP_MULTI_GAP) if gaps else none -%}
+      {%- set reqs = fit.requirements -%}
+      {%- set n_must = reqs|selectattr("must")|list|length -%}
+      {%- set counts = {"strong": reqs|selectattr("verdict", "equalto", "strong")|list|length, "partial": reqs|selectattr("verdict", "equalto", "partial")|list|length, "gap": reqs|selectattr("verdict", "equalto", "gap")|list|length} -%}
+      {%- set emap_rows = [] -%}
+      {%- for r in reqs %}{% set lid = (r.evidence_line_id or r.evidence_line or "")|string %}{% set _ = emap_rows.append({"text": r.text, "must": r.must, "verdict": r.verdict, "lid": lid if (lid and r.evidence_text) else none, "quote": r.evidence_text, "reason": r.reason}) %}{% endfor -%}
+      <section class="panel fit-sum" aria-labelledby="sum-h">
+        <div class="jsum">
+          {{ score(fit.score, "checked", cap_val if fit.capped else none) }}
+          <div class="jsum-text">
+            <h2 class="h2" id="sum-h">What they ask, what you have</h2>
+            <p class="sub">{{ reqs|length }} requirement{{ "s" if reqs|length != 1 else "" }} found in the posting, {{ n_must }} of them must-haves. Each verdict cites the resume line it rests on.</p>
+            <div class="tallies">
+              {{ verdict("strong", counts.strong ~ " strong") }}
+              {{ verdict("partial", counts.partial ~ " partial") }}
+              {{ verdict("gap", counts.gap ~ (" gap" if counts.gap == 1 else " gaps")) }}
+            </div>
           </div>
-          <div class="sum-text">
-            <h2 class="h2" id="sum-h">{{ fit.band }} fit after the deep check</h2>
-            <p>{{ reqs_all|length }} requirements found in the posting, {{ musts|length }} of them must-haves. Each verdict cites the resume line it rests on.</p>
-            <ul class="tally" aria-label="Verdicts">
-              <li class="v-strong">{{ vmark("strong", word=False) }}<b>{{ counts.strong }}</b> strong</li>
-              <li class="v-partial">{{ vmark("partial", word=False) }}<b>{{ counts.partial }}</b> partial</li>
-              <li class="v-gap">{{ vmark("gap", word=False) }}<b>{{ counts.gap }}</b> {{ "gap" if counts.gap == 1 else "gaps" }}</li>
-            </ul>
-            {% if gaps %}
-            <p class="capnote">{% if fit.capped %}The score is <strong>capped at {{ cap }}</strong> because {% endif %}{{ gaps|length }} must-have{{ "s have" if gaps|length > 1 else " has" }} no support in your resume: {% for g in gaps %}<q class="gap-q">{{ g|trim|trim(".") }}</q>{% if not loop.last %}; {% endif %}{% endfor %}.{% if fit.capped %} Without the cap it would be higher, but a missing must-have usually ends an application early.{% else %} A missing must-have usually ends an application early.{% endif %}</p>
-            {% else %}
-            <p class="capnote capnote-ok">No must-have is missing. Each line below shows the resume text the verdict rests on.</p>
-            {% endif %}
-          </div>
+          {% with cap = cap_val, capped = fit.capped, raw = none %}{% include "partials/fit_capnote.html" %}{% endwith %}
         </div>
       </section>
 
-      <section class="panel fm" id="evidence" aria-labelledby="ev-h">
-        <div class="panel-head">
-          <div>
-            <h2 class="h2" id="ev-h">Evidence map</h2>
-            <p>Each verdict cites the resume line behind it<span class="hover-only">; point at a requirement to trace its line</span>. Credit without a cited line is removed automatically.</p>
-          </div>
-          <div class="mapfilters" role="group" aria-label="Show requirements" hidden>
-            <button type="button" aria-pressed="true" data-f="all">All</button>
-            <button type="button" aria-pressed="false" data-f="must">Must-haves</button>
-            <button type="button" aria-pressed="false" data-f="gap">Gaps</button>
-          </div>
-        </div>
-        <div class="wiremap" id="wiremap" data-fitmap>
-          <svg class="wires" aria-hidden="true" focusable="false"></svg>
-          <div class="col-reqs">
-            <p class="col-label">What the job asks</p>
-            {% for group, reqs in [("Must-haves", musts), ("Nice to have", nices)] %}{% if reqs %}
-            <h3 class="group-label req-group">{{ group }} <span class="count">({{ reqs|length }})</span></h3>
-            <ol class="reqs">
-              {% for r in reqs %}
-              {%- set lid = (r.evidence_line_id|string) if r.evidence_line_id else "" -%}
-              <li class="reqcard v-{{ r.verdict }}{% if r.must %} is-must{% endif %}" tabindex="0" data-id="{{ r.rid }}" data-ev="{{ lid if lid in LT else '' }}"{% if r.must %} data-must="1"{% endif %}>
-                {{ vmark(r.verdict, word=False) }}
-                <p class="rt">{{ r.text }}</p>
-                <p class="rmeta"><span class="vword">{{ VERDICT.get(r.verdict, r.verdict|capitalize) }}</span>{% if r.reason %}<span>{{ fit_reason(r.reason) }}</span>{% endif %}<span class="cites">Cites: {{ lid or "no line" }}</span></p>
-                {% if r.evidence_text %}<p class="cite-inline">{% if lid %}<strong>{{ lid }}</strong> {% endif %}{{ r.evidence_text }}</p>
-                {% else %}<p class="cite-inline cite-none">No line in your resume supports this.</p>{% endif %}
-              </li>
-              {% endfor %}
-            </ol>
-            {% endif %}{% endfor %}
-          </div>
-          <div class="gutter" aria-hidden="true"></div>
-          <div class="col-lines">
-            <p class="col-label">What your resume says</p>
-            {% if rlines %}
-            <ol class="rlines">
-              {% for ln in rlines|sort(attribute="n") %}<li class="rline" data-id="{{ ln.id }}"><span class="lid">{{ ln.id }}</span>{{ ln.text }}</li>{% endfor %}
-            </ol>
-            {% else %}
-            <p class="fm-none">No line of your resume earned credit for this job.</p>
-            {% endif %}
-          </div>
-        </div>
+      <section class="panel" id="evidence" aria-labelledby="ev-h">
+        <h2 class="h2" id="ev-h">Evidence map</h2>
+        <p class="sub">The posting's requirements in its own order, each joined to the resume line that backs it. Credit without a cited line is removed automatically.</p>
+        {% include "partials/evidence_map.html" %}
       </section>
 
       <section class="panel fit-cta" aria-labelledby="cta-h">
@@ -134,8 +85,9 @@
       <section class="panel state fm-empty" id="evidence" aria-labelledby="ev-h">
         <h2 class="h2" id="ev-h">Evidence map</h2>
         {% if fit %}
-          <p>The deep check gave this job a <strong>{{ fit.band }}</strong> band ({{ fit.score }}) from the first-pass score. There are no resume citations because {{ "you turned the AI step off for this upload" if not use_llm else "the AI step was unavailable for this job" }}.</p>
-        {% elif profile_id %}
+          {#- RA-18: no requirements came back, so the score is the estimate: say "estimate", never a v1 fit label -#}
+          <p>The deep check couldn't cite your resume for this job, so its score stays an estimate ({{ fit.score }}). There are no resume citations because {{ "you turned the AI step off for this upload" if not use_llm else "the AI step was unavailable for this job" }}.</p>
+      {% elif profile_id %}
           {%- set spent = trial is defined and trial and trial.is_guest and trial.remaining is not none and trial.remaining <= 0 %}
           <p>No deep check for this job yet. Check it now: each requirement gets a verdict and the resume line behind it.{% if spent %} You've used today's {{ GUEST_DAILY_LIMIT|default(3) }} deep checks, so it will show the estimate and your closest resume lines until you sign in (free) or the checks reset at midnight UTC.{% endif %}</p>
           <div class="state-actions">

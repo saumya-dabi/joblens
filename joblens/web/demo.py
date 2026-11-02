@@ -114,13 +114,22 @@ def _warm(data: bytes, as_of: tuple[int, int], db_path: str | None) -> None:
         log.warning("demo warm-up ranking failed", exc_info=True)
 
 
-def warm(as_of: tuple[int, int], db_path: str | None = None) -> bool:
-    """Parse the sample (and warm the ranking caches for `db_path`) in a daemon thread, once per month per process,
-    so the first demo click after a restart is fast. Called from the landing page. True when it started a thread."""
+def claim_warm(as_of: tuple[int, int]) -> bool:
+    """Take the month's demo warm-up for the caller (once per month per process). The API's startup warm-up claims
+    it and runs the pre-check as its own sequential step, so the landing page never starts a second ranking next to
+    it. True when the caller got it."""
     with _warm_lock:
         if as_of in _warm_started:
             return False
         _warm_started.add(as_of)
+        return True
+
+
+def warm(as_of: tuple[int, int], db_path: str | None = None) -> bool:
+    """Parse the sample (and warm the ranking caches for `db_path`) in a daemon thread, once per month per process,
+    so the first demo click after a restart is fast. Called from the landing page. True when it started a thread."""
+    if not claim_warm(as_of):
+        return False
     threading.Thread(
         target=_warm, args=(_sample_bytes(), as_of, db_path), name="demo-warm", daemon=True
     ).start()
@@ -330,7 +339,11 @@ def seed_demo_rerank(conn: Any, profile_id: int) -> bool:
 
 
 def sample_deep_state(items: list[dict[str, Any]], fits: dict[int, dict[str, Any]]) -> dict[str, Any]:
-    """Build the `deep` dictionary for sample.html, matching deep_check.html's contract."""
+    """Build the `deep` dictionary for sample.html, matching deep_check.html's contract. `fits` must be exactly the
+    fits the cards show (the rerank window's), so the bar counts the cards that render as checked (RA-4)."""
+    from joblens.match.rerank_jobs import top_n_setting
+
+    window = min(top_n_setting(), len(items)) if items else top_n_setting()
     n_checked = len(fits)
     s80 = sum(1 for f in fits.values() if (f.get("score") or 0) >= 80)
     s60 = sum(1 for f in fits.values() if 60 <= (f.get("score") or 0) < 80)
@@ -342,7 +355,7 @@ def sample_deep_state(items: list[dict[str, Any]], fits: dict[int, dict[str, Any
         st = "none"
     elif n_fallback == n_checked:
         st = "fallback"
-    elif n_fallback > 0 or n_checked < min(10, len(items)):
+    elif n_fallback > 0:  # "N jobs fell back to the estimate" only when some did
         st = "partial"
     else:
         st = "done"
@@ -350,7 +363,7 @@ def sample_deep_state(items: list[dict[str, Any]], fits: dict[int, dict[str, Any
     return {
         "status": st,
         "n_done": n_checked,
-        "n_total": min(10, len(items)) if items else 10,
+        "n_total": window,
         "fits": fits,
         "counts": {
             "r80": s80,

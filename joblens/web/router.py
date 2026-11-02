@@ -24,6 +24,7 @@ from fastapi.templating import Jinja2Templates
 from pydantic import ValidationError
 
 from joblens.match import api as match_api
+from joblens.match import rerank_jobs
 from joblens.match.jdfit.engine import CAP_MULTI_GAP, CAP_ONE_GAP
 from joblens.profile import api as profile_api
 from joblens.profile import store as profile_store
@@ -33,6 +34,7 @@ from joblens.trial import GUEST_DAILY_LIMIT
 from joblens.userjobs import api as userjobs_api
 from joblens.userjobs import store as userjobs_store
 from joblens.web import demo as web_demo
+from joblens.web import notes as web_notes
 from joblens.web import stats as web_stats
 from joblens.web import view
 
@@ -55,12 +57,13 @@ templates.env.globals.update(
     yours_label=view.yours_label,
     fallback_reason=view.fallback_reason,
     fit_reason=view.fit_reason,
-    BAND_CLASS=view.BAND_CLASS,
     STATUS_LABELS=view.STATUS_LABELS,
-    # the cap gauge marks the must-have caps and the free-check meter counts dots from the real limits
+    # the score bar's cap tick marks the must-have caps and the free-check meter counts dots from the real limits
     CAP_ONE_GAP=CAP_ONE_GAP,
     CAP_MULTI_GAP=CAP_MULTI_GAP,
     GUEST_DAILY_LIMIT=GUEST_DAILY_LIMIT,
+    reset_countdown=view.reset_countdown,
+    date_label=view.date_label,
 )
 
 router = APIRouter(include_in_schema=False)
@@ -110,8 +113,15 @@ templates.env.globals["pop_id"] = pop_id
 
 
 class PageError(Exception):
-    def __init__(self, status: int, title: str, message: str, cta: tuple[str, str] | None = None):
-        self.status, self.title, self.message, self.cta = status, title, message, cta
+    def __init__(
+        self,
+        status: int,
+        title: str,
+        message: str,
+        cta: tuple[str, str] | None = None,
+        invite: str | None = None,  # D13: the sign-in invitation moment this page is (web_notes.INVITES)
+    ):
+        self.status, self.title, self.message, self.cta, self.invite = status, title, message, cta, invite
 
 
 def is_htmx(request: Request) -> bool:
@@ -169,25 +179,73 @@ def render(request: Request, name: str, code: int = 200, **ctx: Any) -> HTMLResp
     nav_profile_id = ctx.get("profile_id") or _latest_profile_id(request, sid)
     base = {
         "settings": settings,
-        # privacy/account copy: "oracle-india" or "aws-mumbai" (JOBLENS_HOSTING_REGION)
-        "hosting_region": settings.hosting_region,
         "canonical": settings.absolute_url(request.url.path),
+        # privacy/account copy: "oracle-india" or "aws-mumbai" (JOBLENS_HOSTING_REGION, W5-R1); flipped at the cutover
+        "hosting_region": settings.hosting_region,
         "og_image": settings.absolute_url(
             _static_url("og.png")
         ),  # versioned: edge caches keep unversioned PNGs a day
         "nav_profile_id": nav_profile_id,
         "has_session": bool(sid),
         # QA-26: the top bar's "Sign in" shows for every guest on every page, not only where the meter is
-        "signed_in": _session_user_id(request, sid) is not None,
+        "signed_in": False,
+        "account": None,
         "path": request.url.path,
         "htmx": is_htmx(request),
         "demo_profile": bool(sid) and _is_demo_profile(request, nav_profile_id),
     }
+    uid = _session_user_id(request, sid)
+    if uid is not None:
+        base["signed_in"] = True
+        base["account"] = _account_brief(request, uid)
     base.update(ctx)
-    return templates.TemplateResponse(request, name, base, status_code=code)
+    resp = templates.TemplateResponse(request, name, base, status_code=code)
+    # D13: an invitation or welcome line shown now is remembered (jl_notes), so each shows at most once
+    shown = [n["key"] for n in base.get("notes") or [] if n.get("kind") in ("invite", "welcome")]
+    web_notes.remember(resp, request, shown)
+    return resp
 
 
-def error_page(request: Request, err: PageError) -> HTMLResponse:
+def _supa_backup(request: Request) -> bool:
+    """True only while the encrypted Supabase backup actually runs: the same fact as /healthz `supa.enabled` (audit
+    SA-12), read once per request through the health probe (sqlite only). Drives every Supabase sentence (I1)."""
+    if not hasattr(request.state, "supa_backup"):
+        probe = getattr(request.app.state, "health", None)
+        try:
+            request.state.supa_backup = bool(probe and probe.supa_enabled())
+        except Exception:  # pragma: no cover - the copy then says "not switched on yet", the safe claim
+            log.exception("supa status failed")
+            request.state.supa_backup = False
+    return request.state.supa_backup
+
+
+def _append_html(out: HTMLResponse, extra: str) -> HTMLResponse:
+    """`out` with `extra` appended to its body, keeping every header (repeated Set-Cookie included, M2)."""
+    body = bytes(out.body) + extra.encode()
+    new = HTMLResponse(body, status_code=out.status_code, background=out.background)
+    new.raw_headers = [(k, v) for k, v in out.raw_headers if k.lower() != b"content-length"]
+    new.raw_headers.append((b"content-length", str(len(body)).encode()))
+    return new
+
+
+def _invite_notes(request: Request, key: str, nxt: str, *, signed_in: bool) -> list[dict[str, Any]]:
+    """D13: the guest sign-in invitation for moment `key`, unless the user is signed in or has seen it already."""
+    if signed_in or key in web_notes.seen(request):
+        return []
+    return [web_notes.invite(key, nxt)]
+
+
+def _account_brief(request: Request, uid: int) -> dict[str, str] | None:
+    """The top-bar account menu's facts (DESIGN.md Top bar): the email and the initial on the account button."""
+    row = _db(request).execute("SELECT email, display_name FROM users WHERE id = ?", (uid,)).fetchone()
+    if row is None:
+        return None
+    email, name = row[0] or "", row[1] or ""
+    return {"email": email, "name": name, "initial": view.initial(name, email)}
+
+
+def error_page(request: Request, err: PageError, **extra: Any) -> HTMLResponse:
+    notes = _invite_notes(request, err.invite, "/start", signed_in=False) if err.invite else []
     return render(
         request,
         "error.html",
@@ -196,7 +254,9 @@ def error_page(request: Request, err: PageError) -> HTMLResponse:
         message=err.message,
         cta=err.cta,
         status_code=err.status,
+        notes=notes,
         _sid=None,
+        **extra,
     )
 
 
@@ -207,16 +267,26 @@ def _no_session() -> PageError:
         "Guest sessions last 24 hours, and this one has ended or was deleted. Upload your resume again to get a"
         " fresh ranked feed.",
         ("/start", "Upload a resume"),
+        invite="ended",
     )
 
 
 def _not_found(what: str = "page") -> PageError:
+    """DESIGN.md states: the 404 is "This page isn't here", one sentence and links (error.html), no buttons."""
     return PageError(
         404,
-        "Nothing here",
+        "This page isn't here",
         f"We couldn't find that {what}. It may have expired with a guest session, or the link is wrong.",
-        ("/", "Go to the start"),
     )
+
+
+def _retry_href(request: Request) -> str:
+    """The failing request's own path and query, for the 500 page's "Try again". Only a same-site absolute path
+    (never `//host` or `/\\host`, which browsers read as another host); anything else retries from the start."""
+    path = request.url.path or ""
+    if not path.startswith("/") or path.startswith("//") or path.startswith("/\\"):
+        return "/"
+    return path + (f"?{request.url.query}" if request.url.query else "")
 
 
 def _owned_profile(request: Request, profile_id: int) -> tuple[str, sqlite3.Row]:
@@ -259,15 +329,49 @@ def _saved_map(request: Request, job_ids: list[int]) -> dict[int, str]:
 # ------------------------------------------------------------------------------------------------ static pages
 
 
+def _returning(request: Request) -> tuple[Response | None, list[dict[str, Any]]]:
+    """Spec §7 on `/` (Plan D D13): a signed-in user with a profile goes to their feed (303); a guest with a live
+    session and a profile gets the "Continue where you left off" bar. Crawlers, guests without a session and
+    `/?landing=1` (the footer's way back to the landing) get the plain landing."""
+    if is_crawler_or_landing(request):
+        return None, []
+    sid = _sid(request)
+    if sid is None:
+        return None, []
+    pid = _latest_profile_id(request, sid)
+    if pid is None:
+        return None, []
+    if _session_user_id(request, sid) is not None:
+        return _redirect(f"/p/{pid}/feed"), []
+    row = _db(request).execute("SELECT expires_at FROM sessions WHERE id = ?", (sid,)).fetchone()
+    left = web_notes.time_left(row[0] if row else None)
+    if left is None:
+        return None, []
+    note = {
+        "kind": "continue",
+        "href": f"/p/{pid}/feed",
+        "left": left,
+        "demo": _is_demo_profile(request, pid),
+    }
+    return None, [note]
+
+
+def is_crawler_or_landing(request: Request) -> bool:
+    return web_notes.is_crawler(request) or request.query_params.get("landing") == "1"
+
+
 @router.get("/", response_class=HTMLResponse)
 def landing(request: Request):
+    away, notes = _returning(request)
+    if away is not None:
+        return away
     settings = request.app.state.settings
     stats = web_stats.index_stats(match_api._read_conn(request), key=str(settings.db_path))
     # Parse the sample and warm the ranking caches in the background, so the first demo click (and the first
     # upload) after a restart is fast. Not under pytest: a warm-up ranking would load the real embedder.
     warm_db = None if os.environ.get("PYTEST_CURRENT_TEST") else str(settings.db_path)
     web_demo.warm(profile_api._as_of(), warm_db)
-    return render(request, "landing.html", stats=stats, page="home")
+    return render(request, "landing.html", stats=stats, page="home", notes=notes)
 
 
 # The browser extension downloads as static/extension/joblens-extension-<version>.zip, built from extension/ by
@@ -279,6 +383,18 @@ def _extension_download() -> tuple[str, str]:
     """(version, versioned /static URL of the zip) for the browser extension, read from extension/manifest.json."""
     version = json.loads(EXTENSION_MANIFEST.read_text(encoding="utf-8"))["version"]
     return version, _static_url(f"extension/joblens-extension-{version}.zip")
+
+
+def _sign_in_providers(request: Request) -> list[dict[str, Any]]:
+    """Google, GitHub, LinkedIn: a working sign-in button when the provider's client id and secret are configured,
+    "coming soon" otherwise (one rule for all three; joblens.auth.providers.credentials)."""
+    from joblens.auth.providers import PROVIDERS, credentials
+
+    settings = request.app.state.settings
+    return [
+        {"id": p.id, "name": p.name, "enabled": credentials(settings, p.id) is not None}
+        for p in PROVIDERS.values()
+    ]
 
 
 @router.get("/connect", response_class=HTMLResponse)
@@ -301,15 +417,56 @@ def connect_page(request: Request):
         _sid=sid,
         page="connect",
         connect_profile_id=_latest_profile_id(request, sid),
+        sign_in_providers=_sign_in_providers(request),
         extension_version=extension_version,
         extension_zip_url=extension_zip_url,
         my_jobs=mine,
     )
 
 
+# ------------------------------------------------------------------------------------------------ account (D12)
+
+
+def _account_methods(request: Request, linked: set[str], last_one: bool) -> list[dict[str, Any]]:
+    """Google, GitHub, LinkedIn on /account: linked (remove, unless it is the last one: A4 refuses that) or not
+    (add through A4's link mode when the provider has keys, "coming soon" otherwise)."""
+    return [
+        {**p, "linked": p["id"] in linked, "removable": p["id"] in linked and not last_one}
+        for p in _sign_in_providers(request)
+    ]
+
+
+@router.get("/account", response_class=HTMLResponse)
+def account_page(request: Request):
+    """Spec §7 account page (signed in only; a guest goes to /connect to sign in)."""
+    sid = _sid(request)
+    uid = _session_user_id(request, sid)
+    if uid is None:
+        return _redirect("/connect#signin")
+    from joblens.auth import store as auth_store
+
+    conn = _db(request)
+    info = auth_store.user_info(conn, uid)
+    if info is None:  # pragma: no cover - a session row always has its user (ON DELETE CASCADE)
+        return _redirect("/connect#signin")
+    linked = set(info["providers"])
+    row = conn.execute("SELECT MAX(created_at) FROM sessions WHERE user_id = ?", (uid,)).fetchone()
+    return render(
+        request,
+        "account.html",
+        _sid=sid,
+        page="account",
+        user=info,
+        methods=_account_methods(request, linked, last_one=len(linked) <= 1),
+        last_sign_in=row[0] if row else None,
+        supa_backup=_supa_backup(request),
+        counts=profile_store.session_data_counts(conn, sid) if sid else {},
+    )
+
+
 @router.get("/privacy", response_class=HTMLResponse)
 def privacy_page(request: Request):
-    return render(request, "privacy.html", page="privacy")
+    return render(request, "privacy.html", page="privacy", supa_backup=_supa_backup(request))
 
 
 @router.api_route("/terms", methods=["GET", "HEAD"], response_class=HTMLResponse)
@@ -398,6 +555,9 @@ def _start_demo(request: Request, *, replace: bool) -> Response:
     current = _latest_profile_id(request, sid)
     if current is not None and _is_demo_profile(request, current):
         return _redirect(f"/p/{current}/feed")
+    if current is not None and _session_user_id(request, sid) is not None:
+        # D13 (Plan A: the demo never replaces a signed-in user's own profile): show the public sample instead
+        return _redirect("/jobs/sample")
     if current is not None and not replace:
         return render(
             request,
@@ -646,21 +806,36 @@ def _filter_query(f: dict[str, Any]) -> str:
     return urlencode(pairs)
 
 
-def _deep_state(request: Request, profile_id: int) -> dict[str, Any]:
+def _deep_state(
+    request: Request,
+    profile_id: int,
+    window_ids: list[int] | None = None,
+    page_ids: list[int] | None = None,
+) -> dict[str, Any]:
+    """The deep-check bar's state AND the fits the cards show (audit RA-4: one set for both).
+
+    Fits come from the profile's rerank row. A demo profile whose row holds none (created on a cold cache, or no row
+    at all) shows the cached real sample fits, but only for the rerank window: the row's job ids, else the first
+    top-N of `window_ids` (page 1 in Stage 2 order). With `page_ids`, only fits for jobs on the page count, so the
+    bar's "Checked N" is exactly the number of cards that render as checked."""
     # Read-only (RA-27): the demo's rerank_jobs row is seeded once, when /demo creates the profile.
     body = match_api.get_rerank(profile_id, request)
-    fits = [it["fit"] for it in body.get("items", []) if it.get("fit")]
-    if _is_demo_profile(request, profile_id) and not fits:
-        sample_ids = [int(it["job_id"]) for it in body.get("items", []) if it.get("job_id")]
-        demo_fits = web_demo.get_sample_fits(_db(request), sample_ids)
+    fits_by_id = {int(it["job_id"]): it["fit"] for it in body.get("items", []) if it.get("fit")}
+    if (
+        _is_demo_profile(request, profile_id)
+        and not fits_by_id
+        and body.get("status", "none") not in rerank_jobs.ACTIVE
+    ):
+        window = [int(it["job_id"]) for it in body.get("items", []) if it.get("job_id")]
+        window = window or list(window_ids or [])[: rerank_jobs.top_n_setting()]
+        demo_fits = web_demo.get_sample_fits(_db(request), window)
         if demo_fits:
-            fits = list(demo_fits.values())
-            body = {
-                "status": "done",
-                "n_done": len(demo_fits),
-                "n_total": len(demo_fits),
-                "items": [{"job_id": jid, "fit": f} for jid, f in demo_fits.items()],
-            }
+            fits_by_id = {int(j): f for j, f in demo_fits.items()}
+            body = {"status": "done", "n_done": len(demo_fits), "n_total": len(demo_fits), "items": []}
+    if page_ids is not None:
+        on_page = set(page_ids)
+        fits_by_id = {j: f for j, f in fits_by_id.items() if j in on_page}
+    fits = list(fits_by_id.values())
 
     from joblens.auth.store import session_for_token, session_user
     from joblens.main import client_ip
@@ -693,7 +868,7 @@ def _deep_state(request: Request, profile_id: int) -> dict[str, Any]:
         "n_done": body.get("n_done") or 0,
         "n_total": body.get("n_total") or body.get("top_n") or 10,
         "error": body.get("error"),
-        "fits": {it["job_id"]: it["fit"] for it in body.get("items", []) if it.get("fit")},
+        "fits": fits_by_id,
         "counts": {
             "High": sum(1 for f in fits if f.get("band") == "High"),
             "Medium": sum(1 for f in fits if f.get("band") == "Medium"),
@@ -740,14 +915,19 @@ def feed_page(
         source=f["source"] or None,
     )
     items = body["items"]
-    if _is_demo_profile(request, profile_id):
-        missing_ids = [int(it["job_id"]) for it in items if not it.get("fit")]
-        if missing_ids:
-            demo_fits = web_demo.get_sample_fits(_db(request), missing_ids)
-            for it in items:
-                jid = int(it["job_id"])
-                if not it.get("fit") and jid in demo_fits:
-                    it["fit"] = demo_fits[jid]
+    stage2_ids = [int(it["job_id"]) for it in items]
+    # RA-4: the cards show exactly the fits the bar counts; RA-3: page 1 is ordered by the score each card shows
+    # (the rerank window sits inside page 1, so later pages keep Stage 2 order).
+    deep = _deep_state(
+        request,
+        profile_id,
+        window_ids=stage2_ids if offset == 0 else [],
+        page_ids=stage2_ids,
+    )
+    for it in items:
+        it["fit"] = deep["fits"].get(int(it["job_id"]))
+    if offset == 0:
+        items = view.order_by_shown_score(items)
     ids = [int(it["job_id"]) for it in items]
     saved = _saved_map(request, ids)
     for it in items:
@@ -762,11 +942,11 @@ def feed_page(
         "next_offset": offset + PAGE_SIZE if offset + PAGE_SIZE < body["total"] else None,
         "filters": f,
         "filter_query": _filter_query(f),
-        "deep": _deep_state(request, profile_id),
+        "deep": deep,
         "use_llm": _use_llm(request, profile_id),
         "your_jobs": body.get("your_jobs") or [],
         "your_jobs_total": body.get("your_jobs_total") or 0,
-        "ids": ",".join(str(i) for i in ids),
+        "ids": ",".join(str(i) for i in stage2_ids),  # Stage 2 order: the bar's window fallback reads it
         "sources": (stats or {}).get("sources", []),
         "timing": body.get("timing_ms", {}),
         "SENIORITIES": SENIORITIES,
@@ -775,14 +955,62 @@ def feed_page(
         return render(request, "partials/feed_more.html", _sid=sid, **ctx)
     if is_htmx(request) and request.headers.get("hx-target") == "results":
         return render(request, "partials/feed_results.html", _sid=sid, **ctx)
+    if not is_htmx(request) and offset == 0:
+        ctx["notes"] = _feed_notes(request, sid, profile_id)
     return render(request, "feed.html", _sid=sid, **ctx)
 
 
+def _feed_notes(request: Request, sid: str, profile_id: int) -> list[dict[str, Any]]:
+    """D13 on a full feed render: a signed-in user's "Welcome back" once per visit (Plan A A3 prev_seen), or a
+    guest's sign-in invitation on the first feed (never on the demo: sign-in doesn't keep the demo)."""
+    nxt = f"/p/{profile_id}/feed"
+    uid = _session_user_id(request, sid)
+    if uid is None:
+        if _is_demo_profile(request, profile_id):
+            return []
+        return _invite_notes(request, "feed", nxt, signed_in=False)
+    from joblens.auth import store as auth_store
+
+    prev = auth_store.prev_seen(_db(request), uid)
+    if not prev:
+        return []
+    key = web_notes.welcome_key(uid, prev)
+    if key in web_notes.seen(request):
+        return []
+    try:
+        n = match_api.new_matches_since(request, profile_id, prev)
+    except Exception:  # pragma: no cover - the greeting is optional; the feed has already rendered
+        log.exception("new matches count failed")
+        return []
+    row = _db(request).execute("SELECT display_name, email FROM users WHERE id = ?", (uid,)).fetchone()
+    first = view.first_name(row[0], row[1]) if row else ""
+    return [
+        {
+            "kind": "welcome",
+            "key": key,
+            "next": nxt,
+            "first": first,
+            "n": n,
+            "since": web_notes.since_label(prev),
+        }
+    ]
+
+
 def _deep_response(
-    request: Request, profile_id: int, sid: str, ids: str, f: dict[str, Any], message: str | None = None
+    request: Request,
+    profile_id: int,
+    sid: str,
+    ids: str,
+    f: dict[str, Any],
+    message: str | None = None,
+    *,
+    poll: bool = False,
 ):
     id_list = [int(x) for x in ids.split(",") if x.strip().isdigit()][:100]
-    deep = _deep_state(request, profile_id)
+    deep = _deep_state(request, profile_id, window_ids=id_list, page_ids=id_list or None)
+    # The bar polls only while a check runs, so a poll that finds it finished is the moment the new checked scores
+    # land: reload the results once so page 1 is ordered by them (RA-3). The reloaded bar doesn't poll: no loop.
+    reload_results = poll and deep["status"] not in rerank_jobs.ACTIVE
     return render(
         request,
         "partials/deep_check.html",
@@ -795,6 +1023,7 @@ def _deep_response(
         message=message,
         filters=f,
         filter_query=_filter_query(f),
+        reload_results=reload_results,
     )
 
 
@@ -860,7 +1089,7 @@ def deep_check_poll(
     if not is_htmx(request):
         q = _filter_query(f)
         return _redirect(f"/p/{profile_id}/feed{'?' + q if q else ''}#deep-check")
-    return _deep_response(request, profile_id, sid, ids, f)
+    return _deep_response(request, profile_id, sid, ids, f, poll=True)
 
 
 # ------------------------------------------------------------------------------------------------ job detail
@@ -872,6 +1101,10 @@ def job_page(job_id: int, request: Request, p: int | None = None):
     profile_id = None
     if p is not None and sid and profile_store.get_profile_row(_db(request), p, sid) is not None:
         profile_id = p  # only score against a profile this session owns
+    elif sid:
+        # RA-8: no (or a foreign) ?p falls back to the session's own newest profile, as /jobs/{id}/fit does; never
+        # another session's. A visitor without a session (crawlers) still gets the public page.
+        profile_id = profile_store.latest_profile_id(_db(request), sid)
     try:
         from joblens.jobs.detail import job_detail
     except ImportError:  # pragma: no cover - before the jobs module lands
@@ -930,13 +1163,17 @@ def _tracker_or_error(request: Request):
 async def save_toggle(job_id: int, request: Request):
     form = await request.form()
     nxt = _safe_next(str(form.get("next") or ""), "/saved")
+    variant = (
+        "text" if form.get("variant") == "text" else "icon"
+    )  # the job page's text "Save" button keeps its form
     try:
         t, owner = _tracker_or_error(request)
     except PageError as err:
         if is_htmx(request):
             return render(
-                request, "partials/save_button.html", job_id=job_id, status=None, error=err.title, nxt=nxt
-            )
+                request, "partials/save_button.html", job_id=job_id, status=None, error=err.title, nxt=nxt,
+                variant=variant,
+            )  # fmt: skip
         return error_page(request, err)
     conn = _db(request)
     action = form.get("action", "save")
@@ -951,7 +1188,7 @@ async def save_toggle(job_id: int, request: Request):
             if is_htmx(request):
                 return render(
                     request, "partials/save_button.html", job_id=job_id, status=None,
-                    error="Couldn't save this job.", nxt=nxt,
+                    error="Couldn't save this job.", nxt=nxt, variant=variant,
                 )  # fmt: skip
             return error_page(request, _not_found("job"))
         status = t.saved_status_map(conn, owner, [job_id]).get(job_id, "saved")
@@ -962,7 +1199,7 @@ async def save_toggle(job_id: int, request: Request):
         if userjobs_store.can_view_job(conn, job_id, owner.session_id, owner.user_id):
             title_row = conn.execute("SELECT title FROM jobs WHERE id = ?", (job_id,)).fetchone()
             title = title_row[0] if title_row else None
-        return render(
+        out = render(
             request,
             "partials/save_button.html",
             job_id=job_id,
@@ -970,7 +1207,15 @@ async def save_toggle(job_id: int, request: Request):
             title=title,
             error=None,
             nxt=nxt,
+            variant=variant,
         )
+        if action != "unsave" and owner.user_id is None:  # D13: the first save invites a guest to sign in
+            notes = _invite_notes(request, "save", nxt, signed_in=False)
+            if notes:
+                oob = templates.get_template("partials/notes.html").render(notes=notes)
+                out = _append_html(out, f'<div hx-swap-oob="afterbegin:#main">{oob}</div>')
+                web_notes.remember(out, request, ["save"])
+        return out
     return _redirect(nxt)
 
 
@@ -982,6 +1227,38 @@ def _board_ctx(request: Request, t: Any, owner: Any, **extra: Any) -> dict[str, 
     return {"columns": columns, "statuses": list(t.STATUSES), "rows": rows, **extra}
 
 
+def _with_scores(request: Request, rows: list[dict[str, Any]]) -> tuple[list[dict[str, Any]], int | None]:
+    """DESIGN.md Saved (RA-15): each saved job carries the one score the feed and the job page show, scored for the
+    session's own newest profile (job_detail: the cached deep check when there is one, else the estimate)."""
+    sid = _sid(request)
+    profile_id = profile_store.latest_profile_id(_db(request), sid) if sid else None
+    if not rows or profile_id is None:
+        return rows, profile_id
+    from joblens.jobs.detail import job_detail
+
+    owner = _owner(request)
+    llm = bool(request.app.state.settings.llm_enabled)
+    out = []
+    for r in rows:
+        r = dict(r)
+        try:
+            d = job_detail(
+                _db(request), int(r["job_id"]), profile_id=profile_id, owner=owner, llm_enabled=llm
+            )
+        except Exception:  # pragma: no cover - the list still renders, unscored
+            log.exception("saved score failed")
+            d = None
+        if d:
+            sc = d.get("score") or {}
+            r["score"] = sc.get("score")
+            r["evidence"] = sc.get("evidence") or {}
+            r["fit"] = d.get("fit")
+            r["sources"] = d.get("sources") or []
+            r["pay"] = view.salary_label(d)
+        out.append(r)
+    return out, profile_id
+
+
 @router.get("/saved", response_class=HTMLResponse)
 def saved_page(request: Request, status: str = ""):
     t, owner = _tracker(), _owner(request)
@@ -989,14 +1266,17 @@ def saved_page(request: Request, status: str = ""):
     statuses = list(t.STATUSES) if t else list(view.STATUS_LABELS)
     if t is not None and owner is not None:
         rows = t.list_saved(_db(request), owner, status=status if status in statuses else None)
+    rows, profile_id = _with_scores(request, rows)
     return render(
         request,
         "saved.html",
         page="saved",
+        profile_id=profile_id,
         rows=rows,
         statuses=statuses,
         status=status if status in statuses else "",
         has_owner=owner is not None,
+        notes=_invite_notes(request, "saved", "/saved", signed_in=owner is None or owner.user_id is not None),
     )
 
 
@@ -1007,7 +1287,10 @@ def tracker_page(request: Request):
         return render(
             request, "tracker.html", page="tracker", has_owner=False, columns={}, statuses=[], rows=[]
         )
-    return render(request, "tracker.html", page="tracker", has_owner=True, **_board_ctx(request, t, owner))
+    notes = _invite_notes(request, "tracker", "/tracker", signed_in=owner.user_id is not None)
+    return render(
+        request, "tracker.html", page="tracker", has_owner=True, notes=notes, **_board_ctx(request, t, owner)
+    )
 
 
 async def _tracker_update(job_id: int, request: Request):
@@ -1047,10 +1330,12 @@ async def _tracker_update(job_id: int, request: Request):
         return _redirect(nxt)
     target = request.headers.get("hx-target", "")
     if target.startswith("saved-row-"):
-        rows = [r for r in t.list_saved(conn, owner) if int(r.get("job_id", 0)) == job_id]
+        rows, profile_id = _with_scores(
+            request, [r for r in t.list_saved(conn, owner) if int(r.get("job_id", 0)) == job_id]
+        )
         return render(
             request, "partials/saved_row.html", r=rows[0] if rows else None, job_id=job_id, statuses=list(t.STATUSES),
-            announce=announce,
+            announce=announce, profile_id=profile_id,
         )  # fmt: skip
     return render(
         request, "partials/board.html", **_board_ctx(request, t, owner, focus_job=job_id, announce=announce)
@@ -1065,6 +1350,25 @@ async def tracker_post(job_id: int, request: Request):
 @router.patch("/tracker/{job_id}", response_class=HTMLResponse)
 async def tracker_patch(job_id: int, request: Request):
     return await _tracker_update(job_id, request)
+
+
+# ------------------------------------------------------------------------------------------------ notes (D13)
+
+
+@router.post("/notes/dismiss")
+async def dismiss_note(request: Request):
+    """Dismiss a returning-user note (D13): remember its key in jl_notes so it never shows again. No-JS: 303 back to
+    `next`; HTMX: 200 with an empty body (the note swaps itself away)."""
+    from joblens.auth.api import safe_next
+
+    form = await request.form()
+    key = str(form.get("key") or "")
+    out: Response = (
+        HTMLResponse("") if is_htmx(request) else _redirect(safe_next(str(form.get("next") or "")))
+    )
+    if web_notes.is_key(key):
+        web_notes.remember(out, request, [key])
+    return out
 
 
 # ------------------------------------------------------------------------------------------------ delete my data
@@ -1118,14 +1422,15 @@ def install_error_pages(app: Any) -> None:
             from fastapi.responses import JSONResponse
 
             return JSONResponse({"detail": "Internal Server Error"}, status_code=500)
+        # DESIGN.md states: "Something broke on our side" + "Try again" (the same request) + "Your data is unchanged."
         err = PageError(
             500,
             "Something broke on our side",
-            "The error is logged. Try again in a moment; your guest data is unchanged.",
+            "The error is logged and we'll look at it. Your data is unchanged.",
             ("/", "Go to the start"),
         )
         try:
-            return error_page(request, err)
+            return error_page(request, err, retry=_retry_href(request))
         except Exception:  # pragma: no cover
             return HTMLResponse("<h1>Something broke on our side</h1>", status_code=500)
 

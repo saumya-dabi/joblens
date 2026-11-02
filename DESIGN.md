@@ -552,8 +552,8 @@ Flat by default. Depth only where something floats or is the subject.
   the hit area (≥ 32 px tall).
 - Errors: text in gap colour with the cross mark and the word, naming the problem and the recovery ("This file is
   over 5 MB. Upload a PDF, DOCX or TXT under 5 MB."); the field gets a gap border and `aria-invalid`.
-- Sign-in buttons follow each provider's branding (Google's "Sign in with Google" mark as inline SVG); LinkedIn shows
-  "coming soon" until keys exist. JobLens never asks for a job-board password.
+- Sign-in buttons follow each provider's branding (Google's "Sign in with Google" mark as inline SVG). Google, GitHub
+  and LinkedIn each show as a working button when their keys are configured, and "Coming soon" only when not. JobLens never asks for a job-board password.
 
 ### Empty, limit and error states
 - One heading (display-page), one sentence that says what happened and what to do, at most two actions. No
@@ -698,7 +698,8 @@ Rejected) at ≥ 1061 px, a stage-grouped list below; moving a job is a select o
 
 ### Connect and sign-in `/connect` (Persuade top, Operate forms)
 Top band: "Bring every alert into one ranked list." Then Gmail read-only sync, the extension, paste-a-link, and
-sign-in (Google, GitHub; LinkedIn "coming soon"), each with what is stored.
+sign-in (Google, GitHub, LinkedIn: each a working button when its keys are configured, "Coming soon" only when
+not), each with what is stored.
 
 ### Account `/account` (Operate, signed in; new)
 Email; sign-in methods with add/remove (at least one must remain); what is stored and where (resume text, profile,

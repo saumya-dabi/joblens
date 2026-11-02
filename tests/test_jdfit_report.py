@@ -269,7 +269,7 @@ def test_map_view_never_shows_credit_without_a_line_and_reports_the_cap():
     payments = next(r for r in mv["reqs"] if r["text"] == "Payments domain experience")
     assert payments["verdict"] == "gap" and payments["evidence_line_id"] is None
     assert [c["line"].id for c in mv["cited_lines"]] == ["L1", "L3"]
-    assert mv["gauge"]["cap"] > 0
+    assert "gauge" not in mv  # the v1 ring geometry is gone with the gauge (RA-13)
 
 
 # ------------------------------------------------------------------------------------------------ pages
@@ -290,13 +290,15 @@ def test_job_report_renders_map_cap_bullets_and_gap_points(env):
     assert page.status_code == 200 and 'href="/jobs/1/fit"' in page.text and "Full fit report" in page.text
     start = client.get("/jobs/1/fit")
     assert start.status_code == 200 and 'action="/jobs/1/fit"' in start.text
-    assert "(3 deep checks left today)" in start.text
+    assert "Uses 1 of your 3 deep checks left today." in start.text
     rid = report_id(client.post("/jobs/1/fit", data={"resume": "profile"}, follow_redirects=False))
     html = poll_report(client, f"/fit/{rid}")
     assert "Where it was seen" in html
     assert "Linkedin" in html
     assert "Requirement to evidence map" in html
-    assert "capped at 69" in html  # one must-have gap (the revoked Swift credit) caps the score
+    # one must-have gap (the revoked Swift credit) sets a cap of 69 above the score of 60, so the cap doesn't lower it
+    # (RA-21: this used to pin "capped at 69" from "The cap of 69 applies (capped at 69).", a sentence that wasn't true)
+    assert "1 must-have is missing; the cap of 69 doesn't lower this score." in html
     assert "Shipped a RAG support assistant to 2,000 customers" in html  # the cited line, verbatim
     assert REWRITE_OK in html  # honest rewrite shown next to its source line
     assert "Rewrite rejected: adds 45" in html  # invented number: flagged, original kept
@@ -407,7 +409,12 @@ def test_guest_gets_three_ai_reports_then_the_limit_note_and_the_non_ai_match(en
         JOBLENS_GOOGLE_CLIENT_SECRET="gsecret",
     )
     for left in (3, 2, 1):
-        assert f"({left} deep check" in client.get("/check").text
+        cost = (
+            "Uses your last deep check today."
+            if left == 1
+            else f"Uses 1 of your {left} deep checks left today."
+        )
+        assert cost in client.get("/check").text  # RA-10: one count, the last check named as such
         rid = report_id(
             client.post("/check", data={"jd_text": JD, "resume": "profile"}, follow_redirects=False)
         )
@@ -464,7 +471,7 @@ def test_site_budget_spent_falls_back_without_ai(env):
     assert "free AI budget for the whole site is spent" in html and "Estimate" in html
     assert "Lines to lead with" in html  # rules evidence: resume lines overlapping the job, no AI
     assert fake.calls == 0
-    assert "(3 deep checks left today)" in client.get("/check").text  # no trial charged when AI can't run
+    assert "Uses 1 of your 3 deep checks left today." in client.get("/check").text  # no trial charged w/o AI
     assert connect(db).execute("SELECT note FROM fit_reports WHERE id = ?", (rid,)).fetchone()[0] == (
         "daily budget reached"
     )
