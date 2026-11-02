@@ -50,6 +50,7 @@ def _merge_like_before_vetoes(conn, monkeypatch, *raws):
     """Upsert as the store did before merge_veto existed: every is_duplicate match merges."""
     with monkeypatch.context() as m:
         m.setattr(store, "merge_veto", lambda *a, **k: None)
+        m.setattr(store, "_joins_badges", lambda *a, **k: True)  # nor the badge-view check (S4)
         for r in raws:
             upsert_jobs(conn, [normalize(r)])
 
@@ -255,6 +256,7 @@ def _force_merge(conn, monkeypatch, *raws):
     """Upsert as if every same-title candidate matched (how the S4 false merges got in)."""
     with monkeypatch.context() as m:
         m.setattr(store, "merge_veto", lambda *a, **k: None)
+        m.setattr(store, "_joins_badges", lambda *a, **k: True)  # nor the badge-view check (S4)
         m.setattr(store, "is_duplicate", lambda *a, **k: (True, "forced"))
         for r in raws:
             upsert_jobs(conn, [normalize(r)])
