@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from functools import lru_cache
 from pathlib import Path
+from typing import Literal
 from urllib.parse import urljoin
 
 from pydantic import AliasChoices, Field, SecretStr, ValidationInfo, field_validator
@@ -60,6 +61,11 @@ class Settings(BaseSettings):
     # EC2 secret guard (set by deploy/aws/systemd units): refuse to start without the existing JOBLENS_SECRET_KEY
     # instead of running keyless (stored Gmail grants would be unreadable). Unset or blank = off (Oracle).
     require_secret: bool = Field(default=False, validation_alias="JOBLENS_REQUIRE_SECRET")
+    # Where the app and its data run, for the privacy/account copy (templates: `hosting_region`). Oracle until the B11
+    # cutover; EC2 gets `aws-mumbai` through joblens.ops.envpush. Unset or blank = oracle-india.
+    hosting_region: Literal["oracle-india", "aws-mumbai"] = Field(
+        default="oracle-india", validation_alias="JOBLENS_HOSTING_REGION"
+    )
 
     @field_validator("read_only", "require_secret", "supa_restore", mode="before")
     @classmethod
@@ -78,6 +84,11 @@ class Settings(BaseSettings):
                 "JOBLENS_REQUIRE_SECRET is set: refusing to start without the existing key"
             )
         return v
+
+    @field_validator("hosting_region", mode="before")
+    @classmethod
+    def _blank_region_is_default(cls, v):
+        return "oracle-india" if v is None or (isinstance(v, str) and not v.strip()) else v.strip()
 
     @field_validator("public_base_url")
     @classmethod

@@ -8,7 +8,8 @@ in /srv/joblens/shared/.env (joblens:joblens, 0600), pushed over ssh by joblens-
 - Allow-list: the production DEFAULTS of envsync (always the code values; the secrets file is Hermes' general env),
   the keys envsync copies to the Oracle .env (envsync.COPY) and JOBLENS_SECRET_KEY, JOBLENS_ORIGIN_KEY,
   SUPABASE_DB_URL, SUPABASE_SYNC_PASSWORD, plus USAJOBS_API_KEY, USAJOBS_EMAIL and OMNIROUTE_BASE_URL (the app reads
-  them from the environment, and the joblens user on EC2 has no ~/.hermes/.env to fall back on). Each is pushed only
+  them from the environment, and the joblens user on EC2 has no ~/.hermes/.env to fall back on) and
+  JOBLENS_HOSTING_REGION (the privacy copy). Each is pushed only
   when the secrets file sets it. The never-list wins over all of it: SUPABASE_DB_PASSWORD (admin),
   VERCEL_TOKEN, JOBLENS_VERCEL_PATH_SECRET, GITHUB_TOKEN, TELEGRAM_*, AWS_*. The EC2 file is fully managed: a key
   removed from the secrets file is gone from EC2 after the next push.
@@ -60,6 +61,8 @@ EC2_KEYS = (
     "USAJOBS_API_KEY",
     "USAJOBS_EMAIL",
     "OMNIROUTE_BASE_URL",
+    # B11: the privacy copy's hosting statement (aws-mumbai on EC2); Oracle keeps the code default.
+    "JOBLENS_HOSTING_REGION",
 )
 NEVER = frozenset({"SUPABASE_DB_PASSWORD", "VERCEL_TOKEN", "JOBLENS_VERCEL_PATH_SECRET", "GITHUB_TOKEN"})
 NEVER_PREFIXES = ("TELEGRAM_", "AWS_")

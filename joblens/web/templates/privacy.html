@@ -23,6 +23,13 @@
     <li><strong>A guest session cookie</strong> (<code>jl_sid</code>): a random token, stored on our side only as a one-way hash.</li>
   </ul>
 
+  <h2>Where your data is stored</h2>
+  {% if hosting_region == "aws-mumbai" %}
+  <p>JobLens and everything it stores run on a server we run on Amazon Web Services (AWS) in Mumbai, India. Pages reach you through Vercel and Amazon CloudFront, which pass requests through and keep no copy of your profile. Daily disk snapshots of that server stay in the same AWS region for 7 days.</p>
+  {% else %}
+  <p>JobLens and everything it stores run on a server we run on Oracle Cloud in Mumbai, India. Pages reach you through Vercel and a Cloudflare tunnel, which pass requests through and keep no copy of your profile.</p>
+  {% endif %}
+
   <h2>How long</h2>
   <p>Guest sessions end 24 hours after your first upload. When they end, the profile, resume text, saved jobs, tracker, fit reports and any cached AI results made from your resume are deleted by the retention purge. A new upload replaces your previous profile straight away.</p>
 
