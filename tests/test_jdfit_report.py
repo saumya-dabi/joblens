@@ -283,7 +283,7 @@ def test_job_report_renders_map_cap_bullets_and_gap_points(env):
     assert page.status_code == 200 and 'href="/jobs/1/fit"' in page.text and "Full fit report" in page.text
     start = client.get("/jobs/1/fit")
     assert start.status_code == 200 and 'action="/jobs/1/fit"' in start.text
-    assert "(3 free AI checks left today)" in start.text
+    assert "(3 deep checks left today)" in start.text
     rid = report_id(client.post("/jobs/1/fit", data={"resume": "profile"}, follow_redirects=False))
     html = poll_report(client, f"/fit/{rid}")
     assert "Requirement to evidence map" in html
@@ -293,7 +293,7 @@ def test_job_report_renders_map_cap_bullets_and_gap_points(env):
     assert "Rewrite rejected: adds 45" in html  # invented number: flagged, original kept
     assert GAP_POINT in html and "A point for a gap that does not exist" not in html
     assert 'data-ev="L77"' not in html  # the hallucinated line id never earns credit
-    assert "Match score" in html  # the deterministic match is always there
+    assert "Fit receipt" in html  # v2 fit receipt
     row = (
         connect(db)
         .execute("SELECT status, job_id, profile_id FROM fit_reports WHERE id = ?", (rid,))
@@ -398,7 +398,7 @@ def test_guest_gets_three_ai_reports_then_the_limit_note_and_the_non_ai_match(en
         JOBLENS_GOOGLE_CLIENT_SECRET="gsecret",
     )
     for left in (3, 2, 1):
-        assert f"({left} free AI check" in client.get("/check").text
+        assert f"({left} deep check" in client.get("/check").text
         rid = report_id(
             client.post("/check", data={"jd_text": JD, "resume": "profile"}, follow_redirects=False)
         )
@@ -407,13 +407,13 @@ def test_guest_gets_three_ai_reports_then_the_limit_note_and_the_non_ai_match(en
     rid = report_id(client.post("/check", data={"jd_text": JD, "resume": "profile"}, follow_redirects=False))
     html = poll_report(client, f"/fit/{rid}")
     assert (
-        "You&#39;ve used today&#39;s 3 free AI checks. Sign in (free) for unlimited, or come back tomorrow."
-        " The match score below still works." in html
+        "You&#39;ve used today&#39;s 3 free deep checks. Sign in (free) for unlimited, or come back tomorrow."
+        " The estimate below still works." in html
     )
     assert (
         "/auth/login/google?next=/fit/" in html and "/auth/login/linkedin" not in html
     )  # enabled providers only
-    assert "Match score" in html and "Requirement to evidence map" not in html
+    assert "Estimate" in html and "Fit receipt" not in html
     assert fake.calls == calls  # no AI call after the limit
     row = connect(db).execute("SELECT status, note FROM fit_reports WHERE id = ?", (rid,)).fetchone()
     assert tuple(row) == ("fallback", "guest limit reached")
@@ -427,7 +427,7 @@ def test_report_counts_against_the_same_guest_counter_as_the_deep_check(env):
     for _ in range(3):
         record_guest_trial(conn, "deep_check", sid, "testclient")  # three feed deep checks used today
     rid = report_id(client.post("/jobs/1/fit", data={"resume": "profile"}, follow_redirects=False))
-    assert "used today&#39;s 3 free AI checks" in poll_report(client, f"/fit/{rid}")
+    assert "used today&#39;s 3 free deep checks" in poll_report(client, f"/fit/{rid}")
 
 
 def test_signed_in_users_bypass_the_guest_limit(env):
@@ -439,10 +439,10 @@ def test_signed_in_users_bypass_the_guest_limit(env):
     sid = auth_store.session_for_token(conn, token)
     conn.execute("INSERT OR IGNORE INTO users(id, email) VALUES (42, 'fictional@example.com')")
     conn.execute("UPDATE sessions SET user_id = 42 WHERE id = ?", (sid,))
-    assert "free AI check" not in client.get("/check").text
+    assert "deep check" not in client.get("/check").text
     rid = report_id(client.post("/check", data={"jd_text": JD, "resume": "profile"}, follow_redirects=False))
     html = poll_report(client, f"/fit/{rid}")
-    assert "Requirement to evidence map" in html and "free AI checks" not in html
+    assert "Evidence map" in html and "free deep checks" not in html
 
 
 def test_site_budget_spent_falls_back_without_ai(env):
@@ -452,10 +452,10 @@ def test_site_budget_spent_falls_back_without_ai(env):
     record_global_ai_call(client.app.state.db, count=2)
     rid = report_id(client.post("/check", data={"jd_text": JD, "resume": "profile"}, follow_redirects=False))
     html = poll_report(client, f"/fit/{rid}")
-    assert "free AI budget for the whole site is spent" in html and "Match score" in html
+    assert "free AI budget for the whole site is spent" in html and "Estimate" in html
     assert "Lines to lead with" in html  # rules evidence: resume lines overlapping the job, no AI
     assert fake.calls == 0
-    assert "(3 free AI checks left today)" in client.get("/check").text  # no trial charged when AI can't run
+    assert "(3 deep checks left today)" in client.get("/check").text  # no trial charged when AI can't run
     assert connect(db).execute("SELECT note FROM fit_reports WHERE id = ?", (rid,)).fetchone()[0] == (
         "daily budget reached"
     )
@@ -474,7 +474,7 @@ def test_llm_returning_none_never_500s(env):
     client, _, _ = make_client(FakeTailorGemini(fail=True))
     rid = report_id(client.post("/jobs/1/fit", data={"resume": "profile"}, follow_redirects=False))
     html = poll_report(client, f"/fit/{rid}")
-    assert "didn&#39;t answer in time" in html and "Match score" in html
+    assert "didn&#39;t answer in time" in html and "Estimate" in html
     assert (
         connect(db).execute("SELECT status FROM fit_reports WHERE id = ?", (rid,)).fetchone()[0] == "fallback"
     )

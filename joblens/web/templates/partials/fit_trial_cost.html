@@ -1,9 +1,9 @@
 {#- Cost line under the "make the report" button on /check and /jobs/{id}/fit (QA-19, run 11): with today's free
-    checks spent, say before the click that the report will be the match score without AI, and how to get the AI. -#}
+    checks spent, say before the click that the report will be the estimate without AI, and how to get the AI. -#}
 {%- if trial is defined and trial and trial.is_guest and trial.remaining is not none -%}
 {%- if trial.remaining > 0 -%}
-<span class="trial-remaining">Uses 1 free AI check <span class="cost-left">({{ trial.remaining }} free AI check{{ 's' if trial.remaining != 1 else '' }} left today)</span></span>
+<span class="trial-remaining">Uses 1 of your {{ trial.remaining }} deep checks left today <span class="cost-left">({{ trial.remaining }} deep check{{ 's' if trial.remaining != 1 else '' }} left today)</span></span>
 {%- else -%}
-<span class="trial-remaining trial-spent">0 of {{ GUEST_DAILY_LIMIT|default(3) }} free AI checks left today, so this report shows the match score and your closest resume lines, without the AI evidence map.</span>
+<span class="trial-remaining trial-spent">0 of {{ GUEST_DAILY_LIMIT|default(3) }} deep checks left today, so this report shows the estimate and your closest resume lines, without the AI evidence map.</span>
 {%- endif -%}
 {%- endif -%}

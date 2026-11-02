@@ -137,7 +137,7 @@
           <p>The deep check gave this job a <strong>{{ fit.band }}</strong> band ({{ fit.score }}) from the first-pass score. There are no resume citations because {{ "you turned the AI step off for this upload" if not use_llm else "the AI step was unavailable for this job" }}.</p>
         {% elif profile_id %}
           {%- set spent = trial is defined and trial and trial.is_guest and trial.remaining is not none and trial.remaining <= 0 %}
-          <p>No deep check for this job yet. Check it now: each requirement gets a verdict and the resume line behind it.{% if spent %} You've used today's {{ GUEST_DAILY_LIMIT|default(3) }} free AI checks, so it will show the match score and your closest resume lines until you sign in (free) or the checks reset at midnight UTC.{% endif %}</p>
+          <p>No deep check for this job yet. Check it now: each requirement gets a verdict and the resume line behind it.{% if spent %} You've used today's {{ GUEST_DAILY_LIMIT|default(3) }} deep checks, so it will show the estimate and your closest resume lines until you sign in (free) or the checks reset at midnight UTC.{% endif %}</p>
           <div class="state-actions">
             <a class="btn btn-primary" href="/jobs/{{ job.id }}/fit">{{ icon("lens") }} Check this job</a>
             <a class="btn btn-quiet" href="/p/{{ profile_id }}/feed#deep-check">Deep check your top 10</a>

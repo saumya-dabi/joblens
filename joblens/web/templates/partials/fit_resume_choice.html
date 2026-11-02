@@ -4,7 +4,7 @@
 <fieldset class="field resume-choice">
   <legend>Resume to check against</legend>
   {% if has_profile and not mine_is_sample %}
-  <label class="radio"><input type="radio" name="resume" value="profile"{% if form is not defined or form.resume != "sample" %} checked{% endif %}> {{ profile_label[:1]|upper }}{{ profile_label[1:] }}{% if not profile_ai %} <span class="muted">(AI step off for this upload: match score only)</span>{% endif %}</label>
+  <label class="radio"><input type="radio" name="resume" value="profile"{% if form is not defined or form.resume != "sample" %} checked{% endif %}> {{ profile_label[:1]|upper }}{{ profile_label[1:] }}{% if not profile_ai %} <span class="muted">(AI step off for this upload: estimate only)</span>{% endif %}</label>
   <label class="radio"><input type="radio" name="resume" value="sample"{% if form is defined and form.resume == "sample" %} checked{% endif %}> The fictional sample resume ({{ sample_name }}, a product manager)</label>
   {% else %}
   <label class="radio"><input type="radio" name="resume" value="{{ 'profile' if has_profile else 'sample' }}" checked> The fictional sample resume ({{ sample_name }}, a product manager)</label>

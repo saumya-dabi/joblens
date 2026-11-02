@@ -49,21 +49,21 @@ router = APIRouter(include_in_schema=False)
 MIN_JD_CHARS = 80
 MAX_JD_CHARS = fit_report.MAX_JD_CHARS
 TRIAL_NOTE = (
-    "You've used today's 3 free AI checks. Sign in (free) for unlimited, or come back tomorrow."
-    " The match score below still works."
+    "You've used today's 3 free deep checks. Sign in (free) for unlimited, or come back tomorrow."
+    " The estimate below still works."
 )
 NOTES = {
-    "daily budget reached": "Today's free AI budget for the whole site is spent, so this report uses the match score"
+    "daily budget reached": "Today's free AI budget for the whole site is spent, so this report uses the estimate"
     " without AI. It resets at midnight UTC.",
-    "all models in cooldown": "The free AI models are rate-limited right now, so this report uses the match score"
+    "all models in cooldown": "The free AI models are rate-limited right now, so this report uses the estimate"
     " without AI. Try again in a few minutes.",
-    "llm unavailable": "The free AI models didn't answer in time, so this report uses the match score without AI."
+    "llm unavailable": "The free AI models didn't answer in time, so this report uses the estimate without AI."
     " Try again in a few minutes.",
-    "llm disabled": "The AI step is switched off on this server, so this report uses the match score without AI.",
-    "llm opted out": "You turned the AI step off for this upload, so this report uses the match score without AI."
+    "llm disabled": "The AI step is switched off on this server, so this report uses the estimate without AI.",
+    "llm opted out": "You turned the AI step off for this upload, so this report uses the estimate without AI."
     " Upload again with it on to get the evidence map and tailored bullets.",
     "empty resume": "We couldn't read any lines from the resume, so there's nothing to cite yet.",
-    "server busy": "Lots of reports are running right now, so this one uses the match score without AI. Try again"
+    "server busy": "Lots of reports are running right now, so this one uses the estimate without AI. Try again"
     " in a minute.",
 }
 
@@ -349,16 +349,33 @@ def _report_ctx(request: Request, rep: dict[str, Any]) -> dict[str, Any]:
     mv = fit_report.map_view(fit, lines) if fit else None
     note = rep.get("note") or ""
     st = rep["status"]
+    job = _job_row(request, rep["job_id"]) if rep.get("job_id") else None
+    saved_status, saved_note = None, None
+    if job:
+        from joblens.tracker.store import _get, saved_status_map
+
+        owner = _owner(request)
+        if owner:
+            m = saved_status_map(conn, owner, [job["id"]])
+            saved_status = m.get(job["id"])
+            if saved_status:
+                entry = _get(conn, owner, job["id"])
+                saved_note = entry.get("note") if entry else None
+    sid = _sid(request)
     return {
         "rep": rep,
         "st": st,
         "active": st in fit_report.ACTIVE,
         "fit": fit,
         "mv": mv,
+        "job": job,
+        "saved_status": saved_status,
+        "saved_note": saved_note,
         "tailoring": result.get("tailor"),
         "stage2": rep.get("stage2") or {},
         "trial_blocked": note == "guest limit reached",
         "trial_note": TRIAL_NOTE,
+        "trial": _trial_info(request, sid),
         "providers": _providers(request) if note == "guest limit reached" else [],
         "fallback_note": NOTES.get(note, "") if st == "fallback" else "",
         "resume_label": (
@@ -565,7 +582,6 @@ def report_page(rid: str, request: Request):
         "fit_report.html",
         page="fit",
         start=False,
-        trial=_trial_info(request, _sid(request)),  # the top bar's free-check meter
         **_report_ctx(request, rep),
     )
 

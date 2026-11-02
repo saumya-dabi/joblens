@@ -76,44 +76,57 @@ def _done() -> str:
 
 def test_report_emits_the_wire_map_class_contract():
     html = _done()
-    assert re.search(r'<div class="wiremap" id="wiremap"', html)
-    assert '<svg class="wires" aria-hidden="true"' in html
-    cards = re.findall(
-        r'<li class="reqcard v-(strong|partial|gap)[^"]*" tabindex="0" data-id="(R\d+)" data-ev="([^"]*)"',
-        html,
-    )
-    assert sorted(v for v, _, _ in cards) == ["gap", "partial", "strong"]
-    assert ("gap", "R3", "") in cards and ("strong", "R2", "L1") in cards
-    assert re.search(r'<li class="rline" id="line-L1" data-id="L1">', html)
-    assert html.count('<button type="button" aria-pressed=') == 3 and 'class="mapfilters"' in html
-    # posting order within each group (must-haves first), not verdict order
-    assert [i for _, i, _ in cards] == ["R2", "R3", "R1"]
+    assert '<table class="receipt">' in html
+    assert "Must-haves (count double)" in html and "Nice to have" in html
+    assert '<div class="emap">' in html and '<div class="emap-head">' in html
+    assert '<div class="erow">' in html and '<div class="wire">' in html
+    assert 'class="tok"' in html and 'aria-describedby="pop-L1"' in html
+    assert re.search(r'<div class="erow">\s*<div class="ask">', html)
+    # receipt table groups must-haves first, then nice-to-have
+    receipt_reqs = re.findall(r'<td class="req">([^<]+)</td>', html)
+    assert receipt_reqs == [
+        "Fictional LLM feature in production",
+        "Fictional Swift on iOS",
+        "Fictional SQL and analytics",
+    ]
+    # evidence map displays requirements in posting order (R1, R2, R3)
+    emap_reqs = re.findall(r'<div class="ask">\s*<span class="r">([^<]+)</span>', html)
+    assert emap_reqs == [
+        "Fictional SQL and analytics",
+        "Fictional LLM feature in production",
+        "Fictional Swift on iOS",
+    ]
 
 
 def test_inline_citation_is_always_server_rendered():
     html = _done()
-    assert '<p class="cite-inline"><strong>L1</strong> Shipped a fictional RAG support assistant' in html
-    assert '<p class="cite-inline cite-none">No line in the resume supports this.</p>' in html
-    assert html.count('class="cite-inline') == len(REQS)
+    assert (
+        '<p class="has"><span class="lid">L1</span><q>Shipped a fictional RAG support assistant to 2,000 customers.</q></p>'
+        in html
+    )
+    assert '<p class="has none">No line in the resume supports this.</p>' in html
+    assert html.count('class="has') == len(REQS)
 
 
 def test_summary_uses_the_cap_gauge_and_tallies():
     html = _done()
-    assert 'class="gauge g-partial gauge-big"' in html and "capline" in html and "cap 69" in html
-    assert (
-        'aria-label="Fit score 69 out of 100, medium fit, capped at 69 because one must-have is missing"'
-        in html
-    )
-    assert 'class="tally"' in html and 'class="capnote"' in html
+    assert 'class="summary"' in html
+    assert '<span class="bignum">69</span>' in html
+    assert "checked · <span>capped</span>" in html
+    assert 'class="bar"' in html and 'class="capzone"' in html and 'class="cap"' in html
+    assert 'class="scale"' in html and "cap 69" in html
+    assert 'class="tallies"' in html and 'class="v v-strong"' in html
+    assert 'class="capnote"' in html and "Capped at 69." in html
 
 
 def test_tailored_bullets_and_talking_points_markup():
     html = _done()
-    assert '<ol class="tailor">' in html and 'class="from"' in html and 'class="to"' in html
-    assert 'class="guard ok"' in html and 'class="guard flag"' in html and "Rewrite rejected: adds 45" in html
-    assert "1 of 2 pass the guard" in html
-    assert re.search(r'<div class="talk">\s*<article class="v-gap is-must">', html) and 'class="say"' in html
-    assert 'class="dont"' in html
+    assert '<ul class="bullets">' in html and 'class="from"' in html and 'class="text"' in html
+    assert 'class="guard pass"' in html and "No new numbers or skills" in html
+    assert 'class="guard fail"' in html and "Rewrite rejected: adds 45" in html
+    assert "<b>1 of 2</b> pass the guard" in html
+    assert '<div class="talk">' in html and 'class="say"' in html
+    assert 'class="dont"' in html and "Don't claim experience with this" in html
 
 
 def test_states_generating_fallback_error_and_limit():
@@ -125,11 +138,13 @@ def test_states_generating_fallback_error_and_limit():
     err = _body(st="error", rep={"id": "r1", "job_id": 7, "note": "timeout"})
     assert "The report stopped early" in err and 'href="/jobs/7/fit"' in err
     lim = _body(
-        st="fallback", trial_blocked=True, trial_note="You've used today's 3 free AI checks.",
+        st="fallback",
+        trial_blocked=True,
+        trial_note="You've used today's 3 free deep checks.",
         providers=[{"id": "google", "name": "Google"}],
     )  # fmt: skip
     assert (
-        "You&#39;ve used today&#39;s 3 free AI checks." in lim
+        "You&#39;ve used today&#39;s 3 free deep checks." in lim
         and 'class="panel state limit fit-trial"' in lim
     )
     assert 'href="/auth/login/google?next=/fit/r1"' in lim and "We never ask for a job-board password." in lim

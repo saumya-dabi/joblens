@@ -2,7 +2,7 @@
 {% from "_macros.html" import icon %}
 {% block title %}{% if start %}Full fit report: {{ job.title }} at {{ job.company_name }}{% else %}Fit report: {{ rep.title or "job description" }}{% endif %} · JobLens{% endblock %}
 {% block robots %}<meta name="robots" content="noindex">{% endblock %}
-{% block head %}<link rel="stylesheet" href="{{ static('fit.css') }}"><script src="{{ static('fitmap.js') }}" defer></script>{% endblock %}
+{% block head %}<link rel="stylesheet" href="{{ static('fit.css') }}">{% endblock %}
 {% block main %}
 <div class="wrap fit-page">
   {% if start %}
@@ -26,12 +26,34 @@
   </form>
   </div>
   {% else %}
-  <p class="crumbs">{% if rep.job_id %}<a href="/jobs/{{ rep.job_id }}">{{ icon("arrow", cls="icon-xs flip") }} Back to the job</a>{% else %}<a href="/check">{{ icon("arrow", cls="icon-xs flip") }} Check another job description</a>{% endif %}</p>
+  <p class="crumbs">{% if rep.job_id %}<a href="/jobs/{{ rep.job_id }}">{{ icon("arrow", cls="icon-xs flip") }} Back to the job</a>{% else %}<a href="/check">{{ icon("arrow", cls="icon-xs flip") }} Check a JD</a>{% endif %}</p>
+  {% if job is defined and job %}
+  <div class="jobhead">
+    <div>
+      <h1 class="h1">{{ rep.title or job.title }}</h1>
+      <p class="co">{{ rep.company or job.company_name }}{% if job.location_raw %} · {{ job.location_raw }}{% endif %}{% if job.workplace %} · {{ workplace_label(job.workplace) }}{% endif %}</p>
+      <p class="meta">
+        {% if job.posted_at or job.first_seen_at %}<span>Posted {{ age_label(job.posted_at or job.first_seen_at) }}</span>{% endif %}
+        {% if job.applicant_count is defined and job.applicant_count %}<span>{{ job.applicant_count }} applicants</span>{% else %}<span>Applicants not shared</span>{% endif %}
+        {% if job.salary_min or job.salary_max %}<span>{{ salary_range(job) }}</span>{% endif %}
+        {% if job.workplace or job.level %}<span>{{ [workplace_label(job.workplace) if job.workplace else none, level_label(job.level) if job.level else none]|select|join(" · ") }}</span>{% endif %}
+        {% if job.sources %}{{ source_text(job.sources) }}{% endif %}
+      </p>
+    </div>
+    {% if job.apply_url %}
+    <div class="actions">
+      <a class="btn btn-primary" href="{{ job.apply_url }}" rel="noopener nofollow" target="_blank">Apply on the original site</a>
+      {% with job_id = job.id, status = saved_status, error = None, nxt = "/fit/" ~ rep.id, title = job.title %}{% include "partials/save_button.html" %}{% endwith %}
+    </div>
+    {% endif %}
+  </div>
+  {% else %}
   <header class="page-head fit-head">
     <h1 class="h1">Fit report</h1>
     <p class="lead"><strong>{{ rep.title or "Pasted job description" }}</strong>{% if rep.company %} at {{ rep.company }}{% endif %}, against {{ resume_label }}.
-      {% if rep.source_url and not rep.job_id %}<a href="{{ rep.source_url }}" rel="noopener nofollow" target="_blank">Posting {{ icon("external", cls="icon-xs") }}<span class="visually-hidden"> (opens in a new tab)</span></a>{% endif %}</p>
+      {% if rep.source_url %}<a href="{{ rep.source_url }}" rel="noopener nofollow" target="_blank">Posting {{ icon("external", cls="icon-xs") }}<span class="visually-hidden"> (opens in a new tab)</span></a>{% endif %}</p>
   </header>
+  {% endif %}
   {% include "partials/fit_report_body.html" %}
   {% endif %}
 </div>

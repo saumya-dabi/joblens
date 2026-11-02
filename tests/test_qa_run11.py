@@ -81,8 +81,8 @@ def test_spent_free_checks_are_announced_before_the_report_is_made(env):
     )
     _spend_free_checks(client)
     check = client.get("/check").text
-    assert "Check the fit without AI" in check and "Uses 1 free AI check" not in check
-    assert "0 of 3 free AI checks left today, so this report shows the match score" in check
+    assert "Check the fit without AI" in check and "Uses 1 of your" not in check
+    assert "0 of 3 deep checks left today, so this report shows the estimate" in check
     assert (
         "Takes about a minute with the AI step" not in check and "Nothing is sent to an AI provider" in check
     )
@@ -95,7 +95,7 @@ def test_free_checks_left_keep_the_normal_cost_line(env):
     make_client, _ = env
     client, _, _ = make_client(FakeTailorGemini())
     check = client.get("/check").text
-    assert "Uses 1 free AI check" in check and "(3 free AI checks left today)" in check
+    assert "Uses 1 of your 3 deep checks left today" in check and "(3 deep checks left today)" in check
     assert "without AI" not in check and "fit-spent" not in check
 
 
@@ -116,7 +116,7 @@ def test_job_page_without_a_deep_check_offers_this_jobs_check_first(env):
     )
     _spend_free_checks(client)
     ev = client.get("/jobs/1", params={"p": pid}).text.split('id="evidence"', 1)[1].split("</section>", 1)[0]
-    assert "You've used today's 3 free AI checks" in ev and "midnight UTC" in ev
+    assert "You've used today's 3 deep checks" in ev and "midnight UTC" in ev
 
 
 # ------------------------------------------------------------------------------------------- QA-21 report label

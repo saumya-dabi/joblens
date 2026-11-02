@@ -49,9 +49,9 @@ FALLBACK_REASONS = {
     "no description": "this posting has no description to read",
     "job gone": "this job closed meanwhile",
     "cache missing": "the AI result expired",
-    "guest limit reached": "Daily 3 free AI checks used; match score shown",
-    "daily budget reached": "Site daily AI budget reached; match score shown",
-    "all models in cooldown": "AI providers cooling down; match score shown",
+    "guest limit reached": "Daily 3 deep checks used; estimate shown",
+    "daily budget reached": "Site daily budget reached; estimate shown",
+    "all models in cooldown": "AI providers cooling down; estimate shown",
 }
 
 # Stage 2 components in display order: (key, label, weight in points, what it means).
