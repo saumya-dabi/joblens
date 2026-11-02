@@ -229,6 +229,17 @@ class PgRemote:
                 conn.rollback()
             raise RemoteError(f"key_canary: {type(e).__name__}") from None
 
+    def sample_sealed(self, table: str, n: int) -> list[str]:
+        """Up to `n` random non-null `enc` tokens of a sealed table (`supa migrate`, before writing an absent canary)."""
+        from joblens.supa.canary import SEALED_TABLES
+
+        if table not in SEALED_TABLES:
+            raise ValueError(f"not a sealed table: {table}")
+        query = sql.SQL("SELECT enc FROM {} WHERE enc IS NOT NULL ORDER BY random() LIMIT %s;").format(
+            sql.Identifier(self.schema, table)
+        )
+        return [str(r[0]) for r in self._fetch_all(f"{table} sample", query, (n,))]
+
     def user_bundle(self, user_uid: str) -> dict | None:
         """Fetch everything for one user in ONE round trip (JSON aggregation)."""
         conn = self._get_conn()

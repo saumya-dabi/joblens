@@ -657,6 +657,7 @@ def restore_all(
     check_key(remote, box)
     uids = remote.all_user_uids()
     total_restored = 0
+    bundles_done = 0
     orphans: list[str] = []
     for uid in uids:
         bundle = remote.user_bundle(uid)
@@ -666,7 +667,12 @@ def restore_all(
             orphans.append(uid)
             if not include_orphans:
                 continue
-        total_restored += import_bundle(local_conn, bundle, box)
+        try:
+            total_restored += import_bundle(local_conn, bundle, box)
+        except KeyMismatch as exc:  # the CLI says how many bundles were restored before (AF3 fix round 1)
+            exc.restored_bundles, exc.total_bundles = bundles_done, len(uids)
+            raise
+        bundles_done += 1
     return {
         "users": len(uids),
         "restored_records": total_restored,

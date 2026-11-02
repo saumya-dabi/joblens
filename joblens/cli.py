@@ -8,9 +8,13 @@ from __future__ import annotations
 import argparse
 import logging
 import sys
+from typing import TYPE_CHECKING
 
 from joblens.config import Settings, get_settings
 from joblens.db import connect, current_version, migrate, pending_migrations
+
+if TYPE_CHECKING:
+    from joblens.supa.canary import KeyMismatch
 
 log = logging.getLogger("joblens.cli")
 
@@ -96,23 +100,30 @@ def cmd_supa_migrate(_: argparse.Namespace) -> int:
 
 
 def _migrate_key_canary(settings: Settings, admin_dsn: str) -> int:
-    """Write the key canary when absent, or check it (AF3, audit SA-3). Exit 2 on a mismatch."""
+    """Write the key canary when absent, or check it (AF3, audit SA-3). The only writer of the canary (AF3 fix round 1):
+    it needs the key, and an absent canary is written only when the sealed rows already in Supabase open with it.
+    Exit 2 without the key or on a mismatch (nothing written)."""
     from joblens.supa import crypto
-    from joblens.supa.canary import KeyMismatch, check_key
+    from joblens.supa.canary import KeyMismatch, seal_canary
     from joblens.supa.pg import PgRemote
     from joblens.supa.remote import RemoteError
 
     box = crypto.box(settings)
     if box is None:
-        print(
-            "supa migrate: key canary skipped (JOBLENS_SECRET_KEY missing); the first worker start writes it"
+        sys.stderr.write(
+            "error: supa migrate: key canary not written: JOBLENS_SECRET_KEY missing or too short. Set the production"
+            " key and rerun joblens supa migrate (sync refuses to start until the canary exists).\n"
         )
-        return 0
+        return 2
     remote = PgRemote(admin_dsn)
     try:
-        state = check_key(remote, box, write_if_absent=True)
-    except KeyMismatch:
-        sys.stderr.write(_KEY_MISMATCH)
+        state = seal_canary(remote, box)
+    except KeyMismatch as exc:  # the message names no key material
+        sys.stderr.write(
+            f"error: supa migrate: key canary not written: {exc} (wrong or rotated key). Use the key that sealed"
+            " the Supabase data (compare fingerprints, never print the key); see docs/supabase.md, Resetting the"
+            " key canary.\n"
+        )
         return 2
     except RemoteError as e:
         sys.stderr.write(f"error: supa migrate: key canary: {e}\n")
@@ -132,15 +143,32 @@ _KEY_MISMATCH = (
 )
 
 
-def _check_canary(remote, box, *, write: bool) -> str | None:
-    """The canary state, or None after printing the refusal (the caller exits 2)."""
-    from joblens.supa.canary import KeyMismatch, check_key
+def _restored_before(exc: KeyMismatch) -> str:
+    """The refusal for a KeyMismatch: "nothing was written" only when no bundle was restored before it."""
+    done, total = exc.restored_bundles, exc.total_bundles
+    if not done:
+        return _KEY_MISMATCH
+    return (
+        "error: a sealed column did not open with JOBLENS_SECRET_KEY (mixed or rotated key); refusing the rest:"
+        f" restored {done} of {total} bundles before it (each bundle is atomic), none after. Use the key that sealed"
+        " the Supabase data (compare fingerprints, never print the key).\n"
+    )
+
+
+def _check_canary(remote, box, *, require: bool) -> str | None:
+    """The canary state ("ok" | "absent"), or None after printing the refusal (the caller exits 2). Never writes it:
+    only `joblens supa migrate` does (AF3 fix round 1). `require` (push-once): an absent canary is a refusal too."""
+    from joblens.supa.canary import NO_CANARY, KeyMismatch, check_key
 
     try:
-        return check_key(remote, box, write_if_absent=write)
+        state = check_key(remote, box)
     except KeyMismatch:
         sys.stderr.write(_KEY_MISMATCH)
         return None
+    if require and state == "absent":
+        sys.stderr.write(f"error: refusing: {NO_CANARY}\n")
+        return None
+    return state
 
 
 def cmd_supa_run(args: argparse.Namespace) -> int:
@@ -203,7 +231,7 @@ def cmd_supa_push_once(args: argparse.Namespace) -> int:
     remote = PgRemote(dsn)
     conn = connect(settings.db_path)
     try:
-        if _check_canary(remote, box, write=True) is None:  # a wrong key never pushes (audit SA-3)
+        if _check_canary(remote, box, require=True) is None:  # a wrong key never pushes (audit SA-3)
             return 2
         res = push_once(conn, remote, box, batch=args.batch)
         print(json.dumps(res))
@@ -281,7 +309,7 @@ def cmd_supa_verify(_: argparse.Namespace) -> int:
     remote = PgRemote(dsn)
     conn = connect(settings.db_path)
     try:
-        canary_state = _check_canary(remote, box, write=False)
+        canary_state = _check_canary(remote, box, require=False)
         if canary_state is None:
             return 2
         report = verify_report(conn, remote, box)  # per-table local/remote counts, ok or not (audit SA-13)
@@ -296,7 +324,8 @@ def cmd_supa_verify(_: argparse.Namespace) -> int:
 def cmd_supa_restore(args: argparse.Namespace) -> int:
     """`restore --all [--include-orphans] | --uid UID | --email ADDRESS` (operator path: merges into existing users).
 
-    Refuses with exit 2 when the key canary or any sealed column does not open (AF3, audit SA-3): nothing is written."""
+    Refuses with exit 2 when the key canary or any sealed column does not open (AF3, audit SA-3): the bundle being
+    imported writes nothing; with several bundles (--all, --email) the message says how many were restored before."""
     import json
 
     from joblens.supa import config as supa_config
@@ -321,7 +350,7 @@ def cmd_supa_restore(args: argparse.Namespace) -> int:
     remote = PgRemote(dsn)
     conn = connect(settings.db_path)
     try:
-        if _check_canary(remote, box, write=False) is None:
+        if _check_canary(remote, box, require=False) is None:
             return 2
         if args.all:
             res = restore_all(conn, remote, box, include_orphans=args.include_orphans)
@@ -340,14 +369,18 @@ def cmd_supa_restore(args: argparse.Namespace) -> int:
             if not bundle:
                 sys.stderr.write(f"error: user {uid} not found on remote\n")
                 return 1
-            restored.append({"uid": uid, "restored_records": import_bundle(conn, bundle, box)})
+            try:
+                restored.append({"uid": uid, "restored_records": import_bundle(conn, bundle, box)})
+            except KeyMismatch as exc:
+                exc.restored_bundles, exc.total_bundles = len(restored), len(uids)
+                raise
         if args.email:
             print(json.dumps({"uids": uids, "restored": restored}))
         else:
             print(json.dumps(restored[0]))
         return 0
-    except KeyMismatch:
-        sys.stderr.write(_KEY_MISMATCH)
+    except KeyMismatch as exc:
+        sys.stderr.write(_restored_before(exc))
         return 2
     finally:
         conn.close()

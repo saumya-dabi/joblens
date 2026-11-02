@@ -88,3 +88,14 @@ def test_user_uids_by_email_is_case_insensitive(rec):
     [(query, params)] = _sql(holder["conn"])
     assert query == 'SELECT uid FROM "joblens"."users" WHERE lower(email) = lower(%s) ORDER BY uid;'
     assert params == ("A@Example.test",)
+
+
+def test_sample_sealed_reads_a_few_enc_tokens(rec):
+    """`supa migrate` checks a sample of existing sealed rows before it writes an absent canary (AF3 fix round 1)."""
+    make, holder = rec
+    assert make([("t1",), ("t2",)]).sample_sealed("profiles", 5) == ["t1", "t2"]
+    [(query, params)] = _sql(holder["conn"])
+    assert query == 'SELECT enc FROM "joblens"."profiles" WHERE enc IS NOT NULL ORDER BY random() LIMIT %s;'
+    assert params == (5,)
+    with pytest.raises(ValueError):
+        make([]).sample_sealed("users", 5)  # only the tables with a sealed `enc` column

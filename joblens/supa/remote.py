@@ -106,6 +106,8 @@ class Remote(Protocol):
 
     def put_key_canary(self, token: str) -> None: ...
 
+    def sample_sealed(self, table: str, n: int) -> list[str]: ...
+
     def transaction(self) -> AbstractContextManager[Any]: ...
 
 
@@ -217,6 +219,11 @@ class FakeRemote:
         """Insert the canary when absent; an existing canary is never overwritten (INSERT ... ON CONFLICT DO NOTHING)."""
         self._check()
         self.tables["key_canary"].setdefault((1,), {"id": 1, "enc": token})
+
+    def sample_sealed(self, table: str, n: int) -> list[str]:
+        """Up to `n` non-null `enc` tokens of `table` (`supa migrate` checks them before writing an absent canary)."""
+        self._check()
+        return [r["enc"] for _, r in sorted(self.tables[table].items()) if r.get("enc")][:n]
 
     @contextmanager
     def transaction(self) -> Iterator[FakeRemote]:

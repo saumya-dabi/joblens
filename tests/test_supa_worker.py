@@ -14,7 +14,7 @@ from joblens.config import Settings
 from joblens.db import connect, migrate
 from joblens.health import HealthProbe
 from joblens.main import create_app
-from joblens.supa import worker
+from joblens.supa import canary, crypto, worker
 from joblens.supa.remote import FakeRemote, RemoteError
 
 SYNTHETIC_SECRET = "x" * 32
@@ -45,6 +45,16 @@ def sync_settings(tmp_path) -> Settings:
         SUPABASE_DB_URL=SYNTHETIC_URL,
         SUPABASE_SYNC_PASSWORD=SYNTHETIC_SYNC_PW,
     )
+
+
+def _sealed(remote: FakeRemote) -> FakeRemote:
+    """The key canary as `joblens supa migrate` writes it: the worker refuses to start without one (AF3 fix round 1)."""
+    box = crypto.box(
+        Settings(PUBLIC_BASE_URL="https://getjoblens.vercel.app/", JOBLENS_SECRET_KEY=SYNTHETIC_SECRET)
+    )
+    assert box is not None
+    canary.seal_canary(remote, box)
+    return remote
 
 
 def test_worker_refuses_without_secret(tmp_path):
@@ -90,7 +100,7 @@ def test_worker_runs_push_and_records_ok_state(sync_settings):
     conn.commit()
     conn.close()
 
-    remote = FakeRemote()
+    remote = _sealed(FakeRemote())
 
     class StopAfterOne(threading.Event):
         def wait(self, timeout=None):
@@ -122,7 +132,7 @@ def test_worker_cadence_pending_vs_idle(sync_settings):
     conn.commit()
     conn.close()
 
-    remote = FakeRemote()
+    remote = _sealed(FakeRemote())
     timeouts: list[float | None] = []
 
     class RecordTimeout(threading.Event):
@@ -148,7 +158,7 @@ def test_worker_backoff_on_error(sync_settings):
     conn.commit()
     conn.close()
 
-    remote = FakeRemote()
+    remote = _sealed(FakeRemote())
     remote.fail_with = RemoteError("network timeout")
 
     timeouts: list[float | None] = []
@@ -182,7 +192,7 @@ def test_worker_heartbeat_cadence(sync_settings):
     migrate(conn)
     conn.close()
 
-    remote = FakeRemote()
+    remote = _sealed(FakeRemote())
     fake_time = [1000.0]
 
     def current_time() -> float:
@@ -385,7 +395,7 @@ def test_failing_heartbeat_never_blocks_push(sync_settings):
     conn.commit()
     conn.close()
 
-    remote = FakeRemote()
+    remote = _sealed(FakeRemote())
     hb_calls: list[int] = []
 
     def broken_heartbeat() -> None:
@@ -419,7 +429,7 @@ def test_failed_heartbeat_retries_on_its_own_interval(sync_settings):
     conn = connect(sync_settings.db_path)
     migrate(conn)
     conn.close()
-    remote = FakeRemote()
+    remote = _sealed(FakeRemote())
     clock = [1000.0]
     hb_at: list[float] = []
 
@@ -449,7 +459,7 @@ def test_idle_loops_with_unreachable_remote_leave_last_ok_at_unchanged(sync_sett
     conn = connect(sync_settings.db_path)
     migrate(conn)
     conn.close()
-    remote = FakeRemote()
+    remote = _sealed(FakeRemote())
     seen: list[str | None] = []
 
     class GoDark(threading.Event):
@@ -475,7 +485,7 @@ def test_idle_loop_without_heartbeat_sets_no_last_ok_at(sync_settings):
     conn = connect(sync_settings.db_path)
     migrate(conn)
     conn.close()
-    remote = FakeRemote()
+    remote = _sealed(FakeRemote())
     remote.fail_with = RemoteError("connect failed: OperationalError")
 
     class Three(threading.Event):
@@ -513,7 +523,7 @@ def test_systemic_row_error_backs_off_before_each_counted_attempt(sync_settings)
                 raise RemoteError("users upsert: UndefinedColumn")
             super().upsert(table, row)  # the heartbeat still works: Supabase is reachable
 
-    remote = DriftRemote()
+    remote = _sealed(DriftRemote())
     waits: list[float | None] = []
 
     class UntilDead(threading.Event):

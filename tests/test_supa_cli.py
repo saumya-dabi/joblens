@@ -9,7 +9,9 @@ from pathlib import Path
 import pytest
 
 from joblens import cli
+from joblens.config import get_settings
 from joblens.db import connect, migrate
+from joblens.supa import canary, crypto
 from joblens.supa.remote import FakeRemote
 
 SYNTHETIC_SECRET = "y" * 40
@@ -33,6 +35,13 @@ def env(tmp_path, monkeypatch):
     monkeypatch.setenv("SUPABASE_DB_URL", SYNTHETIC_URL)
     monkeypatch.setenv("SUPABASE_SYNC_PASSWORD", "sync-pw-synthetic-123")
     remote = CliFakeRemote()
+    get_settings.cache_clear()
+    box = crypto.box(get_settings())
+    assert box is not None
+    canary.seal_canary(
+        remote, box
+    )  # as `joblens supa migrate` does; push-once refuses without it (AF3 fix round 1)
+    get_settings.cache_clear()
     import joblens.supa.pg as pg
 
     monkeypatch.setattr(pg, "PgRemote", lambda *a, **k: remote)

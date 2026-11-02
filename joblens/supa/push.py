@@ -335,7 +335,13 @@ def push_once(
         # PgRemote), so a 200-op batch would take ~33 min to give up (review AF2 Important 1).
         if not _reachable(remote):
             raise batch_error  # an outage, not bad rows: count nothing, keep the outbox
+        failed_identity_deletes: set[str] = set()
         for o in ops:  # isolate the bad op(s): one remote transaction per op
+            if o.tbl == "identities" and o.op == "upsert" and o.key in failed_identity_deletes:
+                # Its delete (an identity move, SA-9) failed just above: applying the upsert now would see the old
+                # binding and record a false conflict, and the move would be lost. Not attempted, not counted: both
+                # stay queued and go again together (review AF3 Minor 1).
+                continue
             exc = batch_error if len(ops) == 1 else _apply_alone(local_conn, remote, box, o, total, done_ids)
             if exc is None:
                 continue
@@ -343,6 +349,8 @@ def push_once(
                 outage = exc
                 break
             failed.append((o, type(exc).__name__))
+            if o.tbl == "identities" and o.op == "delete":
+                failed_identity_deletes.add(o.key)
 
     dead = _record(local_conn, done_ids, failed, total.conflicts)
     if outage is not None:

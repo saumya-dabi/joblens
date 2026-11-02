@@ -1,9 +1,11 @@
 """Background worker that continuously pushes sync_outbox to Supabase (Plan A Task A8).
 
-- Refuses to start (logs error and returns 2) when crypto box or sync DSN is missing, and when JOBLENS_SECRET_KEY does
-  not open the Supabase key canary (AF3, audit SA-3: a wrong or rotated key must never push). The canary is checked
-  (and written once when absent) before the first heartbeat or push; while Supabase is unreachable that check backs
-  off like a push error and is retried, it is not a refusal.
+- Refuses to start (logs error and returns EXIT_REFUSED = 2) when crypto box or sync DSN is missing, when
+  JOBLENS_SECRET_KEY does not open the Supabase key canary (AF3, audit SA-3: a wrong or rotated key must never push),
+  and when there is no canary yet: only `joblens supa migrate` writes it, after checking the key against the data
+  already in Supabase (AF3 fix round 1). The worker never writes it. The canary is checked before the first heartbeat
+  or push; while Supabase is unreachable that check backs off like a push error and is retried, it is not a
+  refusal. A refusal is not fixed by a restart: the systemd unit has `RestartPreventExitStatus=2`.
 - Loops push_once every 3 seconds while pending > 0, else sleeps 15 seconds.
 - Exponential backoff on error from 5 seconds up to 5 minutes (300 seconds): a push that raised (Supabase
   unreachable), and also a pass in which any op failed while Supabase was reachable, so the 5 attempts that
@@ -31,7 +33,7 @@ from joblens.config import Settings
 from joblens.db import connect, migrate
 from joblens.supa import config as supa_config
 from joblens.supa import crypto
-from joblens.supa.canary import KeyMismatch, check_key
+from joblens.supa.canary import NO_CANARY, KeyMismatch, check_key
 from joblens.supa.push import push_once
 from joblens.supa.remote import Remote
 
@@ -41,6 +43,9 @@ HEARTBEAT_INTERVAL_S = 6 * 3600.0  # 6 hours = 21,600 seconds
 HEARTBEAT_RETRY_S = 300.0  # a failed heartbeat is retried after 5 minutes, not on every loop
 MIN_BACKOFF_S = 5.0
 MAX_BACKOFF_S = 300.0  # 5 minutes
+EXIT_REFUSED = (
+    2  # a config refusal (key, DSN, canary): systemd RestartPreventExitStatus=2, a restart cannot fix it
+)
 
 
 def _now_iso() -> str:
@@ -97,7 +102,7 @@ def run(
     box = crypto.box(settings)
     if box is None:
         log.error("sync worker refused: missing or invalid JOBLENS_SECRET_KEY")
-        return 2
+        return EXIT_REFUSED
 
     dsn: str | None = None
     if remote_factory is None:
@@ -105,7 +110,7 @@ def run(
         dsn = supa_config.sync_dsn(env_creds)
         if dsn is None:
             log.error("sync worker refused: missing Supabase sync DSN")
-            return 2
+            return EXIT_REFUSED
 
     conn = connect(settings.db_path)
     migrate(conn)
@@ -131,17 +136,18 @@ def run(
             # Liveness, written every loop whatever the remote does: `supa backfill --reset` refuses while it is fresh.
             state: dict[str, str] = {"worker_seen_at": _now_iso()}
 
-            # 0. The key canary (AF3, audit SA-3), once, before anything reaches the remote.
+            # 0. The key canary (AF3, audit SA-3), once, before anything reaches the remote. Read-only: only
+            # `joblens supa migrate` writes it (AF3 fix round 1), so a wrong-key host can never define the key.
             if not key_checked:
                 try:
-                    canary_state = check_key(remote, box, write_if_absent=True)
+                    canary_state = check_key(remote, box)
                 except KeyMismatch:
                     log.error(
                         "sync worker refused: JOBLENS_SECRET_KEY does not match the Supabase key canary"
                     )
                     state.update({"last_error_at": _now_iso(), "last_error": "KeyMismatch"})
                     update_sync_state(conn, state)
-                    return 2
+                    return EXIT_REFUSED
                 except Exception as exc:  # Supabase unreachable (or not migrated): back off and check again
                     consecutive_errors += 1
                     log.warning(
@@ -158,6 +164,11 @@ def run(
                     if stop.wait(calc_backoff(consecutive_errors)):
                         break
                     continue
+                if canary_state == "absent":
+                    log.error("sync worker refused: %s", NO_CANARY)
+                    state.update({"last_error_at": _now_iso(), "last_error": "NoKeyCanary"})
+                    update_sync_state(conn, state)
+                    return EXIT_REFUSED
                 key_checked = True
                 log.info("sync key canary %s", canary_state)
 

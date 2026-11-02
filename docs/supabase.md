@@ -61,19 +61,48 @@ A wrong or rotated key must never write: a restore under it used to import place
 "Restored saved job"), and the worker then re-sealed them over the real ciphertext. Two guards now:
 
 - **The key canary**: table `joblens.key_canary` (schema migration `0003_key_canary.sql`) holds one row, a fixed value
-  sealed with the Supabase box. `joblens supa migrate` writes it when absent (and otherwise checks it); the worker and
-  `push-once` also write it when absent, before their first push. It is never overwritten: the sync role may only
-  `SELECT` and `INSERT` it, and every write is `INSERT ... ON CONFLICT DO NOTHING`. The worker (`run`), `push-once`,
+  sealed with the Supabase box. **Only `joblens supa migrate`** (the admin path) writes it, and only when (a)
+  `JOBLENS_SECRET_KEY` is set and (b) a sample of the sealed rows already in Supabase (up to 5 per table: `profiles`,
+  `saved_jobs`, `user_jobs`, `fit_reports`) opens with that key; otherwise it refuses (exit 2) and writes nothing. The
+  worker and `push-once` never create it (AF3 fix round 1): a host with the wrong key must not define the key for
+  everyone. With no canary they refuse: `push-once` exits 2 with `error: refusing: no Supabase key canary: run joblens
+  supa migrate with the production key first`; the worker logs `sync worker refused: no Supabase key canary: run
+  joblens supa migrate with the production key first` (`sync_state.last_error = NoKeyCanary`) and exits 2, which
+  systemd does not restart (`RestartPreventExitStatus=2`). It is never overwritten: the sync role may only `SELECT`
+  and `INSERT` it, and every write is `INSERT ... ON CONFLICT DO NOTHING`. The worker (`run`), `push-once`,
   `verify`, `restore --uid/--email/--all` and restore-on-sign-in open it first and refuse when it does not open:
   exit 2 with `error: JOBLENS_SECRET_KEY does not match the Supabase key canary (wrong or rotated key); refusing,
   nothing was written. ...`, the worker logs `sync worker refused: JOBLENS_SECRET_KEY does not match the Supabase key
-  canary` and exits 2, and the sign-in path logs `restore_skipped` `reason=key`. Read-only callers (verify, restore)
-  accept an absent canary (`"key_canary": "absent"` in verify's output): a project that was never written by an
-  AF3 writer holds no canary yet.
+  canary` and exits 2, and the sign-in path logs `restore_skipped` `reason=key`. `verify` and restore accept an absent
+  canary (`"key_canary": "absent"` in verify's output; they write nothing that a wrong key could spoil, and restore
+  still aborts on any row that does not open).
 - **Rows**: any sealed column that does not open (`InvalidToken`) aborts the whole import inside its transaction
   (`restore_skipped reason=key`, `KeyMismatch`): zero rows are written, never a placeholder.
 
 To compare keys between boxes, compare a fingerprint or let `joblens supa verify` open the canary; never print a key.
+
+### Resetting the key canary (admin)
+
+The sync role cannot change or delete the canary, and no command does. Reset it by hand, as the admin (`postgres`),
+only when the canary itself is wrong, never to make a mismatching box work:
+
+- **When it is safe**: the production key (the one every box must hold, checked by fingerprint) does NOT open the
+  canary, but it does open the sealed data (`joblens supa restore --uid <a known uid>` on a scratch DB, or the
+  sample `supa migrate` takes after the reset). That means a wrong-key host wrote the canary (only possible before
+  AF3 fix round 1, or by hand). Stop `joblens-supa` on every box first.
+- **Not safe**: the production key opens neither the canary nor the data (the key is lost or rotated: resetting the
+  canary does not bring the data back; re-seal from a local copy instead), or you are not sure which key is the
+  production one.
+- **Procedure** (Supabase SQL editor or `psql` as `postgres`):
+  ```sql
+  DELETE FROM joblens.key_canary WHERE id = 1;
+  ```
+  Then, on the Oracle VM with the production `JOBLENS_SECRET_KEY`: `joblens supa migrate`. It samples the sealed
+  rows and must print `supa migrate: key canary written`; exit 2 (`existing sealed rows in Supabase do not open with
+  JOBLENS_SECRET_KEY`) means rows under another key are there too (a mixed remote): do not start sync. Find those
+  rows; delete them as admin only if a box still holds the same data locally (`joblens supa backfill` there re-queues
+  it under the production key), then run migrate again. Then
+  `systemctl restart joblens-supa`.
 
 ---
 
@@ -125,7 +154,7 @@ joblens supa run --batch 500
 ```
 
 ### Worker behavior:
-1. **Startup validation**: Verifies `JOBLENS_SECRET_KEY` (must be 32+ characters) and the existence of a valid Supabase sync DSN. If missing, refuses to start (logs error and exits with code 2). Then, before the first heartbeat or push, it opens the **key canary** (section 2), writing it when absent. A mismatch is a refusal: `sync worker refused: JOBLENS_SECRET_KEY does not match the Supabase key canary`, `sync_state.last_error = KeyMismatch`, exit 2, nothing pushed. Supabase unreachable (or not migrated to 0003) at that point is not a refusal: it is logged `sync key check failed (attempt n): <Class>` and retried on the push backoff schedule.
+1. **Startup validation**: Verifies `JOBLENS_SECRET_KEY` (must be 32+ characters) and the existence of a valid Supabase sync DSN. If missing, refuses to start (logs error and exits with code 2). Then, before the first heartbeat or push, it opens the **key canary** (section 2); it never writes it. A mismatch is a refusal: `sync worker refused: JOBLENS_SECRET_KEY does not match the Supabase key canary`, `sync_state.last_error = KeyMismatch`, exit 2, nothing pushed. So is an absent canary: `sync worker refused: no Supabase key canary: run joblens supa migrate with the production key first`, `last_error = NoKeyCanary`, exit 2. Exit 2 is only ever a refusal (`worker.EXIT_REFUSED`): `deploy/aws/systemd/joblens-supa.service` has `Restart=on-failure` and `RestartPreventExitStatus=2`, so systemd does not restart a refused worker every 10 s; fix the config, then `systemctl restart joblens-supa`. Supabase unreachable (or not migrated to 0003) at that point is not a refusal: it is logged `sync key check failed (attempt n): <Class>` and retried on the push backoff schedule.
 2. **Batch execution** (`joblens.supa.push.push_once`):
    - Fetches up to `batch` rows ordered by `id ASC` and coalesces operations on the same `(table, key)`, keeping the latest. Exception (audit SA-9): an `identities` key whose batch holds a delete and then an upsert (the identity moved from user U to V: unlink, then link) keeps both, the delete first, so the remote ends `X -> V`.
    - **Identity conflicts** (SA-9): an identity upsert that finds the remote binding the identity to another user is skipped on the remote (the worker never moves it) and recorded durably in `sync_conflicts` (`tbl, key, local_user_uid, remote_user_uid, seen_at`), shown as `/healthz` `supa.conflicts`, besides the `identity_conflict` log line. Reconcile by hand, then delete the row.
@@ -173,9 +202,11 @@ Applies database migrations from `joblens/supa/schema/*.sql` to Supabase and pro
   - Executes pending SQL migrations in version order (`0001_init.sql`, `0002_sync_policies.sql`, `0003_key_canary.sql`).
   - Gives the `joblens_sync` role `LOGIN` and the `SUPABASE_SYNC_PASSWORD` password.
   - Grants schema `USAGE` and DML on the data tables + `heartbeat`, `SELECT, INSERT` on `key_canary` (section 3).
-  - With `JOBLENS_SECRET_KEY` set: writes the key canary when absent, else checks it (section 2). Without it:
-    `supa migrate: key canary skipped (JOBLENS_SECRET_KEY missing); the first worker start writes it`.
-- **Output** (plain text, not JSON; exit 0; on failure `error: supa migrate: <what> failed: <ExceptionClass>` on stderr, exit 1; a canary mismatch is exit 2). Real output against a `FakeRemote` standing in for the admin connection (migration 0003 pending):
+  - The key canary (section 2), its only writer: checks it when present; when absent, writes it only if a sample of
+    the sealed rows already in Supabase opens with `JOBLENS_SECRET_KEY`. Without the key, or when the canary or a
+    sampled row does not open, the canary step fails with exit 2 and writes nothing (the migrations and the role
+    above are already applied; rerun with the production key).
+- **Output** (plain text, not JSON; exit 0; on failure `error: supa migrate: <what> failed: <ExceptionClass>` on stderr, exit 1; the canary step failing is exit 2). Real output against a `FakeRemote` standing in for the admin connection (migration 0003 pending):
   ```
   $ joblens supa migrate
   supa migrate: applied 1 migrations; joblens_sync role configured
@@ -184,12 +215,31 @@ Applies database migrations from `joblens/supa/schema/*.sql` to Supabase and pro
   supa migrate: applied 0 migrations; joblens_sync role configured
   supa migrate: key canary ok
   ```
+  The canary step refusing (AF3 fix round 1, real output, `FakeRemote`):
+  ```
+  $ joblens supa migrate      # JOBLENS_SECRET_KEY unset: exit 2
+  supa migrate: applied 0 migrations; joblens_sync role configured
+  error: supa migrate: key canary not written: JOBLENS_SECRET_KEY missing or too short. Set the production key and rerun joblens supa migrate (sync refuses to start until the canary exists).
+  $ joblens supa migrate      # no canary, Supabase holds rows sealed under another key: exit 2, nothing written
+  supa migrate: applied 0 migrations; joblens_sync role configured
+  error: supa migrate: key canary not written: existing sealed rows in Supabase do not open with JOBLENS_SECRET_KEY (wrong or rotated key). Use the key that sealed the Supabase data (compare fingerprints, never print the key); see docs/supabase.md, Resetting the key canary.
+  $ joblens supa migrate      # the production key, same remote: exit 0
+  supa migrate: applied 0 migrations; joblens_sync role configured
+  supa migrate: key canary written
+  ```
 
 ### `joblens supa run [--batch BATCH]`
 Starts the long-running background sync worker.
 - **Prerequisites**: `SUPABASE_DB_URL`, `SUPABASE_SYNC_PASSWORD`, and `JOBLENS_SECRET_KEY`.
 - **Options**: `--batch <int>` (default 200).
-- Refuses (exit 2) on a key canary mismatch, before anything reaches Supabase (section 5 item 1). Real output with a wrong key (JSON log lines on stderr, `ts` removed):
+- Refuses (exit 2, not restarted by systemd) when the key canary is absent or does not match, before anything reaches Supabase (section 5 item 1). Real output with no canary yet (AF3 fix round 1, `FakeRemote`, JSON log lines on stderr, `ts` removed):
+  ```
+  $ joblens supa run
+  {"level": "info", "logger": "joblens.supa.worker", "msg": "sync worker started"}
+  {"level": "error", "logger": "joblens.supa.worker", "msg": "sync worker refused: no Supabase key canary: run joblens supa migrate with the production key first"}
+  {"level": "info", "logger": "joblens.supa.worker", "msg": "sync worker stopped"}
+  ```
+  With a wrong key:
   ```
   $ joblens supa run
   {"level": "info", "logger": "joblens.supa.worker", "msg": "sync worker started"}
@@ -207,8 +257,10 @@ Processes a single batch of pending outbox rows and exits.
   $ joblens supa push-once
   {"pushed": 6, "deleted": 0, "pending": 0, "committed": 6, "failed": 0, "dead": 0}
   ```
-- Writes the key canary when absent and refuses on a mismatch (exit 2, nothing pushed, the outbox untouched):
+- Never writes the key canary. Refuses (exit 2, nothing pushed, the outbox untouched) when it is absent or does not match. Real output (AF3 fix round 1, `FakeRemote`):
   ```
+  $ joblens supa push-once      # no canary yet
+  error: refusing: no Supabase key canary: run joblens supa migrate with the production key first
   $ joblens supa push-once      # wrong JOBLENS_SECRET_KEY
   error: JOBLENS_SECRET_KEY does not match the Supabase key canary (wrong or rotated key); refusing, nothing was written. Use the key that sealed the Supabase data (compare fingerprints, never print the key).
   ```
@@ -264,7 +316,9 @@ Restores user accounts and data from Supabase into local SQLite (the operator pa
   restores each like `--uid`. Exit 1 with `error: no remote user has that email` when none match (the address is not
   echoed).
 - **Refusals**: exit 2 when the key canary does not open (section 2) or any sealed column of a bundle does not open
-  (`KeyMismatch`; that bundle writes nothing; with `--all`, bundles imported before it stay, each is atomic).
+  (`KeyMismatch`; that bundle writes nothing; with `--all` or an `--email` matching several users, bundles imported
+  before it stay, each is atomic, and the message says how many: `restored N of M bundles before it`; it says
+  `nothing was written` only when N is 0).
 - **Restore logic (`joblens.supa.restore`)**:
   - **Atomic per bundle**: one `BEGIN IMMEDIATE` transaction on its own connection (audit SA-8).
   - **Idempotent**: Rows whose UID or primary key already exists locally are skipped; the operator path adds missing
@@ -294,6 +348,8 @@ Restores user accounts and data from Supabase into local SQLite (the operator pa
   {"users": 3, "restored_records": 1, "orphans": {"count": 1, "uids": ["0rphan00000000000000000000000001"], "restored": true}}
   $ joblens supa restore --all      # wrong JOBLENS_SECRET_KEY: exit 2, nothing written
   error: JOBLENS_SECRET_KEY does not match the Supabase key canary (wrong or rotated key); refusing, nothing was written. Use the key that sealed the Supabase data (compare fingerprints, never print the key).
+  $ joblens supa restore --all      # mixed remote: the 2nd bundle was sealed under another key (AF3 fix round 1)
+  error: a sealed column did not open with JOBLENS_SECRET_KEY (mixed or rotated key); refusing the rest: restored 1 of 2 bundles before it (each bundle is atomic), none after. Use the key that sealed the Supabase data (compare fingerprints, never print the key).
   ```
   `--uid UID` prints `{"uid": "<UID>", "restored_records": N}`.
 
@@ -306,8 +362,10 @@ one writer only). Run on EC2 after the DB copy, with `joblens-supa` stopped and 
 1. On the Oracle VM, with the production `JOBLENS_SECRET_KEY` set: `joblens supa migrate`. It must print
    `supa migrate: applied N migrations; joblens_sync role configured` (N >= 1 on a project that still lacks
    `0002_sync_policies.sql` or `0003_key_canary.sql`; 0 if already applied) and then `supa migrate: key canary
-   written` (first time) or `supa migrate: key canary ok`. Exit 2 (canary mismatch) means this box's key is not the
-   one that sealed the remote data: stop. Then `pytest -m supabase`, which includes
+   written` (first time) or `supa migrate: key canary ok`. It is the only writer of the canary; the worker and
+   `push-once` refuse until it exists. Exit 2 means the key is missing, or it does not open the canary or the sealed
+   rows already in Supabase: stop, check the key by fingerprint, and see "Resetting the key canary (admin)" in
+   section 2 before touching the canary. Then `pytest -m supabase`, which includes
    `tests/test_supa_sync_role.py` (upsert/select/delete/heartbeat **as `joblens_sync`**). It must pass.
 2. Start from an empty outbox: `joblens supa backfill --reset`. It must print `{"reset": <backlog>, "enqueued": N}`,
    where N = users(id>0) + identities + identity_unlinks + profiles(user_id>0) + saved_jobs(user_id>0) +

@@ -309,14 +309,14 @@ def test_key_canary_on_fake_remote(box: Fernet, other_box: Fernet):
     remote = FakeRemote()
     assert canary.check_key(remote, box) == "absent"
     assert remote.get_key_canary() is None  # a read-only check never writes
-    assert canary.check_key(remote, box, write_if_absent=True) == "written"
+    assert canary.seal_canary(remote, box) == "written"  # the admin path (`supa migrate`) only
     token = remote.get_key_canary()
     assert token and canary.CANARY_VALUE not in token  # sealed, never plaintext
     assert canary.check_key(remote, box) == "ok"
     with pytest.raises(canary.KeyMismatch):
         canary.check_key(remote, other_box)
     with pytest.raises(canary.KeyMismatch):
-        canary.check_key(remote, other_box, write_if_absent=True)
+        canary.seal_canary(remote, other_box)
     remote.put_key_canary("something-else")  # written once: never overwritten
     assert remote.get_key_canary() == token
 
@@ -324,7 +324,7 @@ def test_key_canary_on_fake_remote(box: Fernet, other_box: Fernet):
 def test_sign_in_restore_refuses_on_a_canary_mismatch(tmp_path, box: Fernet, other_box: Fernet, caplog):
     """Even a bundle that would open (sealed with the new key) is refused when the canary says the key changed."""
     remote = FakeRemote()
-    canary.check_key(remote, box, write_if_absent=True)
+    canary.seal_canary(remote, box)
     bundle = _small_bundle(other_box, subject="g-C")
     remote.upsert("users", {k: v for k, v in bundle["user"].items() if v is not None})
     remote.upsert("identities", bundle["identities"][0])
@@ -341,7 +341,7 @@ def test_restore_all_refuses_on_a_canary_mismatch(tmp_path, box: Fernet, other_b
     src = _db(tmp_path, "src.db")
     _seed_user(src, "g-R")
     _push_all(src, remote, box)
-    canary.check_key(remote, box, write_if_absent=True)
+    canary.seal_canary(remote, box)
     conn = _db(tmp_path)
     before = _counts(conn)
     with pytest.raises(canary.KeyMismatch):
@@ -370,19 +370,23 @@ class _StopAfter(threading.Event):
         return False
 
 
-def test_worker_writes_the_canary_on_first_start(tmp_path):
+def test_worker_starts_once_migrate_wrote_the_canary(tmp_path):
+    """The worker only reads the canary (AF3 fix round 1; with none it refuses, tests/test_supa_canary_admin.py)."""
     settings = _settings(tmp_path, KEY_A)
-    remote = FakeRemote()
-    assert worker.run(settings, _StopAfter(1), remote_factory=lambda: remote) == 0
     box = crypto.box(settings)
-    assert box is not None and canary.check_key(remote, box) == "ok"
+    assert box is not None
+    remote = FakeRemote()
+    canary.seal_canary(remote, box)
+    _seed_user(_db(tmp_path, "w.db"), "g-start")
+    assert worker.run(settings, _StopAfter(1), remote_factory=lambda: remote) == 0
+    assert canary.check_key(remote, box) == "ok" and len(remote.tables["users"]) == 1
 
 
 def test_worker_refuses_to_start_on_a_canary_mismatch(tmp_path):
     remote = FakeRemote()
     box_a = crypto.box(_settings(tmp_path, KEY_A))
     assert box_a is not None
-    canary.check_key(remote, box_a, write_if_absent=True)
+    canary.seal_canary(remote, box_a)
     settings = _settings(tmp_path, KEY_B)
     conn = connect(settings.db_path)
     migrate(conn)
@@ -404,6 +408,9 @@ def test_worker_waits_out_an_unreachable_remote_before_the_key_check(tmp_path):
 
     settings = _settings(tmp_path, KEY_A)
     remote = FakeRemote()
+    box_a = crypto.box(settings)
+    assert box_a is not None
+    canary.seal_canary(remote, box_a)
     remote.fail_with = RemoteError("connect failed: OperationalError")
     waits: list[float | None] = []
 
@@ -436,6 +443,9 @@ def cli_env(tmp_path, monkeypatch):
             return None
 
     remote = CliFakeRemote()
+    box_a = crypto.box(_settings(tmp_path, KEY_A))
+    assert box_a is not None
+    canary.seal_canary(remote, box_a)  # as `joblens supa migrate` with key A does (AF3 fix round 1)
     import joblens.supa.pg as pg
 
     monkeypatch.setattr(pg, "PgRemote", lambda *a, **k: remote)
@@ -459,7 +469,7 @@ def test_wrong_key_changes_nothing_local_or_remote(cli_env, tmp_path, monkeypatc
     conn = connect(db)
     _seed_user(conn, "g-CLI")
     conn.close()
-    rc, out, err = _run(capsys, "push-once")  # key A: writes the canary, pushes
+    rc, out, err = _run(capsys, "push-once")  # key A: opens the canary migrate wrote, pushes
     assert (rc, out.get("pending")) == (0, 0), err
     uid = remote.all_user_uids()[0]
     conn = connect(db)
