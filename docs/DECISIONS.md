@@ -26,6 +26,12 @@ the spike evidence, or its margin is more than 10 points.
 | DR-014 | Ownership of user-brought jobs (guest sentinel + session, links to public jobs) | FROZEN (run 5) | live privacy check |
 | DR-015 | Drop Adzuna and Jooble (owner, P9) | FIXED (run 6) | INBOX 2026-10-30 |
 | DR-016 | Free trial attempts for guests and site-wide AI budget fallback | FROZEN (run 7) | INBOX 2026-10-30, tests/test_ai_trial.py |
+| DR-017 | S6 feed SEO is judged on the public sample feed | FIXED (2026-10-31) | owner decision U6 |
+| DR-019 | Supabase durable off-box copy of user data | FROZEN (Plan A) | SQLite outbox triggers, sync worker |
+| DR-020 | User-level data ownership across devices (guest data cascades) | FROZEN (Plan A) | multi-device tests |
+| DR-021 | Multi-provider account linking and unlinking with tombstoning | FROZEN (Plan A) | link/unlink tests, migration 0014 |
+| DR-023 | Type is Public Sans (text) + Atkinson Hyperlegible Mono (line ids only) | FIXED (2026-10-31) | owner approved |
+| DR-024 | Direction "Cited": citation token, verdict by shape + word + colour, lens blue accent | FIXED (2026-10-31) | owner approved |
 
 > Audit note (run 3): run 2 marked every DR FROZEN without spike evidence and deleted the option analyses. They
 > were restored from commit 83773fe and re-scored below with the S1 to S5 evidence.
@@ -330,6 +336,75 @@ U6 option "S6: measure /jobs/sample". `measure_s6` now audits landing, `/jobs/sa
 the sample feed must meet all four targets. The private feed must still meet Perf/A11y/BP, and its SEO is waived only
 when `failing_seo_audits == ["is-crawlable"]`; any other SEO failure still fails the row. Tests in
 `tests/test_scorecard.py` cover the waiver and its limits. Private feeds stay noindex.
+
+## DR-019: Supabase durable off-box copy of user data (FROZEN, Plan A)
+**Context.** SQLite on a single VM provides fast in-process queries with 0 ms network latency (DR-007), but local disk failure or instance termination risks catastrophic loss of user account data (profiles, resumes, saved jobs, fit reports, tracker history). Public job listings (~716k jobs, vectors) can be re-indexed from public ATS and RSS feeds, but user-generated data cannot. Supabase offers a managed Postgres database in eu-west-1 (Ireland) with a free tier, but the app must not depend on Supabase uptime for live traffic, nor expose sensitive user data in plaintext on a cloud database.
+
+**Options**
+- **A. Supabase as the live user database**: Query Supabase Postgres directly on user requests.
+  - Rejected: Adds 50-100 ms network latency to every authenticated page request; a network outage or paused free-tier Supabase project takes down the entire application; requires rewriting ~8 core modules and their test suites.
+- **B. Periodic filesystem / SQLite snapshots to S3/B2**: Periodic point-in-time database backups.
+  - Rejected: Recovery Point Objective (RPO) is hours; delta writes between backups are permanently lost; restore requires operator intervention and manual database swaps.
+- **C. Local SQLite primary + asynchronous outbox triggers + encrypted Supabase mirror (Selected)**:
+  - SQLite remains the fast, single source of truth for all live read/write traffic.
+  - SQLite triggers capture data mutations on signed-in user tables (`users`, `identities`, `identity_unlinks`, `profiles`, `saved_jobs`, `user_jobs`, `fit_reports`) into a local `sync_outbox` table. Triggers ignore guest data and public jobs.
+  - An independent background worker (`joblens supa run`) polls `sync_outbox` in batches (default 200), transforms rows, and pushes them in a single Postgres transaction using the least-privilege `joblens_sync` role.
+  - Field-level encryption: Sensitive fields (resume text, parsed profile JSON, job snapshots, JD text, AI match results, notes) are sealed with Fernet (AES-128-CBC + HMAC-SHA256) keyed by HKDF-SHA256 from `JOBLENS_SECRET_KEY` (info `joblens-supabase-v1`) before pushing to Supabase. Supabase stores only sealed blobs (`enc`) and non-sensitive routing metadata (`uid`, `email`, `display_name`, timestamps).
+  - Resiliency: Supabase downtime does not affect local user operations; outbox rows accumulate safely in SQLite and drain automatically with exponential backoff (5s to 300s) once connectivity resumes.
+  - Lazy restore on sign-in: If a user signs in on a rebuilt server lacking local records, the callback checks Supabase via `remote.user_bundle_by_identity` and restores the user, profile, saves, and reports seamlessly.
+  - Free-plan pausing prevention: The worker writes a heartbeat row every 6 hours to prevent Supabase inactivity pausing.
+
+| Option | Value | Free | Legal/privacy | Effort | Differentiation | Weighted |
+|---|---:|---:|---:|---:|---:|---:|
+| A. Supabase as live primary | 7 | 8 | 8 | 4 | 7 | 69.5 |
+| B. Periodic S3/B2 snapshots | 6 | 9 | 9 | 8 | 5 | 73.5 |
+| **C. SQLite primary + outbox triggers + encrypted Supabase sync** | 9 | 10 | 10 | 8 | 9 | **92.5** |
+
+**Decision: C.** Local SQLite primary maintains 0 ms internal latency, zero coupling to cloud network availability, and complete operational independence. All sensitive data is client-side encrypted before crossing the wire. Operator CLI tools (`joblens supa migrate | run | push-once | backfill | verify | restore`) provide complete lifecycle management.
+
+## DR-020: User-level data ownership across devices (guest data cascades) (FROZEN, Plan A)
+**Context.** The initial data model tied profiles and fit reports strictly to guest sessions (`session_id NOT NULL ... ON DELETE CASCADE`). When sign-in was introduced, signed-in users still suffered from session-bound rows: signing out or session expiry destroyed or orphaned reports, and signing in from a second device did not surface the user's active profile or feed.
+
+**Options**
+- **A. Keep session-bound data and replicate on login**: Clone rows into each new session.
+  - Rejected: Causes data divergence across devices; updates on one device do not reflect on others; storage bloat.
+- **B. User-level ownership for signed-in accounts, session-level for guests (Selected)**:
+  - Add nullable `user_id` to `profiles`, `fit_reports`, `saved_jobs`, `user_jobs`, and `owner_user_id` to private jobs.
+  - Ownership predicate (`profile.store.owned_where`): `session_id = ? OR user_id = ?`.
+  - Upgrading guest data on sign-in: A guest with an uploaded resume replaces any existing profile of the user (`drop_owned_profiles`), acting identically to a resume re-upload. Cascading deletion removes obsolete fit reports citing the old resume lines (`fit_reports.profile_id ON DELETE CASCADE`), while sample-resume reports persist. Demo profiles (`web.demo.is_demo_profile`) never replace or pollute user accounts.
+  - Multi-device synchronization: All devices authenticated to the same user account share the active profile, fit reports, saved jobs, and tracker. A profile re-upload on one device immediately updates all devices.
+  - Sign-out safety: `POST /auth/logout` deletes only the active session token, leaving user-owned records intact with `session_id = NULL`. Other signed-in devices continue functioning normally, and subsequent logins restore full access.
+
+| Option | Value | Free | Legal/privacy | Effort | Differentiation | Weighted |
+|---|---:|---:|---:|---:|---:|---:|
+| A. Replicate data per session | 6 | 9 | 8 | 5 | 6 | 68.5 |
+| **B. User-level ownership + cascade rules** | 9 | 10 | 10 | 9 | 8 | **92.5** |
+
+**Decision: B.** Verified by `tests/test_multi_device.py`. Signed-in accounts have durable multi-device continuity, while guest isolation and the 24-hour purge remain strictly protected.
+
+## DR-021: Multi-provider account linking and unlinking with tombstoning (FROZEN, Plan A)
+**Context.** Users may sign in via Google, GitHub, or LinkedIn. Users require the ability to link multiple OAuth identities to a single JobLens account (e.g. sign in with Google for Gmail sync, and link GitHub for developer identity). Unlinking a sign-in method must be safe: it must never allow users to lock themselves out by removing their last credential, and it must prevent unlinked accounts from silently re-linking via email matching on subsequent sign-ins.
+
+**Options**
+- **A. Allow multiple identities without unlinking**: One-way linking only.
+  - Rejected: Poor user control; users cannot disconnect credentials or revoke OAuth grants.
+- **B. Plain deletion on unlink**: `DELETE FROM identities WHERE provider = ? AND user_id = ?`.
+  - Rejected (Vulnerability discovered in A4 review, Ruling RA4-I1): Google and LinkedIn use verified email matching (`EMAIL_LINKING`). If a user unlinks Google, a future sign-in with that same Google account would find no identity, match the verified email address, and quietly re-link the unlinked identity back to the user without consent.
+- **C. Explicit link flow + last identity protection + tombstoning (Selected)**:
+  - Link mode: `GET /auth/login/{provider}?link=1` initiated by a signed-in user sets `link_uid` in the signed `jl_oauth` state cookie. The callback attaches the identity (`store.link_identity`) to the existing user without creating a new session or migrating guest data. Refuses with HTTP 409 `IdentityTaken` if the identity belongs to another user.
+  - Unlink guard: `POST /auth/unlink/{provider}` unlinks all identities for that provider (`store.unlink_identity`), but refuses with HTTP 409 `LastIdentity` if it would leave the user with zero sign-in methods.
+  - Unlink side-effects: If Google is unlinked, any stored Gmail grant is deleted and revoked at Google (best effort).
+  - Tombstone table (`identity_unlinks`, migration 0014): `store.unlink_identity` records `(provider, subject, user_id, unlinked_at)`.
+  - Sign-in refusal: A subsequent direct sign-in with a tombstoned `(provider, subject)` that has no active identity is explicitly refused with HTTP 409 `UnlinkedIdentity` rather than silently re-linking via email.
+  - Re-linking: Explicitly linking the provider from an authenticated session clears the tombstone. Account deletion (`DELETE /api/me`) cascades to drop all tombstones.
+
+| Option | Value | Free | Legal/privacy | Effort | Differentiation | Weighted |
+|---|---:|---:|---:|---:|---:|---:|
+| A. One-way linking only | 6 | 10 | 8 | 9 | 5 | 75.5 |
+| B. Plain deletion on unlink | 7 | 10 | 6 | 8 | 7 | 75.0 |
+| **C. Explicit link flow + tombstoning** | 9 | 10 | 10 | 8 | 9 | **92.5** |
+
+**Decision: C.** Implemented in `joblens/auth/` and migration 0014; verified by `tests/test_link_identity.py`.
 
 ## DR-023: Type is Public Sans (text) + Atkinson Hyperlegible Mono (line ids only) (FIXED, 2026-10-31, owner approved)
 **Context.** The "Cited" redesign (DESIGN.md v2) replaces the v1 optician world's Optician Sans + Atkinson

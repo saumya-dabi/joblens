@@ -251,6 +251,8 @@ The rules this layout imposes on the app (DR-002, from spike S4): absolute URLs 
 `redirect_slashes=False`, client IP from `X-Vercel-Forwarded-For`, `Cache-Control: no-store` on dynamic responses,
 host-only `Secure; HttpOnly; SameSite=Lax` cookies, and long work in the background with polling.
 
+**Local SQLite primary, durable Supabase off-box copy (DR-019):** SQLite is the fast live primary for all app traffic (0 ms in-process queries). For signed-in users, SQLite outbox triggers (`sync_outbox`) capture account data mutations (users, identities, unlinks, profiles, saved jobs, private jobs, fit reports). An asynchronous background sync worker (`joblens supa run`) encrypts sensitive fields with Fernet (AES-128-CBC + HMAC-SHA256 keyed by HKDF-SHA256 from `JOBLENS_SECRET_KEY`) and pushes batches to a private Supabase Postgres schema (`joblens`) in eu-west-1 (Ireland). Guest data and the public job index are never sent off-box. If local storage is lost or rebuilt, user accounts restore lazily on OAuth sign-in or via `joblens supa restore` ([runbook](docs/supabase.md)).
+
 ## Run it locally
 
 Needs Python 3.12. `make venv` expects `/usr/bin/python3.12`; edit the Makefile if yours is elsewhere.
@@ -275,8 +277,9 @@ make check                                         # ruff check + ruff format --
 make ext-test                                      # extension parser tests (Node, needs npm ci)
 ```
 
-Other commands (`joblens --help`): `fanout`, `expire`, `retain`, `resplit`, `purge`, `ingest-errors`. Timer units
-for scheduled ingestion are in [deploy/systemd/](deploy/systemd/README.md).
+Other commands (`joblens --help`): `fanout`, `expire`, `retain`, `resplit`, `purge`, `ingest-errors`,
+`supa` (`migrate`, `run`, `push-once`, `backfill`, `verify`, `restore`; [docs/supabase.md](docs/supabase.md)).
+Timer units for scheduled ingestion are in [deploy/systemd/](deploy/systemd/README.md).
 
 Settings (environment or `.env`):
 
@@ -286,8 +289,9 @@ Settings (environment or `.env`):
 | `JOBLENS_DB_PATH`, `JOBLENS_PORT` | Database file (default `data/joblens.db`) and port (default 8710) |
 | `JOBLENS_LLM_ENABLED=0` | Turns every LLM call off (rules profile and match scores only) |
 | `JOBLENS_LLM_MODELS`, `GEMINI_API_KEY`, `OPENROUTER_API_KEY`, `OMNIROUTE_API_KEY` | The free model chain (`provider:model`, comma-separated; OpenRouter entries must end in `:free`) and its keys |
-| `JOBLENS_SECRET_KEY` | 32+ characters; signs the OAuth state cookie and encrypts stored Google tokens (needed for Gmail sync) |
+| `JOBLENS_SECRET_KEY` | 32+ characters; signs the OAuth state cookie, encrypts stored Google tokens, and keys Fernet encryption for Supabase sync |
 | `JOBLENS_{GOOGLE,GITHUB,LINKEDIN}_CLIENT_{ID,SECRET}` | Enables each sign-in provider ([docs/accounts.md](docs/accounts.md)) |
+| `SUPABASE_DB_URL`, `SUPABASE_DB_PASSWORD`, `SUPABASE_SYNC_PASSWORD` | Enables off-box Supabase durable copy ([docs/supabase.md](docs/supabase.md)) |
 | `USAJOBS_API_KEY`, `USAJOBS_EMAIL` | Enables the USAJobs source |
 | `SOURCE_LINKEDIN_GUEST=0` | Kill switch for the LinkedIn guest connector |
 
