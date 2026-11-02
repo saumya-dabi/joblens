@@ -563,7 +563,9 @@ def test_identity_moved_between_users_in_one_batch_lands_on_the_new_user(
     assert local_conn.execute("SELECT count(*) FROM sync_conflicts;").fetchone()[0] == 0
 
 
-def test_identity_conflict_is_recorded_durably(local_conn: sqlite3.Connection, remote: FakeRemote, box: Fernet):
+def test_identity_conflict_is_recorded_durably(
+    local_conn: sqlite3.Connection, remote: FakeRemote, box: Fernet
+):
     """A real conflict (the remote binds X to another user and no delete is queued) is kept in sync_conflicts for the
     operator, not only logged; the op leaves the outbox as before."""
     _u, _v, uid_u, uid_v = _two_users(local_conn)

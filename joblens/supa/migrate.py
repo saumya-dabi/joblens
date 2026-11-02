@@ -27,6 +27,8 @@ SYNC_TABLES: tuple[str, ...] = (
     "fit_reports",
     "heartbeat",
 )
+# The key canary (schema 0003): joblens_sync may SELECT and INSERT it, never UPDATE or DELETE (AF3, audit SA-3).
+CANARY_TABLE = "key_canary"
 _IDENT_RE = re.compile(r"^[a-zA-Z_][a-zA-Z0-9_]*$")
 
 
@@ -143,6 +145,19 @@ def ensure_sync_role(
                     sql.Identifier(role_name),
                 )
             )
+        # The key canary (AF3, audit SA-3): read and write-once only, so a worker under a wrong key can never replace it.
+        cur.execute(
+            sql.SQL("GRANT SELECT, INSERT ON TABLE {} TO {};").format(
+                sql.Identifier(schema, CANARY_TABLE),
+                sql.Identifier(role_name),
+            )
+        )
+        cur.execute(
+            sql.SQL("REVOKE UPDATE, DELETE ON TABLE {} FROM {};").format(
+                sql.Identifier(schema, CANARY_TABLE),
+                sql.Identifier(role_name),
+            )
+        )
         cur.execute(
             sql.SQL("REVOKE ALL ON TABLE {} FROM {};").format(
                 sql.Identifier(schema, "schema_version"),

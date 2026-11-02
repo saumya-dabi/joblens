@@ -92,7 +92,55 @@ def cmd_supa_migrate(_: argparse.Namespace) -> int:
         sys.stderr.write(f"error: supa migrate: {e}\n")
         return 1
     print(f"supa migrate: applied {len(applied)} migrations; joblens_sync role configured")
+    return _migrate_key_canary(settings, admin_dsn)
+
+
+def _migrate_key_canary(settings: Settings, admin_dsn: str) -> int:
+    """Write the key canary when absent, or check it (AF3, audit SA-3). Exit 2 on a mismatch."""
+    from joblens.supa import crypto
+    from joblens.supa.canary import KeyMismatch, check_key
+    from joblens.supa.pg import PgRemote
+    from joblens.supa.remote import RemoteError
+
+    box = crypto.box(settings)
+    if box is None:
+        print(
+            "supa migrate: key canary skipped (JOBLENS_SECRET_KEY missing); the first worker start writes it"
+        )
+        return 0
+    remote = PgRemote(admin_dsn)
+    try:
+        state = check_key(remote, box, write_if_absent=True)
+    except KeyMismatch:
+        sys.stderr.write(_KEY_MISMATCH)
+        return 2
+    except RemoteError as e:
+        sys.stderr.write(f"error: supa migrate: key canary: {e}\n")
+        return 1
+    finally:
+        close = getattr(remote, "close", None)
+        if callable(close):
+            close()
+    print(f"supa migrate: key canary {state}")
     return 0
+
+
+# The one message for a key canary mismatch (no key material, ever).
+_KEY_MISMATCH = (
+    "error: JOBLENS_SECRET_KEY does not match the Supabase key canary (wrong or rotated key); refusing, nothing was"
+    " written. Use the key that sealed the Supabase data (compare fingerprints, never print the key).\n"
+)
+
+
+def _check_canary(remote, box, *, write: bool) -> str | None:
+    """The canary state, or None after printing the refusal (the caller exits 2)."""
+    from joblens.supa.canary import KeyMismatch, check_key
+
+    try:
+        return check_key(remote, box, write_if_absent=write)
+    except KeyMismatch:
+        sys.stderr.write(_KEY_MISMATCH)
+        return None
 
 
 def cmd_supa_run(args: argparse.Namespace) -> int:
@@ -155,6 +203,8 @@ def cmd_supa_push_once(args: argparse.Namespace) -> int:
     remote = PgRemote(dsn)
     conn = connect(settings.db_path)
     try:
+        if _check_canary(remote, box, write=True) is None:  # a wrong key never pushes (audit SA-3)
+            return 2
         res = push_once(conn, remote, box, batch=args.batch)
         print(json.dumps(res))
         return 0
@@ -231,7 +281,11 @@ def cmd_supa_verify(_: argparse.Namespace) -> int:
     remote = PgRemote(dsn)
     conn = connect(settings.db_path)
     try:
+        canary_state = _check_canary(remote, box, write=False)
+        if canary_state is None:
+            return 2
         report = verify_report(conn, remote, box)  # per-table local/remote counts, ok or not (audit SA-13)
+        report["key_canary"] = canary_state
         print(json.dumps(report))
         return 0 if report["status"] == "ok" else 1
     finally:
@@ -240,10 +294,14 @@ def cmd_supa_verify(_: argparse.Namespace) -> int:
 
 
 def cmd_supa_restore(args: argparse.Namespace) -> int:
+    """`restore --all [--include-orphans] | --uid UID | --email ADDRESS` (operator path: merges into existing users).
+
+    Refuses with exit 2 when the key canary or any sealed column does not open (AF3, audit SA-3): nothing is written."""
     import json
 
     from joblens.supa import config as supa_config
     from joblens.supa import crypto
+    from joblens.supa.canary import KeyMismatch
     from joblens.supa.restore import import_bundle, restore_all
 
     settings = get_settings()
@@ -263,18 +321,34 @@ def cmd_supa_restore(args: argparse.Namespace) -> int:
     remote = PgRemote(dsn)
     conn = connect(settings.db_path)
     try:
+        if _check_canary(remote, box, write=False) is None:
+            return 2
         if args.all:
-            res = restore_all(conn, remote, box)
+            res = restore_all(conn, remote, box, include_orphans=args.include_orphans)
             print(json.dumps(res))
             return 0
-        else:
-            bundle = remote.user_bundle(args.uid)
-            if not bundle:
-                sys.stderr.write(f"error: user {args.uid} not found on remote\n")
+        if args.email:
+            uids = remote.user_uids_by_email(args.email)
+            if not uids:
+                sys.stderr.write("error: no remote user has that email\n")
                 return 1
-            n = import_bundle(conn, bundle, box)
-            print(json.dumps({"uid": args.uid, "restored_records": n}))
-            return 0
+        else:
+            uids = [args.uid]
+        restored = []
+        for uid in uids:
+            bundle = remote.user_bundle(uid)
+            if not bundle:
+                sys.stderr.write(f"error: user {uid} not found on remote\n")
+                return 1
+            restored.append({"uid": uid, "restored_records": import_bundle(conn, bundle, box)})
+        if args.email:
+            print(json.dumps({"uids": uids, "restored": restored}))
+        else:
+            print(json.dumps(restored[0]))
+        return 0
+    except KeyMismatch:
+        sys.stderr.write(_KEY_MISMATCH)
+        return 2
     finally:
         conn.close()
         if hasattr(remote, "close"):
@@ -560,6 +634,14 @@ def main(argv: list[str] | None = None) -> int:
     supa_restore_grp = supa_restore.add_mutually_exclusive_group(required=True)
     supa_restore_grp.add_argument("--all", action="store_true", help="restore all users from Supabase")
     supa_restore_grp.add_argument("--uid", help="restore specific user by UID")
+    supa_restore_grp.add_argument(
+        "--email", help="restore the user(s) with this email (case-insensitive); prints the uids found"
+    )
+    supa_restore.add_argument(
+        "--include-orphans",
+        action="store_true",
+        help="with --all: also restore users that have no sign-in identity (reported and skipped by default)",
+    )
     supa_restore.set_defaults(func=cmd_supa_restore)
     from joblens.match.embed import add_embed_parser  # P4: `joblens embed` (fastembed is imported lazily)
 

@@ -9,6 +9,7 @@ Remote tables (schema `joblens`, created by A6) and their keys:
     user_jobs(uid)                   user_uid -> users ON DELETE CASCADE
     fit_reports(id)                  user_uid -> users ON DELETE CASCADE
     heartbeat(id = 1)                free-plan keep-alive
+    key_canary(id = 1)               sealed key canary (AF3, audit SA-3): written once, never overwritten
 
 Rows are plain dicts of column -> value; sensitive data is already sealed into an `enc` column by the caller.
 A user bundle is `{"user": row, "identities": [...], "profiles": [...], "saved_jobs": [...], "user_jobs": [...],
@@ -17,7 +18,8 @@ A user bundle is `{"user": row, "identities": [...], "profiles": [...], "saved_j
 `FakeRemote` honours the same rules as Postgres: upsert by key (merging columns), the NOT NULL columns of
 `schema/0001_init.sql` (an explicit None, or a new row omitting a column that has no DEFAULT, raises the RemoteError a
 NotNullViolation maps to), a child row needs its parent user, deleting a user (via `delete_user` or `delete("users", ...)`) cascades to every child table, and
-`transaction()` rolls everything back when the block raises. Set `fail_with` to an exception to make every call
+`transaction()` rolls everything back when the block raises. `put_key_canary` inserts only when absent (the sync role
+has no UPDATE on key_canary). Set `fail_with` to an exception to make every call
 raise it (an unreachable Supabase).
 """
 
@@ -40,6 +42,7 @@ TABLE_KEYS: dict[str, tuple[str, ...]] = {
     "user_jobs": ("uid",),
     "fit_reports": ("id",),
     "heartbeat": ("id",),
+    "key_canary": ("id",),
 }
 CHILD_TABLES: tuple[str, ...] = (
     "identities",
@@ -96,6 +99,12 @@ class Remote(Protocol):
     def user_bundle(self, user_uid: str) -> dict | None: ...
 
     def heartbeat(self) -> None: ...
+
+    def user_uids_by_email(self, email: str) -> list[str]: ...
+
+    def get_key_canary(self) -> str | None: ...
+
+    def put_key_canary(self, token: str) -> None: ...
 
     def transaction(self) -> AbstractContextManager[Any]: ...
 
@@ -192,6 +201,22 @@ class FakeRemote:
 
     def heartbeat(self) -> None:
         self.upsert("heartbeat", {"id": 1, "at": datetime.now(UTC).isoformat()})
+
+    def user_uids_by_email(self, email: str) -> list[str]:
+        """Uids of the remote users whose plaintext email matches `email` (case-insensitive)."""
+        self._check()
+        want = email.strip().lower()
+        return sorted(k[0] for k, r in self.tables["users"].items() if (r.get("email") or "").lower() == want)
+
+    def get_key_canary(self) -> str | None:
+        self._check()
+        row = self.tables["key_canary"].get((1,))
+        return row["enc"] if row else None
+
+    def put_key_canary(self, token: str) -> None:
+        """Insert the canary when absent; an existing canary is never overwritten (INSERT ... ON CONFLICT DO NOTHING)."""
+        self._check()
+        self.tables["key_canary"].setdefault((1,), {"id": 1, "enc": token})
 
     @contextmanager
     def transaction(self) -> Iterator[FakeRemote]:

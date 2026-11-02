@@ -202,7 +202,9 @@ def test_requeued_old_delete_never_wipes_a_row_recreated_since(env, capsys):
     assert (rc, out) == (0, {"requeued": 1})
     rc, out, _ = _run(capsys, "push-once")
     assert rc == 0 and out["deleted"] == 0
-    assert ("google", "g-cli") in env["remote"].tables["identities"]  # still there: the identity exists locally
+    assert ("google", "g-cli") in env["remote"].tables[
+        "identities"
+    ]  # still there: the identity exists locally
 
 
 def test_requeued_delete_of_a_gone_row_still_deletes_remotely(env, capsys):
@@ -234,7 +236,7 @@ def test_backfill_reset_window_covers_the_workers_longest_backoff(env, capsys):
     --reset run while a backing-off worker is alive."""
     from joblens.supa import verify, worker
 
-    assert verify.WORKER_ACTIVE_WINDOW_S == max(120.0, worker.MAX_BACKOFF_S + 60.0)
+    assert max(120.0, worker.MAX_BACKOFF_S + 60.0) == verify.WORKER_ACTIVE_WINDOW_S
     _seed(env["db"])
     mid_backoff = (datetime.now(UTC) - timedelta(seconds=worker.MAX_BACKOFF_S - 10)).isoformat()
     conn = connect(env["db"])
