@@ -248,13 +248,27 @@ def show(page, f: Path, w: int, h: int, *, mobile: bool, touch: bool = False) ->
     page.eval("document.fonts.ready.then(() => true)")
 
 
+# V-3: the live cards that broke the 240 px budget had a 70-character title (two lines at 390) and a long company and
+# place (a wrapped meta row) on top of a capped line. The fixture gives every rerank-window card that shape.
+LONG_TITLE_TAIL = " - New Product. Global Legal Tech SaaS. Remote, Europe and Americas."
+LONG_COMPANY = "Fictional Enterprise Legal Technology Holdings International"
+LONG_PLACE = "San Francisco Bay Area, California, United States"
+
+
 def worst_case_demo(client) -> str:  # noqa: F811 - a TestClient, not the fixture
     """The /demo feed with every card of the rerank window deep-checked in its tallest form: capped with three
-    missing must-haves, capped with one, or checked; every requirement 60+ characters (test-local fixture fits)."""
+    missing must-haves, capped with one, or checked; every requirement 60+ characters (test-local fixture fits); every
+    title 70 characters and every company and place long (V-3)."""
     from tests.test_redesign_feed_truth import LONG_CREDIT, LONG_GAPS, put_fits
     from tests.test_sample_feed import _sample_top_ids
 
     conn = client.app.state.db
+    # every job's title grows to 70+ characters (its own words first, so the ranking still has them to match)
+    conn.execute(
+        "UPDATE jobs SET title = title || ?, company_name = ?, location_raw = ?",
+        (LONG_TITLE_TAIL, LONG_COMPANY, LONG_PLACE),
+    )
+    conn.commit()
     top = _sample_top_ids(conn)
     specs = {}
     for i, jid in enumerate(top):
@@ -271,6 +285,8 @@ def worst_case_demo(client) -> str:  # noqa: F811 - a TestClient, not the fixtur
     html = client.get("/demo", follow_redirects=True).text
     assert html.count("has no line in your resume, and 2 more.") >= 3  # the fixture really is the worst case
     assert html.count('class="onescore-state is-checked"') == len(top)
+    titles = re.findall(r'<h3 class="title job-title"[^>]*>\s*<a [^>]*>([^<]+)</a>', html)
+    assert titles and min(len(t) for t in titles) >= 70, titles
     return html
 
 
