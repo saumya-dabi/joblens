@@ -114,6 +114,17 @@ def find_or_create_user(conn: sqlite3.Connection, ident: Identity) -> tuple[int,
     return uid, created
 
 
+def get_identity(conn: sqlite3.Connection, provider: str, subject: str) -> dict[str, Any] | None:
+    """The identity row for (provider, subject), or None."""
+    row = conn.execute(
+        "SELECT user_id, provider, subject FROM identities WHERE provider = ? AND subject = ?",
+        (provider, subject),
+    ).fetchone()
+    if row is None:
+        return None
+    return {"user_id": int(row[0]), "provider": str(row[1]), "subject": str(row[2])}
+
+
 # ------------------------------------------------------------------------------------ linked sign-in methods
 
 

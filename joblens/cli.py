@@ -199,6 +199,48 @@ def cmd_supa_verify(_: argparse.Namespace) -> int:
         remote.close()
 
 
+def cmd_supa_restore(args: argparse.Namespace) -> int:
+    import json
+
+    from joblens.supa import config as supa_config
+    from joblens.supa import crypto
+    from joblens.supa.restore import import_bundle, restore_all
+
+    settings = get_settings()
+    box = crypto.box(settings)
+    if not box:
+        sys.stderr.write("error: JOBLENS_SECRET_KEY missing or too short\n")
+        return 2
+
+    env_creds = _load_supa_env(settings)
+    dsn = supa_config.sync_dsn(env_creds)
+    if not dsn:
+        sys.stderr.write("error: Supabase sync DSN missing\n")
+        return 2
+
+    from joblens.supa.pg import PgRemote
+
+    remote = PgRemote(dsn)
+    conn = connect(settings.db_path)
+    try:
+        if args.all:
+            res = restore_all(conn, remote, box)
+            print(json.dumps(res))
+            return 0
+        else:
+            bundle = remote.user_bundle(args.uid)
+            if not bundle:
+                sys.stderr.write(f"error: user {args.uid} not found on remote\n")
+                return 1
+            n = import_bundle(conn, bundle, box)
+            print(json.dumps({"uid": args.uid, "restored_records": n}))
+            return 0
+    finally:
+        conn.close()
+        if hasattr(remote, "close"):
+            remote.close()
+
+
 def cmd_serve(args: argparse.Namespace) -> int:
     import uvicorn
 
@@ -462,6 +504,11 @@ def main(argv: list[str] | None = None) -> int:
         "verify", help="verify row counts and decrypted hashes between SQLite and Supabase"
     )
     supa_verify.set_defaults(func=cmd_supa_verify)
+    supa_restore = supa_sub.add_parser("restore", help="restore user data from Supabase")
+    supa_restore_grp = supa_restore.add_mutually_exclusive_group(required=True)
+    supa_restore_grp.add_argument("--all", action="store_true", help="restore all users from Supabase")
+    supa_restore_grp.add_argument("--uid", help="restore specific user by UID")
+    supa_restore.set_defaults(func=cmd_supa_restore)
     from joblens.match.embed import add_embed_parser  # P4: `joblens embed` (fastembed is imported lazily)
 
     add_embed_parser(sub)

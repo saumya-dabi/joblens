@@ -7,12 +7,15 @@ IDs only after the remote transaction commits.
 
 from __future__ import annotations
 
+import logging
 import sqlite3
 
 from cryptography.fernet import Fernet
 
 from joblens.supa.remote import Remote
 from joblens.supa.serialize import snapshot
+
+log = logging.getLogger("joblens.supa.push")
 
 TABLE_ORDER = (
     "users",
@@ -98,6 +101,21 @@ def push_once(
                         remote.delete(tbl, {key_col: key})
                         deleted_count += 1
                 else:
+                    if tbl == "identities":
+                        prov, subj = row["provider"], row["subject"]
+                        existing_bundle = remote.user_bundle_by_identity(prov, subj)
+                        if existing_bundle and existing_bundle.get("user", {}).get("uid") != row.get(
+                            "user_uid"
+                        ):
+                            log.warning(
+                                "identity_conflict",
+                                extra={
+                                    "provider": prov,
+                                    "remote_user_uid": existing_bundle.get("user", {}).get("uid"),
+                                    "local_user_uid": row.get("user_uid"),
+                                },
+                            )
+                            continue
                     remote.upsert(tbl, row)
                     pushed_count += 1
 

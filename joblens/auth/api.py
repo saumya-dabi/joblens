@@ -347,6 +347,40 @@ async def callback(
     if link_uid is not None:  # link mode: never signs in, never mints a session, never moves guest data
         del token_resp
         return _finish_link(request, p.id, link_uid, ident, nxt)
+
+    # Plan A Task A9: maybe restore user from Supabase before sign_in
+    from joblens.supa import config as supa_config
+    from joblens.supa import crypto as supa_crypto
+    from joblens.supa.restore import maybe_restore_on_sign_in
+
+    remote_factory = getattr(request.app.state, "supa_remote_factory", None)
+    if remote_factory is None and hasattr(request.app.state, "supa_remote"):
+
+        def make_app_remote():
+            return request.app.state.supa_remote
+
+        remote_factory = make_app_remote
+    if remote_factory is None:
+        env_creds = supa_config.settings_env(settings)
+        dsn = supa_config.sync_dsn(env_creds)
+        if dsn:
+            from joblens.supa.pg import PgRemote
+
+            def make_remote() -> PgRemote:
+                return PgRemote(dsn)
+
+            remote_factory = make_remote
+
+    box = supa_crypto.box(settings)
+    await run_in_threadpool(
+        maybe_restore_on_sign_in,
+        conn,
+        remote_factory,
+        box,
+        p.id,
+        ident.subject,
+    )
+
     try:
         uid, sid_token, info = store.sign_in(conn, ident, request.cookies.get(COOKIE))
     except store.UnlinkedIdentity:  # its owner removed it (RA4-I1): no email linking, no user, no session
