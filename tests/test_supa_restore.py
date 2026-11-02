@@ -3,8 +3,12 @@
 from __future__ import annotations
 
 import logging
+import sqlite3
+import threading
+import time
 from collections.abc import Iterator
 from contextlib import contextmanager
+from pathlib import Path
 from typing import cast
 from urllib.parse import parse_qs, urlsplit
 
@@ -25,11 +29,20 @@ from joblens.supa import crypto
 from joblens.supa.push import push_once
 from joblens.supa.remote import FakeRemote, RemoteError
 from joblens.supa.restore import import_bundle, maybe_restore_on_sign_in, restore_all
-from tests.test_auth import FakeProviders, _revoke_handler, make_env
+from tests.test_auth import FakeProviders, _revoke_handler, make_env, sign_in
 
 FAKE_SECRET = "x" * 32
 SYNTHETIC_URL = "postgresql://postgres.ref:[YOUR-PASSWORD]@aws-0.pooler.supabase.com:5432/postgres"
 SYNTHETIC_SYNC_PW = "sync_secret_pw"
+
+
+@pytest.fixture(autouse=True)
+def _fake_home(tmp_path, monkeypatch) -> Path:
+    """The supa CLI reads ~/.hermes/.env (cli._load_supa_env): point Path.home at an empty temp dir (audit SA-17)."""
+    home = tmp_path / "home"
+    home.mkdir()
+    monkeypatch.setattr(Path, "home", lambda: home)
+    return home
 
 
 @pytest.fixture
@@ -75,6 +88,7 @@ def make_client_with_remote(
     monkeypatch.setenv("SUPABASE_DB_URL", SYNTHETIC_URL)
     monkeypatch.setenv("SUPABASE_SYNC_PASSWORD", SYNTHETIC_SYNC_PW)
     monkeypatch.setenv("JOBLENS_LLM_ENABLED", "0")
+    monkeypatch.setenv("JOBLENS_SUPA_RESTORE", "1")  # these tests are about restore-on-sign-in being on
     get_settings.cache_clear()
     settings = Settings()
     app = create_app(settings)
@@ -82,6 +96,217 @@ def make_client_with_remote(
     app.state.supa_remote_factory = lambda: remote
     with TestClient(app, base_url="https://getjoblens.vercel.app") as client:
         yield client, remote
+
+
+def _supa_env(monkeypatch, tmp_path, *, restore: str | None) -> Settings:
+    """EC2's API env (audit SA-12): OAuth keys, JOBLENS_SECRET_KEY and the worker's SUPABASE_* (synthetic), plus the
+    restore switch when `restore` is given. No app.state remote hooks: the callback takes its production path."""
+    make_env(monkeypatch)
+    monkeypatch.setenv("JOBLENS_SECRET_KEY", FAKE_SECRET)
+    monkeypatch.setenv("SUPABASE_DB_URL", SYNTHETIC_URL)
+    monkeypatch.setenv("SUPABASE_SYNC_PASSWORD", SYNTHETIC_SYNC_PW)
+    if restore is not None:
+        monkeypatch.setenv("JOBLENS_SUPA_RESTORE", restore)
+    get_settings.cache_clear()
+    return Settings(
+        PUBLIC_BASE_URL="https://getjoblens.vercel.app/",
+        JOBLENS_DB_PATH=tmp_path / "t.db",
+        JOBLENS_LLM_ENABLED="0",
+    )
+
+
+def test_restore_switch_off_means_no_supabase_lookup_on_sign_in(tmp_path, fake, monkeypatch):
+    """Audit SA-12: the worker's SUPABASE_* + JOBLENS_SECRET_KEY in the API's env file do not turn restore-on-sign-in
+    on. Without JOBLENS_SUPA_RESTORE a first-time sign-in builds no remote (so opens no connection) and never calls
+    maybe_restore_on_sign_in; the user is created locally as before."""
+    from joblens.supa import restore
+
+    calls: list[str] = []
+    real_maybe_restore = restore.maybe_restore_on_sign_in
+
+    def spy_maybe_restore(*args, **kwargs):
+        calls.append("maybe_restore_on_sign_in")
+        return real_maybe_restore(*args, **kwargs)
+
+    class NoPgRemote:
+        def __init__(self, *args, **kwargs) -> None:
+            calls.append("PgRemote")
+            raise AssertionError("a Supabase remote was built with JOBLENS_SUPA_RESTORE off")
+
+    monkeypatch.setattr("joblens.supa.pg.PgRemote", NoPgRemote)
+    monkeypatch.setattr("joblens.supa.restore.maybe_restore_on_sign_in", spy_maybe_restore)
+    settings = _supa_env(monkeypatch, tmp_path, restore=None)
+
+    with TestClient(create_app(settings), base_url="https://testserver") as client:
+        r = sign_in(client, "google")
+        assert r.status_code == 303
+        conn = cast(FastAPI, client.app).state.db
+        row = conn.execute(
+            "SELECT u.id FROM users u JOIN identities i ON i.user_id = u.id"
+            " WHERE i.provider = 'google' AND i.subject = 'g-100'"
+        ).fetchone()
+        assert row is not None
+    assert calls == []
+
+
+def test_sign_in_remote_has_short_connect_and_statement_timeouts(tmp_path, fake, monkeypatch):
+    """Audit SA-7: the sign-in path's PgRemote gives up connecting after 3 s (psycopg's default is 130 s) and runs
+    statements with a 5 s timeout (the worker keeps 15 s)."""
+    made: list[dict] = []
+
+    class RecordingPgRemote:
+        def __init__(self, dsn: str, *args, **kwargs) -> None:
+            assert "joblens_sync.ref" in dsn and not args
+            made.append(kwargs)
+
+        def user_bundle_by_identity(self, provider: str, subject: str) -> dict | None:
+            return None
+
+        def close(self) -> None:
+            pass
+
+    monkeypatch.setattr("joblens.supa.pg.PgRemote", RecordingPgRemote)
+    settings = _supa_env(monkeypatch, tmp_path, restore="1")
+
+    with TestClient(create_app(settings), base_url="https://testserver") as client:
+        assert sign_in(client, "google").status_code == 303
+    assert made == [{"connect_timeout": 3, "statement_timeout_s": 5}]
+
+
+class SlowRemote:
+    """A remote whose lookup hangs (black-holed network): sleeps `delay_s`, then answers 'not found'."""
+
+    def __init__(self, delay_s: float) -> None:
+        self.delay_s = delay_s
+        self.closed = threading.Event()
+
+    def user_bundle_by_identity(self, provider: str, subject: str) -> dict | None:
+        time.sleep(self.delay_s)
+        return None
+
+    def close(self) -> None:
+        self.closed.set()
+
+
+def test_restore_timeout_is_enforced_against_a_hanging_remote(tmp_path, box: Fernet, caplog):
+    """Audit SA-7: `timeout_s` bounds the sign-in wait even when the remote call hangs (the stuck fetch thread is
+    abandoned, not joined)."""
+    conn = connect(tmp_path / "slow.db")
+    migrate(conn)
+    remote = SlowRemote(3.0)
+    with capture_logs(caplog):
+        t0 = time.monotonic()
+        got = maybe_restore_on_sign_in(conn, lambda: remote, box, "google", "sub-slow", timeout_s=0.5)
+        elapsed = time.monotonic() - t0
+    assert got is None
+    assert elapsed < 1.0, f"sign-in waited {elapsed:.2f} s for a 0.5 s restore timeout"
+    skipped = [r for r in caplog.records if r.getMessage() == "restore_skipped"]
+    # (capture_logs + caplog's root handler can both see one record: compare the set of reasons)
+    assert skipped and {getattr(r, "reason", None) for r in skipped} == {"timeout"}
+    assert remote.closed.wait(5)  # the abandoned fetch still finishes and closes its remote
+    conn.close()
+
+
+def _small_bundle(
+    box: Fernet, uid: str = "u_atomic_000000000000000000000001", subject: str = "g-100"
+) -> dict:
+    return {
+        "user": {"uid": uid, "email": "atomic@example.test", "display_name": "Atomic", "created_at": None},
+        "identities": [{"provider": "google", "subject": subject, "user_uid": uid}],
+        "identity_unlinks": [],
+        "profiles": [
+            {
+                "uid": "p_atomic_00000000000000000000001",
+                "user_uid": uid,
+                "resume_sha256": "sha",
+                "parser": "rules",
+                "llm_status": "done",
+                "created_at": "2026-10-31T12:00:00Z",
+                "updated_at": "2026-10-31T12:00:00Z",
+                "enc": crypto.seal(box, {"resume_text": "R", "profile_json": "{}", "preferences_json": "{}"}),
+            }
+        ],
+    }
+
+
+def _counts(conn) -> dict[str, int]:
+    return {
+        t: conn.execute(f"SELECT count(*) FROM {t}" + (" WHERE id > 0" if t == "users" else "")).fetchone()[0]
+        for t in ("users", "identities", "profiles", "sync_outbox")
+    }
+
+
+def test_import_bundle_is_all_or_nothing(tmp_path, box: Fernet):
+    """Audit SA-8: an import that fails half-way (after the user + identity inserts) leaves no partial account, and so
+    no outbox rows that would push one."""
+    conn = connect(tmp_path / "atomic.db")
+    migrate(conn)
+    before = _counts(conn)
+    # A per-connection trigger makes the profile insert fail, i.e. after users + identities were written.
+    conn.execute(
+        "CREATE TEMP TRIGGER fail_profile BEFORE INSERT ON main.profiles BEGIN SELECT RAISE(ABORT, 'injected'); END"
+    )
+    with pytest.raises(sqlite3.IntegrityError, match="injected"):
+        import_bundle(conn, _small_bundle(box), box)
+    assert not conn.in_transaction
+    assert _counts(conn) == before
+    conn.close()
+
+
+def test_sign_in_restore_never_commits_the_shared_connections_transaction(
+    tmp_path, fake, monkeypatch, box: Fernet
+):
+    """Audit SA-8: the restore runs on its own short-lived connection. Another request's open BEGIN IMMEDIATE on the
+    shared app.state.db stays open and private (the import waits for the write lock instead of COMMITting it)."""
+    remote = FakeRemote()
+    bundle = _small_bundle(box, uid="u_shared_tx_00000000000000000001")
+    remote.upsert("users", {k: v for k, v in bundle["user"].items() if v is not None})
+    remote.upsert("identities", bundle["identities"][0])
+
+    with make_client_with_remote(tmp_path, remote, monkeypatch) as (client, _):
+        shared = cast(FastAPI, client.app).state.db
+        q = {
+            k: v[0]
+            for k, v in parse_qs(
+                urlsplit(client.get("/auth/login/google", follow_redirects=False).headers["location"]).query
+            ).items()
+        }
+        shared.execute("BEGIN IMMEDIATE")
+        shared.execute(
+            "INSERT INTO users (email, display_name) VALUES ('other@example.test', 'Other request')"
+        )
+
+        result: dict = {}
+
+        def callback() -> None:
+            result["r"] = client.get(
+                "/auth/callback/google",
+                params={"code": "fake-code", "state": q["state"]},
+                follow_redirects=False,
+            )
+
+        t = threading.Thread(target=callback)
+        t.start()
+        t.join(1.0)
+        # The other request's transaction is still open and its row invisible to everyone else.
+        assert shared.in_transaction
+        third = connect(client.app.state.settings.db_path)
+        try:
+            n = third.execute("SELECT count(*) FROM users WHERE email = 'other@example.test'").fetchone()[0]
+            assert n == 0
+        finally:
+            third.close()
+        shared.execute("ROLLBACK")  # that request fails: the restore must not have committed its row
+        t.join(30)
+        assert not t.is_alive()
+        assert result["r"].status_code == 303
+        assert (
+            shared.execute("SELECT count(*) FROM users WHERE email = 'other@example.test'").fetchone()[0] == 0
+        )
+        restored = shared.execute(
+            "SELECT u.uid FROM users u JOIN identities i ON i.user_id = u.id WHERE i.subject = 'g-100'"
+        ).fetchone()
+        assert restored is not None and restored[0] == "u_shared_tx_00000000000000000001"
 
 
 def test_import_bundle_and_idempotency(tmp_path, box: Fernet):
@@ -527,6 +752,15 @@ def test_maybe_restore_on_sign_in_direct(tmp_path, box: Fernet, caplog):
     # 3. Identity now exists locally -> returns None without calling remote
     remote.fail_with = RemoteError("should not be called")
     assert maybe_restore_on_sign_in(conn, lambda: remote, box, "google", "sub-direct") is None
+
+
+def test_supa_cli_tests_read_a_fake_home_env(tmp_path, monkeypatch):
+    """Audit SA-17: the supa CLI falls back to ~/.hermes/.env; in these tests that is a temp file, never the real one."""
+    assert Path.home().is_relative_to(tmp_path)  # checked first: nothing below may touch the real home
+    (Path.home() / ".hermes").mkdir(parents=True)
+    (Path.home() / ".hermes" / ".env").write_text("SUPABASE_SYNC_PASSWORD=fake-home-sync-pw\n")
+    env = cli._load_supa_env(Settings(JOBLENS_DB_PATH=tmp_path / "x.db"))
+    assert env == {"SUPABASE_SYNC_PASSWORD": "fake-home-sync-pw"}
 
 
 def test_cli_restore_commands(tmp_path, monkeypatch, box: Fernet, capsys):
