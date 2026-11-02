@@ -202,3 +202,143 @@ def test_e2e_refuses_remote_base_without_flag():
     assert not v1._is_loopback("https://getjoblens.vercel.app")
     with pytest.raises(SystemExit):
         v1.main(["https://getjoblens.vercel.app", "/nonexistent-v1-out", "--parts", "e2e"])
+
+
+# ------------------------------------------------------------------------------------------------ fix round 1
+
+srv = importlib.import_module("v1_signoff_server")
+
+
+@pytest.fixture(autouse=True)
+def _no_hermes_scratch(monkeypatch, tmp_path):
+    """tmp_path may itself sit under the Hermes scratch dir (TMPDIR): point that allowed root elsewhere."""
+    monkeypatch.setattr(srv, "HERMES_SCRATCH", tmp_path / "hermes-scratch")
+
+
+def test_importing_the_scratch_server_leaves_the_environment_alone(monkeypatch):
+    """The env scrub runs in main(), not at import: a test importing the module must not drop JOBLENS_* vars."""
+    monkeypatch.setenv("JOBLENS_V1_PROBE", "kept")
+    importlib.reload(srv)
+    import os
+
+    assert os.environ.get("JOBLENS_V1_PROBE") == "kept"
+
+
+def test_scratch_db_guard_accepts_worktree_cache_and_hermes_scratch(tmp_path):
+    root = tmp_path / "wt"
+    ok = root / ".cache" / "v1_signoff" / "scratch.db"
+    assert srv.check_scratch_db(ok, None, root=root) == ok.resolve()
+    scratch = Path("/home/opc/.hermes/cache/scratch/v1/scratch.db")
+    hs = Path("/home/opc/.hermes/cache/scratch")
+    assert srv.check_scratch_db(scratch, None, root=root, scratch_root=hs) == scratch.resolve()
+    assert (SCRIPTS / "v1_signoff_server.py").read_text().count(
+        f'HERMES_SCRATCH = Path("{hs}")'
+    ) == 1  # the real default
+
+
+@pytest.mark.parametrize(
+    "bad",
+    [
+        "/home/opc/projects/joblens/data/joblens.db",  # the live DB
+        "/home/opc/projects/joblens-wt/supa/data/joblens.db",  # another worktree's data
+        "/tmp/scratch.db",  # outside the allowed scratch roots
+        "{root}/data/joblens.db",  # the worktree's own data dir
+        "{root}/.cache/../data/joblens.db",  # escapes .cache once resolved
+        "{root}/.cache",  # the cache dir itself, not a file under it
+    ],
+)
+def test_scratch_db_guard_refuses_non_scratch_paths(tmp_path, bad):
+    root = tmp_path / "wt"
+    with pytest.raises(SystemExit, match="refusing"):
+        srv.check_scratch_db(Path(bad.format(root=root)), None, root=root)
+
+
+def test_scratch_db_guard_refuses_the_slice_source_and_joblens_data(tmp_path):
+    root = tmp_path / "wt"
+    db = root / ".cache" / "live.db"
+    with pytest.raises(SystemExit, match="refusing"):
+        srv.check_scratch_db(db, db, root=root)  # --db == --slice-from
+    with pytest.raises(SystemExit, match="refusing"):
+        srv.check_scratch_db(db, root / ".cache" / "." / "live.db", root=root)
+    data_root = tmp_path / "projects" / "joblens-x"  # a worktree whose .cache sits under a joblens*/data dir
+    with pytest.raises(SystemExit, match="refusing"):
+        srv.check_scratch_db(data_root / "data" / ".cache" / "s.db", None, root=data_root / "data")
+
+
+def test_scratch_server_main_refuses_before_deleting(tmp_path, monkeypatch):
+    live = tmp_path / "live.db"
+    live.write_bytes(b"precious")
+    monkeypatch.setattr(sys, "argv", ["v1_signoff_server.py", "8799", "--db", str(live)])
+    with pytest.raises(SystemExit, match="refusing"):
+        srv.main()
+    assert live.read_bytes() == b"precious"
+
+
+def test_slice_copies_sources_without_notes_or_last_error(tmp_path):
+    import sqlite3
+
+    from joblens.db import connect, migrate
+
+    live = tmp_path / "live.db"
+    c = connect(live)
+    migrate(c)
+    c.execute(
+        "INSERT INTO sources(id, kind, enabled, notes, last_error) VALUES ('v1probe', 'ats', 1, ?, ?)",
+        ("internal note", "HTTP 500 at https://example.com/secret?token=x"),
+    )
+    c.commit()
+    c.close()
+    dst = tmp_path / "scratch.db"
+    c = connect(dst)
+    migrate(c)
+    c.close()
+    srv.slice_jobs(live, dst, per_query=5)
+    got = (
+        sqlite3.connect(dst)
+        .execute("SELECT kind, enabled, notes, last_error FROM sources WHERE id = 'v1probe'")
+        .fetchone()
+    )
+    assert got == ("ats", 1, None, None)
+
+
+@pytest.mark.parametrize(
+    ("base", "allow_demo", "no_demo", "want"),
+    [
+        ("http://127.0.0.1:8799", False, False, True),  # scratch: demo feed swept
+        ("http://localhost:8799", False, True, False),  # --no-demo wins
+        ("https://getjoblens.vercel.app", False, False, False),  # remote: no guest profile left behind
+        ("https://getjoblens.vercel.app", True, False, True),  # remote with --allow-demo
+        ("https://getjoblens.vercel.app", True, True, False),
+    ],
+)
+def test_sweep_demo_choice(base, allow_demo, no_demo, want):
+    assert v1.sweep_with_demo(base, allow_demo=allow_demo, no_demo=no_demo) is want
+
+
+def test_demo_cleanup_check():
+    assert v1.demo_cleanup_check(None) == []  # demo not visited: nothing to clean up
+    assert v1.demo_cleanup_check("deleted")[0]["status"] == "PASS"
+    bad = v1.demo_cleanup_check("HTTP 403")
+    assert bad[0]["status"] == "FAIL" and bad[0]["id"] == "sweep/demo_cleanup"
+
+
+@pytest.mark.parametrize(
+    ("display", "block_len", "link_len", "exempt"),
+    [
+        ("inline", 80, 20, True),  # a link inside a sentence
+        ("inline-block", 31, 20, True),  # 11 prose chars: just over the bar
+        ("inline", 30, 20, False),  # exactly 10 prose chars: not a sentence
+        ("inline", 40, 40, False),  # a nav row / list of links: no prose
+        ("inline-flex", 200, 10, False),  # pills are controls
+        ("block", 200, 10, False),
+        ("inline", None, 10, False),  # no block ancestor found
+    ],
+)
+def test_inline_text_link_exemption(display, block_len, link_len, exempt):
+    assert v1.is_inline_text_link(display, block_len, link_len) is exempt
+
+
+def test_metrics_js_mirrors_the_inline_link_rule():
+    assert v1.INLINE_LINK_MIN_PROSE == 10
+    assert f"all - links > {v1.INLINE_LINK_MIN_PROSE}" in v1.METRICS_JS
+    assert "cs.display === 'inline' || cs.display === 'inline-block'" in v1.METRICS_JS

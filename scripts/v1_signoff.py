@@ -3,11 +3,16 @@ sweep (1440x900, 768x1024, 390x844, 375x667) of the public pages, over raw CDP o
 
 Usage:
     .venv/bin/python scripts/v1_signoff.py BASE_URL OUTDIR [--no-llm] [--parts e2e,sweep] [--allow-remote-e2e]
+        [--allow-demo | --no-demo]
 
   --no-llm            the target stubs the AI step (scripts/v1_signoff_server.py): short timeouts, and every deep check
                       must finish as "done" with cited fits. Without it the checks run for real (long timeouts).
-  --parts             e2e, sweep or both (default). The sweep is GET-only (plus GET /demo, which gives the demo
-                      persona's guest session); it never signs in, uploads or runs a deep check.
+  --parts             e2e, sweep or both (default). The sweep is GET-only and never signs in, uploads or runs a
+                      deep check. On a loopback target it also sweeps the demo feed: GET /demo creates a guest demo
+                      profile, which the sweep deletes at the end with DELETE /api/me on that guest session.
+  --allow-demo        sweep the demo feed on a non-loopback target too (skipped there by default, so a production
+                      sweep writes nothing); the guest profile is still deleted at the end.
+  --no-demo           never visit /demo.
   --allow-remote-e2e  the E2E uploads a fictional resume and spends 3 guest deep checks, so it refuses a non-loopback
                       BASE_URL (production) unless this flag is given.
 
@@ -47,6 +52,9 @@ FONT_MIN_PX = 12  # smallest legible rendered text
 BLANK_PNG_BYTES = 60 * 1024  # a full-page shot under 60 KB is a blank/broken render
 SUBPIXEL_TOL = 0.5  # layout sizes are fractional; 43.6 px renders as 44
 GUEST_DAILY_LIMIT = 3
+INLINE_LINK_MIN_PROSE = (
+    10  # a link is "inside a sentence" when its block holds more than this many non-link chars
+)
 LIMIT_COPY = re.compile(r"used today's 3 free deep checks", re.I)
 PNG_MAGIC = b"\x89PNG\r\n\x1a\n"
 
@@ -102,6 +110,37 @@ def judge_feed_order(scores: list[float]) -> bool:
 def judge_deep_status(status: str | None, no_llm: bool) -> bool:
     """A counted deep check: "done" with the stub; "done" or "partial" for real (a fallback/error isn't counted)."""
     return status == "done" if no_llm else status in ("done", "partial")
+
+
+def is_inline_text_link(display: str, block_text_len: int | None, link_text_len: int) -> bool:
+    """WCAG 2.5.8 inline exception, mirrored by METRICS_JS: an inline/inline-block link whose nearest block ancestor
+    holds more than INLINE_LINK_MIN_PROSE non-link characters (whitespace stripped) sits inside a sentence and is exempt
+    from the target-size check. A nav row or list of links (no prose) and inline-flex pills (controls) are not."""
+    if display not in ("inline", "inline-block") or block_text_len is None:
+        return False
+    return block_text_len - link_text_len > INLINE_LINK_MIN_PROSE
+
+
+def sweep_with_demo(base: str, allow_demo: bool = False, no_demo: bool = False) -> bool:
+    """Whether the sweep visits GET /demo (which writes a guest demo profile): on loopback targets by default, on a
+    remote target only with --allow-demo; never with --no-demo."""
+    if no_demo:
+        return False
+    return _is_loopback(base) or allow_demo
+
+
+def demo_cleanup_check(cleanup: str | None) -> list[dict[str, Any]]:
+    """The sweep's demo guest profile must be deleted at the end (DELETE /api/me answered OK). None: /demo not
+    visited, nothing to check."""
+    if cleanup is None:
+        return []
+    return [
+        {
+            "id": "sweep/demo_cleanup",
+            "status": verdict(cleanup == "deleted"),
+            "detail": f"DELETE /api/me for the demo guest session: {cleanup}",
+        }
+    ]
 
 
 def verdict(ok: bool) -> str:
@@ -274,7 +313,7 @@ METRICS_JS = r"""
       if (blk) {
         const all = (blk.textContent || '').replace(/\s+/g, '').length;
         const links = [...blk.querySelectorAll('a')].reduce((n, a) => n + (a.textContent || '').replace(/\s+/g, '').length, 0);
-        if (all - links > 10) continue;
+        if (all - links > 10) continue;  // mirrors is_inline_text_link (INLINE_LINK_MIN_PROSE)
       }
     }
     const r = box.getBoundingClientRect();
@@ -536,7 +575,7 @@ def discover(page, base: str, with_demo: bool) -> list[tuple[str, str, int]]:
     pages += [(p, p, 200) for p in ("/check", "/connect", "/privacy", "/terms", "/saved", "/tracker")]
     pages.append(("404", "/v1-signoff-no-such-page", 404))
     if with_demo:
-        page.nav(base + "/demo")
+        page.nav(base + "/demo")  # writes a guest demo profile: run_sweep deletes it at the end
         with contextlib.suppress(Exception):
             page.wait("/^\\/p\\/\\d+\\/feed/.test(location.pathname)", 30)
         path = page.eval("location.pathname")
@@ -550,7 +589,10 @@ def run_sweep(base: str, outdir: Path, with_demo: bool = True) -> dict[str, Any]
     shots = outdir / "shots"
     shots.mkdir(parents=True, exist_ok=True)
     rows: list[dict[str, Any]] = []
+    out: dict[str, Any] = {"rows": rows}
     br = cdp.Browser()
+    page = None
+    pages: list[tuple[str, str, int]] = []
     try:
         page = cdp.Page(br.port)
         set_viewport(page, 1440, 900, False)
@@ -579,8 +621,19 @@ def run_sweep(base: str, outdir: Path, with_demo: bool = True) -> dict[str, Any]
                 bad = [c["id"].rsplit("/", 1)[1] for c in sweep_checks(row) if c["status"] != "PASS"]
                 print(f"{vp:9} {label[:28]:28} {'PASS' if not bad else 'FAIL ' + ','.join(bad)}", flush=True)
     finally:
+        if (
+            page is not None and with_demo
+        ):  # GET /demo left a guest demo profile behind: delete that session's data
+            try:
+                page.nav(base + "/")
+                out["demo_cleanup"] = page.eval(
+                    "fetch('/api/me', {method: 'DELETE'}).then(r => r.ok ? 'deleted' : 'HTTP ' + r.status)"
+                )
+            except Exception as exc:
+                out["demo_cleanup"] = f"failed: {exc}"[:200]
         br.close()
-    return {"pages": [p[0] for p in pages], "rows": rows}
+    out["pages"] = [p[0] for p in pages]
+    return out
 
 
 # ------------------------------------------------------------------------------------------------ main
@@ -594,6 +647,11 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--parts", default="e2e,sweep")
     ap.add_argument("--allow-remote-e2e", action="store_true")
     ap.add_argument("--no-demo", action="store_true", help="sweep without the demo persona's feed")
+    ap.add_argument(
+        "--allow-demo",
+        action="store_true",
+        help="sweep the demo feed on a non-loopback target (deleted after)",
+    )
     args = ap.parse_args(argv)
     base = args.base_url.rstrip("/")
     parts = {p.strip() for p in args.parts.split(",") if p.strip()}
@@ -616,9 +674,11 @@ def main(argv: list[str] | None = None) -> int:
         report["e2e"] = run_e2e(base, outdir, args.no_llm)
         checks += e2e_checks(report["e2e"], args.no_llm)
     if "sweep" in parts:
-        report["sweep"] = run_sweep(base, outdir, with_demo=not args.no_demo)
+        with_demo = sweep_with_demo(base, allow_demo=args.allow_demo, no_demo=args.no_demo)
+        report["sweep"] = run_sweep(base, outdir, with_demo=with_demo)
         for row in report["sweep"]["rows"]:
             checks += sweep_checks(row)
+        checks += demo_cleanup_check(report["sweep"].get("demo_cleanup"))
     report["finished"] = datetime.now(UTC).strftime("%Y-%m-%dT%H:%M:%SZ")
     report["checks"] = checks
     report["summary"] = summarize(checks)

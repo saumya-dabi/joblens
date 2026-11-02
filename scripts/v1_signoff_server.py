@@ -7,7 +7,9 @@ Usage (from the worktree, in the background; kill it by PID when done):
 --slice-from copies a slice of open public jobs (title search over the live FTS index, a few hundred per query) out of
 LIVE_DB, opened read-only (`file:...?mode=ro`); without it the DB holds the ~30 fictional jobs of the test suite. The
 vectors come from the tests' deterministic bag-of-words embedder (no ONNX model). Every JOBLENS_*/SUPABASE_* variable
-and every LLM key is dropped from the environment first, so no origin lock, DB path or real key leaks in.
+and every LLM key is dropped from the environment first, so no origin lock, DB path or real key leaks in. --db is
+deleted and rebuilt, so it must sit under the worktree's .cache/ (default) or the Hermes scratch dir, differ from
+--slice-from and not be under any projects/joblens*/data (check_scratch_db).
 """
 
 from __future__ import annotations
@@ -21,15 +23,45 @@ import time
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-for _name in [k for k in os.environ if k.startswith(("JOBLENS_", "SUPABASE_"))]:
-    os.environ.pop(_name)
-for _name in ("GEMINI_API_KEY", "OPENROUTER_API_KEY", "OMNIROUTE_API_KEY"):
-    os.environ.pop(_name, None)
-os.environ["JOBLENS_SECRETS_FILE"] = (
-    os.devnull
-)  # LLMClient.from_settings elsewhere finds no key -> no real call
-os.environ["JOBLENS_WARMUP"] = "0"
+HERMES_SCRATCH = Path("/home/opc/.hermes/cache/scratch")
 sys.path.insert(0, str(ROOT))
+
+
+def scrub_env() -> None:
+    """Drop every JOBLENS_*/SUPABASE_* variable and LLM key (run from main(), so importing this module for its unit
+    tests leaves the test process's environment alone)."""
+    for name in [k for k in os.environ if k.startswith(("JOBLENS_", "SUPABASE_"))]:
+        os.environ.pop(name)
+    for name in ("GEMINI_API_KEY", "OPENROUTER_API_KEY", "OMNIROUTE_API_KEY"):
+        os.environ.pop(name, None)
+    os.environ["JOBLENS_SECRETS_FILE"] = (
+        os.devnull
+    )  # LLMClient.from_settings elsewhere finds no key -> no real call
+    os.environ["JOBLENS_WARMUP"] = "0"
+
+
+def _under(path: Path, parent: Path) -> bool:
+    return path != parent and parent in path.parents
+
+
+def check_scratch_db(
+    db: Path, slice_from: Path | None, root: Path = ROOT, scratch_root: Path | None = None
+) -> Path:
+    """The server deletes --db (and its -wal/-shm) before rebuilding it, so --db must be a scratch path: under the
+    worktree's .cache/ or the Hermes scratch dir, not the --slice-from source, and not under any projects/joblens*/data.
+    Returns the resolved path; exits with "refusing: ..." otherwise."""
+    scratch_root = HERMES_SCRATCH if scratch_root is None else scratch_root
+    p = db.expanduser().resolve()
+    if not (_under(p, (root / ".cache").resolve()) or _under(p, scratch_root.resolve())):
+        sys.exit(f"refusing: --db {p} is not under {root / '.cache'} or {scratch_root} (it gets deleted)")
+    if slice_from is not None and p == slice_from.expanduser().resolve():
+        sys.exit("refusing: --db is the --slice-from source DB (it gets deleted)")
+    parts = p.parts
+    for i, part in enumerate(parts[:-1]):
+        if part == "data" and "projects" in parts[:i] and any(x.startswith("joblens") for x in parts[:i]):
+            sys.exit(f"refusing: --db {p} is under a projects/joblens*/data dir (a real DB lives there)")
+    return p
+
 
 # Answers in Gemini's response shape (as tests/test_rerank_flow.FakeGemini): requirement extraction, then matching.
 STUB_REQS = {
@@ -73,7 +105,8 @@ def stub_handler(request):
 
 
 def slice_jobs(live: Path, db: Path, per_query: int) -> int:
-    """Copy open public jobs matching SLICE_QUERIES (plus their job_sources rows and the sources table) from the
+    """Copy open public jobs matching SLICE_QUERIES (plus their job_sources rows without raw_json and the
+    sources table without notes/last_error) from the
     live DB, opened read-only, into the migrated scratch DB. Returns the number of jobs copied."""
     src = sqlite3.connect(f"file:{live}?mode=ro", uri=True, timeout=30)
     dst = sqlite3.connect(db)
@@ -103,7 +136,10 @@ def slice_jobs(live: Path, db: Path, per_query: int) -> int:
         ).fetchall()
         dst.executemany(f"INSERT INTO jobs({', '.join(cols)}) VALUES ({', '.join('?' * len(cols))})", rows)
         s_cols = [r[1] for r in dst.execute("PRAGMA table_info(sources)")]
-        s_rows = src.execute(f"SELECT {', '.join(s_cols)} FROM sources").fetchall()
+        s_sel = ", ".join(
+            "NULL" if c in ("notes", "last_error") else c for c in s_cols
+        )  # may hold URLs/errors
+        s_rows = src.execute(f"SELECT {s_sel} FROM sources").fetchall()
         dst.executemany(
             f"INSERT OR IGNORE INTO sources({', '.join(s_cols)}) VALUES ({', '.join('?' * len(s_cols))})",
             s_rows,
@@ -134,6 +170,8 @@ def main() -> None:
     )
     ap.add_argument("--jobs-per-query", type=int, default=300)
     args = ap.parse_args()
+    db: Path = check_scratch_db(args.db, args.slice_from)  # before anything is deleted
+    scrub_env()
 
     import httpx
     import uvicorn
@@ -151,7 +189,6 @@ def main() -> None:
 
     Settings.model_config["env_file"] = None
     llm_mod.load_keys = lambda: {}  # belt and braces: no code path in this process finds a real key
-    db: Path = args.db
     db.parent.mkdir(parents=True, exist_ok=True)
     for p in (db, Path(f"{db}-wal"), Path(f"{db}-shm")):
         p.unlink(missing_ok=True)
