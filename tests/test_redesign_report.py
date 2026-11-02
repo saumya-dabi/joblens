@@ -157,12 +157,17 @@ def test_job_detail_renders_the_report_grid_wire_map_and_side_rail():
         ],
     }
     html = _job_page(fit=fit)
-    assert 'class="h1 job-h1"' in html and '<p class="job-co job-co-lg">' in html and "Seen on" in html
-    assert 'class="report-grid"' in html and '<aside class="side"' in html and 'id="track-box"' in html
+    assert 'class="jobhead"' in html and '<p class="co">' in html and '<p class="crumbs">' in html
+    assert 'class="report-grid"' in html and '<aside class="rail"' in html and 'id="track-box"' in html
     assert "Evidence map" in html and 'id="wiremap"' in html and html.count('class="cite-inline') == 3
     assert re.search(r'<li class="rline" data-id="L1">', html) and 'data-ev="L3"' in html
-    assert 'href="/jobs/7/fit"' in html and "Full fit report" in html and "Free deep checks" in html
+    assert 'href="/jobs/7/fit"' in html and "Full fit report" in html and "Deep checks" in html
     assert static_link(html, "fit.css") and static_link(html, "fitmap.js")
+
+    with_sources = _job_page(
+        sources=[{"source_id": "greenhouse", "source_url": "https://boards.example.com", "gone": False}]
+    )
+    assert "Seen on" in with_sources and "Greenhouse" in with_sources and "Where it was seen" in with_sources
 
 
 def test_job_detail_banners_and_no_fit_state():

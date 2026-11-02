@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% from "_macros.html" import icon, cbar, source_badges, gauge, vmark %}
+{% from "_macros.html" import icon, cbar, source_badges, gauge, vmark, meter %}
 {% block title %}{{ job.title }} at {{ job.company_name }} · JobLens{% endblock %}
 {% block description %}{{ job.title }} at {{ job.company_name }}{% if job.location_raw %}, {{ job.location_raw }}{% endif %}. Ranked and explained by JobLens.{% endblock %}
 {% block robots %}{% if profile_id or job.private %}<meta name="robots" content="noindex">{% endif %}{% endblock %}
@@ -10,35 +10,35 @@
 {%- set wp = workplace_label(job.workplace) -%}
 {%- set VERDICT = {"strong": "Strong", "partial": "Partial", "gap": "Gap"} -%}
 <div class="wrap job-page">
-  {% if profile_id %}<p class="crumbs"><a href="/p/{{ profile_id }}/feed">{{ icon("arrow", cls="icon-xs flip") }} Back to your ranked jobs</a></p>{% endif %}
-  <header class="job-head rhead">
-    <div class="job-head-main">
-      <h1 class="h1 job-h1">{{ job.title }}</h1>
-      <p class="job-co job-co-lg"><span class="co">{{ job.company_name }}</span>
-        {%- set loc_is_tag = wp and (job.location_raw or "")|trim|lower == wp|lower %}
-        {% if job.location_raw and not loc_is_tag %}<span class="sep" aria-hidden="true">·</span> <span>{{ icon("pin", cls="icon-xs") }} {{ job.location_raw }}</span>{% endif %}
-        {% if wp %}<span class="tag tag-{{ job.workplace }}">{{ wp }}</span>{% endif %}
-      </p>
-      <div class="job-meta meta">
+  <p class="crumbs">{% if profile_id %}<a href="/p/{{ profile_id }}/feed">Your ranked jobs</a>{% else %}<a href="/jobs/sample">Your ranked jobs</a>{% endif %} / {{ job.company_name }}</p>
+
+  <div class="jobhead">
+    <div>
+      <h1>{{ job.title }}</h1>
+      {%- set loc_is_tag = wp and (job.location_raw or "")|trim|lower == wp|lower -%}
+      <p class="co">{{ job.company_name }}{% if job.location_raw and not loc_is_tag %} · {{ job.location_raw }}{% endif %}{% if wp %} · {{ wp }}{% endif %}</p>
+      <p class="meta">
         {%- set fresh_at = job.posted_at or job.first_seen_at -%}
         {%- set mine = yours_label(job.yours) -%}
-        {% if mine %}<span class="badge badge-yours">{{ icon("check", cls="icon-xs") }} {{ mine }}</span>{% endif %}
-        {% if job.private %}<span class="meta-item">Private: only you can see this job</span>{% endif %}
-        <span class="age{% if is_fresh(fresh_at) %} fresh{% endif %}">{{ icon("clock", cls="icon-xs") }} Posted {{ age_label(fresh_at) }}</span>
-        {% if salary_label(job) %}<span class="salary">{{ salary_label(job) }}</span>{% endif %}
-        {% if job.employment_type and job.employment_type != "unknown" %}<span class="meta-item">{{ view.JOB_TYPE_LABELS.get(job.employment_type, job.employment_type) }}</span>{% endif %}
-        {% if job.seniority and job.seniority != "unknown" %}<span class="meta-item">{{ view.SENIORITY_LABELS.get(job.seniority, job.seniority) }}</span>{% endif %}
-      </div>
-      <div class="sources-row">
-        <span class="sources-label">Seen on</span>{{ source_badges(job.sources, linked=True) }}
-      </div>
+        {% if mine %}<span>{{ mine }}</span>{% endif %}
+        {% if job.private %}<span>Private: only you can see this job</span>{% endif %}
+        <span>Posted {{ age_label(fresh_at) }}</span>
+        {%- set applicants = job.applicant_count -%}
+        {% if not job.closed_at and applicants is not none and applicants is defined %}<span>{% if applicants > 100 %}Over 100{% else %}About {{ applicants }}{% endif %} applicants</span>{% elif not job.closed_at and not mine %}<span>Applicants not shared</span>{% endif %}
+        {% if salary_label(job) %}<span>{{ salary_label(job) }}</span>{% endif %}
+        {%- set type_lbl = view.JOB_TYPE_LABELS.get(job.employment_type, job.employment_type) if job.employment_type and job.employment_type != "unknown" else None -%}
+        {%- set sen_lbl = view.SENIORITY_LABELS.get(job.seniority, job.seniority) if job.seniority and job.seniority != "unknown" else None -%}
+        {% if type_lbl and sen_lbl %}<span>{{ type_lbl }} · {{ sen_lbl }}</span>{% elif type_lbl %}<span>{{ type_lbl }}</span>{% elif sen_lbl %}<span>{{ sen_lbl }}</span>{% endif %}
+        {% if job.sources %}<span>Seen on {% for s in job.sources %}{% set sid = s.source_id if s.source_id is defined else s.id %}{{ source_label(sid) }}{% if not loop.last %}{% if loop.index == loop.length - 1 %} and {% else %}, {% endif %}{% endif %}{% endfor %}</span>{% endif %}
+      </p>
     </div>
-    <div class="job-head-actions rhead-actions">
+    <div class="actions">
       {% if job.apply_url %}<a class="btn btn-primary" href="{{ job.apply_url }}" rel="noopener nofollow" target="_blank">Apply on the original site {{ icon("external") }}<span class="visually-hidden"> (opens in a new tab)</span></a>{% endif %}
       <a class="btn btn-secondary fit-report-link" href="/jobs/{{ job.id }}/fit">{{ icon("lens") }} Full fit report</a>
-      {% with job_id = job.id, status = saved_status, error = None, nxt = "/jobs/" ~ job.id ~ ("?p=" ~ profile_id if profile_id else "") %}{% include "partials/save_button.html" %}{% endwith %}
+      {% with job_id = job.id, status = saved_status, error = None, nxt = "/jobs/" ~ job.id ~ ("?p=" ~ profile_id if profile_id else ""), title = job.title %}{% include "partials/save_button.html" %}{% endwith %}
     </div>
-  </header>
+  </div>
+
   {% if job.closed_at %}<p class="banner banner-gap job-banner">This posting has closed. It stays here so your tracker still makes sense.</p>
   {% elif not job.visible %}<p class="banner banner-muted job-banner">This posting is more than 45 days old, so it's hidden from feeds.</p>{% endif %}
 
@@ -48,12 +48,9 @@
       {%- set kind = BAND_CLASS.get(fit.band, "gap") -%}
       {%- set gaps = fit.must_gaps or [] -%}
       {%- set cap = (CAP_ONE_GAP if gaps|length == 1 else CAP_MULTI_GAP) if gaps else none -%}
-      {%- set reqs_all = [] -%}
-      {%- for r in fit.requirements %}{% set _ = reqs_all.append(dict(r, rid="R" ~ loop.index)) %}{% endfor -%}
-      {%- set LT = {} -%}
-      {%- for r in reqs_all if r.evidence_line_id and r.evidence_text %}{% set _ = LT.update({r.evidence_line_id|string: r.evidence_text}) %}{% endfor -%}
-      {%- set rlines = [] -%}
-      {%- for lid, txt in LT.items() %}{% set _ = rlines.append({"id": lid, "n": (lid|replace("L", ""))|int(0), "text": txt}) %}{% endfor -%}
+      {%- set reqs_all = [] -%}{%- for r in fit.requirements %}{% set _ = reqs_all.append(dict(r, rid="R" ~ loop.index)) %}{% endfor -%}
+      {%- set LT = {} -%}{%- for r in reqs_all if r.evidence_line_id and r.evidence_text %}{% set _ = LT.update({r.evidence_line_id|string: r.evidence_text}) %}{% endfor -%}
+      {%- set rlines = [] -%}{%- for lid, txt in LT.items() %}{% set _ = rlines.append({"id": lid, "n": (lid|replace("L", ""))|int(0), "text": txt}) %}{% endfor -%}
       {%- set counts = {"strong": reqs_all|selectattr("verdict", "equalto", "strong")|list|length, "partial": reqs_all|selectattr("verdict", "equalto", "partial")|list|length, "gap": reqs_all|selectattr("verdict", "equalto", "gap")|list|length} -%}
       {%- set musts = reqs_all|selectattr("must")|list -%}
       {%- set nices = reqs_all|rejectattr("must")|list -%}
@@ -139,8 +136,6 @@
         {% if fit %}
           <p>The deep check gave this job a <strong>{{ fit.band }}</strong> band ({{ fit.score }}) from the first-pass score. There are no resume citations because {{ "you turned the AI step off for this upload" if not use_llm else "the AI step was unavailable for this job" }}.</p>
         {% elif profile_id %}
-          {#- QA-20 (run 11): the card's "Deep check" lands here, so the main action checks THIS job (its full fit
-              report); the feed's top-10 deep check is the secondary path. Says so when the free checks are spent. -#}
           {%- set spent = trial is defined and trial and trial.is_guest and trial.remaining is not none and trial.remaining <= 0 %}
           <p>No deep check for this job yet. Check it now: each requirement gets a verdict and the resume line behind it.{% if spent %} You've used today's {{ GUEST_DAILY_LIMIT|default(3) }} free AI checks, so it will show the match score and your closest resume lines until you sign in (free) or the checks reset at midnight UTC.{% endif %}</p>
           <div class="state-actions">
@@ -167,7 +162,7 @@
       </section>
     </div>
 
-    <aside class="side" aria-label="Track and score">
+    <aside class="rail" aria-label="Track and score">
       <section class="panel track-box" id="track-box" aria-labelledby="track-h">
         <h2 class="side-h" id="track-h">Track this job</h2>
         {% if saved_status %}
@@ -221,15 +216,30 @@
       </section>
       {% endif %}
 
+      {% if job.sources %}
+      <section class="panel side-seen" aria-labelledby="seen-h">
+        <h2 class="side-h" id="seen-h">Where it was seen</h2>
+        {% for s in job.sources %}
+        {%- set sid = s.source_id if s.source_id is defined else s.id -%}
+        {%- set url = s.source_url if s.source_url is defined else s.url -%}
+        <div class="row">
+          <span>{% if url %}<a href="{{ url }}" rel="noopener nofollow" target="_blank">{{ source_label(sid) }}</a>{% else %}{{ source_label(sid) }}{% endif %}</span>
+          <span>{% if s.gone %}Listing removed{% elif job.posted_at or job.first_seen_at %}{{ age_label(job.posted_at or job.first_seen_at) }}{% endif %}</span>
+        </div>
+        {% endfor %}
+      </section>
+      {% endif %}
+
       <section class="panel meterbox" aria-labelledby="meter-h">
-        <h2 class="side-h" id="meter-h">Free deep checks</h2>
+        <h2 class="side-h" id="meter-h">Deep checks</h2>
         {% if trial is defined and trial and trial.is_guest and trial.remaining is not none %}
-        <div class="meterbar" aria-hidden="true">{% for i in range(GUEST_DAILY_LIMIT) %}<i{% if i < GUEST_DAILY_LIMIT - trial.remaining %} class="used"{% endif %}></i>{% endfor %}</div>
-        <p>{{ trial.remaining }} of {{ GUEST_DAILY_LIMIT }} left. Resets at midnight UTC. Sign in free for unlimited.</p>
+        {{ meter(trial.remaining, GUEST_DAILY_LIMIT|default(3)) }}
+        <p>{{ trial.remaining }} of {{ GUEST_DAILY_LIMIT|default(3) }} left. Resets at midnight UTC. Sign in free for unlimited.</p>
         {% elif trial is defined and trial and not trial.is_guest %}
         <p>Unlimited deep checks.</p>
         {% else %}
-        <p>Guests get {{ GUEST_DAILY_LIMIT }} AI checks a day, reset at midnight UTC; the top bar counts what's left. Signed in (free), there's no limit. Match scores never use one.</p>
+        {{ meter(GUEST_DAILY_LIMIT|default(3), GUEST_DAILY_LIMIT|default(3)) }}
+        <p>{{ GUEST_DAILY_LIMIT|default(3) }} of {{ GUEST_DAILY_LIMIT|default(3) }} left. Resets at midnight UTC. Sign in free for unlimited.</p>
         {% endif %}
       </section>
     </aside>

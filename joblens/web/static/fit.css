@@ -32,14 +32,14 @@
   padding-bottom: var(--s8); }
 .report-grid-solo { grid-template-columns: minmax(0, 1fr); max-width: 860px; }
 .report-main { display: grid; gap: var(--s5); min-width: 0; }
-.report-main > .panel, .side > .panel { box-shadow: none; }
+.report-main > .panel, .side > .panel, .rail > .panel { box-shadow: none; }
 .fit-report .panel, .job-page .panel { padding: var(--s6); }
 .panel-head { display: flex; flex-wrap: wrap; align-items: end; gap: var(--s3) var(--s5); margin-bottom: var(--s5); }
 .panel-head > div:first-child { flex: 1 1 26rem; min-width: 0; }
 .panel-head .h2 { margin-bottom: var(--s2); }
 .panel-head p { margin: 0; color: var(--ink-2); max-width: 62ch; }
-.side { position: sticky; top: calc(var(--bar-h) + var(--s4)); display: grid; gap: var(--s4); min-width: 0; }
-.side > .panel, .fit-report .side > .panel, .job-page .side > .panel { padding: var(--s5); }
+.side, .rail { position: sticky; top: calc(var(--bar-h) + var(--s4)); display: grid; gap: var(--s4); min-width: 0; }
+.side > .panel, .rail > .panel, .fit-report .side > .panel, .job-page .side > .panel { padding: var(--s5); }
 .side-h { font-family: var(--font-text); font-size: var(--t-md); font-weight: 700; line-height: 1.25; margin: 0 0 var(--s3); }
 .side-h .score-inline { font-family: var(--font-display); font-size: var(--t-lg); color: var(--ink); margin-left: var(--s1); }
 .side .hint { margin-bottom: var(--s3); }
@@ -285,14 +285,12 @@
 /* ---------- responsive ---------- */
 @media (max-width: 1060px) {
   .report-grid { grid-template-columns: minmax(0, 1fr); }
-  .side { position: static; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); }
-  /* the job page: track + score come before the (long) posting text */
-  .job-page .report-main { display: contents; }
-  .job-page .report-main > .detail-desc { order: 2; }
+  .side, .rail { position: static; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); }
 }
 @media (max-width: 860px) {
-  .job-page .job-head { grid-template-columns: minmax(0, 1fr); padding-bottom: var(--s5); }
-  .job-page .job-head-actions { justify-content: start; }
+  .side, .rail { position: static; grid-template-columns: 1fr; }
+  .jobhead { grid-template-columns: minmax(0, 1fr); }
+  .jobhead .actions { justify-content: start; }
   .summary { grid-template-columns: minmax(0, 1fr); justify-items: center; gap: var(--s4); }
   .sum-text { justify-self: stretch; }
   .skel-map { grid-template-columns: minmax(0, 1fr); }
