@@ -169,6 +169,8 @@ def render(request: Request, name: str, code: int = 200, **ctx: Any) -> HTMLResp
     nav_profile_id = ctx.get("profile_id") or _latest_profile_id(request, sid)
     base = {
         "settings": settings,
+        # privacy/account copy: "oracle-india" or "aws-mumbai" (JOBLENS_HOSTING_REGION)
+        "hosting_region": settings.hosting_region,
         "canonical": settings.absolute_url(request.url.path),
         "og_image": settings.absolute_url(
             _static_url("og.png")
