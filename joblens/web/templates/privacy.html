@@ -3,6 +3,7 @@
 {% block description %}What JobLens stores, for how long, what the optional AI step sends, and how to delete everything.{% endblock %}
 {% block main %}
 {% from "_macros.html" import icon %}
+{% import "partials/hosting_facts.html" as hosting %}
 <article class="wrap prose">
   <h1 class="h1">Privacy</h1>
   <p class="lede">Short version: we keep the minimum needed to rank jobs for you, for 24 hours as a guest, and you can delete it all with one click.</p>
@@ -22,10 +23,25 @@
     <li><strong>Saved jobs and tracker stages</strong>, with any notes you write.</li>
     <li><strong>Fit reports you make</strong>, with the job description or link you pasted into Check a JD.</li>
     <li><strong>A guest session cookie</strong> (<code>jl_sid</code>): a random token, stored on our side only as a one-way hash.</li>
+    <li><strong>If you sign in:</strong> the email and name your sign-in provider shares, which providers you use, and when you last visited. With Gmail job alerts connected, a read-only Gmail token.</li>
   </ul>
 
-  <h2>How long</h2>
+  <h2 id="where">Where it lives</h2>
+  <p>Everything above is stored on {{ hosting.server(hosting_region) }}, run by JobLens. {{ hosting.backup(hosting_region) }} Supabase acts as our processor: it holds that copy for us and may not use it for anything else. Guest data is never copied there.</p>
+  {%- if hosting_region == "aws-mumbai" %}
+  <p>The server's disk snapshots are kept for up to 7 days, so something you delete can stay in a snapshot for up to 7 days before it is gone for good.</p>
+  {%- endif %}
+
+  <h2 id="encrypted">What is encrypted</h2>
+  <ul>
+    <li><strong>Encrypted:</strong> your Gmail token, always. In the Supabase backup copy: your resume text, profile and preferences, your notes, the jobs you saved or brought in, and your fit reports with any job descriptions you pasted.</li>
+    <li><strong>Not encrypted in the backup copy:</strong> your email, name, sign-in providers, stages and dates, so the copy can be matched to your account when you sign in.</li>
+    <li><strong>On the server itself</strong> the database is not encrypted field by field; it is reachable only by JobLens, never published.</li>
+  </ul>
+
+  <h2 id="how-long">How long</h2>
   <p>Guest sessions end 24 hours after your first upload. When they end, the profile, resume text, saved jobs, tracker, fit reports and any cached AI results made from your resume are deleted by the retention purge. A new upload replaces your previous profile straight away.</p>
+  <p>If you sign in, your data is kept until you delete it: from <a href="/account">your account</a> or <a href="/delete">Delete my data</a>. Signing out keeps it for your next sign-in. A sign-in lasts 30 days and renews while you use JobLens.</p>
 
   <h2>The AI step</h2>
   <p>With the AI step on, your resume text is sent to a free AI provider (Google's Gemini API free tier first, with free models on OpenRouter as a fallback) to refine the parsed profile and to run the deep check. Free tiers may use submitted data to improve their services, so turn the AI step off if that matters to you. With it off, nothing leaves JobLens: you get the rules-based profile and the first-pass scores.</p>
@@ -39,7 +55,7 @@
   </ul>
 
   <h2>Delete everything now</h2>
-  <p><a href="/delete">Delete my data</a> removes your profile, resume text, saved jobs, tracker, the jobs you brought in (from job alerts, the extension or pasted links, including private copies only you could see), paired browsers, fit reports, cached AI results and your session or account, and shows you what was deleted.</p>
+  <p><a href="/delete">Delete my data</a> removes your profile, resume text, saved jobs, tracker, the jobs you brought in (from job alerts, the extension or pasted links, including private copies only you could see), paired browsers, fit reports, cached AI results and your session or account, and shows you what was deleted. For a signed-in account it also deletes the backup copy in Supabase.</p>
 
   <h2>Job listings</h2>
   <p>Jobs come from public company career pages and job-board APIs. Each job links back to its original posting, and closed postings are marked as closed.</p>

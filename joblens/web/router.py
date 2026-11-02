@@ -62,6 +62,7 @@ templates.env.globals.update(
     CAP_MULTI_GAP=CAP_MULTI_GAP,
     GUEST_DAILY_LIMIT=GUEST_DAILY_LIMIT,
     reset_countdown=view.reset_countdown,
+    date_label=view.date_label,
 )
 
 router = APIRouter(include_in_schema=False)
@@ -171,19 +172,35 @@ def render(request: Request, name: str, code: int = 200, **ctx: Any) -> HTMLResp
     base = {
         "settings": settings,
         "canonical": settings.absolute_url(request.url.path),
+        # W5-R1: the one switch for every Oracle-vs-AWS sentence (/privacy, /account); flipped at the Plan B cutover
+        "hosting_region": settings.hosting_region,
         "og_image": settings.absolute_url(
             _static_url("og.png")
         ),  # versioned: edge caches keep unversioned PNGs a day
         "nav_profile_id": nav_profile_id,
         "has_session": bool(sid),
         # QA-26: the top bar's "Sign in" shows for every guest on every page, not only where the meter is
-        "signed_in": _session_user_id(request, sid) is not None,
+        "signed_in": False,
+        "account": None,
         "path": request.url.path,
         "htmx": is_htmx(request),
         "demo_profile": bool(sid) and _is_demo_profile(request, nav_profile_id),
     }
+    uid = _session_user_id(request, sid)
+    if uid is not None:
+        base["signed_in"] = True
+        base["account"] = _account_brief(request, uid)
     base.update(ctx)
     return templates.TemplateResponse(request, name, base, status_code=code)
+
+
+def _account_brief(request: Request, uid: int) -> dict[str, str] | None:
+    """The top-bar account menu's facts (DESIGN.md Top bar): the email and the initial on the account button."""
+    row = _db(request).execute("SELECT email, display_name FROM users WHERE id = ?", (uid,)).fetchone()
+    if row is None:
+        return None
+    email, name = row[0] or "", row[1] or ""
+    return {"email": email, "name": name, "initial": view.initial(name, email)}
 
 
 def error_page(request: Request, err: PageError) -> HTMLResponse:
@@ -316,6 +333,45 @@ def connect_page(request: Request):
         extension_version=extension_version,
         extension_zip_url=extension_zip_url,
         my_jobs=mine,
+    )
+
+
+# ------------------------------------------------------------------------------------------------ account (D12)
+
+
+def _account_methods(request: Request, linked: set[str], last_one: bool) -> list[dict[str, Any]]:
+    """Google, GitHub, LinkedIn on /account: linked (remove, unless it is the last one: A4 refuses that) or not
+    (add through A4's link mode when the provider has keys, "coming soon" otherwise)."""
+    return [
+        {**p, "linked": p["id"] in linked, "removable": p["id"] in linked and not last_one}
+        for p in _sign_in_providers(request)
+    ]
+
+
+@router.get("/account", response_class=HTMLResponse)
+def account_page(request: Request):
+    """Spec §7 account page (signed in only; a guest goes to /connect to sign in)."""
+    sid = _sid(request)
+    uid = _session_user_id(request, sid)
+    if uid is None:
+        return _redirect("/connect#signin")
+    from joblens.auth import store as auth_store
+
+    conn = _db(request)
+    info = auth_store.user_info(conn, uid)
+    if info is None:  # pragma: no cover - a session row always has its user (ON DELETE CASCADE)
+        return _redirect("/connect#signin")
+    linked = set(info["providers"])
+    row = conn.execute("SELECT MAX(created_at) FROM sessions WHERE user_id = ?", (uid,)).fetchone()
+    return render(
+        request,
+        "account.html",
+        _sid=sid,
+        page="account",
+        user=info,
+        methods=_account_methods(request, linked, last_one=len(linked) <= 1),
+        last_sign_in=row[0] if row else None,
+        counts=profile_store.session_data_counts(conn, sid) if sid else {},
     )
 
 

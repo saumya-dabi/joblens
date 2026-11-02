@@ -68,10 +68,14 @@
       {%- if guest %}
       <a class="btn btn-quiet" href="/connect#signin">Sign in</a>
       {%- else %}
+      {#- wave 5 (D12): the account menu. The button carries the user's initial; the sheet names the account. -#}
       <details class="acct">
-        <summary class="icon-btn" aria-label="Account">{{ icon("user") }}</summary>
+        <summary class="icon-btn acct-btn" aria-label="Account">{% if account and account.initial %}<span class="acct-initial" aria-hidden="true">{{ account.initial }}</span>{% else %}{{ icon("user") }}{% endif %}</summary>
         <div class="menu-sheet">
-          <a href="/connect#signin">Account</a>
+          {%- if account and account.email %}
+          <p class="menu-who">{{ account.email }}</p>
+          {%- endif %}
+          <a href="/account"{% if page == "account" %} aria-current="page"{% endif %}>Account</a>
           <form method="post" action="/auth/logout">
             <button class="menu-item" type="submit">Sign out</button>
           </form>

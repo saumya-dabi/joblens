@@ -1,0 +1,18 @@
+{#- Hosting facts for /privacy and /account (spec §7, ruling W5-R1). Every Oracle-vs-AWS sentence keys on ONE value,
+    `hosting_region` (Settings.hosting_region, JOBLENS_HOSTING_REGION): 'oracle-india' until the Plan B cutover, then
+    'aws-mumbai'. The Supabase copy runs with the AWS deploy (joblens-supa.service); before the cutover it is not
+    switched on, and the copy says so. -#}
+{% macro server(region) -%}
+{%- if region == "aws-mumbai" -%}
+an Amazon Web Services (AWS) server in Mumbai, India
+{%- else -%}
+an Oracle Cloud server in Mumbai, India
+{%- endif -%}
+{%- endmacro %}
+{% macro backup(region) -%}
+{%- if region == "aws-mumbai" -%}
+For signed-in accounts we also keep an encrypted backup copy in Supabase (Ireland), so an account survives a server failure.
+{%- else -%}
+For signed-in accounts we are adding an encrypted backup copy in Supabase (Ireland), so an account survives a server failure. It is not switched on yet: today everything stays on that one server.
+{%- endif -%}
+{%- endmacro %}
