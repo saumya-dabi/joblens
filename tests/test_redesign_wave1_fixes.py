@@ -63,7 +63,7 @@ def test_verdict_classes_live_only_on_the_verdict_mark(plain):  # noqa: F811
             if any(re.fullmatch(r"v-(?:strong|partial|gap|\{\{.*)", t) for t in tokens):
                 assert "v" in tokens, f"{f.name}: bare verdict class on a block: {cls}"
                 found += 1
-    assert found >= 2  # the verdict() and vmark() macros
+    assert found >= 1  # the verdict() macro (D11 deleted the duplicate vmark())
     macros = (templates_dir / "_macros.html").read_text()
     assert 'class="v v-{{ kind }}"' in macros
 

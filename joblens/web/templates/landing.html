@@ -10,7 +10,17 @@
   <div class="hero-side">
     <p class="lede">Upload your resume once. JobLens ranks open roles from career pages, job boards and your own alert emails, and every credited point cites the line that earned it.</p>
     <form class="actions" id="hero-upload" method="post" action="/start" enctype="multipart/form-data" data-autosubmit>
-      <input type="hidden" name="use_llm" value="1">
+      {#- RD-D11-2 (as RD-B4-1 on /start): picking a file submits at once, so the AI-step opt-out comes first in DOM,
+          tab and visual order and posts its real value (the hidden 0 is sent; the checked box's 1 follows it and wins). #}
+      <div class="ai-row">
+        <input type="hidden" name="use_llm" value="0">
+        <label class="switch">
+          <input type="checkbox" name="use_llm" value="1" id="hero-use-llm" checked aria-describedby="hero-ai-help">
+          <span class="switch-track" aria-hidden="true"><span class="switch-thumb"></span></span>
+          <span class="switch-label">Use the AI step</span>
+        </label>
+        <p class="ai-help" id="hero-ai-help">On: your resume text goes to a free AI provider for the deep check. Off: nothing leaves JobLens.</p>
+      </div>
       <label class="upload-btn"><span class="btn btn-primary btn-lg"><span class="upload-label">Upload your resume</span></span>
         <input type="file" name="file" accept=".pdf,.docx,.txt,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document,text/plain" aria-label="Upload your resume (PDF, DOCX or TXT, up to 5 MB)" aria-describedby="hero-fine"></label>
       <noscript><button class="btn btn-secondary btn-lg" type="submit">Read the chosen file</button></noscript>
@@ -138,7 +148,7 @@
   <ul class="promises promises-six">
     <li>{{ icon("file") }}<p><strong>The file is never stored</strong> <span>We read the text, then the upload is discarded.</span></p></li>
     <li>{{ icon("clock") }}<p><strong>Guest data is deleted after 24 hours</strong> <span>Sign in only if you want your saved jobs and tracker kept.</span></p></li>
-    <li>{{ icon("sliders") }}<p><strong>The AI step is optional</strong> <span>Turn it off on the upload page and you still get a ranked feed, without the citations.</span></p></li>
+    <li>{{ icon("sliders") }}<p><strong>The AI step is optional</strong> <span>Switch it off before you upload and you still get a ranked feed, without the citations.</span></p></li>
     <li>{{ icon("trash") }}<p><strong>One click deletes everything</strong> <span><a href="/delete">Delete my data</a> removes the profile, saved jobs, tracker and synced alerts.</span></p></li>
     <li>{{ icon("shield") }}<p><strong>No ads, no trackers, no resale</strong> <span>No third-party analytics or ad pixels, and your data is never sold or shared.</span></p></li>
     <li>{{ icon("key") }}<p><strong>Never a job-board password</strong> <span>Gmail alert sync is read-only access you can revoke.</span></p></li>

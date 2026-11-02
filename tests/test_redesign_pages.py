@@ -1,11 +1,12 @@
 """Redesign wave 2b (DESIGN.md surfaces): upload, profile, saved, tracker, connect, privacy, terms, delete and the 404
 page keep their hooks and carry the v2 markup: the paper band and ink strip on connect, the Read-mode column on legal
-pages, five stage columns (no tabs) on the tracker, the mini-chart 404 with one home button, the gap-coloured delete
-action. Fictional data only (the synthetic index from test_match_retrieve)."""
+pages, five stage columns (no tabs) on the tracker, the 404 as a heading and links, the ink delete action named by
+its consequence. Fictional data only (the synthetic index from test_match_retrieve)."""
 
 from __future__ import annotations
 
 import re
+from html import unescape
 from pathlib import Path
 
 from tests.test_redesign_feed_cards import chrome  # noqa: F401 - pytest fixture
@@ -223,27 +224,63 @@ def test_legal_pages_are_read_mode(plain, chrome, tmp_path):  # noqa: F811
     assert "https://www.linkedin.com/company/getjoblens" in terms
 
 
-def test_delete_is_one_panel_with_a_gap_coloured_action(env, plain):  # noqa: F811
+def test_delete_is_one_panel_with_an_ink_action_naming_the_consequence(env, plain, chrome, tmp_path):  # noqa: F811
+    """v2 contract (DESIGN.md Buttons, RP-2 wave 4; was `..._with_a_gap_coloured_action`): one panel names what goes;
+    the action is the page's one ink primary, labelled with the consequence ("Delete everything now"), never a verdict
+    colour (gap means a missing requirement, not danger) and no "danger" class; "Keep my data" is the quiet way out.
+    With no session there is nothing to delete and no primary at all."""
+    from tests.test_redesign_feed_cards import page_file, show
+
     client, _pid = env
-    main = _main(client.get("/delete").text)
-    assert 'class="panel delete-panel"' in main and 'class="delete-what"' in main
-    assert re.search(
-        r'<button class="btn btn-danger btn-lg" type="submit">.*?Delete everything now</button>', main, re.S
+    html = client.get("/delete").text
+    main = _main(html)
+    assert (
+        main.count('class="panel') == 1
+        and 'class="panel delete-panel"' in main
+        and 'class="delete-what"' in main
     )
-    assert main.count("btn-danger") == 1
+    assert re.search(
+        r'<button class="btn btn-primary btn-lg" type="submit">.*?Delete everything now</button>', main, re.S
+    )
+    assert main.count("btn-primary") == 1 and "danger" not in main
+    assert re.search(r'<a class="btn btn-quiet btn-lg" href="/">Keep my data</a>', main)
+    assert '<h1 class="h1">Delete my data</h1>' in main and "There is no undo." in main
+    show(chrome, page_file(html, tmp_path, "delete.html"), 390, 844, mobile=True)
+    c = chrome.eval("""(() => { const b = document.querySelector('.delete-form .btn-primary');
+      const cs = getComputedStyle(b); return {bg: cs.backgroundColor, fg: cs.color, h: b.getBoundingClientRect().height,
+      w: document.documentElement.scrollWidth}; })()""")
+    assert c["bg"] == "rgb(20, 23, 28)" and c["fg"] == "rgb(255, 255, 255)", c  # ink, white text: not #BD400D
+    assert c["h"] >= 44 and c["w"] <= 390, c
     nothing = _main(plain.get("/delete").text)
-    assert "nothing to delete" in nothing and "btn-danger" not in nothing
+    assert (
+        "nothing to delete" in nothing
+        and "btn-primary" not in nothing
+        and "Delete everything now" not in nothing
+    )
 
 
-def test_404_is_the_mini_chart_with_one_home_button(env, plain):  # noqa: F811
-    main = _main(plain.get("/no-such-page").text)
-    assert '<p class="chartmini" aria-hidden="true">' in main and "isn't on the chart" in main
-    assert len(re.findall(r'class="btn[^"]*" href="/"', main)) == 1 and "<h1" in main
-    assert "My ranked jobs" not in main  # no profile in this browser
+def test_404_is_a_heading_and_links(env, plain):  # noqa: F811
+    """v2 contract (DESIGN.md states; was `test_404_is_the_mini_chart_with_one_home_button`): "This page isn't here",
+    one sentence, then links (Your ranked jobs when this browser has a profile, else the sample; Upload a resume; How
+    the score works). No mini chart, no big status code, no buttons beyond the links; noindex; home via the lockup."""
+    r = plain.get("/no-such-page")
+    main = unescape(_main(r.text))  # Jinja escapes the apostrophe in the title
+    assert r.status_code == 404 and '<meta name="robots" content="noindex">' in r.text
+    assert '<h1 class="h1" id="error-h">This page isn\'t here</h1>' in main
+    nav = re.search(r'<nav class="state-links" aria-label="Places to go instead">(.*?)</nav>', main, re.S)
+    assert nav, main
+    links = re.findall(r'<a href="([^"]+)"[^>]*>([^<]+)</a>', nav.group(1))
+    assert links == [
+        ("/demo", "Try with a sample resume"),
+        ("/start", "Upload a resume"),
+        ("/#how", "How the score works"),
+    ]
+    assert "chartmini" not in main and "isn't on the chart" not in main and ">404<" not in main
+    assert 'class="btn' not in main
     client, pid = env
-    with_profile = _main(client.get("/no-such-page").text)
-    assert f'<a class="quiet-link" href="/p/{pid}/feed">My ranked jobs</a>' in with_profile
-    assert len(re.findall(r'class="btn[^"]*" href="/"', with_profile)) == 1
+    mine = unescape(_main(client.get("/no-such-page").text))
+    links = re.findall(r'<a href="([^"]+)"[^>]*>([^<]+)</a>', mine.split('class="state-links"', 1)[1])
+    assert links[0] == (f"/p/{pid}/feed", "Your ranked jobs") and len(links) == 3
 
 
 def test_job_page_shows_the_free_check_meter(env):  # noqa: F811

@@ -80,16 +80,6 @@
 </span><span class="visually-hidden">Score {{ v }} out of 100, {{ state }}{% if cap is not none %}, capped at {{ cap|int }}{% endif %}.</span></div>
 {%- endmacro %}
 
-{# Verdict mark: shape + colour, followed by the word (Strong, Partial, Gap). v2 contract. #}
-{% macro vmark(verdict, word=True) -%}
-{%- set v = verdict|lower -%}
-<span class="v v-{{ v }}"><svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false">
-{%- if v == "strong" %}<circle cx="8" cy="8" r="8" fill="currentColor"/><path d="M4.5 8.3l2.3 2.3 4.7-4.9" fill="none" stroke="#fff" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/>
-{%- elif v == "partial" %}<circle cx="8" cy="8" r="7" fill="none" stroke="currentColor" stroke-width="2"/><path d="M8 1a7 7 0 0 0 0 14z" fill="currentColor"/>
-{%- elif v == "gap" %}<circle cx="8" cy="8" r="7" fill="none" stroke="currentColor" stroke-width="2"/><path d="M5.6 5.6l4.8 4.8M10.4 5.6l-4.8 4.8" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/>
-{%- endif %}</svg>{% if word %}{{ {"strong": "Strong", "partial": "Partial", "gap": "Gap"}.get(v, v|capitalize) }}{% endif %}</span>
-{%- endmacro %}
-
 {% macro cbar(components, label_prefix="Score breakdown") -%}
 {%- set parts = score_parts(components) -%}
 <span class="cbar" role="img" aria-label="{{ label_prefix }}: {% for p in parts %}{{ p.label }} {{ p.points|round|int }} of {{ p.max }}{% if not loop.last %}, {% endif %}{% endfor %}">

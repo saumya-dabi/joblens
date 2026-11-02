@@ -176,10 +176,14 @@ def test_deep_check_copy_when_the_ai_step_is_off():
 # ------------------------------------------------------------------------------------------- QA-08 404 links
 
 
-def test_error_page_has_one_link_home(plain):  # noqa: F811
+def test_error_page_has_links_and_no_dead_end(plain):  # noqa: F811
+    """QA-08, v2 contract (D11, DESIGN.md states: the 404 is a heading and links, no buttons): the page offers the
+    sample, the upload and how the score works, and the top bar and footer lockups still lead home."""
     page = plain.get("/no-such-page").text
     main = page.split('<main id="main"', 1)[1].split("</main>", 1)[0]
-    assert len(re.findall(r'class="btn[^"]*" href="/"', main)) == 1
+    hrefs = re.findall(r'<a href="([^"]+)"', main.split('class="state-links"', 1)[1])
+    assert hrefs == ["/demo", "/start", "/#how"] and 'class="btn' not in main
+    assert page.count('<a class="lockup" href="/"') == 2  # home from the top bar and the footer
 
 
 # ------------------------------------------------------------------------------------------- QA-09/10 demo entry points

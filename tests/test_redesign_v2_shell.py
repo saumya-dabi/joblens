@@ -253,7 +253,7 @@ def test_stylesheet_carries_the_v2_shell_components():
         ".acct {",
         ".icon-btn {",
         ".btn-quiet {",
-        '.chip[aria-pressed="true"]',
+        ".fchip:has(input:checked)",  # filter chips (RA-7); D11 removed the unused .chip[aria-pressed] copy
         ".meter .dots i.used",
         ".tok {",
         ".pop {",
