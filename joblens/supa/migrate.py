@@ -10,9 +10,23 @@ import re
 from pathlib import Path
 from typing import Any
 
+import psycopg
 from psycopg import sql
 
+from joblens.supa.remote import RemoteError
+
 SCHEMA_DIR = Path(__file__).resolve().parent / "schema"
+# Tables joblens_sync may read and write (audit SA-18): the 7 synced data tables and the keep-alive heartbeat.
+SYNC_TABLES: tuple[str, ...] = (
+    "users",
+    "identities",
+    "identity_unlinks",
+    "profiles",
+    "saved_jobs",
+    "user_jobs",
+    "fit_reports",
+    "heartbeat",
+)
 _IDENT_RE = re.compile(r"^[a-zA-Z_][a-zA-Z0-9_]*$")
 
 
@@ -20,6 +34,18 @@ def _validate_ident(name: str) -> str:
     if not _IDENT_RE.match(name):
         raise ValueError(f"invalid SQL identifier: {name!r}")
     return name
+
+
+def connect_admin(dsn: str) -> Any:
+    """Open the admin connection for `joblens supa migrate`.
+
+    Errors are re-raised as `RemoteError(<exception class name>)` with the cause suppressed, exactly like PgRemote
+    (audit SA-18 / M4 rule): a libpq message or the DSN never reaches stdout, stderr or a log.
+    """
+    try:
+        return psycopg.connect(dsn, prepare_threshold=None, connect_timeout=10)
+    except Exception as e:
+        raise RemoteError(f"connect failed: {type(e).__name__}") from None
 
 
 def get_migrations() -> list[tuple[int, Path]]:
@@ -96,7 +122,7 @@ def ensure_sync_role(
             )
         else:
             cur.execute(
-                sql.SQL("ALTER ROLE {} WITH PASSWORD {};").format(
+                sql.SQL("ALTER ROLE {} WITH LOGIN PASSWORD {};").format(
                     sql.Identifier(role_name),
                     sql.Literal(password),
                 )
@@ -108,15 +134,24 @@ def ensure_sync_role(
                 sql.Identifier(role_name),
             )
         )
+        # Least privilege (audit SA-18): DML on the data tables + heartbeat only, never on schema_version (migration
+        # bookkeeping). Earlier versions granted ON ALL TABLES and set default privileges: both are revoked here.
+        for table in SYNC_TABLES:
+            cur.execute(
+                sql.SQL("GRANT SELECT, INSERT, UPDATE, DELETE ON TABLE {} TO {};").format(
+                    sql.Identifier(schema, table),
+                    sql.Identifier(role_name),
+                )
+            )
         cur.execute(
-            sql.SQL("GRANT SELECT, INSERT, UPDATE, DELETE ON ALL TABLES IN SCHEMA {} TO {};").format(
-                sql.Identifier(schema),
+            sql.SQL("REVOKE ALL ON TABLE {} FROM {};").format(
+                sql.Identifier(schema, "schema_version"),
                 sql.Identifier(role_name),
             )
         )
         cur.execute(
             sql.SQL(
-                "ALTER DEFAULT PRIVILEGES IN SCHEMA {} GRANT SELECT, INSERT, UPDATE, DELETE ON TABLES TO {};"
+                "ALTER DEFAULT PRIVILEGES IN SCHEMA {} REVOKE SELECT, INSERT, UPDATE, DELETE ON TABLES FROM {};"
             ).format(
                 sql.Identifier(schema),
                 sql.Identifier(role_name),

@@ -58,6 +58,7 @@ def cmd_supa_migrate(_: argparse.Namespace) -> int:
 
     from joblens.supa import config as supa_config
     from joblens.supa import migrate as supa_migrate
+    from joblens.supa.remote import RemoteError
 
     settings = get_settings()
     env_creds = _load_supa_env(settings)
@@ -79,10 +80,18 @@ def cmd_supa_migrate(_: argparse.Namespace) -> int:
             env_file.chmod(0o600)
             print("added SUPABASE_SYNC_PASSWORD to ~/.hermes/.env")
 
-    with psycopg.connect(admin_dsn, prepare_threshold=None) as conn:
-        applied = supa_migrate.apply(conn)
-        supa_migrate.ensure_sync_role(conn, password=sync_pw)
-        print(f"supa migrate: applied {len(applied)} migrations; joblens_sync role configured")
+    # Every failure is reported by exception class name only (audit SA-18): never the DSN or a libpq message.
+    try:
+        with supa_migrate.connect_admin(admin_dsn) as conn:
+            try:
+                applied = supa_migrate.apply(conn)
+                supa_migrate.ensure_sync_role(conn, password=sync_pw)
+            except psycopg.Error as e:
+                raise RemoteError(f"migrate failed: {type(e).__name__}") from None
+    except RemoteError as e:
+        sys.stderr.write(f"error: supa migrate: {e}\n")
+        return 1
+    print(f"supa migrate: applied {len(applied)} migrations; joblens_sync role configured")
     return 0
 
 
