@@ -134,6 +134,13 @@ class HealthProbe:
         except sqlite3.OperationalError:
             pass
 
+        conflicts = 0  # identity pushes the remote bound to another user (audit SA-9), see `sync_conflicts`
+        try:
+            c_row = conn.execute("SELECT count(*) FROM sync_conflicts;").fetchone()
+            conflicts = int(c_row[0]) if c_row else 0
+        except sqlite3.OperationalError:
+            pass
+
         # `enabled` means "sync is actually running" (audit SA-12), not "the env vars are present": the worker is
         # configured and reported success within ENABLED_WINDOW_S. `configured`/`restore` carry the other two facts.
         return {
@@ -144,6 +151,7 @@ class HealthProbe:
             "oldest_age_s": oldest_age_s,
             "last_ok_at": last_ok_at,
             "dead": dead,
+            "conflicts": conflicts,
         }
 
     def check(self) -> HealthSnapshot:

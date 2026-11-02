@@ -9,7 +9,9 @@ from pathlib import Path
 import pytest
 
 from joblens import cli
+from joblens.config import get_settings
 from joblens.db import connect, migrate
+from joblens.supa import canary, crypto
 from joblens.supa.remote import FakeRemote
 
 SYNTHETIC_SECRET = "y" * 40
@@ -33,6 +35,13 @@ def env(tmp_path, monkeypatch):
     monkeypatch.setenv("SUPABASE_DB_URL", SYNTHETIC_URL)
     monkeypatch.setenv("SUPABASE_SYNC_PASSWORD", "sync-pw-synthetic-123")
     remote = CliFakeRemote()
+    get_settings.cache_clear()
+    box = crypto.box(get_settings())
+    assert box is not None
+    canary.seal_canary(
+        remote, box
+    )  # as `joblens supa migrate` does; push-once refuses without it (AF3 fix round 1)
+    get_settings.cache_clear()
     import joblens.supa.pg as pg
 
     monkeypatch.setattr(pg, "PgRemote", lambda *a, **k: remote)
@@ -170,11 +179,79 @@ def test_requeue_dead_cli_moves_dead_rows_back(env, capsys):
     assert (rc, out) == (0, {"requeued": 2})
     conn = connect(env["db"])
     rows = [tuple(r) for r in conn.execute("SELECT tbl, key, op, queued_at FROM sync_outbox ORDER BY id;")]
+    # every dead row comes back as an upsert (AF3 item 7): push turns it into a remote delete if the row is gone
     assert rows == [
-        ("users", "gone-uid", "delete", "2026-11-01T00:00:00Z"),
+        ("users", "gone-uid", "upsert", "2026-11-01T00:00:00Z"),
         ("profiles", "p-uid", "upsert", "2026-11-01T00:00:01Z"),
     ]
     assert conn.execute("SELECT count(*) FROM sync_dead;").fetchone()[0] == 0
     conn.close()
     rc, out, _ = _run(capsys, "requeue-dead")
     assert (rc, out) == (0, {"requeued": 0})
+
+
+# --- AF3 item 7 (AF2 re-review Minors) ---
+
+
+def test_requeued_old_delete_never_wipes_a_row_recreated_since(env, capsys):
+    """A dead-lettered identity delete is requeued after the identity was linked again locally: the push sends the
+    current row (an upsert), so the remote keeps the identity instead of losing it to the old delete."""
+    _seed(env["db"])
+    rc, _, _ = _run(capsys, "push-once")
+    assert rc == 0 and ("google", "g-cli") in env["remote"].tables["identities"]
+    conn = connect(env["db"])
+    conn.execute(
+        "INSERT INTO sync_dead (id, tbl, key, op, queued_at, attempts, last_error)"
+        " VALUES (3, 'identities', 'google|g-cli', 'delete', '2026-11-01T00:00:00Z', 5, 'RemoteError');"
+    )
+    conn.commit()
+    conn.close()
+
+    rc, out, _ = _run(capsys, "requeue-dead")
+    assert (rc, out) == (0, {"requeued": 1})
+    rc, out, _ = _run(capsys, "push-once")
+    assert rc == 0 and out["deleted"] == 0
+    assert ("google", "g-cli") in env["remote"].tables[
+        "identities"
+    ]  # still there: the identity exists locally
+
+
+def test_requeued_delete_of_a_gone_row_still_deletes_remotely(env, capsys):
+    _seed(env["db"])
+    _run(capsys, "push-once")
+    conn = connect(env["db"])
+    uid = conn.execute("SELECT uid FROM users WHERE id > 0;").fetchone()[0]
+    conn.execute("DELETE FROM sync_outbox;")
+    conn.execute("PRAGMA foreign_keys = ON;")
+    conn.execute("DELETE FROM identities;")
+    conn.execute("DELETE FROM saved_jobs;")
+    conn.execute("DELETE FROM profiles;")
+    conn.execute("DELETE FROM users WHERE id > 0;")
+    conn.execute("DELETE FROM sync_outbox;")  # the delete never got through: it sits in sync_dead
+    conn.execute(
+        "INSERT INTO sync_dead (id, tbl, key, op, queued_at, attempts) VALUES (1, 'users', ?, 'delete', 'q', 5);",
+        (uid,),
+    )
+    conn.commit()
+    conn.close()
+    _run(capsys, "requeue-dead")
+    rc, out, _ = _run(capsys, "push-once")
+    assert rc == 0 and out["deleted"] == 1
+    assert env["remote"].tables["users"] == {} and env["remote"].tables["profiles"] == {}
+
+
+def test_backfill_reset_window_covers_the_workers_longest_backoff(env, capsys):
+    """The worker writes worker_seen_at once per loop, and a loop can sleep MAX_BACKOFF_S: a 120 s window would let
+    --reset run while a backing-off worker is alive."""
+    from joblens.supa import verify, worker
+
+    assert max(120.0, worker.MAX_BACKOFF_S + 60.0) == verify.WORKER_ACTIVE_WINDOW_S
+    _seed(env["db"])
+    mid_backoff = (datetime.now(UTC) - timedelta(seconds=worker.MAX_BACKOFF_S - 10)).isoformat()
+    conn = connect(env["db"])
+    conn.execute("INSERT INTO sync_state (k, v) VALUES ('worker_seen_at', ?);", (mid_backoff,))
+    conn.close()
+    before = _count(env["db"], "SELECT count(*) FROM sync_outbox;")
+    rc, out, err = _run(capsys, "backfill", "--reset")
+    assert rc == 2 and out == {} and "joblens-supa" in err
+    assert _count(env["db"], "SELECT count(*) FROM sync_outbox;") == before

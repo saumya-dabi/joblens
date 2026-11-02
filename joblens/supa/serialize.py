@@ -6,6 +6,7 @@ are sealed into the `enc` column with the Supabase crypto box.
 
 from __future__ import annotations
 
+import json
 import sqlite3
 from typing import Any
 
@@ -146,6 +147,12 @@ def snapshot(conn: sqlite3.Connection, tbl: str, key: str, box: Fernet) -> dict[
                 (job_id,),
             )
             source_keys = [[sk[0], sk[1]] for sk in cur.fetchall()]
+            if not source_keys:  # a restore placeholder: its original keys (audit SA-11, migration 0018)
+                kept = cur.execute(
+                    "SELECT source_keys FROM restored_job_keys WHERE job_id = ?;", (job_id,)
+                ).fetchone()
+                if kept:
+                    source_keys = [[str(a), str(b)] for a, b in json.loads(kept[0])]
 
         enc = crypto.seal(
             box,
