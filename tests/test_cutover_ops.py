@@ -80,6 +80,22 @@ def test_copy_to_ec2_sh_has_a_no_start_mode_and_no_scratch_dependency():
 # --- copy_back_users.py -------------------------------------------------------------------------------------------
 
 
+CUT = "2026-11-04T08:00:00Z"  # fictional cutover (Oracle read-only from here)
+BEFORE, AFTER = "2026-11-03T12:00:00Z", "2026-11-05T09:30:00Z"
+
+
+def _pin_times(conn, at: str) -> None:
+    """Set every created/updated timestamp of the user tables (the fixture's rows were stamped 'now')."""
+    for table, cols in (
+        ("users", ("created_at",)),
+        ("sessions", ("created_at",)),
+        ("saved_jobs", ("updated_at",)),
+    ):
+        for col in cols:
+            conn.execute(f"UPDATE {table} SET {col} = ?", (at,))
+    conn.commit()
+
+
 def _copy_back(src: Path, dst: Path, *extra: str) -> subprocess.CompletedProcess:
     return subprocess.run(
         [sys.executable, str(OPS / "copy_back_users.py"), "--from", str(src), "--to", str(dst), *extra],
@@ -100,6 +116,7 @@ def cutover(tmp_path):
     o.execute("INSERT INTO sessions(id, user_id, expires_at) VALUES ('s-guest', NULL, '2099-01-01')")
     o.execute("INSERT INTO saved_jobs(user_id, job_id, status) VALUES (1, ?, 'saved')", (j1,))
     o.execute("INSERT INTO saved_jobs(session_id, job_id, status) VALUES ('s-guest', ?, 'saved')", (j1,))
+    _pin_times(o, BEFORE)
     o.close()
     ec2 = tmp_path / "ec2.db"
     sqlite3.connect(oracle).backup(e := sqlite3.connect(ec2))
@@ -132,7 +149,7 @@ def test_copy_back_dry_run_changes_nothing(cutover):
 
 def test_copy_back_apply_makes_oracle_match_ec2_for_signed_in_users(cutover):
     oracle, ec2 = cutover
-    r = _copy_back(ec2, oracle, "--apply")
+    r = _copy_back(ec2, oracle, "--apply", "--cutover-at", CUT)
     assert r.returncode == 0, r.stdout + r.stderr
     o = sqlite3.connect(oracle)
     assert sorted(x[0] for x in o.execute("select id from users where id > 0")) == [1, 3]
@@ -157,8 +174,8 @@ def test_copy_back_apply_makes_oracle_match_ec2_for_signed_in_users(cutover):
 
 def test_copy_back_is_idempotent(cutover):
     oracle, ec2 = cutover
-    assert _copy_back(ec2, oracle, "--apply").returncode == 0
-    r = _copy_back(ec2, oracle, "--apply")
+    assert _copy_back(ec2, oracle, "--apply", "--cutover-at", CUT).returncode == 0
+    r = _copy_back(ec2, oracle, "--apply", "--cutover-at", CUT)
     assert r.returncode == 0, r.stdout + r.stderr
     o = sqlite3.connect(oracle)
     assert o.execute("select count(*) from saved_jobs where user_id is not null").fetchone()[0] == 2
@@ -171,9 +188,70 @@ def test_copy_back_refuses_a_schema_mismatch(cutover):
     e.commit()
     e.close()
     before = oracle.read_bytes()
-    r = _copy_back(ec2, oracle, "--apply")
+    r = _copy_back(ec2, oracle, "--apply", "--cutover-at", CUT)
     assert r.returncode == 2
     assert oracle.read_bytes() == before
+
+
+def test_copy_back_apply_requires_the_cutover_timestamp(cutover):
+    oracle, ec2 = cutover
+    before = oracle.read_bytes()
+    r = _copy_back(ec2, oracle, "--apply")
+    assert r.returncode == 2
+    assert "--cutover-at" in r.stdout + r.stderr
+    assert oracle.read_bytes() == before
+
+
+def test_copy_back_refuses_a_bad_cutover_timestamp(cutover):
+    oracle, ec2 = cutover
+    r = _copy_back(ec2, oracle, "--apply", "--cutover-at", "next tuesday")
+    assert r.returncode == 2
+
+
+def _oracle_written_after_cutover(oracle: Path) -> None:
+    """Fictional writes on a writable Oracle after the cutover: a new user (its id collides with EC2's user 3) and an
+    edited save of the old user."""
+    o = sqlite3.connect(oracle)
+    o.execute("INSERT INTO users(id, email, created_at) VALUES (3, 'oracle-gap@example.test', ?)", (AFTER,))
+    o.execute("UPDATE saved_jobs SET status = 'interview', updated_at = ? WHERE user_id = 1", (AFTER,))
+    o.commit()
+    o.close()
+
+
+def test_copy_back_refuses_apply_when_oracle_has_user_rows_after_the_cutover(cutover):
+    oracle, ec2 = cutover
+    _oracle_written_after_cutover(oracle)
+    before = oracle.read_bytes()
+    r = _copy_back(ec2, oracle, "--apply", "--cutover-at", CUT)
+    assert r.returncode == 2, r.stdout + r.stderr
+    assert "refused" in r.stdout.lower()
+    assert "users=1" in r.stdout and "saved_jobs=1" in r.stdout
+    assert "oracle-gap@example.test" not in r.stdout + r.stderr  # counts only, never row contents
+    assert oracle.read_bytes() == before
+
+
+def test_copy_back_dry_run_reports_oracle_rows_after_the_cutover(cutover):
+    oracle, ec2 = cutover
+    _oracle_written_after_cutover(oracle)
+    before = oracle.read_bytes()
+    r = _copy_back(ec2, oracle, "--cutover-at", "2026-11-04T13:30:00+05:30")  # same instant as CUT, IST
+    assert r.returncode == 0, r.stdout + r.stderr
+    assert "after the cutover" in r.stdout and "users=1" in r.stdout and "saved_jobs=1" in r.stdout
+    assert "dry run" in r.stdout.lower()
+    assert oracle.read_bytes() == before
+
+
+def test_copy_back_ignores_visit_bookkeeping_after_the_cutover(cutover):
+    """Read-only Oracle still notes visits (users.last_seen_at, session renewals): that is no user data."""
+    oracle, ec2 = cutover
+    o = sqlite3.connect(oracle)
+    o.execute("UPDATE users SET last_seen_at = ?, prev_seen_at = ? WHERE id = 1", (AFTER, AFTER))
+    o.execute("UPDATE sessions SET expires_at = '2099-02-01T00:00:00Z' WHERE id = 's-old'")
+    o.commit()
+    o.close()
+    r = _copy_back(ec2, oracle, "--apply", "--cutover-at", CUT)
+    assert r.returncode == 0, r.stdout + r.stderr
+    assert "applied: committed" in r.stdout
 
 
 # --- runbook ordering -----------------------------------------------------------------------------------------------
@@ -199,7 +277,7 @@ def test_runbook_warms_the_page_cache_before_the_ec2_api_starts_and_retries_chec
 
 def test_runbook_rollback_copies_user_tables_back_before_read_only_off_and_timers():
     rb = _section(RUNBOOK.read_text(), "## Rollback")
-    copy = rb.index("copy_back_users.py")
+    copy = rb.index(".venv/bin/python deploy/aws/ops/copy_back_users.py")
     assert (
         rb.index("ssh joblens-prod 'sudo systemctl disable --now joblens-api") < copy
     )  # EC2 API stopped first
@@ -223,5 +301,47 @@ def test_runbook_is_self_contained_and_disables_oracle_timers():
         "joblens-purge.timer",
     ):
         assert unit in disable[0]
-    assert disable[0].index("disable --now") < green.index("sed -i '/^JOBLENS_READ_ONLY=/d'")
+    assert "JOBLENS_READ_ONLY=/d" not in green  # Oracle stays read-only for the whole rollback window
     assert "privacy" in _section(text, "## After the cutover").lower()
+
+
+def _commands(block: str) -> list[str]:
+    """The shell commands of a section's ```bash block: continued lines joined, blanks and comments dropped."""
+    body = block.split("```bash", 1)[1].split("```", 1)[0].replace("\\\n", " ")
+    return [ln.strip() for ln in body.splitlines() if ln.strip() and not ln.strip().startswith("#")]
+
+
+def test_runbook_rollback_puts_oracle_read_only_first_and_clears_it_only_after_the_copy_back():
+    rb = _section(RUNBOOK.read_text(), "## Rollback")
+    cmds = _commands(rb)
+    first = cmds[0]
+    assert "JOBLENS_READ_ONLY=1" in first and ".env" in first  # step 1 re-asserts read-only on Oracle
+    joined = "\n".join(cmds)
+
+    def at(needle: str) -> int:
+        assert needle in joined, needle
+        return joined.index(needle)
+
+    restart = at("sudo systemctl restart joblens-api")
+    oracle = at("point-vercel --oracle")
+    assert restart < at("joblens-tunnel") < oracle  # read-only API is up before any public traffic
+    post_503 = [i for i, c in enumerate(cmds) if "-X POST" in c and "503" in c]
+    assert post_503 and joined.index(cmds[post_503[0]]) < oracle  # read-only proven before Vercel points back
+    assert any("-X POST" in c and "getjoblens.vercel.app" in c and "503" in c for c in cmds)
+    applies = [c for c in cmds if "copy_back_users.py" in c and "--apply" in c]
+    assert len(applies) == 1 and "--cutover-at" in applies[0]
+    apply = joined.index(applies[0])
+    assert at("copy_back_users.py") < apply  # dry run first
+    off = [i for i, c in enumerate(cmds) if "JOBLENS_READ_ONLY=/d" in c]
+    assert len(off) == 1 and joined.index(cmds[off[0]]) > apply  # read-only OFF only after the copy-back
+    assert joined.index("enable --now joblens-proxy-sync.timer") > apply
+
+
+def test_runbook_keeps_oracle_read_only_for_the_rollback_window_and_records_the_cutover_time():
+    text = RUNBOOK.read_text()
+    assert "JOBLENS_READ_ONLY=/d" not in text.split("## Rollback", 1)[0]  # never cleared before a rollback
+    green = _section(text, "## Verify").lower()
+    assert "stays read-only" in green and "7 days" in green and "timers" in green
+    t0 = _commands(_section(text, "## T-0"))
+    rec = [i for i, c in enumerate(t0) if "cutover-at" in c and "date -u" in c]
+    assert rec and rec[0] > [i for i, c in enumerate(t0) if "restart joblens-api" in c][0]

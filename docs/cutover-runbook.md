@@ -48,7 +48,11 @@ grep -q '^JOBLENS_READ_ONLY=' .env && sed -i 's/^JOBLENS_READ_ONLY=.*/JOBLENS_RE
 sudo systemctl restart joblens-api
 curl -s -o /dev/null -w '%{http_code}\n' -X POST https://getjoblens.vercel.app/start   # 503 (read-only)
 curl -s -o /dev/null -w '%{http_code}\n' https://getjoblens.vercel.app/jobs/sample     # 200 (browsing works)
+date -u +%Y-%m-%dT%H:%M:%SZ > logs/cutover-at; cat logs/cutover-at   # Oracle read-only from here (copy-back --cutover-at)
 ```
+
+From this point on Oracle never accepts a user write again unless a rollback has finished its copy-back: read-only
+stays on for the whole 7-day rollback window (and after it), and only the last steps of the Rollback block clear it.
 
 ## Final backup on Oracle (deploy/aws/ops/backup.sh WITHOUT its quick_check)
 
@@ -120,28 +124,39 @@ curl -s -o /dev/null -w '%{http_code}\n' "$B/auth/login/google"                 
 Then by hand in a browser: `/demo` feed, upload a fictional resume, save a job, move it in the tracker.
 
 All green: stop Oracle's public side and its writers (installed, disabled, so a reboot of the Oracle VM does not
-restart them against the stale DB), then clear read-only on Oracle:
+restart them against the stale DB). Oracle stays read-only, with its API, tunnel and timers disabled, for the whole
+7 days of the rollback window: `JOBLENS_READ_ONLY=1` is NOT removed here, so Oracle never accepts a write after the
+cutover. Only a rollback clears it, after its copy-back (below).
 
 ```bash
 sudo systemctl disable --now joblens-tunnel joblens-uptime.timer joblens-api \
   'joblens-ingest@*.timer' joblens-embed.timer joblens-purge.timer
 systemctl is-enabled joblens-ingest@feeds.timer joblens-ingest@ats.timer joblens-ingest@workday.timer \
   joblens-embed.timer joblens-purge.timer joblens-proxy-sync.timer || true                  # each "disabled"
-sed -i '/^JOBLENS_READ_ONLY=/d' .env
+grep -c '^JOBLENS_READ_ONLY=1$' .env                                                         # 1: Oracle stays read-only
 python3 ~/.hermes/scripts/tg_send.py "JobLens is live on AWS (Mumbai). Rollback stays available for 7 days."
 ```
 
 ## Rollback (any red step above, or within 7 days)
 
-In this order: Vercel back to the Oracle tunnel, EC2 stopped, a consistent EC2 snapshot, signed-in users' tables copied
-back into Oracle's DB, and only then read-only off and the Oracle timers re-enabled. Users who signed in, saved or
+In this order: Oracle read-only re-asserted FIRST (and its API restarted, a public POST proven to get 503), Vercel back
+to the Oracle tunnel, EC2 stopped, a consistent EC2 snapshot, signed-in users' tables copied back into Oracle's DB,
+and only then read-only off and the Oracle timers re-enabled. Users reach a read-only Oracle in the gap (browsing
+works, saves and sign-in get 503), so nothing written there can be deleted or overwritten by the copy-back, whose ids
+come from EC2. `copy_back_users.py --apply --cutover-at` refuses (exit 2, nothing changed) if Oracle still holds user
+rows written after the cutover. Users who signed in, saved or
 moved jobs on EC2 keep that data; guest data is not copied (it expires within 24 h). Supabase was off (RB9), so
 `joblens supa restore` has nothing; once joblens-supa runs on EC2, `joblens supa restore --all` replaces the copy step.
 
 ```bash
-cd /home/opc/projects/joblens; SH=/srv/joblens/shared; RB=~/.hermes/cache/scratch/jl/rollback; mkdir -p "$RB"
-sudo systemctl start joblens-api joblens-tunnel        # only if they were stopped (Oracle stays read-only); wait for the tunnel's URL
+cd /home/opc/projects/joblens && { grep -q '^JOBLENS_READ_ONLY=' .env && sed -i 's/^JOBLENS_READ_ONLY=.*/JOBLENS_READ_ONLY=1/' .env || echo 'JOBLENS_READ_ONLY=1' >> .env; }; grep -c '^JOBLENS_READ_ONLY=1$' .env   # FIRST: 1
+SH=/srv/joblens/shared; RB=~/.hermes/cache/scratch/jl/rollback; mkdir -p "$RB"; CUT=$(cat logs/cutover-at); echo "$CUT"
+sudo systemctl restart joblens-api                     # starts it read-only (also when disabled at all-green)
+sudo systemctl start joblens-tunnel                    # wait ~20 s for the quick tunnel's URL
+TUN=$(grep -o 'https://[a-z0-9-]*\.trycloudflare\.com' logs/tunnel.log | tail -1); echo "$TUN"
+for i in $(seq 1 10); do c=$(curl -s -m 60 -o /dev/null -w '%{http_code}' -X POST "$TUN/start"); [ "$c" = 503 ] && break; sleep 15; done; [ "$c" = 503 ] && echo "public POST $c: read-only" || echo "public POST $c: NOT read-only, STOP (do not point Vercel)"   # 503
 .venv/bin/python -m joblens.cli ops point-vercel --oracle             # {"event":"deployed","target":"oracle","origin":"https://<x>.trycloudflare.com"}
+curl -s -o /dev/null -w '%{http_code}\n' -X POST https://getjoblens.vercel.app/start   # 503 (users now on a read-only Oracle)
 # EC2: stop writers, then a consistent snapshot of its DB (sqlite3 .backup via Python; no sqlite3 CLI needed)
 ssh joblens-prod 'sudo systemctl disable --now joblens-api "joblens-ingest@*.timer" joblens-embed.timer joblens-purge.timer joblens-uptime.timer; systemctl is-active joblens-api || true'
 ssh joblens-prod "/srv/joblens/current/.venv/bin/python -c \"import sqlite3; s = sqlite3.connect('file:$SH/data/joblens.db?mode=ro', uri=True); d = sqlite3.connect('$SH/data/rollback-ec2.db'); s.backup(d); d.close(); print('ec2 .backup ok')\""
@@ -149,10 +164,12 @@ rsync -W --info=stats1 -e "ssh -o BatchMode=yes" "joblens-prod:$SH/data/rollback
 QUICK_CHECK=0 bash deploy/aws/ops/backup.sh "$RB/oracle-before-copyback.db"   # undo point for the copy-back
 # Copy back users, sessions, identities, identity_unlinks, oauth_grants, pairing_tokens, profiles, saved_jobs,
 # user_jobs, fit_reports, sync_runs (user_id > 0) plus the jobs they point at; deletions made on EC2 are applied too.
-.venv/bin/python deploy/aws/ops/copy_back_users.py --from "$RB/ec2.db" --to data/joblens.db           # dry run: counts per table
-.venv/bin/python deploy/aws/ops/copy_back_users.py --from "$RB/ec2.db" --to data/joblens.db --apply   # "applied: committed"
-# exit 2 = schema differs (EC2 ran a newer migration): stop and resolve before going on; Oracle stays read-only.
+.venv/bin/python deploy/aws/ops/copy_back_users.py --from "$RB/ec2.db" --to data/joblens.db --cutover-at "$CUT"           # dry run: counts per table; "written after the cutover ...: none"
+.venv/bin/python deploy/aws/ops/copy_back_users.py --from "$RB/ec2.db" --to data/joblens.db --cutover-at "$CUT" --apply   # "applied: committed"
+# exit 2 = refused, nothing changed: schema differs (EC2 ran a newer migration) or Oracle has user rows written after
+# the cutover. Stop and resolve before going on; Oracle stays read-only.
 sed -i '/^JOBLENS_READ_ONLY=/d' .env && sudo systemctl restart joblens-api   # read-only OFF (only after the copy-back)
+sudo systemctl enable joblens-api joblens-tunnel        # back to starting on boot
 sudo systemctl enable --now joblens-proxy-sync.timer joblens-uptime.timer \
   joblens-ingest@feeds.timer joblens-ingest@ats.timer joblens-ingest@workday.timer joblens-embed.timer joblens-purge.timer
 for p in / /healthz; do
