@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import sys
 from functools import lru_cache
 from pathlib import Path
 from urllib.parse import urljoin
@@ -14,7 +15,11 @@ MIN_SECRET_LEN = 32  # joblens.auth.crypto.MIN_SECRET_LEN: a shorter JOBLENS_SEC
 
 
 class Settings(BaseSettings):
-    model_config = SettingsConfigDict(env_file=".env", env_file_encoding="utf-8", extra="ignore")
+    model_config = SettingsConfigDict(
+        env_file=None if "pytest" in sys.modules else ".env",
+        env_file_encoding="utf-8",
+        extra="ignore",
+    )
 
     public_base_url: str = Field(
         default="https://getjoblens.vercel.app",
