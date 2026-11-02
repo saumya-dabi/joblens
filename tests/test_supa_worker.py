@@ -237,6 +237,7 @@ def test_health_block_shape_disabled(tmp_path):
         "oldest_age_s": None,
         "last_ok_at": None,
         "dead": 0,  # dead-lettered sync ops (audit SA-6)
+        "conflicts": 0,  # identity conflicts recorded in sync_conflicts (audit SA-9)
     }
     probe.close()
 
@@ -329,6 +330,7 @@ def test_healthz_endpoint_includes_supa(sync_settings):
             "oldest_age_s": None,
             "last_ok_at": None,
             "dead": 0,
+            "conflicts": 0,
         }
         for secret in (SYNTHETIC_SYNC_PW, SYNTHETIC_SECRET, "pooler.supabase.com", "postgres"):
             assert secret not in r.text

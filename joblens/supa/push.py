@@ -4,6 +4,11 @@ A batch is coalesced by (table, key) to its last op and applied in one remote tr
 cascade remotely), then child deletes, then upserts in TABLE_ORDER (users before children). Each upsert re-reads the
 current local row (`serialize.snapshot`), so a row deleted locally since it was queued becomes a remote delete.
 
+Identity moves (audit SA-9): an identity key whose batch holds a delete and then an upsert (unlinked from U, linked to
+V) keeps BOTH ops, the delete first, so the remote X -> U row is gone before the identity-conflict check looks at it.
+A real conflict (the remote binds X to another user and nothing deletes it) is skipped on the remote as before and
+recorded durably in `sync_conflicts` (local uid, remote uid, key; /healthz `supa.conflicts`), not only logged.
+
 Robustness (audit SA-6):
 - A child row whose user is not upserted earlier in the same remote transaction first upserts its parent `users`
   row from the local snapshot, so a child op queued ahead of its user's op (or with no user op at all) lands.
@@ -67,17 +72,30 @@ class _Op:
 class _Counts:
     pushed: int = 0
     deleted: int = 0
+    conflicts: list[tuple[str, str, str | None, str | None]] = field(default_factory=list)
 
 
 def _coalesce(rows: Sequence[Any]) -> list[_Op]:
-    """Coalesce outbox rows by (tbl, key) to the LAST op, ordered by TABLE_ORDER (unknown tables last)."""
-    by_key: dict[tuple[str, str], _Op] = {}
+    """Coalesce outbox rows by (tbl, key) to the LAST op, ordered by TABLE_ORDER (unknown tables last).
+
+    Exception (audit SA-9): an `identities` key with a delete before its last op (an upsert) becomes two ops, the
+    delete (carrying the outbox ids up to the last delete) and then the upsert, so a moved identity is first removed
+    remotely and then re-bound. Deletes run before upserts in `_apply`, and per-op retries keep this order."""
+    by_key: dict[tuple[str, str], list[_Op]] = {}
     for row_id, tbl, key, op in rows:
-        entry = by_key.setdefault((tbl, key), _Op(tbl, key, op))
+        segs = by_key.setdefault((tbl, key), [])
+        if not segs:
+            segs.append(_Op(tbl, key, op))
+        elif tbl == "identities" and op == "upsert" and segs[-1].op == "delete":
+            segs.append(_Op(tbl, key, op))  # delete then upsert: keep both, delete first
+        elif tbl == "identities" and op == "delete" and len(segs) == 2:
+            segs[0].ids.extend(segs.pop().ids)  # delete, upsert, delete: one delete again
+        entry = segs[-1]
         entry.op = op
         entry.ids.append(int(row_id))
     rank = {t: i for i, t in enumerate(TABLE_ORDER)}
-    return sorted(by_key.values(), key=lambda o: rank.get(o.tbl, len(TABLE_ORDER)))
+    ops = [o for segs in by_key.values() for o in segs]
+    return sorted(ops, key=lambda o: rank.get(o.tbl, len(TABLE_ORDER)))
 
 
 def _remote_delete(remote: Remote, tbl: str, key: str) -> bool:
@@ -96,7 +114,8 @@ def _remote_delete(remote: Remote, tbl: str, key: str) -> bool:
     return True
 
 
-def _identity_conflict(remote: Remote, row: dict[str, Any]) -> bool:
+def _identity_conflict(remote: Remote, row: dict[str, Any]) -> str | None:
+    """The remote user uid when the remote binds this identity to a different user, else None."""
     prov, subj = row["provider"], row["subject"]
     existing = remote.user_bundle_by_identity(prov, subj)
     remote_uid = (existing or {}).get("user", {}).get("uid")
@@ -105,8 +124,8 @@ def _identity_conflict(remote: Remote, row: dict[str, Any]) -> bool:
             "identity_conflict",
             extra={"provider": prov, "remote_user_uid": remote_uid, "local_user_uid": row.get("user_uid")},
         )
-        return True
-    return False
+        return str(remote_uid) if remote_uid is not None else ""
+    return None
 
 
 def _apply(local_conn: sqlite3.Connection, remote: Remote, box: Fernet, ops: Sequence[_Op]) -> _Counts:
@@ -136,8 +155,11 @@ def _apply(local_conn: sqlite3.Connection, remote: Remote, box: Fernet, ops: Seq
                 if _remote_delete(remote, o.tbl, o.key):
                     counts.deleted += 1
                 continue
-            if o.tbl == "identities" and _identity_conflict(remote, row):
-                continue
+            if o.tbl == "identities":
+                remote_uid = _identity_conflict(remote, row)
+                if remote_uid is not None:
+                    counts.conflicts.append((o.tbl, o.key, row.get("user_uid"), remote_uid or None))
+                    continue
             if o.tbl in CHILD_TABLES:
                 parent_uid = row.get("user_uid")
                 if parent_uid and parent_uid not in parents:
@@ -207,6 +229,7 @@ def _apply_alone(
         return exc
     total.pushed += counts.pushed
     total.deleted += counts.deleted
+    total.conflicts.extend(counts.conflicts)
     done_ids.extend(o.ids)
     return None
 
@@ -219,12 +242,23 @@ def _reachable(remote: Remote) -> bool:
     return True
 
 
-def _record(local_conn: sqlite3.Connection, done_ids: list[int], failed: list[tuple[_Op, str]]) -> int:
-    """Delete committed outbox rows, count an attempt for each failed op, dead-letter ops at DEAD_AFTER.
+def _record(
+    local_conn: sqlite3.Connection,
+    done_ids: list[int],
+    failed: list[tuple[_Op, str]],
+    conflicts: Sequence[tuple[str, str, str | None, str | None]] = (),
+) -> int:
+    """Delete committed outbox rows, record identity conflicts, count an attempt for each failed op, dead-letter ops
+    at DEAD_AFTER.
 
     Returns the number of outbox rows moved to sync_dead."""
     dead = 0
     with transaction(local_conn):
+        for tbl, key, local_uid, remote_uid in conflicts:
+            local_conn.execute(
+                "INSERT INTO sync_conflicts (tbl, key, local_user_uid, remote_user_uid) VALUES (?, ?, ?, ?);",
+                (tbl, key, local_uid, remote_uid),
+            )
         if done_ids:
             marks = ",".join("?" for _ in done_ids)
             local_conn.execute(f"DELETE FROM sync_outbox WHERE id IN ({marks});", done_ids)
@@ -310,7 +344,7 @@ def push_once(
                 break
             failed.append((o, type(exc).__name__))
 
-    dead = _record(local_conn, done_ids, failed)
+    dead = _record(local_conn, done_ids, failed, total.conflicts)
     if outage is not None:
         raise outage  # committed ops are already off the outbox; the worker backs off and the rest wait
     return {

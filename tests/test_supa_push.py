@@ -440,8 +440,9 @@ def test_dead_delete_is_requeued_not_lost(local_conn: sqlite3.Connection, box: F
 
     assert requeue_dead(local_conn) == 1
     assert local_conn.execute("SELECT count(*) FROM sync_dead;").fetchone()[0] == 0
+    # requeued as an upsert (AF3 item 7): the users row is gone locally, so the push still deletes it remotely
     assert [tuple(r) for r in local_conn.execute("SELECT tbl, key, op FROM sync_outbox;")] == [
-        ("users", uid, "delete")
+        ("users", uid, "upsert")
     ]
     assert (
         local_conn.execute("SELECT count(*) FROM sync_attempts;").fetchone()[0] == 0
@@ -524,3 +525,74 @@ def test_every_child_table_upserts_its_missing_parent(
         assert res["failed"] == 0
     for table in ("identities", "profiles", "saved_jobs", "user_jobs", "fit_reports"):
         assert len(remote.tables[table]) == 1, table
+
+
+# --- AF3 / audit SA-9: an identity that moves between users inside one batch is not lost ---
+
+
+def _two_users(conn: sqlite3.Connection) -> tuple[int, int, str, str]:
+    from joblens.auth import store
+    from joblens.auth.providers import Identity
+
+    u, _ = store.find_or_create_user(conn, Identity("google", "g-U", None, False, "U"))
+    store.link_identity(conn, u, Identity("github", "h-X", None, False, None))
+    v, _ = store.find_or_create_user(conn, Identity("google", "g-V", None, False, "V"))
+    conn.commit()
+    uid_u = conn.execute("SELECT uid FROM users WHERE id = ?;", (u,)).fetchone()[0]
+    uid_v = conn.execute("SELECT uid FROM users WHERE id = ?;", (v,)).fetchone()[0]
+    return u, v, uid_u, uid_v
+
+
+def test_identity_moved_between_users_in_one_batch_lands_on_the_new_user(
+    local_conn: sqlite3.Connection, remote: FakeRemote, box: Fernet
+):
+    """Audit Probe I: X is unlinked from U and linked to V before the worker pushes. The batch holds X delete + X
+    upsert; the delete is applied first, so the conflict check sees no X and the remote ends X -> V."""
+    from joblens.auth import store
+    from joblens.auth.providers import Identity
+
+    u, v, uid_u, uid_v = _two_users(local_conn)
+    push_once(local_conn, remote, box)
+    assert remote.tables["identities"][("github", "h-X")]["user_uid"] == uid_u
+
+    store.unlink_identity(local_conn, u, "github")
+    store.link_identity(local_conn, v, Identity("github", "h-X", None, False, None))
+    res = push_once(local_conn, remote, box)
+    assert res["pending"] == 0
+    assert remote.tables["identities"][("github", "h-X")]["user_uid"] == uid_v
+    assert local_conn.execute("SELECT count(*) FROM sync_conflicts;").fetchone()[0] == 0
+
+
+def test_identity_conflict_is_recorded_durably(local_conn: sqlite3.Connection, remote: FakeRemote, box: Fernet):
+    """A real conflict (the remote binds X to another user and no delete is queued) is kept in sync_conflicts for the
+    operator, not only logged; the op leaves the outbox as before."""
+    _u, _v, uid_u, uid_v = _two_users(local_conn)
+    remote.upsert("users", {"uid": "u_remote_other", "created_at": "2026-11-01T00:00:00Z"})
+    remote.upsert("identities", {"provider": "github", "subject": "h-X", "user_uid": "u_remote_other"})
+    res = push_once(local_conn, remote, box)
+    assert res["pending"] == 0
+    assert remote.tables["identities"][("github", "h-X")]["user_uid"] == "u_remote_other"
+    rows = local_conn.execute(
+        "SELECT tbl, key, local_user_uid, remote_user_uid FROM sync_conflicts;"
+    ).fetchall()
+    assert [tuple(r) for r in rows] == [("identities", "github|h-X", uid_u, "u_remote_other")]
+    del uid_v
+
+
+def test_identity_conflict_counts_in_healthz(tmp_path, box: Fernet):
+    from joblens.config import Settings
+    from joblens.health import HealthProbe
+
+    settings = Settings(PUBLIC_BASE_URL="https://getjoblens.vercel.app/", JOBLENS_DB_PATH=tmp_path / "h.db")
+    conn = connect(settings.db_path)
+    migrate(conn)
+    conn.execute(
+        "INSERT INTO sync_conflicts (tbl, key, local_user_uid, remote_user_uid) VALUES ('identities', 'g|s', 'a', 'b');"
+    )
+    conn.commit()
+    conn.close()
+    probe = HealthProbe(settings.db_path, settings=settings)
+    try:
+        assert probe.check().supa["conflicts"] == 1
+    finally:
+        probe.close()
