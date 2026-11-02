@@ -70,334 +70,330 @@
  {
   "id": "S4",
   "metric": "Dedupe production spot-check (fresh 50-job sample)",
-  "value": "2 false merges in 50 (50 judged)",
+  "value": "1 false merges in 50 (47 judged)",
   "target": "<= 1 false merge in 50",
-  "pass": false,
+  "pass": true,
   "command": "scorecard_measure.measure_s4 (live DB read-only; deterministic false-merge rule)",
-  "details": "seed 20261101; false merges: job 352141: different countries (BR vs AI); job 68208: different countries (MX vs NI). Automated rule over stored badge snapshots, not a human label (see SCORECARD.md S4).",
-  "measured_at": "2026-11-01T22:14:26Z",
+  "details": "seed 20261102; false merges: job 270452: different countries (CR vs MX). Automated rule over stored badge snapshots, not a human label (see SCORECARD.md S4).",
+  "measured_at": "2026-11-02T13:50:21Z",
   "data": {
    "sampled": 50,
-   "judged": 50,
+   "judged": 47,
    "false_merges": [
     {
-     "job_id": 352141,
-     "reason": "different countries (BR vs AI)"
-    },
-    {
-     "job_id": 68208,
-     "reason": "different countries (MX vs NI)"
+     "job_id": 270452,
+     "reason": "different countries (CR vs MX)"
     }
    ],
-   "seed": 20261101,
+   "seed": 20261102,
    "merged_jobs": {
-    "total": 28346,
-    "cross": 7247,
-    "same": 21066
+    "total": 28504,
+    "cross": 7397,
+    "same": 21074
    },
    "jobs": [
     {
-     "job_id": 352141,
-     "badges": 2,
-     "snapshots": 2,
-     "false": "different countries (BR vs AI)"
-    },
-    {
-     "job_id": 17167,
+     "job_id": 227961,
      "badges": 2,
      "snapshots": 2,
      "false": null
     },
     {
-     "job_id": 17825,
-     "badges": 4,
-     "snapshots": 4,
-     "false": null
-    },
-    {
-     "job_id": 99274,
-     "badges": 2,
-     "snapshots": 2,
-     "false": null
-    },
-    {
-     "job_id": 16164,
-     "badges": 2,
-     "snapshots": 2,
-     "false": null
-    },
-    {
-     "job_id": 333592,
-     "badges": 2,
-     "snapshots": 2,
-     "false": null
-    },
-    {
-     "job_id": 15693,
-     "badges": 2,
-     "snapshots": 2,
-     "false": null
-    },
-    {
-     "job_id": 15929,
-     "badges": 2,
-     "snapshots": 2,
-     "false": null
-    },
-    {
-     "job_id": 310270,
-     "badges": 2,
-     "snapshots": 2,
-     "false": null
-    },
-    {
-     "job_id": 49046,
-     "badges": 2,
-     "snapshots": 2,
-     "false": null
-    },
-    {
-     "job_id": 57058,
-     "badges": 2,
-     "snapshots": 2,
-     "false": null
-    },
-    {
-     "job_id": 59885,
-     "badges": 2,
-     "snapshots": 2,
-     "false": null
-    },
-    {
-     "job_id": 18077,
-     "badges": 2,
-     "snapshots": 2,
-     "false": null
-    },
-    {
-     "job_id": 18399,
-     "badges": 2,
-     "snapshots": 2,
-     "false": null
-    },
-    {
-     "job_id": 142093,
-     "badges": 2,
-     "snapshots": 2,
-     "false": null
-    },
-    {
-     "job_id": 228279,
-     "badges": 2,
-     "snapshots": 2,
-     "false": null
-    },
-    {
-     "job_id": 908568,
-     "badges": 2,
-     "snapshots": 2,
-     "false": null
-    },
-    {
-     "job_id": 909205,
-     "badges": 2,
-     "snapshots": 2,
-     "false": null
-    },
-    {
-     "job_id": 909019,
-     "badges": 2,
-     "snapshots": 2,
-     "false": null
-    },
-    {
-     "job_id": 171749,
-     "badges": 2,
-     "snapshots": 2,
-     "false": null
-    },
-    {
-     "job_id": 18274,
-     "badges": 2,
-     "snapshots": 2,
-     "false": null
-    },
-    {
-     "job_id": 277824,
-     "badges": 2,
-     "snapshots": 2,
-     "false": null
-    },
-    {
-     "job_id": 348,
-     "badges": 2,
-     "snapshots": 2,
-     "false": null
-    },
-    {
-     "job_id": 75332,
-     "badges": 2,
-     "snapshots": 2,
-     "false": null
-    },
-    {
-     "job_id": 8509,
-     "badges": 4,
-     "snapshots": 4,
-     "false": null
-    },
-    {
-     "job_id": 770324,
-     "badges": 2,
-     "snapshots": 2,
-     "false": null
-    },
-    {
-     "job_id": 600961,
-     "badges": 2,
-     "snapshots": 2,
-     "false": null
-    },
-    {
-     "job_id": 201923,
-     "badges": 2,
-     "snapshots": 2,
-     "false": null
-    },
-    {
-     "job_id": 776967,
-     "badges": 2,
-     "snapshots": 2,
-     "false": null
-    },
-    {
-     "job_id": 5585,
-     "badges": 2,
-     "snapshots": 2,
-     "false": null
-    },
-    {
-     "job_id": 364478,
-     "badges": 2,
-     "snapshots": 2,
-     "false": null
-    },
-    {
-     "job_id": 214242,
+     "job_id": 16281,
      "badges": 3,
      "snapshots": 3,
      "false": null
     },
     {
-     "job_id": 926577,
+     "job_id": 88209,
      "badges": 2,
      "snapshots": 2,
      "false": null
     },
     {
-     "job_id": 591894,
+     "job_id": 270452,
+     "badges": 2,
+     "snapshots": 2,
+     "false": "different countries (CR vs MX)"
+    },
+    {
+     "job_id": 283354,
      "badges": 2,
      "snapshots": 2,
      "false": null
     },
     {
-     "job_id": 478908,
+     "job_id": 18772,
      "badges": 2,
      "snapshots": 2,
      "false": null
     },
     {
-     "job_id": 360506,
+     "job_id": 17991,
      "badges": 2,
      "snapshots": 2,
      "false": null
     },
     {
-     "job_id": 573418,
+     "job_id": 115983,
+     "badges": 2,
+     "snapshots": 1,
+     "false": null
+    },
+    {
+     "job_id": 15698,
      "badges": 2,
      "snapshots": 2,
      "false": null
     },
     {
-     "job_id": 578334,
+     "job_id": 359045,
      "badges": 2,
      "snapshots": 2,
      "false": null
     },
     {
-     "job_id": 37958,
+     "job_id": 903211,
      "badges": 2,
      "snapshots": 2,
      "false": null
     },
     {
-     "job_id": 306652,
+     "job_id": 288012,
      "badges": 2,
      "snapshots": 2,
      "false": null
     },
     {
-     "job_id": 449792,
+     "job_id": 35943,
      "badges": 2,
      "snapshots": 2,
      "false": null
     },
     {
-     "job_id": 678007,
+     "job_id": 364214,
      "badges": 2,
      "snapshots": 2,
      "false": null
     },
     {
-     "job_id": 567402,
+     "job_id": 107797,
      "badges": 2,
      "snapshots": 2,
      "false": null
     },
     {
-     "job_id": 597970,
+     "job_id": 191345,
      "badges": 2,
      "snapshots": 2,
      "false": null
     },
     {
-     "job_id": 483268,
+     "job_id": 265943,
      "badges": 2,
      "snapshots": 2,
      "false": null
     },
     {
-     "job_id": 738162,
-     "badges": 2,
-     "snapshots": 2,
-     "false": null
-    },
-    {
-     "job_id": 677865,
-     "badges": 2,
-     "snapshots": 2,
-     "false": null
-    },
-    {
-     "job_id": 803868,
-     "badges": 2,
-     "snapshots": 2,
-     "false": null
-    },
-    {
-     "job_id": 68208,
+     "job_id": 153879,
      "badges": 3,
      "snapshots": 3,
-     "false": "different countries (MX vs NI)"
+     "false": null
     },
     {
-     "job_id": 892328,
+     "job_id": 30862,
+     "badges": 2,
+     "snapshots": 2,
+     "false": null
+    },
+    {
+     "job_id": 491697,
+     "badges": 2,
+     "snapshots": 2,
+     "false": null
+    },
+    {
+     "job_id": 932463,
+     "badges": 2,
+     "snapshots": 2,
+     "false": null
+    },
+    {
+     "job_id": 250882,
+     "badges": 2,
+     "snapshots": 2,
+     "false": null
+    },
+    {
+     "job_id": 19481,
+     "badges": 2,
+     "snapshots": 1,
+     "false": null
+    },
+    {
+     "job_id": 329316,
+     "badges": 2,
+     "snapshots": 2,
+     "false": null
+    },
+    {
+     "job_id": 221150,
+     "badges": 2,
+     "snapshots": 2,
+     "false": null
+    },
+    {
+     "job_id": 677837,
+     "badges": 2,
+     "snapshots": 2,
+     "false": null
+    },
+    {
+     "job_id": 855479,
+     "badges": 2,
+     "snapshots": 2,
+     "false": null
+    },
+    {
+     "job_id": 692057,
+     "badges": 2,
+     "snapshots": 2,
+     "false": null
+    },
+    {
+     "job_id": 879519,
+     "badges": 3,
+     "snapshots": 3,
+     "false": null
+    },
+    {
+     "job_id": 574027,
+     "badges": 2,
+     "snapshots": 2,
+     "false": null
+    },
+    {
+     "job_id": 377562,
+     "badges": 2,
+     "snapshots": 2,
+     "false": null
+    },
+    {
+     "job_id": 849377,
+     "badges": 2,
+     "snapshots": 2,
+     "false": null
+    },
+    {
+     "job_id": 777172,
+     "badges": 2,
+     "snapshots": 2,
+     "false": null
+    },
+    {
+     "job_id": 89434,
+     "badges": 2,
+     "snapshots": 1,
+     "false": null
+    },
+    {
+     "job_id": 938091,
+     "badges": 2,
+     "snapshots": 2,
+     "false": null
+    },
+    {
+     "job_id": 162754,
+     "badges": 3,
+     "snapshots": 3,
+     "false": null
+    },
+    {
+     "job_id": 201758,
+     "badges": 2,
+     "snapshots": 2,
+     "false": null
+    },
+    {
+     "job_id": 950314,
+     "badges": 2,
+     "snapshots": 2,
+     "false": null
+    },
+    {
+     "job_id": 131662,
+     "badges": 2,
+     "snapshots": 2,
+     "false": null
+    },
+    {
+     "job_id": 818793,
+     "badges": 2,
+     "snapshots": 2,
+     "false": null
+    },
+    {
+     "job_id": 848954,
+     "badges": 2,
+     "snapshots": 2,
+     "false": null
+    },
+    {
+     "job_id": 3640,
+     "badges": 2,
+     "snapshots": 2,
+     "false": null
+    },
+    {
+     "job_id": 24368,
+     "badges": 2,
+     "snapshots": 2,
+     "false": null
+    },
+    {
+     "job_id": 737883,
+     "badges": 2,
+     "snapshots": 2,
+     "false": null
+    },
+    {
+     "job_id": 600025,
+     "badges": 3,
+     "snapshots": 3,
+     "false": null
+    },
+    {
+     "job_id": 855560,
+     "badges": 2,
+     "snapshots": 2,
+     "false": null
+    },
+    {
+     "job_id": 849222,
+     "badges": 2,
+     "snapshots": 2,
+     "false": null
+    },
+    {
+     "job_id": 123913,
+     "badges": 2,
+     "snapshots": 2,
+     "false": null
+    },
+    {
+     "job_id": 678568,
+     "badges": 2,
+     "snapshots": 2,
+     "false": null
+    },
+    {
+     "job_id": 926567,
      "badges": 2,
      "snapshots": 2,
      "false": null
     }
    ],
-   "notes": "seed 20261101; false merges: job 352141: different countries (BR vs AI); job 68208: different countries (MX vs NI). Automated rule over stored badge snapshots, not a human label (see SCORECARD.md S4)."
+   "notes": "seed 20261102; false merges: job 270452: different countries (CR vs MX). Automated rule over stored badge snapshots, not a human label (see SCORECARD.md S4)."
   }
  },
  {

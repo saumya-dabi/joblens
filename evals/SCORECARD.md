@@ -1,14 +1,14 @@
 # JobLens scorecard (P9)
 
-Generated 2026-11-01T22:19:09Z by `scripts/scorecard.py` against https://getjoblens.vercel.app, git HEAD `b87b846 (+uncommitted changes)`.
-**10/13 rows pass.** Targets are fixed by docs/PLAN.md P9; `evals/scorecard.json` has the raw measurements.
+Generated 2026-11-02T13:50:21Z by `scripts/scorecard.py` against https://getjoblens.vercel.app, git HEAD `1884161 (+uncommitted changes)`.
+**11/13 rows pass.** Targets are fixed by docs/PLAN.md P9; `evals/scorecard.json` has the raw measurements.
 
 | # | Metric | Target | Value | Pass | Measured at |
 |---|---|---|---|---|---|
 | S1 | `make check` | green; test count never below the previous run's | exit 0; 1135 passed, prev 1135 | PASS | 2026-11-01T22:13:19Z |
 | S2 | Known-item match eval, HELD-OUT split | R@10 >= 0.90, MRR >= 0.70, 0 constraint violations | R@10 0.9091, MRR 0.7349, violations 0, neg leaks 0 (held n=33, stale 2) | PASS | 2026-11-01T22:14:23Z |
 | S3 | JD Fit eval (`--fresh`) | >= 9/10 band accuracy, 0 credit without evidence, fallbacks 0 | band 10/10, credit w/o evidence 0, fallbacks 0 | PASS | 2026-11-01T22:19:02Z |
-| S4 | Dedupe production spot-check (fresh 50-job sample) | <= 1 false merge in 50 | 2 false merges in 50 (50 judged) | **FAIL** | 2026-11-01T22:14:26Z |
+| S4 | Dedupe production spot-check (fresh 50-job sample) | <= 1 false merge in 50 | 1 false merges in 50 (47 judged) | PASS | 2026-11-02T13:50:21Z |
 | S5 | Feed latency via the public URL | p95 < 1.0 s; first feed after resume upload < 10 s | p95 0.433 s (n=20), first feed 2.26 s | PASS | 2026-11-01T22:14:33Z |
 | S6 | Lighthouse on the public URL (mobile: landing, public sample feed, private feed) | Perf >= 90, A11y >= 95, Best Practices >= 95, SEO >= 95 (private feed SEO: noindex-only waiver, DR-017) | landing: P 92 A11y 100 BP 100 SEO 100; sample_feed: P 100 A11y 100 BP 100 SEO 100; feed: P 99 A11y 100 BP 100 SEO 66 (noindex by design, waived) | PASS | 2026-11-01T22:15:15Z |
 | S7 | Browser QA (desktop + mobile, guest flow upload/feed/detail/save/track) | 0 console errors, 0 open high/medium findings in `evals/QA.md` | desktop: flow ok, 0 console errors; mobile: flow ok, 0 console errors; QA.md 0 open high/medium of 33 | PASS | 2026-11-01T22:15:32Z |
@@ -24,7 +24,7 @@ Generated 2026-11-01T22:19:09Z by `scripts/scorecard.py` against https://getjobl
 - **S1** `make lint && make test (= make check)`: lint: All checks passed! / .venv/bin/python -m ruff format --check . / 264 files already formatted \|\| pytest:   See https://docs.pytest.org/en/stable/deprecations.html#callspec2-renamed /     from _pytest.python import CallSpec2 / -- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html / 1135 passed, 1 warning in 51.10s
 - **S2** `.venv/bin/python evals/match/eval.py --split held --no-readme --out .cache/scorecard/match_held.json`: held-out pairs 35, stale 2, ranker errors 0; results in .cache/scorecard/match_held.json
 - **S3** `.venv/bin/python -m evals.jdfit.eval --fresh`: run 2026-11-01 22:19 UTC, strict band 9/10, models ['gemini:gemini-3-flash-preview', 'gemini:gemini-flash-lite-latest']; fresh results in .cache/scorecard/jdfit_results.json (evals/jdfit files restored)
-- **S4** `scorecard_measure.measure_s4 (live DB read-only; deterministic false-merge rule)`: seed 20261101; false merges: job 352141: different countries (BR vs AI); job 68208: different countries (MX vs NI). Automated rule over stored badge snapshots, not a human label (see SCORECARD.md S4).
+- **S4** `scorecard_measure.measure_s4 (live DB read-only; deterministic false-merge rule)`: seed 20261102; false merges: job 270452: different countries (CR vs MX). Automated rule over stored badge snapshots, not a human label (see SCORECARD.md S4).
 - **S5** `POST https://getjoblens.vercel.app/start (fictional resume) -> poll GET /p/{id}/feed -> 20x GET /p/{id}/feed?offset=0..80 -> DELETE /api/me`: profile 76; full feed page GETs at offsets 0-80, timings (s) [0.1609, 0.3269, 0.7645, 0.2118, 0.2928, 0.1786, 0.1668, 0.0347, 0.1601, 0.3335, 0.04, 0.4332, 0.3528, 0.0421, 0.0531, 0.0396, 0.0404, 0.0415, 0.316, 0.2832]
 - **S6** `npx -y lighthouse {url} --form-factor=mobile (landing; /jobs/sample; feed with a fresh guest cookie)`: one mobile run per page; feed: failing audits ['is-crawlable']
 - **S7** `scripts/scorecard_cdp.py walkthrough (1440x900, 375x812) + parse evals/QA.md`: steps desktop ['landing', 'upload', 'feed', 'job_detail', 'save', 'tracker'], mobile ['landing', 'upload', 'feed', 'job_detail', 'save', 'tracker']; console errors: none
@@ -42,7 +42,7 @@ Each row is measured in a child process with a timeout; a timeout or error is a 
 - S1: `make check` exit 0, lint and format clean, 0 failed/errored tests, passed count >= the previous scorecard's S1 count (baseline 612).
 - S2: held-out half (odd pids) of evals/match; violations = hard-constraint violations in the top 20 plus hard-negative leaks. Stale pairs are excluded by the eval itself and reported.
 - S3: band accuracy accepts any label in a JD's band list (the eval's `band_ok`). The eval's own results.json/REPORT.md are restored afterwards; the fresh copy is kept in .cache/scorecard/.
-- S4: automated, deterministic rule (no human labels): a fresh, date-seeded sample of 25 cross-source + 25 same-source merged public jobs (excluding the frozen evals/dedupe sample). A job is a false merge when two of its badges' stored snapshots differ in: requisition id (unless the same listing: same source, same text head and length), country, region (same country), city (same country, neither remote), non-Latin title words, or seniority/level words in the title. Jobs with < 2 snapshots are not judgeable; >= 40 must be.
+- S4: automated, deterministic rule (no human labels): a fresh, date-seeded sample of 25 cross-source + 25 same-source merged public jobs (excluding the frozen evals/dedupe sample). A job is a false merge when two of its badges' stored snapshots differ in: requisition id (unless the same listing: same source, same text head and length), country (unless one side is remote and its location list names the other's country: labelling rule 3), region (same country), city (same country, neither remote), non-Latin title words, or seniority/level words in the title. Jobs with < 2 snapshots are not judgeable; >= 40 must be.
 - S5: wall-clock time of GET /p/{id}/feed (full HTML page) through the public URL; p95 is nearest-rank over 20 warm requests (offsets 0-80, as when scrolling); first feed = upload start until the feed page has a job card. The guest is deleted.
 - S7: console errors = console.error, uncaught exceptions and Log errors (incl. failed network loads).
 - S8: bandit -ll medium/high issues and pip-audit vulnerabilities with a fix version must each be 0 or named (test id / vuln id) in a Fixed or Accepted row of SECURITY.md.

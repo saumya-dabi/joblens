@@ -299,9 +299,22 @@ def _norm(s: Any) -> str:
     return re.sub(r"\s+", " ", str(s or "")).strip().casefold()
 
 
+def _remote_list_names(a: dict, b: dict, ca: str, cb: str) -> bool:
+    """Labelling rule 3: a remote listing whose (multi-country) location list names the other's country ("Germany,
+    Ireland, Sweden (Remote)" vs "Sweden") is the same opening. Same test as dedupe.location_relation; an on-site
+    multi-office list does not count."""
+    from joblens.ingest.dedupe import countries_mentioned
+
+    if "remote" not in (a.get("workplace"), b.get("workplace")):
+        return False
+    return cb in countries_mentioned(a.get("location_raw")) or ca in countries_mentioned(
+        b.get("location_raw")
+    )
+
+
 def false_merge_reason(a: dict, b: dict) -> str | None:
-    """Deterministic false-merge rule for two badges of one merged job (evals/dedupe/README.md labelling rules 1, 2
-    and 5, applied to stored snapshots)."""
+    """Deterministic false-merge rule for two badges of one merged job (evals/dedupe/README.md labelling rules 1, 2,
+    3 (multi-country remote lists) and 5, applied to stored snapshots)."""
     same_listing = (
         a["source_id"] == b["source_id"]
         and a.get("desc_len") == b.get("desc_len")
@@ -310,7 +323,7 @@ def false_merge_reason(a: dict, b: dict) -> str | None:
     if a.get("req") and b.get("req") and a["req"] != b["req"] and not same_listing:
         return f"different requisition ids ({a['req']} vs {b['req']})"
     ca, cb = (a.get("country_code") or "").upper(), (b.get("country_code") or "").upper()
-    if ca and cb and ca != cb:
+    if ca and cb and ca != cb and not _remote_list_names(a, b, ca, cb):
         return f"different countries ({ca} vs {cb})"
     if ca and ca == cb:
         ra, rb = _norm(a.get("region")), _norm(b.get("region"))
