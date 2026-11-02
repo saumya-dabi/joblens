@@ -170,3 +170,84 @@ def test_sign_in_upgrade_enqueues_moved_rows():
     conn.commit()
 
     assert ("profiles", p_uid, "upsert") in _get_outbox(conn)
+
+
+# --- audit SA-15 (a): an UPDATE that changes no synced column enqueues nothing; SA-20: sentinel user 0 ---
+
+
+def test_repeat_sign_in_enqueues_nothing():
+    """A returning user's sign-in runs `display_name = COALESCE(display_name, ?)` (a no-op) and rebinds the user's
+    profiles to the new session (session_id is not synced). Neither may re-push the user or the resume ciphertext."""
+    from joblens.auth import store
+    from joblens.auth.providers import Identity
+
+    conn = _setup_db()
+    ident = Identity(
+        provider="google", subject="g-rep", email="rep@example.test", email_verified=True, name="Rep"
+    )
+    user_id, token, _ = store.sign_in(conn, ident, None)
+    conn.execute(
+        "INSERT INTO profiles (user_id, resume_sha256, profile_json, parser, resume_text) "
+        "VALUES (?, 'sha', '{}', 'rules', 'resume');",
+        (user_id,),
+    )
+    conn.execute("DELETE FROM sync_outbox;")
+
+    store.sign_in(conn, ident, token)  # same browser: the earlier signed-in session is detached, then ended
+    store.sign_in(conn, ident, None)  # another device
+    assert _get_outbox(conn) == []
+
+
+def test_synced_column_changes_still_enqueue():
+    conn = _setup_db()
+    cur = conn.cursor()
+    cur.execute("INSERT INTO users (email) VALUES ('chg@example.test');")
+    user_id = cur.lastrowid
+    uid = cur.execute("SELECT uid FROM users WHERE id = ?;", (user_id,)).fetchone()[0]
+    cur.execute(
+        "INSERT INTO profiles (user_id, resume_sha256, profile_json, parser) VALUES (?, 'sha', '{}', 'rules');",
+        (user_id,),
+    )
+    p_uid = cur.execute("SELECT uid FROM profiles WHERE user_id = ?;", (user_id,)).fetchone()[0]
+    cur.execute("DELETE FROM sync_outbox;")
+
+    # not synced: nothing
+    cur.execute("UPDATE users SET prev_seen_at = '2026-01-01T00:00:00Z' WHERE id = ?;", (user_id,))
+    cur.execute("UPDATE profiles SET llm_meta_json = '{\"x\": 1}', use_llm = 0 WHERE uid = ?;", (p_uid,))
+    cur.execute("UPDATE users SET email = email WHERE id = ?;", (user_id,))
+    assert _get_outbox(conn) == []
+
+    # synced: one row each, NULL -> value included (IS NOT, not <>)
+    cur.execute("UPDATE users SET last_seen_at = '2026-01-02T00:00:00Z' WHERE id = ?;", (user_id,))
+    cur.execute("UPDATE profiles SET resume_text = 'new text' WHERE uid = ?;", (p_uid,))
+    cur.execute("UPDATE profiles SET preferences_json = '{\"remote\": true}' WHERE uid = ?;", (p_uid,))
+    cur.execute("UPDATE profiles SET llm_status = 'done' WHERE uid = ?;", (p_uid,))
+    assert _get_outbox(conn) == [
+        ("users", uid, "upsert"),
+        ("profiles", p_uid, "upsert"),
+        ("profiles", p_uid, "upsert"),
+        ("profiles", p_uid, "upsert"),
+    ]
+
+
+def test_guest_profile_update_still_enqueues_nothing():
+    conn = _setup_db()
+    conn.execute("INSERT INTO sessions (id, expires_at) VALUES ('g', '2999-01-01T00:00:00Z');")
+    conn.execute(
+        "INSERT INTO profiles (session_id, resume_sha256, profile_json, parser) VALUES ('g', 'sha', '{}', 'rules');"
+    )
+    conn.execute("UPDATE profiles SET resume_text = 'guest text' WHERE session_id = 'g';")
+    assert _get_outbox(conn) == []
+
+
+def test_sentinel_user_0_enqueues_nothing():
+    conn = _setup_db()
+    assert conn.execute("SELECT uid FROM users WHERE id = 0;").fetchone()[0] is not None
+    conn.execute("DELETE FROM sync_outbox;")
+    conn.execute(
+        "UPDATE users SET display_name = 'sentinel renamed', last_seen_at = '2026-01-01T00:00:00Z' WHERE id = 0;"
+    )
+    assert _get_outbox(conn) == []
+    conn.execute("DELETE FROM users WHERE id = 0;")
+    conn.execute("INSERT INTO users (id, email, display_name) VALUES (0, NULL, 'sentinel again');")
+    assert _get_outbox(conn) == []

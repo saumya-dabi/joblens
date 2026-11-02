@@ -14,14 +14,15 @@ from typing import Any
 
 from cryptography.fernet import Fernet, InvalidToken
 
+from joblens.db import transaction
 from joblens.supa import crypto
 from joblens.supa.push import TABLE_ORDER
 from joblens.supa.remote import Remote
 from joblens.supa.serialize import snapshot
 
 
-def backfill(local_conn: sqlite3.Connection) -> int:
-    """Enqueue all signed-in user-owned rows into sync_outbox. Ignores guest rows."""
+def _enqueue_all(local_conn: sqlite3.Connection) -> int:
+    """Queue an upsert for every signed-in user-owned row (guests and sentinel user 0 excluded). No commit."""
     cur = local_conn.cursor()
 
     total_enqueued = 0
@@ -105,8 +106,67 @@ def backfill(local_conn: sqlite3.Connection) -> int:
     )
     total_enqueued += cur.rowcount
 
-    local_conn.commit()
     return total_enqueued
+
+
+def backfill(local_conn: sqlite3.Connection) -> int:
+    """Enqueue all signed-in user-owned rows into sync_outbox (one transaction). Ignores guest rows."""
+    with transaction(local_conn):
+        return _enqueue_all(local_conn)
+
+
+# `backfill --reset` refuses while any of these sync_state stamps (written by the joblens-supa worker) is this fresh.
+WORKER_ACTIVE_KEYS = ("worker_seen_at", "last_ok_at", "last_heartbeat_at", "last_error_at")
+WORKER_ACTIVE_WINDOW_S = 120.0
+
+
+def worker_recently_active(
+    local_conn: sqlite3.Connection, window_s: float = WORKER_ACTIVE_WINDOW_S
+) -> str | None:
+    """The sync_state key showing the worker reported within `window_s` seconds, or None."""
+    now = datetime.now(UTC)
+    for key in WORKER_ACTIVE_KEYS:
+        try:
+            row = local_conn.execute("SELECT v FROM sync_state WHERE k = ?;", (key,)).fetchone()
+        except sqlite3.OperationalError:
+            return None
+        if not row or not row[0]:
+            continue
+        try:
+            ts = datetime.fromisoformat(str(row[0]).replace("Z", "+00:00"))
+        except ValueError:
+            continue
+        ts = ts.replace(tzinfo=UTC) if ts.tzinfo is None else ts
+        if (now - ts).total_seconds() <= window_s:
+            return key
+    return None
+
+
+def reset_and_backfill(local_conn: sqlite3.Connection) -> dict[str, int]:
+    """Empty sync_outbox (nothing else: sync_dead, sync_state and data stay) and backfill, in ONE transaction.
+
+    For the first enable (audit section 6 C): the remote holds nothing yet, so the backlog queued while sync was off
+    is replaced by one upsert per current row. The caller checks `worker_recently_active` first."""
+    with transaction(local_conn):
+        deleted = local_conn.execute("DELETE FROM sync_outbox;").rowcount
+        enqueued = _enqueue_all(local_conn)
+    return {"reset": int(deleted), "enqueued": int(enqueued)}
+
+
+def requeue_dead(local_conn: sqlite3.Connection) -> int:
+    """Move every sync_dead row back to sync_outbox (one transaction); returns how many.
+
+    The recovery path for dead-lettered ops once their cause is fixed (review AF2 Important 2). Unlike `backfill`,
+    which only enqueues rows that still exist locally, this brings back deletes too (a deleted account's remote data
+    must still go, spec section 6 "Delete"). Rows get new outbox ids (so no old attempt count carries over) and keep
+    their original queued_at (so /healthz oldest_age_s shows how long they have really waited). Safe while the worker
+    runs: it is an insert, like the sync triggers."""
+    with transaction(local_conn):
+        n = local_conn.execute(
+            "INSERT INTO sync_outbox (tbl, key, op, queued_at) SELECT tbl, key, op, queued_at FROM sync_dead ORDER BY id;"
+        ).rowcount
+        local_conn.execute("DELETE FROM sync_dead;")
+    return int(n)
 
 
 TIMESTAMP_FIELDS: frozenset[str] = frozenset(
@@ -237,6 +297,28 @@ def verify(local_conn: sqlite3.Connection, remote: Remote, box: Fernet) -> dict[
 
     Returns an empty dict if everything matches, or a dict describing discrepancies per table.
     """
+    return _compare(local_conn, remote, box)[1]
+
+
+def verify_report(local_conn: sqlite3.Connection, remote: Remote, box: Fernet) -> dict[str, Any]:
+    """What `joblens supa verify` prints (audit SA-13): status, and per-table local/remote counts always.
+
+    {"status": "ok" | "mismatch", "tables_verified": 7, "tables": {table: {"local": n, "remote": m}}, plus
+    "discrepancies": {table: {...}} on a mismatch}."""
+    counts, discrepancies = _compare(local_conn, remote, box)
+    report: dict[str, Any] = {
+        "status": "mismatch" if discrepancies else "ok",
+        "tables_verified": len(TABLE_ORDER),
+        "tables": counts,
+    }
+    if discrepancies:
+        report["discrepancies"] = discrepancies
+    return report
+
+
+def _compare(
+    local_conn: sqlite3.Connection, remote: Remote, box: Fernet
+) -> tuple[dict[str, dict[str, int]], dict[str, Any]]:
     local_keys = _get_local_keys(local_conn)
     remote_rows = _get_remote_rows(remote)
 
@@ -252,6 +334,7 @@ def verify(local_conn: sqlite3.Connection, remote: Remote, box: Fernet) -> dict[
         for k, r in remote_rows[tbl].items():
             remote_hashes[tbl][k] = _row_hash(_normalize_row(r, box, tbl=tbl))
 
+    counts: dict[str, dict[str, int]] = {}
     discrepancies: dict[str, Any] = {}
     for tbl in TABLE_ORDER:
         l_keys = set(local_hashes[tbl].keys())
@@ -259,6 +342,7 @@ def verify(local_conn: sqlite3.Connection, remote: Remote, box: Fernet) -> dict[
 
         local_count = len(l_keys)
         remote_count = len(r_keys)
+        counts[tbl] = {"local": local_count, "remote": remote_count}
 
         missing_remote = sorted(l_keys - r_keys)
         missing_local = sorted(r_keys - l_keys)
@@ -275,4 +359,4 @@ def verify(local_conn: sqlite3.Connection, remote: Remote, box: Fernet) -> dict[
                 "hash_mismatches": hash_mismatches,
             }
 
-    return discrepancies
+    return counts, discrepancies

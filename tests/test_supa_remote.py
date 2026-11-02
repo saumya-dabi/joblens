@@ -176,3 +176,39 @@ def test_injected_failure_raises_and_rolls_back():
         r.heartbeat()
     r.fail_with = None
     assert r.all_user_uids() == [U1]
+
+
+# --- audit SA-5: FakeRemote enforces the NOT NULL columns of supa/schema/0001_init.sql, like Postgres ---
+
+
+def test_fake_rejects_explicit_null_in_not_null_column():
+    """An explicit NULL is a NotNullViolation even when the column has a DEFAULT (the default only fills omissions)."""
+    r = FakeRemote()
+    with pytest.raises(remote.RemoteError, match="users upsert: NotNullViolation"):
+        r.upsert("users", {"uid": U1, "email": None, "last_seen_at": None})
+    assert r.rows("users") == []
+
+
+def test_fake_applies_defaults_for_omitted_not_null_columns():
+    r = FakeRemote()
+    r.upsert("users", {"uid": U1, "email": None})  # created_at / last_seen_at omitted: their DEFAULT applies
+    assert r.rows("users")[0]["uid"] == U1
+
+
+def test_fake_rejects_new_row_missing_not_null_column_without_default():
+    r = FakeRemote()
+    r.upsert("users", {"uid": U1})
+    with pytest.raises(remote.RemoteError, match="profiles upsert: NotNullViolation"):
+        r.upsert("profiles", {"uid": "p-1", "user_uid": U1})  # enc NOT NULL, no default
+    # an update of an existing row may omit it (Postgres keeps the stored value)
+    r.upsert("profiles", {"uid": "p-1", "user_uid": U1, "enc": "e"})
+    r.upsert("profiles", {"uid": "p-1", "llm_status": "done"})
+    assert r.rows("profiles")[0]["enc"] == "e"
+
+
+def test_fake_not_null_columns_come_from_0001():
+    cols = remote.NOT_NULL_COLUMNS
+    assert cols["users"] == {"created_at": True, "last_seen_at": True, "updated_at": True}
+    assert cols["profiles"]["enc"] is False and cols["profiles"]["user_uid"] is False
+    assert "finished_at" not in cols["fit_reports"]
+    assert cols["heartbeat"] == {"at": True}

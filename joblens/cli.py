@@ -58,6 +58,7 @@ def cmd_supa_migrate(_: argparse.Namespace) -> int:
 
     from joblens.supa import config as supa_config
     from joblens.supa import migrate as supa_migrate
+    from joblens.supa.remote import RemoteError
 
     settings = get_settings()
     env_creds = _load_supa_env(settings)
@@ -79,10 +80,18 @@ def cmd_supa_migrate(_: argparse.Namespace) -> int:
             env_file.chmod(0o600)
             print("added SUPABASE_SYNC_PASSWORD to ~/.hermes/.env")
 
-    with psycopg.connect(admin_dsn, prepare_threshold=None) as conn:
-        applied = supa_migrate.apply(conn)
-        supa_migrate.ensure_sync_role(conn, password=sync_pw)
-        print(f"supa migrate: applied {len(applied)} migrations; joblens_sync role configured")
+    # Every failure is reported by exception class name only (audit SA-18): never the DSN or a libpq message.
+    try:
+        with supa_migrate.connect_admin(admin_dsn) as conn:
+            try:
+                applied = supa_migrate.apply(conn)
+                supa_migrate.ensure_sync_role(conn, password=sync_pw)
+            except psycopg.Error as e:
+                raise RemoteError(f"migrate failed: {type(e).__name__}") from None
+    except RemoteError as e:
+        sys.stderr.write(f"error: supa migrate: {e}\n")
+        return 1
+    print(f"supa migrate: applied {len(applied)} migrations; joblens_sync role configured")
     return 0
 
 
@@ -154,16 +163,45 @@ def cmd_supa_push_once(args: argparse.Namespace) -> int:
         remote.close()
 
 
-def cmd_supa_backfill(_: argparse.Namespace) -> int:
+def cmd_supa_backfill(args: argparse.Namespace) -> int:
     import json
 
-    from joblens.supa.verify import backfill
+    from joblens.supa.verify import (
+        WORKER_ACTIVE_WINDOW_S,
+        backfill,
+        reset_and_backfill,
+        worker_recently_active,
+    )
 
     settings = get_settings()
     conn = connect(settings.db_path)
     try:
+        if getattr(args, "reset", False):
+            # --reset must not race a running worker (audit SA-15): refuse while it reported in the last 2 minutes.
+            key = worker_recently_active(conn)
+            if key is not None:
+                sys.stderr.write(
+                    f"error: the joblens-supa worker reported {key} less than {int(WORKER_ACTIVE_WINDOW_S)} s ago;"
+                    " stop it first (systemctl stop joblens-supa) and retry\n"
+                )
+                return 2
+            print(json.dumps(reset_and_backfill(conn)))
+            return 0
         n = backfill(conn)
         print(json.dumps({"enqueued": n}))
+        return 0
+    finally:
+        conn.close()
+
+
+def cmd_supa_requeue_dead(_: argparse.Namespace) -> int:
+    import json
+
+    from joblens.supa.verify import requeue_dead
+
+    conn = connect(get_settings().db_path)
+    try:
+        print(json.dumps({"requeued": requeue_dead(conn)}))
         return 0
     finally:
         conn.close()
@@ -174,7 +212,7 @@ def cmd_supa_verify(_: argparse.Namespace) -> int:
 
     from joblens.supa import config as supa_config
     from joblens.supa import crypto
-    from joblens.supa.verify import verify
+    from joblens.supa.verify import verify_report
 
     settings = get_settings()
     box = crypto.box(settings)
@@ -193,13 +231,9 @@ def cmd_supa_verify(_: argparse.Namespace) -> int:
     remote = PgRemote(dsn)
     conn = connect(settings.db_path)
     try:
-        discrepancies = verify(conn, remote, box)
-        if not discrepancies:
-            print(json.dumps({"status": "ok", "tables_verified": 7}))
-            return 0
-        else:
-            print(json.dumps({"status": "mismatch", "discrepancies": discrepancies}))
-            return 1
+        report = verify_report(conn, remote, box)  # per-table local/remote counts, ok or not (audit SA-13)
+        print(json.dumps(report))
+        return 0 if report["status"] == "ok" else 1
     finally:
         conn.close()
         remote.close()
@@ -509,7 +543,15 @@ def main(argv: list[str] | None = None) -> int:
     supa_push.add_argument("--batch", type=int, default=200, help="maximum outbox rows per batch")
     supa_push.set_defaults(func=cmd_supa_push_once)
     supa_backfill = supa_sub.add_parser("backfill", help="enqueue all signed-in rows into sync_outbox")
+    supa_backfill.add_argument(
+        "--reset",
+        action="store_true",
+        help="first empty sync_outbox (nothing else), in the same transaction; refused while the worker is running",
+    )
     supa_backfill.set_defaults(func=cmd_supa_backfill)
+    supa_sub.add_parser(
+        "requeue-dead", help="move dead-lettered sync rows (sync_dead, deletes included) back to sync_outbox"
+    ).set_defaults(func=cmd_supa_requeue_dead)
     supa_verify = supa_sub.add_parser(
         "verify", help="verify row counts and decrypted hashes between SQLite and Supabase"
     )
