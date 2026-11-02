@@ -367,9 +367,8 @@ def _import_bundle_rows(
                     ),
                 )
                 matched_job_id = cur.lastrowid
-            if (
-                source_keys
-            ):  # keep the original keys: a later push re-sends them, a later restore re-links (SA-11)
+            # keep the original keys: a later push re-sends them, a later restore re-links (SA-11)
+            if source_keys:
                 cur.execute(
                     "INSERT OR IGNORE INTO restored_job_keys (job_id, source_keys) VALUES (?, ?);",
                     (matched_job_id, json.dumps(source_keys, separators=(",", ":"))),
