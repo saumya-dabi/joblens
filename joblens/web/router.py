@@ -34,6 +34,7 @@ from joblens.trial import GUEST_DAILY_LIMIT
 from joblens.userjobs import api as userjobs_api
 from joblens.userjobs import store as userjobs_store
 from joblens.web import demo as web_demo
+from joblens.web import notes as web_notes
 from joblens.web import stats as web_stats
 from joblens.web import view
 
@@ -112,8 +113,15 @@ templates.env.globals["pop_id"] = pop_id
 
 
 class PageError(Exception):
-    def __init__(self, status: int, title: str, message: str, cta: tuple[str, str] | None = None):
-        self.status, self.title, self.message, self.cta = status, title, message, cta
+    def __init__(
+        self,
+        status: int,
+        title: str,
+        message: str,
+        cta: tuple[str, str] | None = None,
+        invite: str | None = None,  # D13: the sign-in invitation moment this page is (web_notes.INVITES)
+    ):
+        self.status, self.title, self.message, self.cta, self.invite = status, title, message, cta, invite
 
 
 def is_htmx(request: Request) -> bool:
@@ -191,7 +199,18 @@ def render(request: Request, name: str, code: int = 200, **ctx: Any) -> HTMLResp
         base["signed_in"] = True
         base["account"] = _account_brief(request, uid)
     base.update(ctx)
-    return templates.TemplateResponse(request, name, base, status_code=code)
+    resp = templates.TemplateResponse(request, name, base, status_code=code)
+    # D13: an invitation or welcome line shown now is remembered (jl_notes), so each shows at most once
+    shown = [n["key"] for n in base.get("notes") or [] if n.get("kind") in ("invite", "welcome")]
+    web_notes.remember(resp, request, shown)
+    return resp
+
+
+def _invite_notes(request: Request, key: str, nxt: str, *, signed_in: bool) -> list[dict[str, Any]]:
+    """D13: the guest sign-in invitation for moment `key`, unless the user is signed in or has seen it already."""
+    if signed_in or key in web_notes.seen(request):
+        return []
+    return [web_notes.invite(key, nxt)]
 
 
 def _account_brief(request: Request, uid: int) -> dict[str, str] | None:
@@ -204,6 +223,7 @@ def _account_brief(request: Request, uid: int) -> dict[str, str] | None:
 
 
 def error_page(request: Request, err: PageError) -> HTMLResponse:
+    notes = _invite_notes(request, err.invite, "/start", signed_in=False) if err.invite else []
     return render(
         request,
         "error.html",
@@ -212,6 +232,7 @@ def error_page(request: Request, err: PageError) -> HTMLResponse:
         message=err.message,
         cta=err.cta,
         status_code=err.status,
+        notes=notes,
         _sid=None,
     )
 
@@ -223,6 +244,7 @@ def _no_session() -> PageError:
         "Guest sessions last 24 hours, and this one has ended or was deleted. Upload your resume again to get a"
         " fresh ranked feed.",
         ("/start", "Upload a resume"),
+        invite="ended",
     )
 
 
@@ -275,15 +297,49 @@ def _saved_map(request: Request, job_ids: list[int]) -> dict[int, str]:
 # ------------------------------------------------------------------------------------------------ static pages
 
 
+def _returning(request: Request) -> tuple[Response | None, list[dict[str, Any]]]:
+    """Spec §7 on `/` (Plan D D13): a signed-in user with a profile goes to their feed (303); a guest with a live
+    session and a profile gets the "Continue where you left off" bar. Crawlers, guests without a session and
+    `/?landing=1` (the footer's way back to the landing) get the plain landing."""
+    if is_crawler_or_landing(request):
+        return None, []
+    sid = _sid(request)
+    if sid is None:
+        return None, []
+    pid = _latest_profile_id(request, sid)
+    if pid is None:
+        return None, []
+    if _session_user_id(request, sid) is not None:
+        return _redirect(f"/p/{pid}/feed"), []
+    row = _db(request).execute("SELECT expires_at FROM sessions WHERE id = ?", (sid,)).fetchone()
+    left = web_notes.time_left(row[0] if row else None)
+    if left is None:
+        return None, []
+    note = {
+        "kind": "continue",
+        "href": f"/p/{pid}/feed",
+        "left": left,
+        "demo": _is_demo_profile(request, pid),
+    }
+    return None, [note]
+
+
+def is_crawler_or_landing(request: Request) -> bool:
+    return web_notes.is_crawler(request) or request.query_params.get("landing") == "1"
+
+
 @router.get("/", response_class=HTMLResponse)
 def landing(request: Request):
+    away, notes = _returning(request)
+    if away is not None:
+        return away
     settings = request.app.state.settings
     stats = web_stats.index_stats(match_api._read_conn(request), key=str(settings.db_path))
     # Parse the sample and warm the ranking caches in the background, so the first demo click (and the first
     # upload) after a restart is fast. Not under pytest: a warm-up ranking would load the real embedder.
     warm_db = None if os.environ.get("PYTEST_CURRENT_TEST") else str(settings.db_path)
     web_demo.warm(profile_api._as_of(), warm_db)
-    return render(request, "landing.html", stats=stats, page="home")
+    return render(request, "landing.html", stats=stats, page="home", notes=notes)
 
 
 # The browser extension downloads as static/extension/joblens-extension-<version>.zip, built from extension/ by
@@ -466,6 +522,9 @@ def _start_demo(request: Request, *, replace: bool) -> Response:
     current = _latest_profile_id(request, sid)
     if current is not None and _is_demo_profile(request, current):
         return _redirect(f"/p/{current}/feed")
+    if current is not None and _session_user_id(request, sid) is not None:
+        # D13 (Plan A: the demo never replaces a signed-in user's own profile): show the public sample instead
+        return _redirect("/jobs/sample")
     if current is not None and not replace:
         return render(
             request,
@@ -863,7 +922,45 @@ def feed_page(
         return render(request, "partials/feed_more.html", _sid=sid, **ctx)
     if is_htmx(request) and request.headers.get("hx-target") == "results":
         return render(request, "partials/feed_results.html", _sid=sid, **ctx)
+    if not is_htmx(request) and offset == 0:
+        ctx["notes"] = _feed_notes(request, sid, profile_id)
     return render(request, "feed.html", _sid=sid, **ctx)
+
+
+def _feed_notes(request: Request, sid: str, profile_id: int) -> list[dict[str, Any]]:
+    """D13 on a full feed render: a signed-in user's "Welcome back" once per visit (Plan A A3 prev_seen), or a
+    guest's sign-in invitation on the first feed (never on the demo: sign-in doesn't keep the demo)."""
+    nxt = f"/p/{profile_id}/feed"
+    uid = _session_user_id(request, sid)
+    if uid is None:
+        if _is_demo_profile(request, profile_id):
+            return []
+        return _invite_notes(request, "feed", nxt, signed_in=False)
+    from joblens.auth import store as auth_store
+
+    prev = auth_store.prev_seen(_db(request), uid)
+    if not prev:
+        return []
+    key = web_notes.welcome_key(prev)
+    if key in web_notes.seen(request):
+        return []
+    try:
+        n = match_api.new_matches_since(request, profile_id, prev)
+    except Exception:  # pragma: no cover - the greeting is optional; the feed has already rendered
+        log.exception("new matches count failed")
+        return []
+    row = _db(request).execute("SELECT display_name, email FROM users WHERE id = ?", (uid,)).fetchone()
+    first = view.first_name(row[0], row[1]) if row else ""
+    return [
+        {
+            "kind": "welcome",
+            "key": key,
+            "next": nxt,
+            "first": first,
+            "n": n,
+            "since": web_notes.since_label(prev),
+        }
+    ]
 
 
 def _deep_response(
@@ -1069,7 +1166,7 @@ async def save_toggle(job_id: int, request: Request):
         if userjobs_store.can_view_job(conn, job_id, owner.session_id, owner.user_id):
             title_row = conn.execute("SELECT title FROM jobs WHERE id = ?", (job_id,)).fetchone()
             title = title_row[0] if title_row else None
-        return render(
+        out = render(
             request,
             "partials/save_button.html",
             job_id=job_id,
@@ -1079,6 +1176,16 @@ async def save_toggle(job_id: int, request: Request):
             nxt=nxt,
             variant=variant,
         )
+        if action != "unsave" and owner.user_id is None:  # D13: the first save invites a guest to sign in
+            notes = _invite_notes(request, "save", nxt, signed_in=False)
+            if notes:
+                oob = templates.get_template("partials/notes.html").render(notes=notes)
+                out = HTMLResponse(
+                    bytes(out.body).decode() + f'<div hx-swap-oob="afterbegin:#main">{oob}</div>',
+                    headers={k: v for k, v in out.headers.items() if k.lower() != "content-length"},
+                )
+                web_notes.remember(out, request, ["save"])
+        return out
     return _redirect(nxt)
 
 
@@ -1139,6 +1246,7 @@ def saved_page(request: Request, status: str = ""):
         statuses=statuses,
         status=status if status in statuses else "",
         has_owner=owner is not None,
+        notes=_invite_notes(request, "saved", "/saved", signed_in=owner is None or owner.user_id is not None),
     )
 
 
@@ -1149,7 +1257,10 @@ def tracker_page(request: Request):
         return render(
             request, "tracker.html", page="tracker", has_owner=False, columns={}, statuses=[], rows=[]
         )
-    return render(request, "tracker.html", page="tracker", has_owner=True, **_board_ctx(request, t, owner))
+    notes = _invite_notes(request, "tracker", "/tracker", signed_in=owner.user_id is not None)
+    return render(
+        request, "tracker.html", page="tracker", has_owner=True, notes=notes, **_board_ctx(request, t, owner)
+    )
 
 
 async def _tracker_update(job_id: int, request: Request):
@@ -1209,6 +1320,25 @@ async def tracker_post(job_id: int, request: Request):
 @router.patch("/tracker/{job_id}", response_class=HTMLResponse)
 async def tracker_patch(job_id: int, request: Request):
     return await _tracker_update(job_id, request)
+
+
+# ------------------------------------------------------------------------------------------------ notes (D13)
+
+
+@router.post("/notes/dismiss")
+async def dismiss_note(request: Request):
+    """Dismiss a returning-user note (D13): remember its key in jl_notes so it never shows again. No-JS: 303 back to
+    `next`; HTMX: 200 with an empty body (the note swaps itself away)."""
+    from joblens.auth.api import safe_next
+
+    form = await request.form()
+    key = str(form.get("key") or "")
+    out: Response = (
+        HTMLResponse("") if is_htmx(request) else _redirect(safe_next(str(form.get("next") or "")))
+    )
+    if web_notes.is_key(key):
+        web_notes.remember(out, request, [key])
+    return out
 
 
 # ------------------------------------------------------------------------------------------------ delete my data
