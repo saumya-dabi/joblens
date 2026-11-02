@@ -9,18 +9,242 @@ import argparse
 import logging
 import sys
 
-from joblens.config import get_settings
-from joblens.db import connect, current_version, migrate
+from joblens.config import Settings, get_settings
+from joblens.db import connect, current_version, migrate, pending_migrations
 
 log = logging.getLogger("joblens.cli")
 
 
-def cmd_migrate(_: argparse.Namespace) -> int:
+def cmd_migrate(args: argparse.Namespace) -> int:
     settings = get_settings()
+    if args.dry_run:  # the deploy (scripts/deploy.sh, B5) backs the DB up first when this lists anything
+        import json
+
+        version, pending = pending_migrations(settings.db_path)
+        print(json.dumps({"db": str(settings.db_path), "version": version, "pending": pending}))
+        return 0
     conn = connect(settings.db_path)
     applied = migrate(conn)
     print(f"db={settings.db_path} applied={applied} version={current_version(conn)}")
     return 0
+
+
+def _load_supa_env(settings: Settings) -> dict[str, str]:
+    from pathlib import Path
+
+    from joblens.supa import config as supa_config
+
+    env_creds = supa_config.settings_env(settings)
+    env_file = Path.home() / ".hermes" / ".env"
+    if env_file.exists():
+        try:
+            for line in env_file.read_text("utf-8").splitlines():
+                line = line.strip()
+                if line and not line.startswith("#") and "=" in line:
+                    k, v = line.split("=", 1)
+                    k_clean = k.strip()
+                    if k_clean in supa_config.ENV_NAMES and k_clean not in env_creds:
+                        env_creds[k_clean] = v.strip().strip('"').strip("'")
+        except OSError:
+            pass
+    return env_creds
+
+
+def cmd_supa_migrate(_: argparse.Namespace) -> int:
+    import secrets
+    from pathlib import Path
+
+    import psycopg
+
+    from joblens.supa import config as supa_config
+    from joblens.supa import migrate as supa_migrate
+
+    settings = get_settings()
+    env_creds = _load_supa_env(settings)
+
+    admin_dsn = supa_config.admin_dsn(env_creds)
+    if not admin_dsn:
+        sys.stderr.write("error: SUPABASE_DB_URL or SUPABASE_DB_PASSWORD missing\n")
+        return 1
+
+    sync_pw = env_creds.get("SUPABASE_SYNC_PASSWORD")
+    if not sync_pw:
+        sync_pw = secrets.token_urlsafe(32)
+        env_file = Path.home() / ".hermes" / ".env"
+        if env_file.exists():
+            lines = env_file.read_text("utf-8").splitlines()
+            lines = [line for line in lines if not line.startswith("SUPABASE_SYNC_PASSWORD=")]
+            lines.append(f"SUPABASE_SYNC_PASSWORD={sync_pw}")
+            env_file.write_text("\n".join(lines) + "\n", "utf-8")
+            env_file.chmod(0o600)
+            print("added SUPABASE_SYNC_PASSWORD to ~/.hermes/.env")
+
+    with psycopg.connect(admin_dsn, prepare_threshold=None) as conn:
+        applied = supa_migrate.apply(conn)
+        supa_migrate.ensure_sync_role(conn, password=sync_pw)
+        print(f"supa migrate: applied {len(applied)} migrations; joblens_sync role configured")
+    return 0
+
+
+def cmd_supa_run(args: argparse.Namespace) -> int:
+    import signal
+    import threading
+    from collections.abc import Callable
+    from typing import Any
+
+    from joblens.supa import config as supa_config
+    from joblens.supa import worker
+
+    settings = get_settings()
+    env_creds = _load_supa_env(settings)
+    dsn = supa_config.sync_dsn(env_creds)
+
+    remote_factory: Callable[[], Any] | None = None
+    if dsn:
+        from joblens.supa.pg import PgRemote
+
+        def make_remote() -> PgRemote:
+            return PgRemote(dsn)
+
+        remote_factory = make_remote
+
+    stop = threading.Event()
+
+    def handle_signal(_sig: int, _frame: Any) -> None:
+        stop.set()
+
+    old_sigint = signal.signal(signal.SIGINT, handle_signal)
+    old_sigterm = signal.signal(signal.SIGTERM, handle_signal)
+    try:
+        return worker.run(settings, stop, remote_factory=remote_factory, batch=args.batch)
+    finally:
+        signal.signal(signal.SIGINT, old_sigint)
+        signal.signal(signal.SIGTERM, old_sigterm)
+
+
+def cmd_supa_push_once(args: argparse.Namespace) -> int:
+    import json
+
+    from joblens.supa import config as supa_config
+    from joblens.supa import crypto
+    from joblens.supa.push import push_once
+
+    settings = get_settings()
+    box = crypto.box(settings)
+    if not box:
+        sys.stderr.write("error: JOBLENS_SECRET_KEY missing or too short\n")
+        return 2
+
+    env_creds = _load_supa_env(settings)
+    dsn = supa_config.sync_dsn(env_creds)
+    if not dsn:
+        sys.stderr.write("error: Supabase sync DSN missing\n")
+        return 2
+
+    from joblens.supa.pg import PgRemote
+
+    remote = PgRemote(dsn)
+    conn = connect(settings.db_path)
+    try:
+        res = push_once(conn, remote, box, batch=args.batch)
+        print(json.dumps(res))
+        return 0
+    finally:
+        conn.close()
+        remote.close()
+
+
+def cmd_supa_backfill(_: argparse.Namespace) -> int:
+    import json
+
+    from joblens.supa.verify import backfill
+
+    settings = get_settings()
+    conn = connect(settings.db_path)
+    try:
+        n = backfill(conn)
+        print(json.dumps({"enqueued": n}))
+        return 0
+    finally:
+        conn.close()
+
+
+def cmd_supa_verify(_: argparse.Namespace) -> int:
+    import json
+
+    from joblens.supa import config as supa_config
+    from joblens.supa import crypto
+    from joblens.supa.verify import verify
+
+    settings = get_settings()
+    box = crypto.box(settings)
+    if not box:
+        sys.stderr.write("error: JOBLENS_SECRET_KEY missing or too short\n")
+        return 2
+
+    env_creds = _load_supa_env(settings)
+    dsn = supa_config.sync_dsn(env_creds)
+    if not dsn:
+        sys.stderr.write("error: Supabase sync DSN missing\n")
+        return 2
+
+    from joblens.supa.pg import PgRemote
+
+    remote = PgRemote(dsn)
+    conn = connect(settings.db_path)
+    try:
+        discrepancies = verify(conn, remote, box)
+        if not discrepancies:
+            print(json.dumps({"status": "ok", "tables_verified": 7}))
+            return 0
+        else:
+            print(json.dumps({"status": "mismatch", "discrepancies": discrepancies}))
+            return 1
+    finally:
+        conn.close()
+        remote.close()
+
+
+def cmd_supa_restore(args: argparse.Namespace) -> int:
+    import json
+
+    from joblens.supa import config as supa_config
+    from joblens.supa import crypto
+    from joblens.supa.restore import import_bundle, restore_all
+
+    settings = get_settings()
+    box = crypto.box(settings)
+    if not box:
+        sys.stderr.write("error: JOBLENS_SECRET_KEY missing or too short\n")
+        return 2
+
+    env_creds = _load_supa_env(settings)
+    dsn = supa_config.sync_dsn(env_creds)
+    if not dsn:
+        sys.stderr.write("error: Supabase sync DSN missing\n")
+        return 2
+
+    from joblens.supa.pg import PgRemote
+
+    remote = PgRemote(dsn)
+    conn = connect(settings.db_path)
+    try:
+        if args.all:
+            res = restore_all(conn, remote, box)
+            print(json.dumps(res))
+            return 0
+        else:
+            bundle = remote.user_bundle(args.uid)
+            if not bundle:
+                sys.stderr.write(f"error: user {args.uid} not found on remote\n")
+                return 1
+            n = import_bundle(conn, bundle, box)
+            print(json.dumps({"uid": args.uid, "restored_records": n}))
+            return 0
+    finally:
+        conn.close()
+        if hasattr(remote, "close"):
+            remote.close()
 
 
 def cmd_serve(args: argparse.Namespace) -> int:
@@ -225,7 +449,11 @@ def cmd_purge(_: argparse.Namespace) -> int:
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(prog="joblens")
     sub = parser.add_subparsers(dest="cmd", required=True)
-    sub.add_parser("migrate", help="apply database migrations").set_defaults(func=cmd_migrate)
+    mig = sub.add_parser("migrate", help="apply database migrations")
+    mig.add_argument(
+        "--dry-run", action="store_true", help="print pending migration versions as JSON, apply nothing"
+    )
+    mig.set_defaults(func=cmd_migrate)
     serve = sub.add_parser("serve", help="run the API")
     serve.add_argument("--host")
     serve.add_argument("--port", type=int)
@@ -270,6 +498,27 @@ def main(argv: list[str] | None = None) -> int:
     sub.add_parser("purge", help="delete guest sessions/profiles older than 24 h").set_defaults(
         func=cmd_purge
     )
+    supa = sub.add_parser("supa", help="Supabase durable sync commands")
+    supa_sub = supa.add_subparsers(dest="supa_cmd", required=True)
+    supa_mig = supa_sub.add_parser("migrate", help="apply Supabase migrations and configure sync role")
+    supa_mig.set_defaults(func=cmd_supa_migrate)
+    supa_run = supa_sub.add_parser("run", help="run the background sync worker")
+    supa_run.add_argument("--batch", type=int, default=200, help="maximum outbox rows per batch")
+    supa_run.set_defaults(func=cmd_supa_run)
+    supa_push = supa_sub.add_parser("push-once", help="push pending outbox rows once")
+    supa_push.add_argument("--batch", type=int, default=200, help="maximum outbox rows per batch")
+    supa_push.set_defaults(func=cmd_supa_push_once)
+    supa_backfill = supa_sub.add_parser("backfill", help="enqueue all signed-in rows into sync_outbox")
+    supa_backfill.set_defaults(func=cmd_supa_backfill)
+    supa_verify = supa_sub.add_parser(
+        "verify", help="verify row counts and decrypted hashes between SQLite and Supabase"
+    )
+    supa_verify.set_defaults(func=cmd_supa_verify)
+    supa_restore = supa_sub.add_parser("restore", help="restore user data from Supabase")
+    supa_restore_grp = supa_restore.add_mutually_exclusive_group(required=True)
+    supa_restore_grp.add_argument("--all", action="store_true", help="restore all users from Supabase")
+    supa_restore_grp.add_argument("--uid", help="restore specific user by UID")
+    supa_restore.set_defaults(func=cmd_supa_restore)
     from joblens.match.embed import add_embed_parser  # P4: `joblens embed` (fastembed is imported lazily)
 
     add_embed_parser(sub)

@@ -1,0 +1,11 @@
+[Unit]
+Description=JobLens ingestion timer: Workday tenants (daily 00:30Z, clear of Workday's Saturday maintenance)
+
+[Timer]
+OnCalendar=*-*-* 00:30:00 UTC
+RandomizedDelaySec=300
+Persistent=true
+Unit=joblens-ingest@workday.service
+
+[Install]
+WantedBy=timers.target

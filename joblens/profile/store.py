@@ -4,11 +4,13 @@ Sessions: the cookie `jl_sid` carries a random 256-bit token; the sessions table
 id, so a database leak doesn't hand out live sessions. Guest sessions expire 24 h after creation (no sliding
 renewal), and the retention purge deletes them with their profiles and saved jobs.
 
-Profiles: one per guest session (a new upload replaces the previous one). Rows hold the file's sha256, the parsed
-profile JSON and (DR-013) the extracted resume text for the Stage 3 rerank, never the file. The text is not kept when
-the user opted out of the LLM. Deleting a profile (re-upload, delete-my-data, the 24 h purge) also deletes its rerank
-status, its match_cache rerank rows (unless another live profile has the same text) and the llm_cache 'profile' rows
-its parse and reranks wrote.
+Profiles: one per guest session, or per signed-in user across all their devices (a new upload replaces the previous
+one, and so does a guest's upload brought in at sign-in: drop_owned_profiles; ownership: owned_where, DR-020). Rows
+hold the file's sha256, the parsed profile JSON and (DR-013) the extracted resume text for the Stage 3 rerank, never
+the file. The text is not kept when the user opted out of the LLM. Deleting a profile (re-upload, the guest upgrade
+at sign-in, delete-my-data, the 24 h purge) also deletes its rerank status, its match_cache rerank rows (unless
+another live profile has the same text), the llm_cache 'profile' rows its parse and reranks wrote, and the fit
+reports made from it (fit_reports.profile_id ON DELETE CASCADE).
 """
 
 from __future__ import annotations
@@ -64,6 +66,38 @@ def session_for_token(conn: sqlite3.Connection, token: str | None, now: datetime
     return row[0] if row else None
 
 
+def owned_where(session_id: str, alias: str = "") -> tuple[str, tuple[str, str]]:
+    """SQL predicate for rows (profiles, fit_reports) the session owns (DR-020): the row's session is this one, or
+    the row belongs to a user and that user is the session's. A guest owns by session only; a signed-in user owns
+    by user, so every device signed in at once reaches the same rows. Returns (sql, args)."""
+    p = f"{alias}." if alias else ""
+    return (
+        f"({p}session_id = ? OR ({p}user_id IS NOT NULL AND {p}user_id = (SELECT user_id FROM sessions WHERE id = ?)))",
+        (session_id, session_id),
+    )
+
+
+def latest_profile_id(conn: sqlite3.Connection, session_id: str) -> int | None:
+    """The newest profile the session owns (a signed-in session: the user's), or None."""
+    where, args = owned_where(session_id)
+    row = conn.execute(f"SELECT id FROM profiles WHERE {where} ORDER BY id DESC LIMIT 1", args).fetchone()
+    return int(row[0]) if row else None
+
+
+def drop_owned_profiles(conn: sqlite3.Connection, session_id: str, keep_shas: set[str] | None = None) -> None:
+    """Delete every profile the session owns (owned_where: a guest's, or all of a signed-in user's) because a newer
+    upload replaces it: a re-upload (insert_profile) or a guest's upload brought in at sign-in (auth.store, R11).
+    Their cache rows go first (_drop_profile_cache; `keep_shas`: resume-text hashes the newcomer still needs), and
+    the fit reports made from them go with them (fit_reports.profile_id ON DELETE CASCADE, R12: their citations
+    point at lines of the replaced resume). Call inside the replacing transaction."""
+    where, args = owned_where(session_id)
+    old = [r[0] for r in conn.execute(f"SELECT id FROM profiles WHERE {where}", args)]
+    _drop_profile_cache(conn, old, keep_shas=keep_shas)
+    if old:
+        marks = ",".join("?" * len(old))
+        conn.execute(f"DELETE FROM profiles WHERE id IN ({marks})", old)
+
+
 def insert_profile(
     conn: sqlite3.Connection,
     session_id: str,
@@ -74,14 +108,14 @@ def insert_profile(
     resume_text: str | None = None,
     use_llm: bool = True,
 ) -> int:
-    """Store a new profile for the session, replacing (and purging) its previous one. `resume_text` is kept only
-    when the user allows the LLM (DR-013); without it the rerank serves Stage 2 fallbacks."""
+    """Store a new profile for the session, replacing (and purging) the previous ones it owns: a guest's, or for a
+    signed-in session every profile of the user (drop_owned_profiles; DR-020: one current profile on every device).
+    `resume_text` is kept only when the user allows the LLM (DR-013); without it the rerank serves Stage 2
+    fallbacks."""
     text = resume_text if (use_llm and resume_text and resume_text.strip()) else None
     tsha = text_sha256(text) if text else None
     with transaction(conn):
-        old = [r[0] for r in conn.execute("SELECT id FROM profiles WHERE session_id = ?", (session_id,))]
-        _drop_profile_cache(conn, old, keep_shas={tsha} if tsha else set())
-        conn.execute("DELETE FROM profiles WHERE session_id = ?", (session_id,))
+        drop_owned_profiles(conn, session_id, keep_shas={tsha} if tsha else set())
         # user_id: a signed-in session's profile belongs to the user (P6), so the guest purge leaves it alone.
         cur = conn.execute(
             "INSERT INTO profiles(session_id, user_id, resume_sha256, profile_json, preferences_json, parser,"
@@ -112,10 +146,12 @@ def get_rerank_inputs(conn: sqlite3.Connection, profile_id: int) -> sqlite3.Row 
 
 
 def get_profile_row(conn: sqlite3.Connection, profile_id: int, session_id: str) -> sqlite3.Row | None:
+    """The profile when the session owns it (owned_where), else None."""
+    where, args = owned_where(session_id)
     return conn.execute(
         "SELECT id, profile_json, preferences_json, parser, llm_status, preferences_user_set, created_at,"
-        " updated_at FROM profiles WHERE id = ? AND session_id = ?",
-        (profile_id, session_id),
+        f" updated_at FROM profiles WHERE id = ? AND {where}",
+        (profile_id, *args),
     ).fetchone()
 
 
@@ -133,10 +169,11 @@ def row_payload(row: sqlite3.Row) -> dict[str, Any]:
 def update_preferences(
     conn: sqlite3.Connection, profile_id: int, session_id: str, prefs: Preferences
 ) -> bool:
+    where, args = owned_where(session_id)
     cur = conn.execute(
         "UPDATE profiles SET preferences_json = ?, preferences_user_set = 1,"
-        " updated_at = strftime('%Y-%m-%dT%H:%M:%SZ','now') WHERE id = ? AND session_id = ?",
-        (prefs.model_dump_json(), profile_id, session_id),
+        f" updated_at = strftime('%Y-%m-%dT%H:%M:%SZ','now') WHERE id = ? AND {where}",
+        (prefs.model_dump_json(), profile_id, *args),
     )
     return cur.rowcount > 0
 
@@ -219,17 +256,19 @@ def update_profile_fields(
 ) -> Profile | None:
     """Edit the user-editable profile fields (titles, total_years, seniority, skills); the others are kept.
 
-    Only the given fields change. Returns the saved Profile, or None when the session doesn't own the profile.
+    Only the given fields change. Returns the saved Profile, or None when the session doesn't own the profile
+    (owned_where).
     Raises ProfileEditError (field -> message) on invalid input and ProfileBusy while the background LLM merge
     may still write the row (the write is also guarded in SQL, so the merge can't be overwritten). The caller
     drops cached feeds for the profile (match.api.invalidate_profile)."""
     changes = validate_profile_edit(
         titles=titles, total_years=total_years, seniority=seniority, skills=skills
     )
+    where, args = owned_where(session_id)
     with transaction(conn):
         row = conn.execute(
-            "SELECT profile_json, llm_status FROM profiles WHERE id = ? AND session_id = ?",
-            (profile_id, session_id),
+            f"SELECT profile_json, llm_status FROM profiles WHERE id = ? AND {where}",
+            (profile_id, *args),
         ).fetchone()
         if row is None:
             return None
@@ -240,8 +279,8 @@ def update_profile_fields(
         profile = Profile.model_validate(data)
         conn.execute(
             "UPDATE profiles SET profile_json = ?, updated_at = strftime('%Y-%m-%dT%H:%M:%SZ','now')"
-            " WHERE id = ? AND session_id = ? AND llm_status != 'pending'",
-            (profile.model_dump_json(), profile_id, session_id),
+            f" WHERE id = ? AND {where} AND llm_status != 'pending'",
+            (profile.model_dump_json(), profile_id, *args),
         )
     return profile
 

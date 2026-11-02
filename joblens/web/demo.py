@@ -14,6 +14,7 @@ from __future__ import annotations
 
 import hashlib
 import logging
+import sqlite3
 import threading
 import time
 from collections import defaultdict, deque
@@ -57,6 +58,15 @@ def demo_sha256() -> str:
 @lru_cache(maxsize=1)
 def _sha(data: bytes) -> str:
     return hashlib.sha256(data).hexdigest()
+
+
+def is_demo_profile(conn: sqlite3.Connection, profile_id: int | None) -> bool:
+    """True when the profile was cloned from the fictional sample (its resume_sha256 is demo_sha256()). The demo is
+    never a user's own data: a guest's demo profile stays with the guest session at sign-in (auth.store, R11b)."""
+    if not profile_id:
+        return False
+    row = conn.execute("SELECT resume_sha256 FROM profiles WHERE id = ?", (profile_id,)).fetchone()
+    return bool(row) and row[0] == demo_sha256()
 
 
 @lru_cache(maxsize=4)

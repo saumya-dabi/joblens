@@ -97,19 +97,16 @@ def _client_ip(request: Request) -> str | None:
     return client_ip(request)
 
 
-def _profile_row(conn: sqlite3.Connection, sid: str | None, user_id: int | None) -> sqlite3.Row | None:
-    cols = "id, resume_sha256, profile_json, preferences_json, resume_text, use_llm"
-    if sid:
-        row = conn.execute(
-            f"SELECT {cols} FROM profiles WHERE session_id = ? ORDER BY id DESC LIMIT 1", (sid,)
-        ).fetchone()
-        if row is not None:
-            return row
-    if user_id is not None:
-        return conn.execute(
-            f"SELECT {cols} FROM profiles WHERE user_id = ? ORDER BY id DESC LIMIT 1", (user_id,)
-        ).fetchone()
-    return None
+def _profile_row(conn: sqlite3.Connection, sid: str | None) -> sqlite3.Row | None:
+    """The newest profile the session owns (a signed-in session: its user's, from any device)."""
+    if not sid:
+        return None
+    where, args = profile_store.owned_where(sid)
+    return conn.execute(
+        "SELECT id, resume_sha256, profile_json, preferences_json, resume_text, use_llm FROM profiles"
+        f" WHERE {where} ORDER BY id DESC LIMIT 1",
+        args,
+    ).fetchone()
 
 
 def _sample() -> ResumeChoice:
@@ -138,7 +135,7 @@ def _from_row(row: sqlite3.Row) -> ResumeChoice:
 def _choose_resume(request: Request, sid: str | None, choice: str) -> ResumeChoice | None:
     if choice == "sample":
         return _sample()
-    row = _profile_row(_db(request), sid, _user_id(request))
+    row = _profile_row(_db(request), sid)
     return _from_row(row) if row is not None else None
 
 
@@ -257,6 +254,7 @@ def _create(
     reason = _ai_gate(request, sid, client, choice)
     common = {
         "session_id": sid,
+        "user_id": _session_user_id(conn, sid),
         "resume_source": choice.source,
         "profile_id": choice.profile_id,
         "job_id": int(job["id"]) if job else None,
@@ -305,7 +303,7 @@ def _redirect(url: str, token: str | None) -> RedirectResponse:
 
 
 def _resume_options(request: Request, sid: str | None) -> dict[str, Any]:
-    row = _profile_row(_db(request), sid, _user_id(request))
+    row = _profile_row(_db(request), sid)
     mine = _from_row(row) if row is not None else None
     return {
         "has_profile": mine is not None,
@@ -332,15 +330,14 @@ def _job_row(request: Request, job_id: int) -> dict[str, Any] | None:
     return job
 
 
+def _session_user_id(conn: sqlite3.Connection, sid: str) -> int | None:
+    """The user a session is signed in as (None for a guest): a report made while signed in belongs to the user."""
+    row = conn.execute("SELECT user_id FROM sessions WHERE id = ?", (sid,)).fetchone()
+    return int(row[0]) if row and row[0] is not None else None
+
+
 def _owns(request: Request, rep: dict[str, Any]) -> bool:
-    sid = _sid(request)
-    if sid and rep["session_id"] == sid:
-        return True
-    uid = _user_id(request)
-    if uid is None:
-        return False
-    row = _db(request).execute("SELECT user_id FROM sessions WHERE id = ?", (rep["session_id"],)).fetchone()
-    return bool(row) and row[0] == uid
+    return fit_report.owns(_db(request), rep, _sid(request))
 
 
 def _report_ctx(request: Request, rep: dict[str, Any]) -> dict[str, Any]:

@@ -44,4 +44,7 @@ ignore = ["E501"]  # long SQL strings; ruff format governs code width
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
-addopts = "-q"
+addopts = "-q -m 'not supabase'"
+markers = [
+  "supabase: integration tests hitting real Supabase",
+]

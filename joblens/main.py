@@ -9,13 +9,21 @@ from contextlib import asynccontextmanager
 
 from fastapi import FastAPI, Request
 from fastapi.responses import JSONResponse
+from starlette.concurrency import run_in_threadpool
+from starlette.datastructures import Headers, MutableHeaders
+from starlette.requests import HTTPConnection
+from starlette.types import ASGIApp, Message, Receive, Scope, Send
 
 from joblens import __version__
+from joblens.auth import store as auth_store
+from joblens.auth.api import COOKIE as SESSION_COOKIE
+from joblens.auth.api import renew_session_cookie
 from joblens.config import Settings, get_settings
 from joblens.db import connect, migrate
 from joblens.health import HealthProbe
 from joblens.logging import setup_logging
 from joblens.profile.api import router as profile_router
+from joblens.profile.store import token_hash
 
 log = logging.getLogger("joblens.api")
 
@@ -29,7 +37,9 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         conn = connect(settings.db_path)
         applied = migrate(conn)
         app.state.db = conn
-        app.state.health = HealthProbe(settings.db_path, conn)  # QA-05: own read connection + cached count
+        app.state.health = HealthProbe(
+            settings.db_path, conn, settings=settings
+        )  # QA-05: own read connection + cached count
         log.info("startup", extra={"db": str(settings.db_path), "migrations_applied": applied})
         # S5: load the ranking caches (job snapshot, vector index, query model) in a background thread, read-only,
         # so the first feed after a restart is fast. Returns at once; off under pytest and with JOBLENS_WARMUP=0.
@@ -72,6 +82,11 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     for r in (auth_router, alerts_router, pairing_router, paste_router):
         app.include_router(r)
 
+    # Sliding signed-in sessions and last seen (Plan A, task A3). Added before the security middleware, so it runs
+    # inside it: a request refused with 403 or 429 never touches a session (test_refused_request_never_touches_a_session).
+    app.state.touch_throttle = auth_store.TouchThrottle()
+    app.add_middleware(SessionTouch)
+
     # Security headers, CSRF origin check, per-IP rate limits (evals/SECURITY.md). Added first so the logging
     # middleware below wraps it and also logs its 403/429 answers.
     from joblens.auth.security import install as install_security
@@ -108,13 +123,86 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         except Exception as exc:  # surfaced to the uptime check
             log.exception("healthz failed")
             return JSONResponse({"status": "error", "error": type(exc).__name__}, status_code=503)
-        return {"status": "ok", "version": __version__, "schema": snap.schema, "open_jobs": snap.open_jobs}
+        return {
+            "status": "ok",
+            "version": __version__,
+            "schema": snap.schema,
+            "open_jobs": snap.open_jobs,
+            "supa": snap.supa,
+        } | ({"read_only": True} if request.app.state.settings.read_only else {})
 
     from joblens.web import mount as mount_web  # P5 web pages, /static and HTML error pages
 
     mount_web(app)
 
     return app
+
+
+class SessionTouch:
+    """Sliding signed-in sessions and last seen (Plan A, task A3), a pure ASGI middleware.
+
+    When the handler's response starts, touch the request's jl_sid session (auth.store.touch) unless the throttle
+    (app.state.touch_throttle, keyed by sessions.id) saw it in the last minute: in a worker thread, never on the
+    event loop, on a short-lived connection of its own with a 250 ms busy timeout (auth.store.touch_session). A
+    renewed session gets the same token back in its cookie with a 30-day Max-Age (auth.api.renew_session_cookie).
+    Only responses no shared cache may store (`touch_allowed`) touch or carry that cookie; static files and icons
+    (`Cache-Control: public`) leave the touch to the next private response.
+    Best effort: a failed touch is logged and the response goes out unchanged.
+
+    Not @app.middleware("http"): it runs inside joblens.auth.security's BodyLimit, whose 413 for an oversized
+    chunked body is an HTTPException raised from receive(); BaseHTTPMiddleware reads the body inside a task group,
+    which turns that exception into an ExceptionGroup and the 413 into a 500."""
+
+    def __init__(self, app: ASGIApp) -> None:
+        self.app = app
+
+    async def __call__(self, scope: Scope, receive: Receive, send: Send) -> None:
+        token = HTTPConnection(scope).cookies.get(SESSION_COOKIE) if scope["type"] == "http" else None
+        if not token or len(token) > 200:  # what profile.store.session_for_token accepts
+            await self.app(scope, receive, send)
+            return
+        sid = token_hash(token)
+        state = scope["app"].state
+
+        async def send_touched(message: Message) -> None:
+            if (
+                message["type"] == "http.response.start"
+                # never on a response a shared cache may store (static files, icons): the renewal cookie is the
+                # session's bearer token. Checked before the throttle, so the slot and the renewal wait for the
+                # next private response (review A3-I1).
+                and touch_allowed(_cache_control(message))
+                and state.touch_throttle.due(sid)
+            ):
+                try:
+                    touched = await run_in_threadpool(
+                        auth_store.touch_session, state.settings.db_path, state.db, sid
+                    )
+                except Exception:
+                    log.exception("session touch failed")
+                else:
+                    if touched.renewed:
+                        message.setdefault("headers", [])
+                        renew_session_cookie(MutableHeaders(scope=message), token)
+            await send(message)
+
+        await self.app(scope, receive, send_touched)
+
+
+def touch_allowed(cache_control: str | None) -> bool:
+    """May a response with this Cache-Control touch the session (and carry its renewed cookie)? Only when no shared
+    cache may store it: the header is absent (a dynamic response; the app's middleware adds no-store later) or has
+    a `no-store` or an unqualified `private` directive. Anything else (public, s-maxage, a bare max-age, no-cache,
+    `private="field"`) may be shared, so the touch waits for the next private response (ruling RA3-I1)."""
+    if cache_control is None:
+        return True
+    directives = {d.strip().lower() for d in cache_control.split(",")}
+    return "no-store" in directives or "private" in directives
+
+
+def _cache_control(message: Message) -> str | None:
+    """The http.response.start message's Cache-Control (repeated headers joined), None when it has none."""
+    values = Headers(raw=message.get("headers", [])).getlist("cache-control")
+    return ", ".join(values) if values else None
 
 
 def client_ip(request: Request) -> str | None:

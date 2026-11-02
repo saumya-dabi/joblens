@@ -1,0 +1,11 @@
+[Unit]
+Description=JobLens env push timer (every 2 minutes)
+
+[Timer]
+OnBootSec=2min
+OnUnitActiveSec=2min
+AccuracySec=10s
+Unit=joblens-envpush.service
+
+[Install]
+WantedBy=timers.target

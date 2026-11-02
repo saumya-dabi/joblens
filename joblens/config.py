@@ -2,18 +2,24 @@
 
 from __future__ import annotations
 
+import sys
 from functools import lru_cache
 from pathlib import Path
 from urllib.parse import urljoin
 
-from pydantic import AliasChoices, Field, SecretStr, field_validator
+from pydantic import AliasChoices, Field, SecretStr, ValidationInfo, field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 PROJECT_ROOT = Path(__file__).resolve().parent.parent
+MIN_SECRET_LEN = 32  # joblens.auth.crypto.MIN_SECRET_LEN: a shorter JOBLENS_SECRET_KEY counts as none
 
 
 class Settings(BaseSettings):
-    model_config = SettingsConfigDict(env_file=".env", env_file_encoding="utf-8", extra="ignore")
+    model_config = SettingsConfigDict(
+        env_file=None if "pytest" in sys.modules else ".env",
+        env_file_encoding="utf-8",
+        extra="ignore",
+    )
 
     public_base_url: str = Field(
         default="https://getjoblens.vercel.app",
@@ -42,6 +48,38 @@ class Settings(BaseSettings):
         default=None, validation_alias="JOBLENS_LINKEDIN_CLIENT_SECRET"
     )
     secret_key: SecretStr | None = Field(default=None, validation_alias="JOBLENS_SECRET_KEY")
+    # Plan A durable copy in Supabase (joblens/supa). All optional: without them sync stays off and nothing else
+    # changes. SUPABASE_DB_URL keeps the dashboard's literal [YOUR-PASSWORD]; see joblens.supa.config.
+    supabase_db_url: SecretStr | None = Field(default=None, validation_alias="SUPABASE_DB_URL")
+    supabase_db_password: SecretStr | None = Field(default=None, validation_alias="SUPABASE_DB_PASSWORD")
+    supabase_sync_password: SecretStr | None = Field(default=None, validation_alias="SUPABASE_SYNC_PASSWORD")
+    # AWS origin lock: CloudFront adds X-JobLens-Origin-Key to every request it forwards. When set, the app refuses
+    # requests without it except from loopback (joblens.auth.security). Unset or blank = no lock.
+    origin_key: SecretStr | None = Field(default=None, validation_alias="JOBLENS_ORIGIN_KEY")
+    # Cutover maintenance mode: writes (POST/PUT/PATCH/DELETE) and sign-in get 503 + Retry-After, browsing works
+    # (joblens.auth.security).
+    read_only: bool = Field(default=False, validation_alias="JOBLENS_READ_ONLY")
+    # EC2 secret guard (set by deploy/aws/systemd units): refuse to start without the existing JOBLENS_SECRET_KEY
+    # instead of running keyless (stored Gmail grants would be unreadable). Unset or blank = off (Oracle).
+    require_secret: bool = Field(default=False, validation_alias="JOBLENS_REQUIRE_SECRET")
+
+    @field_validator("read_only", "require_secret", mode="before")
+    @classmethod
+    def _blank_is_off(cls, v):
+        # `JOBLENS_READ_ONLY=` (blank) in an .env means off, like a blank origin key, rather than a startup error.
+        return False if isinstance(v, str) and not v.strip() else v
+
+    @field_validator("require_secret")
+    @classmethod
+    def _secret_when_required(cls, v: bool, info: ValidationInfo) -> bool:
+        # A field validator (not a model validator): its error shows only this flag's input, never the env values.
+        key = info.data.get("secret_key")
+        if v and len(key.get_secret_value().strip() if key else "") < MIN_SECRET_LEN:
+            raise ValueError(
+                f"JOBLENS_SECRET_KEY is missing or shorter than {MIN_SECRET_LEN} characters and "
+                "JOBLENS_REQUIRE_SECRET is set: refusing to start without the existing key"
+            )
+        return v
 
     @field_validator("public_base_url")
     @classmethod

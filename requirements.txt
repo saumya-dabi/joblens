@@ -11,6 +11,7 @@ python-docx>=1.1
 cryptography>=42  # P6: Fernet-encrypted OAuth tokens (joblens/auth)
 fastembed>=0.4  # bge-small-en-v1.5 ONNX embeddings (DR-005); model cached under models/
 numpy>=2.0
+psycopg[binary]>=3.2  # Plan A: Supabase Postgres (joblens/supa; imported lazily, never by the API process)
 # Dev
 pytest>=8
 ruff>=0.6

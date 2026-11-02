@@ -1,0 +1,159 @@
+"""The `Remote` interface (what push, verify and restore need from Supabase) and a dict-backed `FakeRemote`.
+
+Remote tables (schema `joblens`, created by A6) and their keys:
+
+    users(uid)                       parent of every other user table
+    identities(provider, subject)    user_uid -> users ON DELETE CASCADE
+    profiles(uid)                    user_uid -> users ON DELETE CASCADE
+    saved_jobs(uid)                  user_uid -> users ON DELETE CASCADE
+    user_jobs(uid)                   user_uid -> users ON DELETE CASCADE
+    fit_reports(id)                  user_uid -> users ON DELETE CASCADE
+    heartbeat(id = 1)                free-plan keep-alive
+
+Rows are plain dicts of column -> value; sensitive data is already sealed into an `enc` column by the caller.
+A user bundle is `{"user": row, "identities": [...], "profiles": [...], "saved_jobs": [...], "user_jobs": [...],
+"fit_reports": [...]}`; `None` when the user (or identity) is unknown.
+
+`FakeRemote` honours the same rules as Postgres: upsert by key (merging columns), a child row needs its parent
+user, deleting a user (via `delete_user` or `delete("users", ...)`) cascades to every child table, and
+`transaction()` rolls everything back when the block raises. Set `fail_with` to an exception to make every call
+raise it (an unreachable Supabase).
+"""
+
+from __future__ import annotations
+
+import copy
+from collections.abc import Iterator
+from contextlib import AbstractContextManager, contextmanager
+from datetime import UTC, datetime
+from typing import Any, Protocol, runtime_checkable
+
+TABLE_KEYS: dict[str, tuple[str, ...]] = {
+    "users": ("uid",),
+    "identities": ("provider", "subject"),
+    "identity_unlinks": ("provider", "subject"),
+    "profiles": ("uid",),
+    "saved_jobs": ("uid",),
+    "user_jobs": ("uid",),
+    "fit_reports": ("id",),
+    "heartbeat": ("id",),
+}
+CHILD_TABLES: tuple[str, ...] = (
+    "identities",
+    "identity_unlinks",
+    "profiles",
+    "saved_jobs",
+    "user_jobs",
+    "fit_reports",
+)
+
+
+class RemoteError(Exception):
+    """A Remote operation failed (connection, constraint, timeout). Callers keep their outbox and retry."""
+
+
+@runtime_checkable
+class Remote(Protocol):
+    def upsert(self, table: str, row: dict) -> None: ...
+
+    def delete(self, table: str, key: dict) -> None: ...
+
+    def delete_user(self, user_uid: str) -> None: ...
+
+    def user_bundle_by_identity(self, provider: str, subject: str) -> dict | None: ...
+
+    def all_user_uids(self) -> list[str]: ...
+
+    def user_bundle(self, user_uid: str) -> dict | None: ...
+
+    def heartbeat(self) -> None: ...
+
+    def transaction(self) -> AbstractContextManager[Any]: ...
+
+
+def _key(table: str, data: dict) -> tuple:
+    cols = TABLE_KEYS.get(table)
+    if cols is None:
+        raise ValueError(f"unknown remote table: {table}")
+    missing = [c for c in cols if data.get(c) is None]
+    if missing:
+        raise ValueError(f"{table}: missing key column(s) {', '.join(missing)}")
+    return tuple(data[c] for c in cols)
+
+
+class FakeRemote:
+    """In-memory Remote for unit tests (no network, no psycopg)."""
+
+    def __init__(self) -> None:
+        self.tables: dict[str, dict[tuple, dict]] = {t: {} for t in TABLE_KEYS}
+        self.fail_with: BaseException | None = None
+
+    def _check(self) -> None:
+        if self.fail_with is not None:
+            raise self.fail_with
+
+    def rows(self, table: str) -> list[dict]:
+        """Every row of `table`, ordered by key (copies)."""
+        return [copy.deepcopy(self.tables[table][k]) for k in sorted(self.tables[table])]
+
+    def upsert(self, table: str, row: dict) -> None:
+        self._check()
+        key = _key(table, row)
+        merged = {**self.tables[table].get(key, {}), **copy.deepcopy(row)}
+        if table in CHILD_TABLES:
+            parent = merged.get("user_uid")
+            if parent is not None and (parent,) not in self.tables["users"]:
+                raise RemoteError(f"{table}: user_uid has no row in users")
+        self.tables[table][key] = merged
+
+    def delete(self, table: str, key: dict) -> None:
+        self._check()
+        k = _key(table, key)
+        if table == "users":
+            self._cascade(k[0])
+        self.tables[table].pop(k, None)
+
+    def _cascade(self, user_uid: str) -> None:
+        for table in CHILD_TABLES:
+            rows = self.tables[table]
+            for k in [k for k, r in rows.items() if r.get("user_uid") == user_uid]:
+                del rows[k]
+
+    def delete_user(self, user_uid: str) -> None:
+        self.delete("users", {"uid": user_uid})
+
+    def user_bundle(self, user_uid: str) -> dict | None:
+        self._check()
+        user = self.tables["users"].get((user_uid,))
+        if user is None:
+            return None
+        bundle: dict[str, Any] = {"user": copy.deepcopy(user)}
+        for table in CHILD_TABLES:
+            bundle[table] = [
+                copy.deepcopy(r)
+                for k, r in sorted(self.tables[table].items())
+                if r.get("user_uid") == user_uid
+            ]
+        return bundle
+
+    def user_bundle_by_identity(self, provider: str, subject: str) -> dict | None:
+        self._check()
+        ident = self.tables["identities"].get((provider, subject))
+        return self.user_bundle(ident["user_uid"]) if ident and ident.get("user_uid") else None
+
+    def all_user_uids(self) -> list[str]:
+        self._check()
+        return sorted(k[0] for k in self.tables["users"])
+
+    def heartbeat(self) -> None:
+        self.upsert("heartbeat", {"id": 1, "at": datetime.now(UTC).isoformat()})
+
+    @contextmanager
+    def transaction(self) -> Iterator[FakeRemote]:
+        self._check()
+        saved = copy.deepcopy(self.tables)
+        try:
+            yield self
+        except BaseException:
+            self.tables = saved
+            raise

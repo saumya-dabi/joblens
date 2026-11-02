@@ -57,8 +57,9 @@ provider and `"gmail": true` for Google when `JOBLENS_SECRET_KEY` is set.
 | Route | Does |
 |---|---|
 | `GET /api/auth/providers` | `{providers: [{id, name, enabled, gmail}], user: null or {id, display_name, email, google_gmail, providers}}` |
-| `GET /auth/login/{provider}?next=/path` | 302 to the provider; 404 "coming soon" (HTML, or JSON with `Accept: application/json`) when its keys are absent. `?gmail=1` (Google only) also asks for `gmail.readonly` with `access_type=offline`, `prompt=consent`, `include_granted_scopes=true`; default `next` is then `/connect`. |
-| `GET /auth/callback/{provider}` | Checks state, exchanges the code, signs in, upgrades the guest session, 303 to `next`. Failures: a friendly 400 page (JSON `{error, detail}` for API clients). |
+| `GET /auth/login/{provider}?next=/path` | 302 to the provider; 404 "coming soon" (HTML, or JSON with `Accept: application/json`) when its keys are absent. `?gmail=1` (Google only) also asks for `gmail.readonly` with `access_type=offline`, `prompt=consent`, `include_granted_scopes=true`; default `next` is then `/connect`. `?link=1` starts link mode to attach another sign-in method to the current signed-in user (`link_uid` in state cookie; redirects to `/connect` if guest). |
+| `GET /auth/callback/{provider}` | Checks state, exchanges the code, signs in, upgrades the guest session, 303 to `next` (or to the user's feed, or `/`, when `next` is a profile or fit report page the user can't open; step 4 below). In link mode (`?link=1`), links the identity to the signed-in user without minting a new session. Failures: a friendly 400 page (JSON `{error, detail}` for API clients). |
+| `POST /auth/unlink/{provider}` | Removes all identities for that provider from the signed-in user (`store.unlink_identity`). Refuses with 409 if it is the user's only sign-in method (`LastIdentity`). Records a tombstone in `identity_unlinks`. Revokes and deletes Google Gmail grant if unlinking Google. Returns 303 to `/account` or JSON `{unlinked, google_revoked, providers}`. |
 | `POST /auth/logout?next=/` | Ends a signed-in session (303, or `{signed_out}` JSON). A guest session is left alone. |
 | `POST /api/gmail/sync` | 202 `{run_id, poll}`; 401 `{error: "sign_in"}`; 403 `{error: "connect_google"}` without a Gmail grant. |
 | `GET /api/gmail/sync/{run_id}` | `{run_id, status: running/ok/error, items_seen, items_new, error, started_at, finished_at}` |
@@ -78,11 +79,40 @@ Authorization code flow with PKCE (S256) for all three providers, using httpx wi
    (constant-time compare), before any provider call. It then exchanges the code with the verifier and reads the
    identity from the userinfo endpoint (Google OIDC userinfo, GitHub `/user` + `/user/emails`, LinkedIn OIDC
    userinfo); no JWT verification is needed because the token came straight from the provider over TLS.
-3. User lookup: `identities(provider, subject)` first. Otherwise a **verified** email from Google or LinkedIn links
-   to the existing user with that email. GitHub never links by email (it creates its own user; its verified primary
-   email is kept only if no other user has it). Otherwise a new `users` row.
+3. User lookup: `identities(provider, subject)` first. If found, logs into that user. If not found, checks
+   `identity_unlinks(provider, subject)`: if a tombstone exists and no active identity matches, sign-in is
+   refused with HTTP 409 (`store.UnlinkedIdentity`, "This {provider} account was removed"). This prevents an
+   unlinked provider from silently re-linking via email (RA4-I1, DR-021). Otherwise a **verified** email from
+   Google or LinkedIn links to the existing user with that email (`EMAIL_LINKING`). GitHub never links by
+   email (it creates its own user; its verified primary email is kept only if no other user has it). Otherwise a
+   new `users` row.
 4. `next` must be a same-site relative path (`/...`; not `//host`, `/\host`, a scheme, control characters, or over
-   512 chars); anything else becomes `/`.
+   512 chars); anything else becomes `/`. After sign-in, a `next` that is a profile or fit report page the user
+   can't open (`/p/{id}...`, `/fit/{id}`; e.g. the guest's /demo profile or a report made from it, which stay
+   behind at sign-in) becomes the user's feed, or `/` when the user has no profile (`auth.api._landing`).
+
+## Account linking and unlinking (DR-021)
+
+A user can connect multiple identity providers (Google, GitHub, LinkedIn) to a single JobLens account.
+
+### Link mode (`GET /auth/login/{provider}?link=1`)
+Only an authenticated user can link a provider (a guest request is redirected to `/connect`).
+1. `/auth/login/{provider}?link=1` records the signed-in user's ID (`link_uid`) inside the signed state cookie `jl_oauth`. Link mode never requests the `gmail.readonly` scope (RA4-X): Gmail sync is configured independently.
+2. On callback, `_finish_link` calls `store.link_identity(conn, uid, ident)`.
+   - If the identity belongs to a different user, the link is refused with HTTP 409 (`store.IdentityTaken`).
+   - If already linked to the current user, it returns `"already"` (idempotent no-op).
+   - If the provider identity had a tombstone in `identity_unlinks`, linking deletes the tombstone.
+   - The current session is preserved: no new session ID is generated, no session cookie is changed, and no guest data migration is triggered.
+
+### Unlink mode (`POST /auth/unlink/{provider}`)
+A signed-in user can remove a provider from their account:
+1. `store.unlink_identity(conn, uid, provider)` removes all identity rows for that provider associated with the user.
+2. **Last identity protection**: A user cannot remove their only remaining sign-in method. If the user has only one provider identity left, the operation is refused with HTTP 409 (`store.LastIdentity`).
+3. **Google revocation**: If the unlinked provider is Google, any stored offline grant (`oauth_grants`) is removed and its refresh token is revoked at `oauth2.googleapis.com/revoke` (best effort).
+4. **Tombstoning (`identity_unlinks`, migration 0014)**: Because Google and LinkedIn support automatic account association via verified email (`EMAIL_LINKING`), merely deleting an identity would allow a user who signs in later with that unlinked provider to silently re-link to the same account. `store.unlink_identity` writes a tombstone `(provider, subject, user_id, unlinked_at)` to `identity_unlinks`.
+   - Direct sign-in attempts using that `(provider, subject)` are refused with HTTP 409 (`store.UnlinkedIdentity`).
+   - The tombstone is cleared only when the user explicitly re-links the provider via `?link=1` while signed in.
+   - Account deletion (`DELETE /api/me`) cascades to remove all associated tombstones.
 
 ## Sessions and the guest upgrade
 
@@ -92,17 +122,36 @@ data moves to the user in the same transaction, then the guest session is delete
 
 | Data | After sign-in |
 |---|---|
-| profiles | `user_id` = user, `session_id` = the new session (profile/feed/rerank APIs are keyed by session) |
+| profiles | `user_id` = user, `session_id` = the new session. If the guest uploaded a resume, that upload is the newest, so it replaces the user's existing profile as a re-upload would (`profile.store.drop_owned_profiles`): the old profile goes, with its cache rows and the fit reports made from it. A guest without an upload leaves the user's profile alone. The /demo profile (the fictional sample, `web.demo.is_demo_profile`) is not an upload and never the user's data (R11b): it replaces nothing, isn't moved, and goes with the guest session. A new user whose guest session only held the demo has no profile after sign-in. |
+| fit_reports | `user_id` = user, `session_id` = the new session (moved before the guest session is deleted), except the reports made from the /demo profile, which go with it |
 | saved_jobs | `user_id` = user, `session_id` NULL (duplicates of the user's own saves are dropped) |
 | guest-private jobs | `owner_user_id` = user, `owner_session_id` NULL, fingerprint `...:s<sid>` becomes `...:u<uid>`; a copy of a private job the user already has is merged into it (links and saves repointed) |
 | user_jobs, sync_runs, pairing_tokens | `user_id` = user, `session_id` NULL |
 
-Signed-in data is never touched by the 24 h guest purge (it only deletes `user_id IS NULL` rows). A profile uploaded
-while signed in gets `user_id` from its session (`profile.store.insert_profile`).
+Signed-in data is never touched by the 24 h guest purge (it only deletes `user_id IS NULL` rows), nor by the 7-day
+fit-report purge (`match.jdfit.report.purge_old` deletes guest reports only). A profile uploaded while signed in
+gets `user_id` from its session (`profile.store.insert_profile`); so does a fit report (`report.create(user_id=...)`).
 
-Sign-out deletes the session and detaches its profiles (`session_id` NULL); the next sign-in, on any device,
-re-attaches all of the user's profiles to the new session. Known v1 limit: the profile follows the latest sign-in,
-so a second device that is signed in at the same time loses the profile until it signs in again.
+### Multi-device ownership (DR-020)
+
+A guest owns rows by session (`session_id`). A signed-in session owns every profile, fit report, saved job, and user job
+of its user (`user_id`), regardless of which device or browser session created them.
+- **Ownership predicate**: `profile.store.owned_where(session_id)` is the SQL predicate (`session_id = <sid> OR user_id = <session.user_id>`) used across profile, feed, rerank, deep-check, fit-report, and status routes (`get_profile_row`, `update_preferences`, `update_profile_fields`, `latest_profile_id`, `report.owns`, `report.latest_for_job`).
+- **Concurrent devices**: Two or more devices signed in at once share the same user account, profile, saves, and feed.
+- **Single active profile**: A user account holds at most one active resume profile. Uploading a resume on any device replaces the user's profile across all devices (`insert_profile` deletes all the user's profiles first, through `drop_owned_profiles`).
+- **Cascade on replacement (R12)**: A replaced profile takes its fit reports with it. A report cites lines (`[L4]`) of the resume it was made with, so when a re-upload on any device (or a guest upload brought in at sign-in) replaces the profile, reports made from it (`resume_source = 'profile'`; `fit_reports.profile_id` is `ON DELETE CASCADE`) are deleted on every device. Reports made with the fictional sample resume (`resume_source = 'sample'`) are tied to no profile and are kept until delete-my-data.
+- **Sign-out isolation**: `POST /auth/logout` deletes that specific session row only and detaches its profiles and fit reports (`session_id = NULL`); they remain the user's (`user_id` intact), so other devices keep them, and subsequent sign-ins on any device regain full access.
+
+### Sliding 30-day sessions and touch cadence
+
+Signed-in user sessions slide forward with user activity so active users stay logged in without abrupt expiration:
+- **Initial TTL**: Signed-in sessions start with a 30-day expiration window (`USER_TTL = timedelta(days=30)`).
+- **Sliding renewal**: The ASGI middleware `SessionTouch` (`joblens.main`) inspects incoming authenticated requests. If a signed-in session has less than 15 days remaining (`RENEW_BELOW = timedelta(days=15)`), `store.touch()` resets `sessions.expires_at` to 30 days from now (`now + USER_TTL`), and the response re-sets the `jl_sid` cookie with a fresh 30-day Max-Age.
+- **Cache-control safety**: To prevent session cookie leakage through intermediate shared caches (such as CDNs or reverse proxies caching public assets), `SessionTouch` only re-sets the cookie when `Cache-Control` is absent, or contains `no-store` or `private`. Publicly cacheable responses (`/static/*`, favicons, manifest) never renew cookies.
+- **In-process throttling**: `TouchThrottle` enforces an in-memory rate limit: a session is touched in SQLite at most once per 60 seconds (`TOUCH_EVERY_S = 60.0`). Bounded to 10,000 active entries with LRU eviction (`TOUCH_THROTTLE_MAX`).
+- **Non-blocking connection**: `touch_session()` runs in a worker thread (`run_in_threadpool`) on a dedicated SQLite connection with a short 250 ms busy timeout (`TOUCH_BUSY_TIMEOUT_MS`). Lock or busy contention skips the touch gracefully with a debug log rather than blocking request handling.
+- **Visit tracking**: `users.last_seen_at` is updated at most once per hour (`SEEN_EVERY = timedelta(hours=1)`). When the gap since `last_seen_at` exceeds 6 hours (`NEW_VISIT_AFTER = timedelta(hours=6)`), the previous timestamp is rotated into `users.prev_seen_at` to distinguish separate visits (for "new since your last visit").
+- **Guest sessions**: Guest sessions retain a fixed 24-hour lifetime (DR-008) and never slide. Expired sessions are deleted by the purge timer and cannot be revived.
 
 ## Gmail alert sync
 
@@ -134,12 +183,12 @@ HKDF-SHA256 from `JOBLENS_SECRET_KEY`. Nothing secret is logged.
 ## Delete my data
 
 `DELETE /api/me` with a signed-in session: revokes the Google grant at `oauth2.googleapis.com/revoke` (best effort,
-10 s), then deletes the user's profiles (with resume text and their LLM/rerank cache rows), saved jobs, private jobs,
-user_jobs, paired browsers (pairing tokens), sync_runs, oauth_grants, sessions, identities and the `users` row. The
-P6 rows are deleted explicitly by `profile.store.delete_p6_data` (links first, so the counts are exact) rather than
-left to the FK cascades. Guests get the same P6 deletion from `profile.store.delete_session_data`. The response
-counts `user_jobs` (jobs brought in), `private_jobs`, `paired_browsers` (unrevoked extension tokens; pending codes
-are deleted but not counted) and `sync_runs`; `/delete` shows these counts before and after.
+10 s), then deletes the user's fit reports, profiles (with resume text and their LLM/rerank cache rows), saved jobs,
+private jobs, user_jobs, paired browsers (pairing tokens), sync_runs, oauth_grants, sessions, identities and the
+`users` row. The P6 rows are deleted explicitly by `profile.store.delete_p6_data` (links first, so the counts are
+exact) rather than left to the FK cascades. Guests get the same P6 deletion from `profile.store.delete_session_data`.
+The response counts `user_jobs` (jobs brought in), `private_jobs`, `paired_browsers` (unrevoked extension tokens;
+pending codes are deleted but not counted) and `sync_runs`; `/delete` shows these counts before and after.
 Public jobs are untouched. Another account used in the same browser is not affected.
 
 ## Dependency
