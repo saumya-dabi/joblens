@@ -6,6 +6,7 @@
 **Goal:** Ship today: a sign-in popup with every sign-in option (opened from every Sign in link and the two
 action moments, never on load) and a rebuilt landing, feed (desktop list + detail pane) and page polish, inside
 DESIGN.md v2 "Cited".
+The popup NEVER opens by itself: only a click on a Sign in link/button opens it (spec R2).
 
 **Architecture:** Server-rendered Jinja + HTMX, one app.css/fit.css/app.js. The popup is a native `<dialog>` in
 base.html with a `/signin` page as the no-JS fallback. The pane is a new HTMX partial route. Four lanes run in
@@ -73,14 +74,13 @@ binds).
 - Create: `joblens/web/templates/partials/signin_body.html`, `joblens/web/templates/signin.html`,
   `tests/test_v3_signin.py`
 - Modify: `joblens/web/templates/base.html` (top bar Sign in, footer Sign in, dialog include),
-  `joblens/web/router.py` (`GET /signin`, `/account` guest redirect target, `_sign_in_providers` reuse,
-  save-toggle HX-Trigger), `joblens/web/fit.py` (limit responses' HX-Trigger only if they render the limit),
-  every template with a `/connect#signin` link or a per-provider "Sign in with X" button outside /connect and
-  /account: `partials/notes.html`, `saved.html`, `partials/deep_check.html` (limit block only),
-  `partials/fit_trial_signin.html`, `partials/fit_report_body.html` (sign-in offer only), `job.html` (meter box
-  line only), `landing.html` (close band fine print only), `connect.html` (the `#signin` card per spec),
-  `joblens/web/static/app.js` (dialog block), `joblens/web/static/app.css` (dialog block; existing `.btn-provider`
-  rules), `joblens/web/static/app.js` `renderProviders` (connect card change).
+  `joblens/web/router.py` (`GET /signin`, `signin_next` in `render()`, `/account` guest redirect target,
+  `_sign_in_providers` reuse), every template with a `/connect#signin` link or a per-provider "Sign in with X" button
+  outside /connect and /account: `partials/notes.html`, `saved.html`, `partials/deep_check.html` (limit block only),
+  `partials/fit_trial_signin.html`, `partials/fit_report_body.html` (sign-in offer only), `job.html` (meter box line
+  only), `landing.html` (close band fine print only), `connect.html` (the `#signin` card per spec),
+  `joblens/web/static/app.js` (dialog block + `renderProviders` for the connect card), `joblens/web/static/app.css`
+  (dialog block; existing `.btn-provider` rules).
 - Update tests pinning `/connect#signin`: `tests/test_redesign_v2_shell.py:149`, `tests/test_web_pages.py:104`,
   `tests/test_returning_users.py:130,154`, `tests/test_web_pages.py:305` and any others `grep -rn "connect#signin\|
   Sign in with" tests/` finds.
@@ -91,8 +91,8 @@ binds).
   `signin_next` (a safe relative path); base.html context var `signin_next` = current path + query (computed in
   `render()`: `request.url.path` + (`?` + query if any), never `/signin` itself → `/`).
 - Produces: any element `[data-signin]` (usually `<a href="/signin?next=…" data-signin>`) opens the dialog; optional
-  `data-next="/p/12/feed"` overrides next; optional `data-signin-reason="save|limit"` picks the context line.
-- Produces: HTMX responses may send header `HX-Trigger: {"jl-signin": {"reason": "save"}}` to open the dialog.
+  `data-next="/p/12/feed"` overrides next; optional `data-signin-reason="save|limit|keep"` shows a one-line context
+  above the providers (copy in the dialog's `data-copy-*` attributes).
 - Consumes: `auth.api.safe_next`, `PROVIDERS`, `credentials`, `provider_mark` macro, `brand_mark`, `icon`.
 
 - [ ] **Step 1: failing tests** in `tests/test_v3_signin.py`:
@@ -112,16 +112,17 @@ binds).
     the guest limit bar → none contains `href="/connect#signin"`, and every "Sign in" link carries `data-signin`.
   - `test_limit_bar_has_one_sign_in_button`: guest at the limit (pattern from the existing quota tests) → the
     deep-check bar has one `data-signin` link with `data-next="/p/{pid}/feed"` and no `/auth/login/` links.
-  - `test_first_guest_save_triggers_the_popup_once`: HTMX POST `/saved/{id}` (header `HX-Request: true`) as a guest
-    → response header `HX-Trigger` JSON has `jl-signin.reason == "save"`; the second save (same client, cookie kept)
-    has no such trigger. Non-HTMX POST keeps the 303.
+  - `test_first_save_note_button_opens_the_popup_but_nothing_opens_by_itself`: HTMX POST `/saved/{id}` (header
+    `HX-Request: true`) as a guest → the OOB invitation note's Sign in link has `data-signin`,
+    `data-signin-reason="save"` and `href="/signin?next=<the form's next>"`; NO response anywhere carries an
+    `HX-Trigger` header mentioning `signin`; no rendered page has `<dialog ... open`.
   - `test_dialog_js_contract`: app.js contains `showModal`, handles `[data-signin]` via delegation on `document`,
-    listens for `jl-signin`, restores focus; app.css has the `.signin-dialog` block and a
+    restores focus, and never calls `showModal` outside that click handler (no load/timer/scroll/HTMX-event opener); app.css has the `.signin-dialog` block and a
     `prefers-reduced-motion` rule for it.
 - [ ] **Step 2: run them, verify they fail.**
 - [ ] **Step 3: implement.** Dialog: `<dialog id="signin-dialog" class="signin-dialog" aria-labelledby="signin-h"
   data-copy-save="Saved for 24 hours. Sign in to keep it." data-copy-limit="You've used today's 3 free deep checks.
-  Sign in for unlimited.">` → inner `<div class="signin-panel">` holding the close button (`icon-btn`, aria-label
+  Sign in for unlimited." data-copy-keep="Guest data is deleted after 24 hours. Sign in to keep it.">` → inner `<div class="signin-panel">` holding the close button (`icon-btn`, aria-label
   "Close", `value="close"` inside `<form method="dialog">`), the context line `<p class="signin-reason" hidden>`, and
   `{% include "partials/signin_body.html" %}`. The body (shared with signin.html): brand mark, `<h2 id="signin-h">`
   (h1 on the page) "Sign in to JobLens", lede, provider list, reassurance list, fine print (copy in the spec).
@@ -129,16 +130,12 @@ binds).
   `[data-signin]` → if `typeof dlg.showModal === "function"`: preventDefault, rewrite provider hrefs' `next` param
   (from `data-next` or the link's own `next`), show the reason line when `data-signin-reason` is set, `showModal()`,
   focus first enabled provider; `close` event → focus opener. Backdrop click: `click` on the dialog where
-  `e.target === dlg`. `document.body.addEventListener("jl-signin", …)` (htmx dispatches HX-Trigger events on the
-  target element and they bubble; also listen on `document`). CSS: `.signin-dialog` 440 px panel, `--r-lg`,
+  `e.target === dlg`. CSS: `.signin-dialog` 440 px panel, `--r-lg`,
   `--shadow-pop`, `::backdrop { background: rgb(15 20 25 / .55) }`, ≤ 600 px bottom sheet, 180 ms fade/rise,
   reduced-motion none, `html:has(.signin-dialog[open]) { overflow: hidden }`.
-  Save trigger: in `save_toggle`, where the D13 `save` invite is appended for a guest's first HTMX save, ALSO set
-  `out.headers["HX-Trigger"] = json.dumps({"jl-signin": {"reason": "save"}})`; keep the OOB note (it is the no-dialog
-  fallback) but make its button `data-signin`.
-  Limit trigger: the deep-check POST that comes back limited for a guest (router `_deep_response` / the limited
-  render) sets `HX-Trigger` `{"jl-signin": {"reason": "limit"}}` — only on the response to the user's own POST, never
-  on the 2 s polling GETs.
+  Moments: the first-save OOB note (D13, `partials/notes.html` invite kind) and every other prompt listed in spec
+  R2 get ONE `Sign in` link: `<a class="btn ..." href="/signin?next=X" data-signin data-next="X"
+  data-signin-reason="...">`. No HX-Trigger, no auto-open.
 - [ ] **Step 4: tests pass; update the old tests listed above; full `make check`.**
 - [ ] **Step 5: renders + browser check**: on the scratch server (port 8781), Playwright: open `/privacy` at 1440 and
   390, click top-bar Sign in → dialog visible, screenshot both; press Escape → closed, focus back on the button;
@@ -159,10 +156,10 @@ the RD-D11-2 order assertion: the AI opt-out input precedes the file input in DO
 macros (`score`, `verdict`, `token`, `icon`). No route changes.
 
 - [ ] **Step 1: failing tests** `tests/test_v3_landing.py`:
-  - `test_hero_actions_sit_under_the_headline`: in the hero, the order is h1 → lede → the upload button and "Try with
-    a sample resume" → the AI-step row → fine print; the AI opt-out `<input type="checkbox" name="use_llm">` still
-    precedes the file input in DOM order (RD-D11-2) — so the AI row is placed visually below via CSS order/grid, OR
-    the AI row sits between lede and buttons as one compact line; pick one and pin it.
+  - `test_hero_actions_sit_under_the_headline`: in the hero, the order is h1 → lede → the compact AI-step row → the
+    upload button and "Try with a sample resume" → fine print, all in ONE column under the headline (no separate
+    right-hand text column); the AI opt-out `<input type="checkbox" name="use_llm">` precedes the file input in DOM,
+    tab and visual order (RD-D11-2; keep `tests/test_redesign_d11.py::test_landing_ai_opt_out_comes_before_the_upload_and_posts_its_value` green).
   - `test_hero_shows_a_product_window_with_three_rows`: `.hero-window` (role="img" is wrong for interactive
     tokens; use `role="group"` + `aria-label="Example ranked feed, fictional"`) holds exactly 3 `.hw-row`s: one with
     `.onescore-state.is-checked` and a `[L` token, one with a capped gap line, one `is-estimate`; caption contains

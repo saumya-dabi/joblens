@@ -78,8 +78,8 @@ with all the sign-in options**, instead of sending people to the long `/connect`
 - **next:** the dialog's links carry the page the user is on (`request.url.path` + query), passed through
   `safe_next` server-side already; when a trigger has `data-next`, app.js rewrites the provider hrefs to it before
   opening (e.g. the deep-check limit wants `/p/{id}/feed`).
-- **Triggers** (all are plain links that work without JS): every element with `data-signin` opens the dialog. That
-  covers: the top-bar `Sign in` (all pages), returning-user notes (`Sign in to keep it`, invitation `Sign in`),
+- **Triggers** (all are plain links that work without JS; a click is the only way the dialog opens): every element
+  with `data-signin` opens the dialog. That covers: the top-bar `Sign in` (all pages), returning-user notes (`Sign in to keep it`, invitation `Sign in`),
   `/saved` "Signing in keeps them", the deep-check limit bar, the `/check` and `/jobs/{id}/fit` spent-quota block,
   the fit report's sign-in offer, the job page meter box ("Sign in free for unlimited"), the landing close band
   fine print, and the first-save invitation (it already appears as an inline note; its button opens the popup).
@@ -115,8 +115,10 @@ tokens are reused, not replaced. Every lane renders its pages at 1440 and 390 an
   a **live product window** on the right: a browser-framed mini feed showing 3 real-looking result rows (one checked
   with a cited line + `[L4]`, one capped with its gap, one estimate) drawn with the real card components, fictional
   data (Alex Rivera persona), labelled "Example". On ≤ 860 px it stacks under the actions.
-- The AI-step switch moves below the buttons as one quiet line ("AI step on · turn off") — it still posts before the
-  file (DOM order kept: the opt-out must be read before the auto-submitting file input; keep RD-D11-2).
+- The AI-step row stays BEFORE the upload button in DOM, tab and visual order (RD-D11-2: picking a file submits at
+  once, so the opt-out must be seen and set first; `tests/test_redesign_d11.py` pins it with Chromium), but shrinks to
+  one compact line: the switch + "Use the AI step" + a one-line help ("Your resume text goes to a free AI provider
+  for the deep check. Off: nothing leaves JobLens.").
 - "Which is clearer, 1 or 2?": equal-height cards; option 2 is the real card.
 - "How the 100 points split": one stacked 100-point bar (7 segments, labelled) above the table; the deep-check note
   becomes a 3-step mini diagram (requirement → cited line → points / cap).
@@ -167,11 +169,13 @@ tokens are reused, not replaced. Every lane renders its pages at 1440 and 390 an
 
 - R1 Provider buttons say **"Continue with Google / GitHub / LinkedIn"** (one button covers sign-in and first-time
   sign-up; all three wordings are allowed by Google's branding rules). /connect and /account keep their own labels.
-- R2 The **action moments open the popup once, in response to the user's own action**, never on load: the first
-  guest save over HTMX (replaces the inline "Saved for 24 hours" OOB note; the `save` key still goes into jl_notes so
-  it happens once) and a guest's deep-check request that comes back limited. Both send
-  `HX-Trigger: {"jl-signin": {"reason": "save"|"limit"}}`; app.js opens the dialog with the matching context line
-  (copy lives in the dialog's `data-copy-save` / `data-copy-limit`). No-JS paths keep today's inline notes.
+- R2 **The popup never opens by itself** (Saumya chose option 1; option 2, "plus once automatically after a few
+  actions", was the one he turned down). It opens only when the user clicks a Sign in link or button. "The moments
+  that already ask" keep their inline prompts, and the Sign in button inside each prompt opens the popup: the
+  deep-check limit bar, the /check and /jobs/{id}/fit spent-quota block, the fit report's offer, the first-save
+  invitation note (the D13 OOB note), the returning-user notes, /saved's note, the job page meter box. No
+  `HX-Trigger`, no timer, no scroll trigger, no `open` attribute in server HTML, and `showModal()` is called only from
+  a click handler.
 - R3 **Split view only on the private feed** `/p/{id}/feed` (which includes the /demo feed that launch visitors see).
   `/jobs/sample` keeps a single list with the new cards (its evidence comes from the demo persona; a public pane
   would contradict it). The pane loads lazily (app.js, only when `min-width: 1061px` matches), so phones and the
