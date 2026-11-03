@@ -161,20 +161,19 @@ def test_landing_is_the_cited_hero_with_an_annotated_fictional_specimen(client):
     assert 'action="/start"' in page and 'enctype="multipart/form-data"' in page and 'name="file"' in page
     assert "data-autosubmit" in page and "Upload your resume" in page and "Try with a sample resume" in page
     assert "No account needed. PDF, DOCX or TXT up to 5 MB. Guest data is deleted after 24 hours." in page
-    spec = page.split('<div class="specimen" id="specimen" role="group"', 1)[1].split("</ol>", 1)[0]
-    assert 'aria-label="Example result, annotated. Fictional resume, fictional job."' in spec
-    assert "Example result. Fictional resume (Alex Rivera, product manager), fictional job." in spec
-    assert re.search(r'<a class="tok" href="#specimen" aria-describedby="pop-L4">\[L4\]</a>', spec)
+    # v3 (plan Task B): the annotated specimen became the product window, three fictional ranked rows; its own
+    # contract lives in tests/test_v3_landing.py
+    spec = page.split('<div class="hero-window" role="group"', 1)[1].split('<p class="hw-caption">', 1)[0]
+    assert 'aria-label="Example ranked feed, fictional"' in page
+    assert (
+        "Example: the ranked feed for Alex Rivera, product manager. Fictional resume, fictional jobs." in page
+    )
+    assert re.search(r'<a class="tok" href="#how" aria-describedby="pop-L4">\[L4\]</a>', spec)
     assert '<span class="pop" role="tooltip" id="pop-L4">' in spec
-    assert (
-        'class="sbar-cap" style="left: 69%"' in spec and "cap 69" in spec
-    )  # the cap tick on the score's bar
-    assert "Score 69 out of 100, checked, capped at 69." in spec
+    assert f'class="sbar-cap" style="left: {CAP_ONE_GAP}%"' in spec  # the cap tick on the score's bar
+    assert f"Score {CAP_ONE_GAP} out of 100, checked, capped at {CAP_ONE_GAP}." in spec
     assert '<span class="v v-strong">' in spec and '<span class="v v-gap">' in spec
-    assert f"<b>Capped at {CAP_ONE_GAP}.</b> No line in your resume supports this must-have." in spec
-    assert (
-        spec.count('class="note n') == 4 and spec.count("<li>") == 4
-    )  # margin notes + the phone footnote list
+    assert f"Capped at {CAP_ONE_GAP}:" in spec and "has no line in your resume." in spec
     clearer = _section(page, 'aria-labelledby="clearer-h"')
     assert (
         "Which is clearer, 1 or 2?" in clearer
@@ -227,7 +226,11 @@ def test_landing_counts_come_from_the_stats_context(client, monkeypatch):
     a = _section(client.get("/").text, 'aria-labelledby="src-h"')
     assert "712,408" in a and "201,377" in a and "234" in a and "Synced 3 h ago" in a
     assert re.search(r'<span class="big">3</span><span class="lbl">live sources</span>', a)
-    assert "Ashby, Greenhouse, Lever" in a
+    assert re.findall(r"<li>([^<]+)</li>", a.split('class="src-chips"', 1)[1]) == [
+        "Ashby",
+        "Greenhouse",
+        "Lever",
+    ]
     monkeypatch.setattr(web_stats, "index_stats", lambda conn, key="default": STATS_B)
     b = _section(client.get("/").text, 'aria-labelledby="src-h"')
     assert "9,031" in b and "1,288" in b and '<span class="big">57</span>' in b and "712,408" not in b

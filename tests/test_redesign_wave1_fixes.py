@@ -106,7 +106,8 @@ def test_landing_points_table_has_column_headers_and_a_total_row_header(plain): 
     assert head, "visually hidden <thead>"
     cols = re.findall(r'<th scope="col">([^<]+)</th>', head.group(1))
     assert cols == ["Signal", "What it measures", "Points"]
-    assert '<th scope="row" colspan="3">Total</th>' in table
+    # v3 (plan Task B): the per-row bar column moved into one stacked bar above the table, so Total spans 2 columns
+    assert '<th scope="row" colspan="2">Total</th>' in table
     assert "<td colspan" not in table
 
 
