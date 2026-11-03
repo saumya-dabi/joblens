@@ -284,6 +284,7 @@ def test_allow_list_is_pinned_as_one_explicit_set():
         "ADZUNA_APP_KEY",
         "JOOBLE_API_KEY",
         "GEMINI_API_KEY",
+        "GOOGLE_API_KEY",
         "OPENROUTER_API_KEY",
         "OMNIROUTE_API_KEY",
         # EC2 only (RB6, RB6b)

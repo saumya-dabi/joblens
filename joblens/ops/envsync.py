@@ -44,6 +44,7 @@ COPY = [
     "ADZUNA_APP_KEY",
     "JOOBLE_API_KEY",
     "GEMINI_API_KEY",
+    "GOOGLE_API_KEY",  # llm provider gemini2: a second free Google project doubles the Gemini quota
     "OPENROUTER_API_KEY",
     "OMNIROUTE_API_KEY",
     "VERCEL_TOKEN",
