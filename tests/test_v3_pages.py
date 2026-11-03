@@ -49,6 +49,10 @@ def test_p0_targets_reach_44px_on_narrow_screens_without_a_coarse_pointer():
     assert re.search(r"\.rail-link[^{]*\{[^}]*min-height: 24px", V3)
     assert re.search(r"\.tcard \.tcard-title \{[^}]*min-height: 24px", V3)
     assert re.search(r"\.chip button::after \{[^}]*inset: -8px", V3)  # P1: chip remove hit area
+    # the 24 px floor never undoes the 44 px coarse-pointer rule (sign-off sweep, 768x1024 touch)
+    assert re.search(
+        r"@media \(pointer: coarse\) \{ \.rail-link, \.job-page \.crumbs a[^}]*min-height: 44px", V3
+    )
 
 
 def test_job_page_tracker_link_has_its_target_class(env):  # noqa: F811

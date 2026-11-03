@@ -1151,6 +1151,7 @@ progress::-moz-progress-bar { background: var(--ink); border-radius: 999px; }
    reports coarse (narrow desktop windows and emulators report fine). Hit areas grow without moving the layout. */
 .rail-link, .job-page .crumbs a, .fit-page .crumbs a, .rail .row a { display: inline-flex; align-items: center; min-height: 24px; }
 .tcard .tcard-title { display: inline-block; padding-block: 2px; min-height: 24px; color: var(--ink); }
+@media (pointer: coarse) { .rail-link, .job-page .crumbs a, .fit-page .crumbs a, .rail .row a { min-height: 44px; } }
 .chip button { position: relative; }
 .chip button::after { content: ""; position: absolute; inset: -8px; }
 @media (max-width: 600px) {
