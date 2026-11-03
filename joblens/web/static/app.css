@@ -1153,8 +1153,8 @@ html:has(.signin-dialog[open]) { overflow: hidden; }
 .signin-panel { position: relative; background: var(--paper); border: 1px solid var(--rule); border-radius: var(--r-lg);
   box-shadow: var(--shadow-pop); padding: 32px 28px 24px; max-height: calc(100dvh - 32px); overflow-y: auto; }
 .signin-close { position: absolute; top: 32px; right: 28px; margin: 0; }
-.signin-close .icon-btn { border-color: transparent; background: transparent; color: var(--ink-2); }
-.signin-close .icon-btn:hover { border-color: var(--rule); background: var(--ground); }
+.signin-close .icon-btn { width: 40px; height: 40px; border-color: transparent; background: transparent; color: var(--ink-2); }
+.signin-close .icon-btn:hover { border-color: var(--rule); background: var(--ground); color: var(--ink); }
 .signin-reason { margin: 0 48px var(--s4) 0; padding: var(--s2) var(--s3); border-radius: var(--r-control);
   background: var(--lens-tint); color: var(--ink); font-size: 0.9375rem; font-weight: 600; }
 .signin-reason[hidden] { display: none; }
@@ -1163,9 +1163,10 @@ html:has(.signin-dialog[open]) { overflow: hidden; }
 .signin-h { margin: 0; font-family: var(--font-text); font-weight: 700; font-size: 1.5rem; line-height: 1.2; letter-spacing: -0.015em; }
 .signin-lede { margin: var(--s2) 0 var(--s5); color: var(--ink-2); font-size: 1rem; line-height: 1.5; }
 .signin-providers { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
-.signin-providers .btn-provider { width: 100%; justify-content: center; min-height: 48px; font-size: 1rem; }
-.signin-providers .btn-provider .pmark { flex: none; }
-.signin-providers .btn-soon { justify-content: center; flex-wrap: wrap; }
+/* one 20 px icon slot per provider and a 16 px left inset: the three labels start at the same x, mark left of label */
+.signin-providers .btn-provider { width: 100%; justify-content: flex-start; gap: 12px; padding-inline: 16px; min-height: 48px; font-size: 1rem; }
+.signin-providers .btn-provider .pmark { flex: none; width: 20px; height: 18px; }
+.signin-providers .btn-soon { flex-wrap: wrap; }
 .signin-off { margin: var(--s3) 0 0; }
 .btn-provider.btn-google { background: #fff; color: var(--ink); border: 1px solid #747775; }
 .btn-provider.btn-google:hover { background: #f8f9fa; border-color: #747775; }
@@ -1175,7 +1176,17 @@ html:has(.signin-dialog[open]) { overflow: hidden; }
 .signin-promises .icon { flex: none; width: 18px; height: 18px; margin-top: 2px; color: var(--ink-3); }
 .signin-fine { margin: var(--s4) 0 0; color: var(--ink-3); font-size: 0.8125rem; line-height: 1.5; }
 .signin-fine a { color: var(--ink-2); }
-.signin-legal { margin-top: var(--s1); }
+.signin-legal { margin-top: var(--s3); }
+.signin-legal a { display: inline-flex; align-items: center; min-height: 24px; }  /* standalone links get a real box */
+/* the landing close band is ink: links there take on-ink, not lens (2.4:1), and keep the underline */
+.close .fineprint a { color: var(--on-ink); text-decoration-line: underline; }
+.close .fineprint a:hover { color: var(--paper); }
+/* touch / phones: the top-bar Sign in, the close button and the legal links reach 44 px */
+@media (pointer: coarse), (max-width: 600px) {
+  .btn-signin { min-height: 44px; }
+  .signin-close .icon-btn { width: 44px; height: 44px; }
+  .signin-legal a { min-height: 44px; }
+}
 #signin .provider-list:empty { display: none; } /* /connect Gmail card: the script fills it once signed in */
 .signin-page { display: grid; place-items: center; padding-block: var(--s7) var(--s8); }
 .signin-card { width: min(440px, 100%); }

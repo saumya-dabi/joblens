@@ -82,7 +82,7 @@ def _header(html: str) -> str:
 # ------------------------------------------------------------------------------------------------ /account
 
 
-def test_guest_gets_the_redirect_to_connect(tmp_path):
+def test_guest_gets_the_redirect_to_signin(tmp_path):
     with _client(tmp_path) as c:
         r = c.get("/account", follow_redirects=False)
         assert (
