@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% from "_macros.html" import icon, source_text %}
+{% from "_macros.html" import icon %}
 {% block title %}{% if start %}Full fit report: {{ job.title }} at {{ job.company_name }}{% else %}Fit report: {{ rep.title or "job description" }}{% endif %} · JobLens{% endblock %}
 {% block robots %}<meta name="robots" content="noindex">{% endblock %}
 {% block head %}<link rel="stylesheet" href="{{ static('fit.css') }}">{% endblock %}

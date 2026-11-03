@@ -167,16 +167,17 @@
 @media (min-width: 600px) { .check-row { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 .check-actions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s3) var(--s4); }
 /* v3 (C1/C3): on tall pointer/tablet screens the submit row is a deliberate action bar: it sticks to the bottom
-   edge with a lifted shadow until the form's end scrolls into view (then it sits flat in the form), so the CTA is
-   never below the fold at 1440x900. One line: the button and the cost; phones keep it in flow (keyboard). */
+   edge with the system's sticky edge (a 1 px rule-strong top border, like the top bar) until the form's end scrolls
+   into view (then it sits flat in the form), so the CTA is never below the fold at 1440x900. One line: the button and
+   the cost; phones keep it in flow (keyboard). */
 @media (min-width: 600px) and (min-height: 640px) {
   .check-actions { position: sticky; bottom: 0; z-index: 2; flex-wrap: nowrap; margin: 0 calc(-1 * var(--pad)) calc(-1 * var(--s3));
-    padding: var(--s3) var(--pad); background: var(--paper); border-top: 1px solid var(--rule);
-    border-radius: 0 0 var(--r-md) var(--r-md); box-shadow: 0 -12px 28px -14px rgb(20 23 28 / 0.45); }
+    padding: var(--s3) var(--pad); background: var(--paper); border-top: 1px solid var(--rule-strong);
+    border-radius: 0 0 var(--r-md) var(--r-md); }
   .check-actions .btn { flex: none; }
   .check-actions .trial-remaining { flex: 1 1 auto; min-width: 0; max-width: 52ch; font-size: 0.875rem; line-height: 1.35; }
-  /* the bar never hides a field: the form keeps room for it when scrolled to a control */
-  .check-form { scroll-padding-bottom: 96px; }
+  /* the bar never hides a field: scroll padding belongs on the scroll container (the root), not on the form */
+  :root:has(.check-form) { scroll-padding-bottom: 96px; }
 }
 @media (max-width: 599px) { .check-actions .btn { width: 100%; } }
 .check-foot { margin: 0; }

@@ -1404,7 +1404,7 @@ html:has(.signin-dialog[open]) { overflow: hidden; }
 .tcard .tcard-title { display: inline-block; padding-block: 2px; min-height: 24px; color: var(--ink); }
 @media (pointer: coarse) { .rail-link, .job-page .crumbs a, .fit-page .crumbs a, .rail .row a { min-height: 44px; } }
 .chip button { position: relative; }
-.chip button::after { content: ""; position: absolute; inset: -8px; }
+.chip button::after { content: ""; position: absolute; inset: -6px -3px; }
 @media (max-width: 600px) {
   .rail-link, .job-page .crumbs a, .fit-page .crumbs a, .rail .row a, .quiet-link, .tabs a,
   .pagehead-side .btn, .btn-quiet, .btn-sm, .btn-link, .scard-note summary, .start-aside a { min-height: 44px; }
@@ -1486,6 +1486,10 @@ html:has(.signin-dialog[open]) { overflow: hidden; }
   .tcard-bar .btn-remove { justify-content: center; min-width: 36px; min-height: 36px; padding: 0; border-radius: var(--r-sm); }
   .tcard-bar .btn-remove:hover { background: var(--ground); }
   .tcard-bar .rm-word { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+}
+/* review fix: the 36 px icon Remove stays a 44 px target on wide touch screens (iPad landscape) */
+@media (min-width: 1061px) and (pointer: coarse) {
+  .tcard-bar .btn-remove { min-width: 44px; min-height: 44px; }
 }
 /* T3: an empty column is a dashed drop-place, so the board reads empty, not broken */
 .board .col-empty { border: 1px dashed var(--rule-strong); border-radius: 10px; padding: var(--s4); text-align: center; background: transparent; }

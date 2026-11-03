@@ -48,7 +48,8 @@ def test_p0_targets_reach_44px_on_narrow_screens_without_a_coarse_pointer():
     assert "min-height: 44px" in narrow
     assert re.search(r"\.rail-link[^{]*\{[^}]*min-height: 24px", V3)
     assert re.search(r"\.tcard \.tcard-title \{[^}]*min-height: 24px", V3)
-    assert re.search(r"\.chip button::after \{[^}]*inset: -8px", V3)  # P1: chip remove hit area
+    # P1: chip remove hit area (review fix: -6px -3px stays inside the 6 px chip gap, so it never hits a neighbour)
+    assert re.search(r"\.chip button::after \{[^}]*inset: -6px -3px", V3)
     # the 24 px floor never undoes the 44 px coarse-pointer rule (sign-off sweep, 768x1024 touch)
     assert re.search(
         r"@media \(pointer: coarse\) \{ \.rail-link, \.job-page \.crumbs a[^}]*min-height: 44px", V3
@@ -77,6 +78,8 @@ def test_404_links_each_say_where_they_go(plain):  # noqa: F811
     items = re.findall(r"<li>(.*?)</li>", nav, re.S)
     assert len(items) == 4 and all("<p>" in li for li in items)
     assert 'class="btn' not in main
+    # review fix (honest copy): estimates cite nothing; only a deep check cites resume lines
+    assert "each score cites" not in main and "deep check cites your resume" in main
 
 
 # ---------------------------------------------------------------------------------------- group 2: job page header
@@ -187,9 +190,16 @@ def test_check_tabs_read_as_tabs_attached_to_the_field():
 
 
 def test_check_action_bar_is_deliberate():
-    """C1/C3: the sticky submit row is lifted (shadow), one line (no wrap), and stays a sticky bar on tall screens."""
+    """C1/C3: the sticky submit row is a deliberate bar on tall screens: sticky, one line (no wrap), and its edge is the
+    system's own sticky treatment (a 1 px rule-strong top border, like the top bar). Review fix: no invented shadow
+    value (DESIGN.md: app panels get a 1 px rule and no shadow; only --shadow-pop / --shadow-specimen exist)."""
     bar = FIT_CSS.split("@media (min-width: 600px) and (min-height: 640px) {", 1)[1].split("\n}\n", 1)[0]
-    assert "position: sticky" in bar and "box-shadow" in bar and "flex-wrap: nowrap" in bar
+    assert "position: sticky" in bar and "flex-wrap: nowrap" in bar
+    assert "border-top: 1px solid var(--rule-strong)" in bar
+    assert "box-shadow" not in bar
+    # the bar never hides a focused field: scroll padding sits on the scroll container (the root), not on the form
+    assert ":root:has(.check-form) { scroll-padding-bottom: 96px; }" in bar
+    assert ".check-form { scroll-padding-bottom" not in FIT_CSS
 
 
 def test_check_form_keeps_its_contracts(plain):  # noqa: F811
@@ -218,3 +228,40 @@ def test_fit_report_header_matches_the_job_page():
     assert 'variant = "text"' in head and "Seen on" in head and "source_text" not in head
     assert head.index('<div class="actions">') < head.index("{% if job.apply_url %}")
     assert "loc_is_tag" in head
+
+
+# ---------------------------------------------------------------------------------------- review fixes (integration)
+
+
+def test_wide_touch_screens_keep_44_px_tracker_remove():
+    """Review minor 3: at >= 1061 px the tracker Remove is a 36 px icon button, which must still be 44 px on a touch
+    screen (iPad landscape): the coarse-pointer override sits in the v3 pages block."""
+    assert re.search(
+        r"@media \(min-width: 1061px\) and \(pointer: coarse\) \{\s*\.tcard-bar \.btn-remove \{ min-width: 44px; min-height: 44px; \}",
+        V3,
+    )
+
+
+def test_chip_remove_hit_area_stays_within_its_gap():
+    """Review minor 5: chips sit 6 px apart, so the remove button's hit halo never reaches into the next chip."""
+    assert '.chip button::after { content: ""; position: absolute; inset: -6px -3px; }' in V3
+    assert "inset: -8px" not in V3
+
+
+def test_estimate_copy_names_the_action_under_it(env):  # noqa: F811
+    """Review minor 4: the estimate panel's sentence leads to the button under it (Full fit report), not to a
+    \"Check\" action that is not there."""
+    client, pid = env
+    html = client.get(f"/jobs/{_first_job_id(client, pid)}?p={pid}").text
+    assert "Check it now: each requirement" not in html
+    assert "The full fit report runs it" in html
+
+
+def test_job_meta_uses_one_separator_style(env):  # noqa: F811
+    """Review minor 6: type and seniority are two spans, so every separator in the meta row comes from one CSS rule."""
+    client, pid = env
+    html = client.get(f"/jobs/{_first_job_id(client, pid)}?p={pid}").text
+    meta = re.search(r'<p class="meta">(.*?)</p>', html, re.S)
+    assert meta, "job meta row"
+    # every item is its own span; no span carries an inline " · " of its own
+    assert all(" · " not in span for span in re.findall(r"<span>(.*?)</span>", meta.group(1), re.S))

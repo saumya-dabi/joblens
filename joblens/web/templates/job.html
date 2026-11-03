@@ -28,7 +28,7 @@
         {% if salary_label(job) %}<span>{{ salary_label(job) }}</span>{% endif %}
         {%- set type_lbl = view.JOB_TYPE_LABELS.get(job.employment_type, job.employment_type) if job.employment_type and job.employment_type != "unknown" else None -%}
         {%- set sen_lbl = view.SENIORITY_LABELS.get(job.seniority, job.seniority) if job.seniority and job.seniority != "unknown" else None -%}
-        {% if type_lbl and sen_lbl %}<span>{{ type_lbl }} · {{ sen_lbl }}</span>{% elif type_lbl %}<span>{{ type_lbl }}</span>{% elif sen_lbl %}<span>{{ sen_lbl }}</span>{% endif %}
+        {% if type_lbl %}<span>{{ type_lbl }}</span>{% endif %}{% if sen_lbl %}<span>{{ sen_lbl }}</span>{% endif %}
         {% if job.sources %}<span>Seen on {% for s in job.sources %}{% set sid = s.source_id if s.source_id is defined else s.id %}{{ source_label(sid) }}{% if not loop.last %}{% if loop.index == loop.length - 1 %} and {% else %}, {% endif %}{% endif %}{% endfor %}</span>{% endif %}
       </p>
     </div>
@@ -93,7 +93,7 @@
           <p>The deep check couldn't cite your resume for this job, so its score stays an estimate ({{ fit.score }}). There are no resume citations because {{ "you turned the AI step off for this upload" if not use_llm else "the AI step was unavailable for this job" }}.</p>
       {% elif profile_id %}
           {%- set spent = trial is defined and trial and trial.is_guest and trial.remaining is not none and trial.remaining <= 0 %}
-          <p>No deep check for this job yet. Check it now: each requirement gets a verdict and the resume line behind it.{% if spent %} You've used today's {{ GUEST_DAILY_LIMIT|default(3) }} deep checks, so it will show the estimate and your closest resume lines until you sign in (free) or the checks reset at midnight UTC.{% endif %}</p>
+          <p>No deep check for this job yet. The full fit report runs it: each requirement gets a verdict and the resume line behind it.{% if spent %} You've used today's {{ GUEST_DAILY_LIMIT|default(3) }} deep checks, so it will show the estimate and your closest resume lines until you sign in (free) or the checks reset at midnight UTC.{% endif %}</p>
           <div class="state-actions">
             <a class="btn btn-secondary fit-report-link" href="/jobs/{{ job.id }}/fit">{{ icon("lens") }} Full fit report</a>
             <a class="btn btn-quiet" href="/p/{{ profile_id }}/feed#deep-check">Deep check your top 10</a>
