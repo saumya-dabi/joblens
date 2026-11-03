@@ -191,3 +191,11 @@ def test_env_file_keys_are_read_when_not_in_environment(monkeypatch, tmp_path):
         assert llm_mod.load_keys() == {"gemini": "from-file"}
     finally:
         llm_mod._file_secrets.cache_clear()
+
+
+def test_gemini2_is_a_second_gemini_project_key():
+    from joblens.llm import GEMINI_PROVIDERS, KEY_ENV
+
+    assert KEY_ENV["gemini2"] == "GOOGLE_API_KEY" and "gemini2" in GEMINI_PROVIDERS
+    names = [s.name for s in parse_models("gemini2:gemini-3.5-flash,openrouter:x/y")]
+    assert names == ["gemini2:gemini-3.5-flash"]  # non-free OpenRouter entries are still refused

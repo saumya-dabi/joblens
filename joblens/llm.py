@@ -39,18 +39,30 @@ log = logging.getLogger("joblens.llm")
 
 DEFAULT_MODELS = (
     "gemini:gemini-3.5-flash,"
-    "gemini:gemini-3.8-flash,"
+    "gemini2:gemini-3.5-flash,"
     "gemini:gemini-3-flash-preview,"
+    "gemini2:gemini-3-flash-preview,"
+    "gemini:gemini-3.8-flash,"
+    "gemini2:gemini-3.8-flash,"
     "gemini:gemini-3.1-flash-lite,"
+    "gemini2:gemini-3.1-flash-lite,"
     "gemini:gemini-flash-lite-latest,"
+    "gemini2:gemini-flash-lite-latest,"
     "gemini:gemini-3.5-flash-lite,"
-    "openrouter:google/gemma-4-31b-it:free,"
-    "openrouter:nvidia/nemotron-3-ultra-550b-a55b:free"
+    "gemini2:gemini-3.5-flash-lite"
 )
 GEMINI_BASE = "https://generativelanguage.googleapis.com/v1beta"
 OPENROUTER_BASE = "https://openrouter.ai/api/v1"
 OMNIROUTE_BASE = "http://127.0.0.1:20128/v1"
-KEY_ENV = {"gemini": "GEMINI_API_KEY", "openrouter": "OPENROUTER_API_KEY", "omniroute": "OMNIROUTE_API_KEY"}
+# gemini2 = the same Gemini API on a second Google project (GOOGLE_API_KEY): free-tier quotas are per project and
+# per model, so it doubles the free daily allowance without any paid tier.
+KEY_ENV = {
+    "gemini": "GEMINI_API_KEY",
+    "gemini2": "GOOGLE_API_KEY",
+    "openrouter": "OPENROUTER_API_KEY",
+    "omniroute": "OMNIROUTE_API_KEY",
+}
+GEMINI_PROVIDERS = ("gemini", "gemini2")
 CALL_TIMEOUT_S = 40.0
 
 COOLDOWN_429_S = 60.0
@@ -248,7 +260,7 @@ class LLMClient:
 
     def _call(self, client: httpx.Client, spec: ModelSpec, prompt: str, temperature: float) -> str:
         key = self.keys[spec.provider]
-        if spec.provider == "gemini":
+        if spec.provider in GEMINI_PROVIDERS:
             r = client.post(
                 f"{GEMINI_BASE}/models/{spec.model}:generateContent",
                 headers={"x-goog-api-key": key},
