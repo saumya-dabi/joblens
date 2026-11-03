@@ -787,6 +787,15 @@
     });
   }
 
+  /* ===== v3 signin (lane A; only this lane edits between these markers; self-register with your own DOMContentLoaded / htmx.onLoad listeners here) ===== */
+  /* ===== end v3 signin ===== */
+
+  /* ===== v3 feed (lane C; only this lane edits between these markers; self-register with your own DOMContentLoaded / htmx.onLoad listeners here) ===== */
+  /* ===== end v3 feed ===== */
+
+  /* ===== v3 pages (lane D; only this lane edits between these markers; self-register with your own DOMContentLoaded / htmx.onLoad listeners here) ===== */
+  /* ===== end v3 pages ===== */
+
   function init(root) { enhanceChips(root); openWideDetails(root); showCopyButtons(root); enhanceSourceTabs(root); }
   document.addEventListener("DOMContentLoaded", function () {
     enhanceUpload();

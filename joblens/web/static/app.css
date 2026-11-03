@@ -1139,3 +1139,12 @@ progress::-moz-progress-bar { background: var(--ink); border-radius: 999px; }
   .connect-file label { display: flex; align-items: center; min-height: 44px; }
 }
 @media (pointer: coarse) and (min-width: 601px) { .job { grid-template-columns: 84px minmax(0, 1fr) 44px; } }
+
+/* ===== v3 signin: sign-in dialog and /signin page (lane A; only this lane edits between these markers) ===== */
+/* ===== end v3 signin ===== */
+/* ===== v3 landing: landing rebuild (lane B; only this lane edits between these markers) ===== */
+/* ===== end v3 landing ===== */
+/* ===== v3 feed: feed, cards, detail pane (lane C; only this lane edits between these markers) ===== */
+/* ===== end v3 feed ===== */
+/* ===== v3 pages: page polish (lane D; only this lane edits between these markers) ===== */
+/* ===== end v3 pages ===== */
