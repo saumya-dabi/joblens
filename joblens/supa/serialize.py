@@ -135,6 +135,7 @@ def snapshot(conn: sqlite3.Connection, tbl: str, key: str, box: Fernet) -> dict[
             return None
 
         job_id = row[5]
+        job_closed = bool(row[10])
         source_keys: list[list[str]] = []
         if job_id is not None:
             cur.execute(
@@ -149,10 +150,12 @@ def snapshot(conn: sqlite3.Connection, tbl: str, key: str, box: Fernet) -> dict[
             source_keys = [[sk[0], sk[1]] for sk in cur.fetchall()]
             if not source_keys:  # a restore placeholder: its original keys (audit SA-11, migration 0018)
                 kept = cur.execute(
-                    "SELECT source_keys FROM restored_job_keys WHERE job_id = ?;", (job_id,)
+                    "SELECT source_keys, job_closed FROM restored_job_keys WHERE job_id = ?;", (job_id,)
                 ).fetchone()
                 if kept:
                     source_keys = [[str(a), str(b)] for a, b in json.loads(kept[0])]
+                    if kept[1] is not None:  # the remote flag; the placeholder itself is always closed (0019)
+                        job_closed = bool(kept[1])
 
         enc = crypto.seal(
             box,
@@ -163,7 +166,7 @@ def snapshot(conn: sqlite3.Connection, tbl: str, key: str, box: Fernet) -> dict[
                 "location": row[8],
                 "apply_url": row[9],
                 "source_keys": source_keys,
-                "job_closed": bool(row[10]),
+                "job_closed": job_closed,
             },
         )
         return {

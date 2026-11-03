@@ -367,11 +367,17 @@ def _import_bundle_rows(
                     ),
                 )
                 matched_job_id = cur.lastrowid
-            # keep the original keys: a later push re-sends them, a later restore re-links (SA-11)
-            if source_keys:
+            # keep the original keys: a later push re-sends them, a later restore re-links (SA-11). Keep the
+            # remote job_closed too: the placeholder itself is always closed (migration 0019).
+            job_closed = enc_data.get("job_closed")
+            if source_keys or job_closed is not None:
                 cur.execute(
-                    "INSERT OR IGNORE INTO restored_job_keys (job_id, source_keys) VALUES (?, ?);",
-                    (matched_job_id, json.dumps(source_keys, separators=(",", ":"))),
+                    "INSERT OR IGNORE INTO restored_job_keys (job_id, source_keys, job_closed) VALUES (?, ?, ?);",
+                    (
+                        matched_job_id,
+                        json.dumps(source_keys, separators=(",", ":")),
+                        None if job_closed is None else int(bool(job_closed)),
+                    ),
                 )
 
         updated_at = _to_iso(sj.get("updated_at")) or now_iso()

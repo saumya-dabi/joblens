@@ -258,6 +258,7 @@ def test_allow_list_is_defaults_plus_envsync_copy_plus_ec2_keys_minus_vercel_tok
         "SUPABASE_DB_URL",
         "SUPABASE_SYNC_PASSWORD",
         "JOBLENS_HOSTING_REGION",
+        "JOBLENS_SUPA_RESTORE",
         *EC2_ONLY,
     }
     expected = set(envsync.DEFAULTS) | (set(envsync.COPY) - {"VERCEL_TOKEN"}) | ec2_keys
@@ -295,6 +296,8 @@ def test_allow_list_is_pinned_as_one_explicit_set():
         "OMNIROUTE_BASE_URL",
         # B11: the privacy copy's hosting statement on EC2 (aws-mumbai)
         "JOBLENS_HOSTING_REGION",
+        # Supabase runbook step 7: restore-on-sign-in switch for joblens-api
+        "JOBLENS_SUPA_RESTORE",
     }
 
 
@@ -714,3 +717,14 @@ def test_ec2_units_require_the_secret():
     for name in ("joblens-api.service", "joblens-supa.service"):
         d = _directives(ROOT / "deploy" / "aws" / "systemd" / name)
         assert "JOBLENS_REQUIRE_SECRET=1" in d["Environment"], name
+
+
+def test_supa_restore_switch_reaches_ec2_only_when_the_secrets_file_sets_it():
+    # Runbook step 7: JOBLENS_SUPA_RESTORE=1 for joblens-api on EC2. The EC2 env file is fully managed by envpush, so
+    # the switch must travel through the allow-list (a hand edit would be wiped by the next push).
+    assert "JOBLENS_SUPA_RESTORE" in envpush.allowed_keys()
+    assert "JOBLENS_SUPA_RESTORE" not in envsync.COPY
+    for value in ("0", "1"):
+        out = envpush.render_remote_env({**ALLOWED, "JOBLENS_SUPA_RESTORE": value}, envsync.DEFAULTS)
+        assert parse_env_text(out)["JOBLENS_SUPA_RESTORE"] == value
+    assert "JOBLENS_SUPA_RESTORE" not in envpush.render_remote_env(ALLOWED, envsync.DEFAULTS)

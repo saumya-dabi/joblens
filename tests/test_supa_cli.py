@@ -255,3 +255,34 @@ def test_backfill_reset_window_covers_the_workers_longest_backoff(env, capsys):
     rc, out, err = _run(capsys, "backfill", "--reset")
     assert rc == 2 and out == {} and "joblens-supa" in err
     assert _count(env["db"], "SELECT count(*) FROM sync_outbox;") == before
+
+
+def test_restore_drill_on_a_fresh_scratch_db_then_verify_is_ok(env, tmp_path, monkeypatch, capsys):
+    """Runbook step 6 (audit §6 C.6): `JOBLENS_DB_PATH=/tmp/jl-drill.db joblens supa restore --all` on a file that does
+    not exist yet must create the schema, import every remote user, and `supa verify` on it must say ok."""
+    _seed(env["db"])
+    rc, out, _ = _run(capsys, "push-once")
+    assert rc == 0 and out["pending"] == 0
+
+    drill = tmp_path / "drill" / "jl-drill.db"
+    assert not drill.exists()
+    monkeypatch.setenv("JOBLENS_DB_PATH", str(drill))
+    get_settings.cache_clear()
+    rc, out, err = _run(capsys, "restore", "--all")
+    assert rc == 0, err
+    assert out["users"] == 1 and out["orphans"]["count"] == 0
+    assert _count(drill, "SELECT COUNT(*) FROM users WHERE id > 0") == 1
+
+    rc, out, err = _run(capsys, "verify")
+    assert rc == 0, (out, err)
+    assert out["status"] == "ok"
+    assert out["tables"]["users"] == {"local": 1, "remote": 1}
+
+
+def test_verify_on_a_fresh_db_reports_counts_instead_of_crashing(env, tmp_path, monkeypatch, capsys):
+    fresh = tmp_path / "fresh.db"
+    monkeypatch.setenv("JOBLENS_DB_PATH", str(fresh))
+    get_settings.cache_clear()
+    rc, out, err = _run(capsys, "verify")
+    assert rc == 0, err
+    assert out["status"] == "ok" and out["tables"]["users"] == {"local": 0, "remote": 0}
