@@ -1,0 +1,11 @@
+[Unit]
+Description=JobLens catalog S3 backup timer (daily 21:30Z = 03:00 IST, done well before the 00:30Z Workday ingest)
+
+[Timer]
+OnCalendar=*-*-* 21:30:00 UTC
+RandomizedDelaySec=600
+Persistent=true
+Unit=joblens-s3backup.service
+
+[Install]
+WantedBy=timers.target

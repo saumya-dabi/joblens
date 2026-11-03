@@ -24,6 +24,7 @@ Start with the [project README](../README.md). Paths below are relative to this 
 | [user-sync.md](user-sync.md) | Job-alert email parsers and their accuracy, alert import API, paste-a-link flow and SSRF rules |
 | [extension.md](extension.md) | The JobLens Sync Chrome extension: install, pairing, sync, privacy, permissions, per-platform parsers, API |
 | [deploy.md](deploy.md) | How the public URL works: systemd units, Cloudflare quick tunnel, Vercel rewrite, proxy-sync (tunnel URL and env keys), uptime check, failure modes |
+| [aws.md](aws.md) | AWS EC2 production: the nightly S3 backup of the job catalog (joblens-s3backup timer), enabling it, restore |
 | [LAUNCH_REPORT.md](LAUNCH_REPORT.md) | v1 launch report: what shipped, acceptance metrics, known gaps, v2 backlog |
 | [../AGENTS.md](../AGENTS.md) | Conventions for anyone (human or agent) working in the repo |
 | [../deploy/systemd/README.md](../deploy/systemd/README.md) | Installing the ingestion and embedding systemd units |

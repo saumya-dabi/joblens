@@ -94,7 +94,7 @@ ok=0; for i in $(seq 1 10); do
   echo "try $i: /healthz $h /jobs/sample $p"; [ "$h" = 200 ] && [ "$p" = 200 ] && { ok=1; break; }; sleep 15
 done; [ "$ok" = 1 ] || { echo "EC2 API not healthy after 10 tries: Rollback"; exit 1; }
 sudo systemctl enable --now joblens-ingest@feeds.timer joblens-ingest@ats.timer joblens-ingest@workday.timer \
-  joblens-embed.timer joblens-purge.timer joblens-uptime.timer
+  joblens-embed.timer joblens-purge.timer joblens-uptime.timer joblens-s3backup.timer
 systemctl is-enabled joblens-supa || true            # must NOT be enabled (Supabase stays off at cutover)
 systemctl list-timers "joblens-*" --no-pager'
 ```
