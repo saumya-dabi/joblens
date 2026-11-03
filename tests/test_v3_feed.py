@@ -26,7 +26,7 @@ def test_pane_route_html_and_redirect(env):  # noqa: F811
     assert r.headers["x-robots-tag"] == "noindex"
     html = r.text
     assert "Senior Backend Engineer" in html
-    assert f'class="btn btn-quiet btn-sm pane-open" href="/jobs/1?p={pid}"' in html
+    assert f'class="btn btn-secondary pane-open" href="/jobs/1?p={pid}"' in html
     assert ">Open the job page<" in html
     assert 'href="https://example.com/jobs/1"' in html and "Apply on the original site" in html
     assert 'action="/saved/1"' in html and ">Save<" in html
@@ -164,7 +164,9 @@ def test_results_head_explains_once_in_a_disclosure(env):  # noqa: F811
     client, pid = env
     html = client.get(f"/p/{pid}/feed").text
     head = re.search(r'<div class="results-head">(.*?)</details>', html, re.S).group(1)
-    assert '<p class="count">' in head.split('<details class="how-scores">')[0]  # the count line stays visible
+    assert (
+        '<p class="count">' in head.split('<details class="how-scores">')[0]
+    )  # the count line stays visible
     details = html.split('<details class="how-scores">', 1)[1].split("</details>", 1)[0]
     assert "<summary>How scores work</summary>" in details
     assert "An <b>estimate</b> adds up seven signals" in details
@@ -187,7 +189,9 @@ def test_deep_bar_tally_in_words_one_row():
     )
     tally = re.search(r'<p class="tally">(.*?)</p>', html, re.S).group(1)
     text = re.sub(r"<[^>]+>", "", tally)
-    assert "1 strong fit (80+)" in text and "2 good (60-79)" in text and "0 weak" in text and "1 capped" in text
+    assert (
+        "1 strong fit (80+)" in text and "2 good (60-79)" in text and "0 weak" in text and "1 capped" in text
+    )
     assert 'class="deepbar deep deep-done deep-row"' in html
 
 

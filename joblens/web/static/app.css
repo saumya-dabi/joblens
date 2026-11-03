@@ -1145,6 +1145,137 @@ progress::-moz-progress-bar { background: var(--ink); border-radius: 999px; }
 /* ===== v3 landing: landing rebuild (lane B; only this lane edits between these markers) ===== */
 /* ===== end v3 landing ===== */
 /* ===== v3 feed: feed, cards, detail pane (lane C; only this lane edits between these markers) ===== */
+/* Results head: the count stays visible; "How scores work" opens the one explanation (v3 spec Feed). */
+.results-head { gap: 4px; margin-bottom: 12px; }
+.how-scores { font-size: 0.9375rem; color: var(--ink-2); }
+.how-scores > summary { display: inline-flex; align-items: center; gap: 6px; min-height: 24px; cursor: pointer; color: var(--ink-2);
+  font-weight: 600; text-decoration: underline; text-decoration-color: var(--rule-strong); text-underline-offset: 0.2em; list-style: none; }
+.how-scores > summary::-webkit-details-marker { display: none; }
+.how-scores > summary::after { content: ""; width: 7px; height: 7px; border-right: 1.5px solid currentColor; border-bottom: 1.5px solid currentColor;
+  transform: rotate(45deg) translate(-2px, -2px); transition: transform 150ms var(--ease); }
+.how-scores[open] > summary::after { transform: rotate(-135deg) translate(-2px, -2px); }
+.how-scores > summary:where(:hover) { color: var(--ink); }
+.how-scores .explain { margin-top: 6px; }
+@media (pointer: coarse) { .how-scores > summary { min-height: 44px; } }
+
+/* Deep-check bar: one row (status sentence, tally in words, meter, action); the tally runs on the same line. */
+.deepbar.deep-row { padding: 12px 16px; gap: 8px 20px; }
+.deep-row .deep-copy > div { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 8px; }
+.deep-row .deep-copy > div > p { max-width: none; }
+.deep-row .tally { display: inline; margin: 0; font-size: 0.9375rem; color: var(--ink-2); }
+.deep-row .tally .sep { color: var(--ink-3); margin: 0 2px; }
+.deep-row .hint { flex-basis: 100%; margin-top: 0; }
+.deep-row .deep-live { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; }
+.deep-row .deep-live progress { margin-top: 0; flex: 1 1 12rem; max-width: 16rem; }
+.deep-row.deep-limit .deep-copy > div { display: block; }
+
+/* Compact cards (desktop <= ~130 px): tighter rows, pay first in the meta row, no absence facts. Phones keep their
+   own budget rules (<= 600 px block above). */
+@media (min-width: 601px) {
+  .job { padding: 14px 18px; gap: 4px 18px; }
+  .job .title { font-size: 1.0625rem; }
+  .job .meta { margin-top: 2px; gap: 2px 12px; font-size: 0.875rem; }
+  .job .line { font-size: 0.9375rem; line-height: 1.45; }
+}
+.job .meta .pay { color: var(--ink); font-weight: 600; }
+
+/* Desktop split view (R3/R5): the feed container widens to 1360 px; filters become a bar above the list; the list
+   (480 px) sits beside the sticky detail pane. Below 1061 px: one column, the filters a disclosure, no pane. */
+.job-pane { display: none; }
+@media (max-width: 1060px) {
+  .feed-wrap .feed-grid { grid-template-columns: minmax(0, 1fr); gap: 12px; }
+  .feed-wrap .filters { position: static; }
+  .feed-wrap .filters-side { display: none; }
+  .feed-wrap .filters-m { display: block; padding: 0; }
+  .feed-wrap .filters-m summary { display: flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 14px; font-weight: 600; cursor: pointer; list-style: none; }
+  .feed-wrap .filters-m summary .count { margin-left: auto; }
+  .feed-wrap .filters-m .fbody { padding: 4px 14px 16px; }
+}
+@media (min-width: 1061px) {
+  .feed-wrap { max-width: 1360px; }
+  .feed-wrap .feed-grid { grid-template-columns: minmax(0, 1fr); gap: 16px; }
+  .filterbar.filters { position: relative; top: auto; padding: 10px 16px; display: block; z-index: 3; }
+  .filterbar .fbody { display: block; }
+  .filterbar-form { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 20px; }
+  .filterbar-form > .fgroup { display: flex; align-items: center; gap: 8px; padding: 0; border: 0; }
+  .filterbar-form > .fgroup legend { float: left; width: auto; margin: 0 10px 0 0; font-size: 0.875rem; font-weight: 600; color: var(--ink-2); }
+  .filterbar-form > .fgroup legend + * { clear: none; }
+  .filterbar-form .more-filters { position: relative; }
+  .filterbar-form .more-filters > summary { display: inline-flex; align-items: center; gap: 6px; min-height: 32px; padding: 0 12px;
+    border: 1px solid var(--rule); border-radius: var(--r-pill); font-size: 0.875rem; font-weight: 500; color: var(--ink-2); cursor: pointer; list-style: none; }
+  .filterbar-form .more-filters > summary::-webkit-details-marker { display: none; }
+  .filterbar-form .more-filters > summary:where(:hover), .filterbar-form .more-filters[open] > summary { border-color: var(--rule-strong); color: var(--ink); }
+  .filterbar-form .more-n { color: var(--lens); font-weight: 600; }
+  .filterbar-form .more-body { position: absolute; top: calc(100% + 8px); left: 0; z-index: 5; width: min(560px, 80vw); display: grid;
+    grid-template-columns: 1fr 1fr; gap: 0 24px; padding: 16px 18px; background: var(--paper); border: 1px solid var(--rule);
+    border-radius: var(--r-md); box-shadow: var(--shadow-pop); }
+  .filterbar-form .more-body .fgroup { border-top: 0; padding: 0 0 12px; }
+  .filterbar-form .more-body .fgroup:last-child { grid-column: 1 / -1; }
+  .filterbar-form .filter-actions { margin-left: auto; padding: 0; border: 0; flex-wrap: nowrap; }
+  .filterbar-form .filter-actions .btn { min-height: 32px; border-radius: var(--r-pill); }
+  .filterbar-form .fchip { padding: 0 10px; }
+  .filterbar-form .fchips { flex-wrap: nowrap; }
+
+  .feed-split { display: grid; grid-template-columns: minmax(0, 480px) minmax(0, 1fr); gap: 24px; align-items: start; }
+  .feed-list { min-width: 0; }
+  .feed-split .job { grid-template-columns: 64px minmax(0, 1fr) 40px; gap: 2px 14px; padding: 12px 14px; cursor: default; }
+  .feed-split .job .sbar, .feed-split .job .bar { width: 56px; }
+  .feed-split .job .onescore-num { font-size: 1.5rem; }
+  .feed-split .job .title { font-size: 1rem; line-height: 1.3; }
+  .feed-split .job .co, .feed-split .job .job-co { font-size: 0.875rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; display: block; }
+  .feed-split .job .meta { font-size: 0.8125rem; }
+  .feed-split .job .meta .src { display: none; }
+  .feed-split .job .line { font-size: 0.875rem; line-height: 1.4; }
+  .feed-split .job .cite-q { display: none; }
+  .feed-split .job .ev-line { display: flex; align-items: flex-start; gap: 6px; }
+  .feed-split .job .ev-line .ev-text { flex: 1 1 auto; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .feed-split .job .ev-line .tok-wrap { flex: none; }
+  .feed-split .job .line.cap { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .feed-split .job .line.cap .cap-text, .feed-split .job .line.cap .cap-tail { display: inline; }
+  .feed-split .job .line.est { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  /* the selected card: 1 px lens ring inside the list's rules (no side stripe), tinted ground */
+  .feed-split .job[aria-current="true"] { background: var(--lens-tint); box-shadow: inset 0 0 0 1px var(--lens); }
+  .feed-split .job[aria-current="true"] .title a { color: var(--ink); }
+
+  .job-pane { display: block; position: sticky; top: calc(var(--bar-h) + 16px); max-height: calc(100vh - var(--bar-h) - 32px);
+    overflow: auto; overscroll-behavior: contain; background: var(--paper); border: 1px solid var(--rule); border-radius: var(--r-md);
+    padding: 20px 24px 24px; min-width: 0; transition: opacity 150ms var(--ease); }
+  .job-pane.htmx-request { opacity: 0.55; }
+  .job-pane:focus-visible { outline: 2px solid var(--lens); outline-offset: 2px; }
+  .pane-state { color: var(--ink-2); }
+  .pane-state p { margin: 6px 0 0; max-width: 52ch; }
+  .pane-h { font-size: 1.375rem; line-height: 1.2; letter-spacing: -0.015em; font-weight: 700; margin: 0; color: var(--ink); text-wrap: balance; }
+  .pane-h:focus { outline: none; }
+  .pane-h:focus-visible { outline: 2px solid var(--lens); outline-offset: 2px; }
+  .pane-co { margin: 4px 0 0; color: var(--ink-2); font-size: 0.9375rem; }
+  .pane-meta { margin-top: 6px; font-size: 0.875rem; }
+  .pane-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; margin-top: 14px; }
+  .pane-actions .save-form { display: inline-grid; }
+  .pane-sec { border-top: 1px solid var(--rule); margin-top: 18px; padding-top: 16px; }
+  .pane-sub { font-size: 1rem; line-height: 1.3; font-weight: 700; margin: 0 0 4px; color: var(--ink); }
+  .pane-score { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 16px; align-items: start; }
+  .pane-score .onescore { min-width: 76px; }
+  .pane-score .hint { margin: 0; font-size: 0.875rem; }
+  .pane .tallies { display: flex; flex-wrap: wrap; gap: 6px 18px; margin-top: 8px; }
+  .pane .capnote { margin-top: 12px; }
+  .pane .emap { margin-top: 10px; }
+  .pane .emap-head, .pane .erow { grid-template-columns: minmax(0, 5fr) 40px minmax(0, 6fr); }
+  .pane .breakdown { width: 100%; border-collapse: collapse; margin-top: var(--s2); font-size: 0.9375rem; }
+  .pane .breakdown tbody tr { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2px 10px; padding: 6px 0; border-bottom: 1px solid var(--rule); }
+  .pane .breakdown tbody tr:last-child { border-bottom: 0; }
+  .pane .breakdown th, .pane .breakdown td { padding: 0; border: 0; text-align: left; }
+  .pane .breakdown tbody th { font-weight: 700; display: flex; align-items: center; gap: 8px; }
+  .pane .breakdown td.num { text-align: right; color: var(--ink-3); font-variant-numeric: tabular-nums; }
+  .pane .breakdown td.num strong { color: var(--ink); }
+  .pane .breakdown td.why { grid-column: 1 / -1; color: var(--ink-3); font-size: 0.8125rem; }
+  .pane .breakdown mark { font-size: 0.8125rem; }
+  .pane .swatch { display: inline-block; width: 10px; height: 10px; border-radius: 2px; flex: none; }
+  .pane .state-actions { margin-top: 12px; }
+  .pane-foot { margin: 16px 0 0; font-size: 0.9375rem; }
+  .pane-foot a { display: inline-flex; align-items: center; gap: 6px; min-height: 24px; font-weight: 600; color: var(--lens); }
+  .pane .desc { font-size: 0.9375rem; max-width: 72ch; }
+  .pane-desc .hint { margin-top: 8px; }
+}
 /* ===== end v3 feed ===== */
 /* ===== v3 pages: page polish (lane D; only this lane edits between these markers) ===== */
 /* ===== end v3 pages ===== */

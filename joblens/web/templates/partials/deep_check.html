@@ -42,7 +42,7 @@
     {% elif st in ("done", "partial") %}
       <div role="status">
         <h2 id="deep-h" class="deep-h">Deep check</h2>
-        <p>Checked {{ n_checked }} jobs{% if st == "done" %}, each read requirement by requirement against {{ "the sample resume" if (demo_profile or public_sample|default(false)) else "your resume" }}{% endif %}.{% if st == "partial" %} {{ counts.fallback }} {{ "job" if counts.fallback == 1 else "jobs" }} fell back to the estimate; each of those cards says why.{% endif %}</p>
+        <p>Checked {{ n_checked }} jobs{% if st == "done" %} against {{ "the sample resume" if (demo_profile or public_sample|default(false)) else "your resume" }}:{% else %}.{% endif %}{% if st == "partial" %} {{ counts.fallback }} {{ "job" if counts.fallback == 1 else "jobs" }} fell back to the estimate; each of those cards says why.{% endif %}</p>
         {{ tally_words() }}
       </div>
     {% elif st == "fallback" and not use_llm %}

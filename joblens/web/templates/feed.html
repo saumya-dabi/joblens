@@ -2,6 +2,8 @@
 {% from "_macros.html" import icon %}
 {% block title %}Your ranked jobs · JobLens{% endblock %}
 {% block robots %}<meta name="robots" content="noindex">{% endblock %}
+{#- the pane's evidence map and score summary share the job page's fit.css; only desktops (the pane) need it -#}
+{% block head %}<link rel="stylesheet" href="{{ static('fit.css') }}" media="(min-width: 1061px)">{% endblock %}
 {% block main %}
 <div class="wrap feed-wrap">
   <div class="page-head">
