@@ -1,13 +1,21 @@
 {% from "_macros.html" import icon %}
-{#- QA-18 (run 11): a demo visitor's profile IS the fictional sample resume, so it is offered once, not twice. -#}
+{#- QA-18 (run 11): a demo visitor's profile IS the fictional sample resume, so it is offered once, not twice.
+    /check redesign (2026-11-03): radios only when there are two resumes to pick from; with one, it is a plain
+    statement (a hidden field carries the value) and "Upload your resume" is a real button, not a fake second option. -#}
 {%- set mine_is_sample = has_profile and sample_name in (profile_label or "") -%}
 <fieldset class="field resume-choice">
   <legend>Resume to check against</legend>
   {% if has_profile and not mine_is_sample %}
+  <div class="resume-opts">
   <label class="radio"><input type="radio" name="resume" value="profile"{% if form is not defined or form.resume != "sample" %} checked{% endif %}> {{ profile_label[:1]|upper }}{{ profile_label[1:] }}{% if not profile_ai %} <span class="muted">(AI step off for this upload: estimate only)</span>{% endif %}</label>
   <label class="radio"><input type="radio" name="resume" value="sample"{% if form is defined and form.resume == "sample" %} checked{% endif %}> The fictional sample resume ({{ sample_name }}, a product manager)</label>
+  </div>
   {% else %}
-  <label class="radio"><input type="radio" name="resume" value="{{ 'profile' if has_profile else 'sample' }}" checked> The fictional sample resume ({{ sample_name }}, a product manager)</label>
-  <p class="hint"><a href="/start">{{ icon("upload", cls="icon-xs") }} Upload your resume</a> to check against your own experience. No account needed.</p>
+  <input type="hidden" name="resume" value="{{ 'profile' if has_profile else 'sample' }}">
+  <div class="resume-one">
+    <p class="resume-one-name">{{ icon("file") }} <span>The fictional sample resume ({{ sample_name }}, a product manager)</span></p>
+    <a class="btn btn-secondary btn-sm" href="/start">{{ icon("upload") }} Upload your resume</a>
+  </div>
+  <p class="hint">Upload yours to check against your own experience. No account needed.</p>
   {% endif %}
 </fieldset>

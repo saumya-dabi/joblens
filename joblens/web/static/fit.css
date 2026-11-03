@@ -126,18 +126,61 @@
 .talk .why { font-size: .875rem; color: var(--ink-3); margin: 0; }
 
 /* ---------- Check form & states ---------- */
-.check-form { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--s4); align-items: stretch; }
+/* .check-page .check-form (0,2,0) beats `.narrow form { display: flex }` (0,1,1): that flex rule shrank every field to
+   its intrinsic width (the 220 px JD box, the "or" beside it; critique 2026-11-03 defects 1, 2, 4). */
+.check-form, .check-page .check-form { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--s5); align-items: stretch; }
+.check-page .fit-head { padding-block: var(--s4) var(--s4); margin-bottom: var(--s4); }
+.check-form .field { margin: 0; }
 .check-form label { font-weight: 700; }
-.check-form textarea { width: 100%; min-height: 15rem; }
-.check-form input:not([type="radio"]) { width: 100%; }
-.check-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr)); gap: var(--s4); }
-.check-actions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s3) var(--s4); margin-top: var(--s2); }
+.check-form .opt { font-weight: 400; color: var(--ink-3); }
+.check-form textarea { display: block; width: 100%; min-height: 240px; resize: vertical; line-height: 1.5; }
+@media (max-width: 599px) { .check-form textarea { min-height: 180px; } }
+.check-form input:not([type="radio"]):not([type="hidden"]) { width: 100%; }
+.check-row { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--s4); }
+@media (min-width: 600px) { .check-row { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.check-actions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s3) var(--s4); }
+.check-foot { margin: calc(-1 * var(--s3)) 0 0; }
 .trial-remaining { font-size: 0.9375rem; color: var(--ink-2); }
-.resume-choice { border: 1px solid var(--rule); border-radius: var(--r-sm); padding: var(--s3) var(--s4) var(--s2); margin: 0; background: var(--ground); }
-.resume-choice legend { font-weight: 700; padding: 0 var(--s1); }
-.resume-choice .radio { display: flex; gap: var(--s2); align-items: baseline; margin: var(--s1) 0; min-height: 32px; }
+
+/* paste | link: one fieldset; without JS both panes stack with a full-width "or" rule between them */
+.check-src { display: grid; gap: var(--s3); min-width: 0; }
+.check-src legend { padding: 0; margin-bottom: var(--s1); font-size: 1.0625rem; }
+.check-src > .hint { margin: 0; }
+.jd-meta { display: flex; flex-wrap: wrap; justify-content: space-between; gap: var(--s1) var(--s4); }
+.jd-meta .hint { margin: 0; }
+.jd-count { min-height: 1.4em; font: 400 0.875rem/1.6 var(--font-data); font-variant-numeric: tabular-nums; color: var(--ink-3); }
+.check-or { display: flex; align-items: center; gap: var(--s3); color: var(--ink-3); font-size: 0.9375rem; }
+.check-or::before, .check-or::after { content: ""; flex: 1 1 0; border-top: 1px solid var(--rule); }
+/* JS: "Paste text | Use a link" segmented control (app.js enhanceSourceTabs); one pane shows, the other is hidden */
+.seg { display: inline-grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 4px; justify-self: start;
+  padding: 4px; background: var(--ground); border: 1px solid var(--rule); border-radius: var(--r-control); }
+.seg[hidden] { display: none; }
+.seg button { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 40px; padding: 0 16px;
+  border: 1px solid transparent; border-radius: var(--r-sm); background: transparent; color: var(--ink-2);
+  font: 600 0.9375rem/1.15 var(--font-text); cursor: pointer; white-space: nowrap; }
+.seg button:hover { color: var(--ink); }
+.seg button[aria-selected="true"] { background: var(--paper); color: var(--ink); border-color: var(--rule-strong); box-shadow: 0 1px 2px rgb(20 23 28 / 0.06); }
+.seg button .icon { width: 18px; height: 18px; }
+.check-src.is-tabs .check-or { display: none; }
+.check-src.is-tabs .src-pane[hidden] { display: none; }
+@media (pointer: coarse) { .seg button { min-height: 44px; } }
+@media (max-width: 599px) { .seg { display: grid; justify-self: stretch; } .seg[hidden] { display: none; } }
+
+/* resume: radios only with two choices; one resume is a statement + an upload button (critique defect 8) */
+.resume-choice { display: grid; gap: var(--s2); border: 1px solid var(--rule); border-radius: var(--r-sm); padding: var(--s4); margin: 0; background: var(--ground); }
+.resume-choice legend { float: left; width: 100%; padding: 0; margin: 0 0 var(--s1); font-weight: 700; }
+.resume-choice legend + * { clear: both; }
+.resume-choice > .hint { margin: 0; }
+.resume-opts { display: grid; gap: var(--s1); }
+.resume-choice .radio { display: flex; gap: var(--s2); align-items: baseline; margin: 0; min-height: 32px; }
 @media (pointer: coarse) { .resume-choice .radio { align-items: center; min-height: 44px; } }
 .resume-choice .radio input { accent-color: var(--ink); }
+.resume-one { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--s3) var(--s4); }
+.resume-one-name { display: flex; align-items: flex-start; gap: var(--s2); margin: 0; font-weight: 600; flex: 1 1 16rem; min-width: 0; }
+.resume-one-name .icon { margin-top: 0.15em; color: var(--ink-3); }
+.resume-one .btn { flex: none; }
+@media (pointer: coarse) { .resume-one .btn-sm { min-height: 44px; } }
+@media (max-width: 599px) { .resume-one .btn { width: 100%; } }
 .state-error { border-color: var(--gap); }
 .state-error .h2 { color: var(--gap-ink); }
 .fit-spent { margin-top: var(--s3); }
