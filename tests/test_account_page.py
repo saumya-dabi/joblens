@@ -85,11 +85,13 @@ def _header(html: str) -> str:
 def test_guest_gets_the_redirect_to_connect(tmp_path):
     with _client(tmp_path) as c:
         r = c.get("/account", follow_redirects=False)
-        assert r.status_code == 303 and r.headers["location"].startswith("/connect")
+        assert (
+            r.status_code == 303 and r.headers["location"] == "/signin?next=/account"
+        )  # v3: the sign-in page
         token, _sid = new_guest_session(c.app.state.db)  # a guest session is still a guest
         c.cookies.set("jl_sid", token)
         r = c.get("/account", follow_redirects=False)
-        assert r.status_code == 303 and r.headers["location"].startswith("/connect")
+        assert r.status_code == 303 and r.headers["location"] == "/signin?next=/account"
 
 
 def test_signed_in_sees_email_methods_and_last_sign_in(tmp_path):

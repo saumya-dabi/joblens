@@ -33,6 +33,19 @@ def _connect(tmp_path, **creds) -> str:
     return html.split('<main id="main"', 1)[1].split("</main>", 1)[0]
 
 
+def _dialog(tmp_path, **creds) -> str:
+    """v3: the provider buttons live in the sign-in popup (on every guest page), no longer on the /connect card."""
+    get_settings.cache_clear()
+    web_stats.clear()
+    settings = Settings(
+        PUBLIC_BASE_URL="https://getjoblens.vercel.app/", JOBLENS_DB_PATH=tmp_path / "c.db", **creds
+    )
+    with TestClient(create_app(settings), base_url="https://testserver") as c:
+        html = c.get("/connect").text
+    get_settings.cache_clear()
+    return re.search(r'<dialog id="signin-dialog".*?</dialog>', html, re.S).group(0)
+
+
 ALL = {
     "JOBLENS_GOOGLE_CLIENT_ID": "g-id", "JOBLENS_GOOGLE_CLIENT_SECRET": "g-secret",
     "JOBLENS_GITHUB_CLIENT_ID": "h-id", "JOBLENS_GITHUB_CLIENT_SECRET": "h-secret",
@@ -41,13 +54,13 @@ ALL = {
 
 
 def _provider_button(main: str, pid: str) -> str | None:
-    m = re.search(rf'<a class="btn btn-secondary btn-provider btn-{pid}" href="/auth/login/{pid}\?next=/connect">(.*?)</a>',
+    m = re.search(rf'<a class="btn btn-provider btn-{pid}" href="/auth/login/{pid}\?next=/connect" data-provider="{pid}">(.*?)</a>',
                   main, re.S)  # fmt: skip
     return m.group(1) if m else None
 
 
 def test_connect_provider_buttons_carry_inline_brand_marks(tmp_path):
-    main = _connect(tmp_path, **ALL)
+    main = _dialog(tmp_path, **ALL)
     for pid, name in (("google", "Google"), ("github", "GitHub"), ("linkedin", "LinkedIn")):
         btn = _provider_button(main, pid)
         assert btn, pid
@@ -58,7 +71,7 @@ def test_connect_provider_buttons_carry_inline_brand_marks(tmp_path):
         assert "http" not in svg.group(0).replace('xmlns="http://www.w3.org/2000/svg"', ""), (
             pid
         )  # no external URL
-        assert f"Sign in with {name}" in btn
+        assert f"Continue with {name}" in btn  # v3 R1
     google = re.search(r'<svg class="pmark pmark-google".*?</svg>', main, re.S).group(0)
     for colour in GOOGLE_COLOURS:  # Google's multicolour G (sign-in branding guidelines)
         assert colour.lower() in google.lower(), colour
@@ -68,14 +81,14 @@ def test_connect_provider_buttons_carry_inline_brand_marks(tmp_path):
 @pytest.mark.parametrize("configured", [True, False])
 def test_linkedin_sign_in_shows_iff_configured(tmp_path, configured):
     creds = dict(ALL) if configured else {k: v for k, v in ALL.items() if "LINKEDIN" not in k}
-    main = _connect(tmp_path, **creds)
+    main = _dialog(tmp_path, **creds)
     assert (_provider_button(main, "linkedin") is not None) is configured
     assert ("/auth/login/linkedin" in main) is configured
-    soon = re.search(r'<span class="btn btn-secondary btn-provider btn-linkedin btn-soon" aria-disabled="true">(.*?)</span>\s*</li>',
+    soon = re.search(r'<span class="btn btn-provider btn-linkedin btn-soon" aria-disabled="true">(.*?)</span>\s*</li>',
                      main, re.S)  # fmt: skip
     assert (soon is not None) is (not configured)
     if soon:
-        assert "Sign in with LinkedIn" in soon.group(1) and "coming soon" in soon.group(1).lower()
+        assert "Continue with LinkedIn" in soon.group(1) and "coming soon" in soon.group(1).lower()
     assert _provider_button(main, "google") and _provider_button(main, "github")
 
 
@@ -165,7 +178,7 @@ def test_connect_script_never_says_coming_soon_over_working_buttons():
     working buttons (LinkedIn/Google/GitHub configured)."""
     js = (STATIC / "app.js").read_text()
     body = js.split("function loadProviders", 1)[1].split("var gmailBtn", 1)[0]
-    guard = body.find('querySelector("li[data-provider] a")')
+    guard = body.find('querySelector("#signin-dialog a[data-provider]")')  # v3: the buttons are in the popup
     assert guard != -1 and guard < body.find('pill("auth", "Coming soon")'), body
 
 
@@ -199,7 +212,7 @@ def test_start_ai_opt_out_comes_before_the_upload(tmp_path, chrome):  # noqa: F8
 
 def test_coming_soon_has_one_casing_and_no_unstyled_classes(tmp_path):
     """Review minors: "Coming soon" reads the same on the badge and the script's pills; no class without a rule."""
-    main = _connect(tmp_path)
+    main = _dialog(tmp_path)  # v3: no keys configured: every provider shows the badge in the popup
     assert "Coming soon" in main and "coming soon" not in main
     js = (STATIC / "app.js").read_text()
     assert '"coming soon"' not in js

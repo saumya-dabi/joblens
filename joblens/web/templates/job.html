@@ -185,12 +185,12 @@
         <h2 class="side-h" id="meter-h">Deep checks</h2>
         {% if trial is defined and trial and trial.is_guest and trial.remaining is not none %}
         {{ meter(trial.remaining, GUEST_DAILY_LIMIT|default(3)) }}
-        <p>{{ trial.remaining }} of {{ GUEST_DAILY_LIMIT|default(3) }} left. Resets at midnight UTC. Sign in free for unlimited.</p>
+        <p>{{ trial.remaining }} of {{ GUEST_DAILY_LIMIT|default(3) }} left. Resets at midnight UTC. <a href="/signin?next={{ signin_next|default('/')|urlencode }}" data-signin>Sign in free for unlimited</a>.</p>
         {% elif trial is defined and trial and not trial.is_guest %}
         <p>Unlimited deep checks.</p>
         {% else %}
         {{ meter(GUEST_DAILY_LIMIT|default(3), GUEST_DAILY_LIMIT|default(3)) }}
-        <p>{{ GUEST_DAILY_LIMIT|default(3) }} of {{ GUEST_DAILY_LIMIT|default(3) }} left. Resets at midnight UTC. Sign in free for unlimited.</p>
+        <p>{{ GUEST_DAILY_LIMIT|default(3) }} of {{ GUEST_DAILY_LIMIT|default(3) }} left. Resets at midnight UTC. <a href="/signin?next={{ signin_next|default('/')|urlencode }}" data-signin>Sign in free for unlimited</a>.</p>
         {% endif %}
       </section>
     </aside>

@@ -21,7 +21,7 @@
     <p><a href="{{ n.href }}">Continue the demo</a>, with the fictional resume. It is deleted in <span class="nowrap">{{ n.left }}</span>.</p>
     {%- else %}
     <p><a href="{{ n.href }}">Continue where you left off</a>. Your guest data is deleted in <span class="nowrap">{{ n.left }}</span>.</p>
-    <a class="btn btn-primary btn-sm" href="/connect#signin">Sign in to keep it</a>
+    <a class="btn btn-primary btn-sm" href="/signin?next={{ n.href|urlencode }}" data-signin data-next="{{ n.href }}" data-signin-reason="keep">Sign in to keep it</a>
     {%- endif %}
   </div>
 {%- elif n.kind == "invite" %}
@@ -30,7 +30,7 @@
       <p class="rnote-h" id="note-{{ n.key }}-h"><strong>{{ n.title }}</strong></p>
       <p>{{ n.lead }} Sign in and your profile, saves and tracker are kept until you delete them. It's free, and one click deletes everything.</p>
     </div>
-    <a class="btn btn-secondary btn-sm" href="/connect#signin">Sign in</a>
+    <a class="btn btn-secondary btn-sm" href="/signin?next={{ n.next|urlencode }}" data-signin data-next="{{ n.next }}"{% if n.key == "save" %} data-signin-reason="save"{% endif %}>Sign in</a>
     {{ dismiss(n.key, n.next, "sign-in suggestion") }}
   </div>
 {%- endif %}

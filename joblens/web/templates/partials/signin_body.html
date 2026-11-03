@@ -1,0 +1,26 @@
+{#- v3 sign-in (spec "The sign-in popup"): the body shared by the guest dialog (base.html, an h2) and the /signin page
+    (signin.html, the h1). Needs `signin_providers` ([{id, name, enabled}] in PROVIDERS order) and `signin_next` (a
+    safe relative path, router._signin_next). app.js rewrites the provider links' `next` when a trigger has data-next. -#}
+{%- from "_macros.html" import icon, brand_mark, provider_mark -%}
+{%- set htag = "h1" if signin_page|default(false) else "h2" -%}
+{%- set providers_on = (signin_providers or []) | selectattr("enabled") | list -%}
+<div class="signin-body">
+  {{ brand_mark(cls="brand-mark signin-mark", size=40) }}
+  <{{ htag }} id="signin-h" class="signin-h">Sign in to JobLens</{{ htag }}>
+  <p class="signin-lede">Keep your feed, saves and tracker, and get unlimited deep checks. Free.</p>
+  <ul class="signin-providers" aria-label="Sign-in options">
+    {%- for p in signin_providers or [] %}
+    <li>{% if p.enabled %}<a class="btn btn-provider btn-{{ p.id }}" href="/auth/login/{{ p.id }}?next={{ signin_next|default('/')|urlencode }}" data-provider="{{ p.id }}">{{ provider_mark(p.id) }}<span>Continue with {{ p.name }}</span></a>{% else %}<span class="btn btn-provider btn-{{ p.id }} btn-soon" aria-disabled="true">{{ provider_mark(p.id) }}<span>Continue with {{ p.name }}</span> <span class="badge badge-soon">Coming soon</span></span>{% endif %}</li>
+    {%- endfor %}
+  </ul>
+  {%- if not providers_on %}
+  <p class="hint signin-off">Sign-in isn't switched on yet. Guest mode keeps working; your data stays for 24 hours.</p>
+  {%- endif %}
+  <ul class="signin-promises">
+    <li>{{ icon("check") }}<span>What you did as a guest moves into your account.</span></li>
+    <li>{{ icon("shield") }}<span>We get your name and email. Never a password, never your inbox.</span></li>
+    <li>{{ icon("trash") }}<span>One click deletes everything.</span></li>
+  </ul>
+  <p class="signin-fine">Gmail job-alert sync is separate and optional: turn it on later in <a href="/connect">Connect</a>.</p>
+  <p class="signin-fine signin-legal"><a href="/privacy">Privacy</a> <span aria-hidden="true">·</span> <a href="/terms">Terms</a></p>
+</div>

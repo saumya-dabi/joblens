@@ -538,26 +538,25 @@
 
     /* sign-in providers + Gmail sync */
     function renderProviders(d) {
-      // The buttons (with their inline brand marks) come from the server; the script only hides them once signed in.
+      // v3: the provider buttons live in the sign-in popup (the card's one Sign in button opens it); this card only
+      // shows who is signed in and the Gmail alert connect/sync controls.
       var list = $("providers"), status = $("signin-status");
       var user = d.user;
-      if (user) {
-        Array.prototype.forEach.call(list.querySelectorAll("li[data-provider]"), function (li) { li.hidden = true; });
-      }
       var google = (d.providers || []).filter(function (p) { return p.id === "google"; })[0];
       var anyOn = (d.providers || []).some(function (p) { return p.enabled; });
-      pill("auth", anyOn ? "Live" : "Coming soon", anyOn);
+      var gmailOn = !!(google && google.enabled && google.gmail);
+      pill("auth", gmailOn ? "Live" : "Coming soon", gmailOn);
       if (user) {
         status.innerHTML = "";
         status.appendChild(document.createTextNode("Signed in as " + (user.display_name || user.email || "you") + ". "));
         var out = el("form", { method: "post", action: "/auth/logout", style: "display:inline" }, [el("button", { cls: "btn-link", type: "submit", text: "Sign out" })]);
         status.appendChild(out);
       } else {
-        status.textContent = anyOn ? "Signing in keeps what you did as a guest." : "Sign-in isn't switched on yet. Guest mode keeps working; your data stays for 24 hours.";
+        status.textContent = anyOn ? "" : "Sign-in isn't switched on yet. Guest mode keeps working; your data stays for 24 hours.";
       }
       var gbox = $("gmail-box");
       if (user && user.google_gmail) { gbox.hidden = false; }
-      else if (google && google.enabled && google.gmail && !list.querySelector("[data-gmail-connect]")) {
+      else if (user && gmailOn && !list.querySelector("[data-gmail-connect]")) {
         gbox.hidden = true;
         list.appendChild(el("li", { "data-gmail-connect": "1" }, [el("a", { cls: "btn btn-secondary", href: "/auth/login/google?gmail=1&next=/connect", text: "Connect Gmail alerts (read-only)" })]));
       }
@@ -565,8 +564,8 @@
     function loadProviders() {
       api("GET", "/api/auth/providers").then(function (res) {
         if (res.ok && res.data && res.data.providers) { renderProviders(res.data); return; }
-        // The server already rendered a working button for each configured provider: never contradict it.
-        if ($("providers").querySelector("li[data-provider] a")) { pill("auth", "Live", true); return; }
+        // The server already rendered a working provider button (in the sign-in popup): never contradict it.
+        if (document.querySelector("#signin-dialog a[data-provider]")) { pill("auth", "Live", true); return; }
         pill("auth", "Coming soon");
         $("signin-status").textContent = unavailable(res.status) || res.status === 0 ? "Sign-in isn't available yet. Guest mode keeps working." : "Couldn't load the sign-in options (error " + res.status + ").";
       });
@@ -788,6 +787,62 @@
   }
 
   /* ===== v3 signin (lane A; only this lane edits between these markers; self-register with your own DOMContentLoaded / htmx.onLoad listeners here) ===== */
+  /* The sign-in popup (spec "The sign-in popup", R2). A click on any [data-signin] link is the ONLY way it opens:
+     no load, timer, scroll or HTMX-event opener. Without <dialog> support (or for a guest page without the dialog,
+     e.g. /signin itself) the link simply goes to /signin?next=..., the same body as a page. */
+  (function () {
+    var opener = null;
+    function signinNext(link) {
+      var nxt = link.getAttribute("data-next");
+      if (!nxt) {
+        var m = /[?&]next=([^&#]*)/.exec(link.getAttribute("href") || "");
+        nxt = m ? decodeURIComponent(m[1].replace(/\+/g, " ")) : "";
+      }
+      // same-site relative paths only (the server checks again in /auth/login)
+      if (!nxt || nxt.charAt(0) !== "/" || nxt.charAt(1) === "/" || nxt.charAt(1) === "\\" || nxt.indexOf("/signin") === 0) return "";
+      return nxt;
+    }
+    function setNext(dlg, nxt) {
+      Array.prototype.forEach.call(dlg.querySelectorAll("a[data-provider]"), function (a) {
+        var base = a.getAttribute("href").split("?")[0];
+        a.setAttribute("href", base + "?next=" + encodeURIComponent(nxt).replace(/%2F/g, "/"));
+      });
+    }
+    function setReason(dlg, reason) {
+      var line = dlg.querySelector(".signin-reason");
+      if (!line) return;
+      var copy = reason ? dlg.getAttribute("data-copy-" + reason) : "";
+      line.textContent = copy || "";
+      line.hidden = !copy;
+    }
+    document.addEventListener("click", function (e) {
+      if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+      var link = e.target.closest ? e.target.closest("[data-signin]") : null;
+      var dlg = document.getElementById("signin-dialog");
+      if (!link || !dlg) return;
+      if (typeof dlg.showModal === "function") {
+        e.preventDefault();
+        var nxt = signinNext(link);
+        if (nxt) setNext(dlg, nxt);
+        setReason(dlg, link.getAttribute("data-signin-reason"));
+        opener = link;
+        if (!dlg.open) dlg.showModal();
+        var first = dlg.querySelector("a[data-provider]") || dlg.querySelector(".signin-close button");
+        if (first) first.focus();
+      }
+    });
+    document.addEventListener("DOMContentLoaded", function () {
+      var dlg = document.getElementById("signin-dialog");
+      if (!dlg) return;
+      // a click on the backdrop lands on the dialog element itself (the panel fills the rest)
+      dlg.addEventListener("click", function (e) { if (e.target === dlg) dlg.close("backdrop"); });
+      dlg.addEventListener("close", function () {
+        var back = opener;
+        opener = null;
+        if (back && document.contains(back)) back.focus();
+      });
+    });
+  })();
   /* ===== end v3 signin ===== */
 
   /* ===== v3 feed (lane C; only this lane edits between these markers; self-register with your own DOMContentLoaded / htmx.onLoad listeners here) ===== */

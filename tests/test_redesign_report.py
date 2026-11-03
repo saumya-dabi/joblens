@@ -157,7 +157,9 @@ def test_states_generating_fallback_error_and_limit():
         "You&#39;ve used today&#39;s 3 free deep checks." in lim
         and 'class="panel state limit fit-trial"' in lim
     )
-    assert 'href="/auth/login/google?next=/fit/r1"' in lim and "We never ask for a job-board password." in lim
+    assert (
+        'href="/signin?next=/fit/r1" data-signin' in lim and "We never ask for a job-board password." in lim
+    )
 
 
 def _job_page(**job) -> str:

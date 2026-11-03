@@ -198,6 +198,17 @@ def render(request: Request, name: str, code: int = 200, **ctx: Any) -> HTMLResp
     if uid is not None:
         base["signed_in"] = True
         base["account"] = _account_brief(request, uid)
+    else:
+        # v3 sign-in popup: every guest page carries the dialog; its links come back to this page (path + query).
+        # Never echo an /auth/* URL: its query is an OAuth code and state.
+        query = request.url.query
+        here = (
+            "/"
+            if request.url.path.startswith("/auth/")
+            else request.url.path + ("?" + query if query else "")
+        )
+        base["signin_next"] = _signin_next(here)
+        base["signin_providers"] = _sign_in_providers(request)
     base.update(ctx)
     resp = templates.TemplateResponse(request, name, base, status_code=code)
     # D13: an invitation or welcome line shown now is remembered (jl_notes), so each shows at most once
@@ -313,6 +324,16 @@ def _safe_next(value: str | None, default: str) -> str:
     if value and value.startswith("/") and not value.startswith("//") and "\\" not in value:
         return value
     return default
+
+
+def _signin_next(value: str | None) -> str:
+    """Where a sign-in comes back to: a same-site relative path (auth.api.safe_next), never /signin itself."""
+    from urllib.parse import urlsplit
+
+    from joblens.auth.api import safe_next
+
+    nxt = safe_next(value, "/")
+    return "/" if urlsplit(nxt).path.rstrip("/") == "/signin" else nxt
 
 
 def _saved_map(request: Request, job_ids: list[int]) -> dict[int, str]:
@@ -438,17 +459,17 @@ def _account_methods(request: Request, linked: set[str], last_one: bool) -> list
 
 @router.get("/account", response_class=HTMLResponse)
 def account_page(request: Request):
-    """Spec §7 account page (signed in only; a guest goes to /connect to sign in)."""
+    """Spec §7 account page (signed in only; a guest goes to /signin and comes back here)."""
     sid = _sid(request)
     uid = _session_user_id(request, sid)
     if uid is None:
-        return _redirect("/connect#signin")
+        return _redirect("/signin?next=/account")
     from joblens.auth import store as auth_store
 
     conn = _db(request)
     info = auth_store.user_info(conn, uid)
     if info is None:  # pragma: no cover - a session row always has its user (ON DELETE CASCADE)
-        return _redirect("/connect#signin")
+        return _redirect("/signin?next=/account")
     linked = set(info["providers"])
     row = conn.execute("SELECT MAX(created_at) FROM sessions WHERE user_id = ?", (uid,)).fetchone()
     return render(
@@ -461,6 +482,22 @@ def account_page(request: Request):
         last_sign_in=row[0] if row else None,
         supa_backup=_supa_backup(request),
         counts=profile_store.session_data_counts(conn, sid) if sid else {},
+    )
+
+
+@router.get("/signin", response_class=HTMLResponse)
+def signin_page(request: Request):
+    """v3: the sign-in popup's body as a page (no-JS fallback and direct URL; noindex). Signed in: /account."""
+    sid = _sid(request)
+    if _session_user_id(request, sid) is not None:
+        return _redirect("/account")
+    return render(
+        request,
+        "signin.html",
+        _sid=sid,
+        page="signin",
+        signin_page=True,
+        signin_next=_signin_next(request.query_params.get("next")),
     )
 
 

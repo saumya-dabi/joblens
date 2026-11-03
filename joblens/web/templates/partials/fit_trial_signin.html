@@ -2,6 +2,6 @@
 {%- if trial is defined and trial and trial.is_guest and trial.remaining is not none and trial.remaining <= 0 -%}
 <div class="fit-spent">
   <p class="hint">Sign in (free) for unlimited deep checks, or come back after midnight UTC.</p>
-  {% if trial.providers %}<div class="trial-auth-buttons">{% for p in trial.providers %}<a class="btn btn-secondary btn-sm" href="/auth/login/{{ p.id }}?next={{ path|default('/check') }}">Sign in with {{ p.name }}</a>{% endfor %}</div>{% endif %}
+  {% if trial.providers %}<div class="trial-auth-buttons"><a class="btn btn-primary btn-sm" href="/signin?next={{ path|default('/check')|urlencode }}" data-signin data-next="{{ path|default('/check') }}" data-signin-reason="limit">Sign in</a></div>{% endif %}
 </div>
 {%- endif -%}
