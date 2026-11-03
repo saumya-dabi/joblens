@@ -90,7 +90,8 @@ class FakeProviders:
                 return httpx.Response(
                     200, json={"access_token": f"fake-access-r{self.access_n}", "expires_in": 3599}
                 )
-            if self.token_error or form.get("code") != "fake-code" or not form.get("code_verifier"):
+            pkce_ok = bool(form.get("code_verifier")) != (host == "www.linkedin.com")  # LinkedIn: no PKCE
+            if self.token_error or form.get("code") != "fake-code" or not pkce_ok:
                 return httpx.Response(400, json={"error": self.token_error or "invalid_grant"})
             self.access_n += 1
             body = {
@@ -234,7 +235,11 @@ def test_full_round_trip(tmp_path, monkeypatch, fake, provider):
         q = login(c, provider, "/feed?tab=new")
         assert q["redirect_uri"] == f"{BASE}/auth/callback/{provider}"
         assert q["client_id"] == f"fake-{provider}-client-id"
-        assert q["code_challenge_method"] == "S256" and q["response_type"] == "code"
+        assert q["response_type"] == "code"
+        if provider == "linkedin":  # LinkedIn's web flow rejects PKCE with 401 invalid_client
+            assert "code_challenge" not in q and "code_challenge_method" not in q
+        else:
+            assert q["code_challenge_method"] == "S256"
         assert "client_secret" not in q["_location"]
         state_cookie = c.cookies.get("jl_oauth")
         assert state_cookie and q["state"] not in state_cookie.split(".")[1]
@@ -250,10 +255,13 @@ def test_full_round_trip(tmp_path, monkeypatch, fake, provider):
         # PKCE: the verifier sent to the token endpoint hashes to the challenge sent to the browser
         token_req = next(rq for rq in fake.requests if rq.method == "POST")
         form = {k: v[0] for k, v in parse_qs(token_req.content.decode()).items()}
-        digest = base64.urlsafe_b64encode(hashlib.sha256(form["code_verifier"].encode()).digest()).rstrip(
-            b"="
-        )
-        assert digest.decode() == q["code_challenge"]
+        if provider == "linkedin":
+            assert "code_verifier" not in form
+        else:
+            digest = base64.urlsafe_b64encode(hashlib.sha256(form["code_verifier"].encode()).digest()).rstrip(
+                b"="
+            )
+            assert digest.decode() == q["code_challenge"]
         assert form["redirect_uri"] == f"{BASE}/auth/callback/{provider}"
         assert form["client_secret"] == f"fake-{provider}-client-secret"
         conn = db(c)

@@ -34,6 +34,10 @@ class Provider:
     userinfo_url: str
     scopes: tuple[str, ...]
     auth_params: dict[str, str] = field(default_factory=dict)
+    # LinkedIn's 3-legged web flow does not support PKCE: a code_challenge/code_verifier pair makes its token
+    # endpoint answer 401 invalid_client (live 2026-11-03). The confidential client secret + signed state cookie
+    # still bind the callback to the request.
+    pkce: bool = True
 
 
 GOOGLE = Provider(
@@ -61,6 +65,7 @@ LINKEDIN = Provider(
     "https://www.linkedin.com/oauth/v2/accessToken",
     "https://api.linkedin.com/v2/userinfo",
     ("openid", "profile", "email"),
+    pkce=False,
 )
 PROVIDERS: dict[str, Provider] = {p.id: p for p in (GOOGLE, GITHUB, LINKEDIN)}
 GOOGLE_REVOKE_URL = "https://oauth2.googleapis.com/revoke"
@@ -100,8 +105,7 @@ def authorize_url(
         "client_id": client_id,
         "redirect_uri": redirect,
         "state": state,
-        "code_challenge": challenge,
-        "code_challenge_method": "S256",
+        **({"code_challenge": challenge, "code_challenge_method": "S256"} if p.pkce else {}),
         **p.auth_params,
     }
     if p.id == "google" and gmail:
@@ -129,8 +133,9 @@ def exchange_code(
         "redirect_uri": redirect,
         "client_id": creds[0],
         "client_secret": creds[1],
-        "code_verifier": verifier,
     }
+    if p.pkce:
+        data["code_verifier"] = verifier
     try:
         with http.client() as c:
             resp = c.post(p.token_url, data=data, headers={"Accept": "application/json"})
