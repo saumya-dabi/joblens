@@ -1446,12 +1446,12 @@
  {
   "id": "S13",
   "metric": "OAuth",
-  "value": "google: 2 identities, handshake ok; github: 0 identities, handshake ok; disabled: linkedin",
+  "value": "google: 2 identities, handshake ok; github: 1 identities, handshake ok; linkedin: 1 identities, handshake ok",
   "target": "every provider whose keys exist completes a real sign-in end to end",
-  "pass": false,
+  "pass": true,
   "command": "GET https://getjoblens.vercel.app/api/auth/providers; identities table (live DB, read-only); GET https://getjoblens.vercel.app/auth/login/{p}",
-  "details": "google: enabled=True identities=2 handshake={'status': 302, 'location_host': 'accounts.google.com', 'provider_status': 200, 'provider_final': 'accounts.google.com/v3/signin/identifier', 'ok': True}; github: enabled=True identities=0 handshake={'status': 302, 'location_host': 'github.com', 'provider_status': 200, 'provider_final': 'github.com/login', 'ok': True}; linkedin: enabled=False identities=0 handshake=None",
-  "measured_at": "2026-11-01T22:19:09Z",
+  "details": "google: enabled=True identities=2 handshake={'status': 302, 'location_host': 'accounts.google.com', 'provider_status': 200, 'provider_final': 'accounts.google.com/v3/signin/identifier', 'ok': True}; github: enabled=True identities=1 handshake={'status': 302, 'location_host': 'github.com', 'provider_status': 200, 'provider_final': 'github.com/login', 'ok': True}; linkedin: enabled=True identities=1 handshake={'status': 302, 'location_host': 'www.linkedin.com', 'provider_status': 303, 'provider_final': 'www.linkedin.com/uas/login', 'ok': True}",
+  "measured_at": "2026-11-03T07:35:19Z",
   "data": {
    "providers": [
     {
@@ -1469,7 +1469,7 @@
     {
      "id": "github",
      "enabled": true,
-     "identities": 0,
+     "identities": 1,
      "handshake": {
       "status": 302,
       "location_host": "github.com",
@@ -1480,11 +1480,18 @@
     },
     {
      "id": "linkedin",
-     "enabled": false,
-     "identities": 0
+     "enabled": true,
+     "identities": 1,
+     "handshake": {
+      "status": 302,
+      "location_host": "www.linkedin.com",
+      "provider_status": 303,
+      "provider_final": "www.linkedin.com/uas/login",
+      "ok": true
+     }
     }
    ],
-   "notes": "google: enabled=True identities=2 handshake={'status': 302, 'location_host': 'accounts.google.com', 'provider_status': 200, 'provider_final': 'accounts.google.com/v3/signin/identifier', 'ok': True}; github: enabled=True identities=0 handshake={'status': 302, 'location_host': 'github.com', 'provider_status': 200, 'provider_final': 'github.com/login', 'ok': True}; linkedin: enabled=False identities=0 handshake=None"
+   "notes": "google: enabled=True identities=2 handshake={'status': 302, 'location_host': 'accounts.google.com', 'provider_status': 200, 'provider_final': 'accounts.google.com/v3/signin/identifier', 'ok': True}; github: enabled=True identities=1 handshake={'status': 302, 'location_host': 'github.com', 'provider_status': 200, 'provider_final': 'github.com/login', 'ok': True}; linkedin: enabled=True identities=1 handshake={'status': 302, 'location_host': 'www.linkedin.com', 'provider_status': 303, 'provider_final': 'www.linkedin.com/uas/login', 'ok': True}"
   }
  }
 ]

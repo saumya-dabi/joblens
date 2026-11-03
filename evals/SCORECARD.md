@@ -1,7 +1,7 @@
 # JobLens scorecard (P9)
 
-Generated 2026-11-02T13:50:21Z by `scripts/scorecard.py` against https://getjoblens.vercel.app, git HEAD `1884161 (+uncommitted changes)`.
-**11/13 rows pass.** Targets are fixed by docs/PLAN.md P9; `evals/scorecard.json` has the raw measurements.
+Generated 2026-11-03T07:35:19Z by `scripts/scorecard.py` against https://getjoblens.vercel.app, git HEAD `4bb505d`.
+**12/13 rows pass.** Targets are fixed by docs/PLAN.md P9; `evals/scorecard.json` has the raw measurements.
 
 | # | Metric | Target | Value | Pass | Measured at |
 |---|---|---|---|---|---|
@@ -17,7 +17,7 @@ Generated 2026-11-02T13:50:21Z by `scripts/scorecard.py` against https://getjobl
 | S10 | Ingest health | every live source fetched in its last scheduled run; failed targets < 5% | 12 live sources, failed targets 200/15762 = 1.27% | PASS | 2026-11-01T22:15:53Z |
 | S11 | Alert-parser hold-out accuracy (new hand-labelled holdouts) | >= 90% of fields | 100.0% fields (154/154) over 10 holdouts | PASS | 2026-11-01T22:15:54Z |
 | S12 | Launch readiness | OG/Twitter meta + 1200x630 image, demo with no upload, privacy, terms, favicon, 404, robots.txt, sitemap.xml | 10/10 ok | PASS | 2026-11-01T22:15:58Z |
-| S13 | OAuth | every provider whose keys exist completes a real sign-in end to end | google: 2 identities, handshake ok; github: 0 identities, handshake ok; disabled: linkedin | **FAIL** | 2026-11-01T22:19:09Z |
+| S13 | OAuth | every provider whose keys exist completes a real sign-in end to end | google: 2 identities, handshake ok; github: 1 identities, handshake ok; linkedin: 1 identities, handshake ok | PASS | 2026-11-03T07:35:19Z |
 
 ## Details and commands
 
@@ -33,7 +33,7 @@ Generated 2026-11-02T13:50:21Z by `scripts/scorecard.py` against https://getjobl
 - **S10** `joblens sources --json; journalctl -u joblens-ingest@{feeds,ats,workday} -o json`: failed/total targets per source: himalayas 0/1, themuse 0/1, arbeitnow 0/1, jobicy 0/1, remoteok 0/1, greenhouse 2/4398, lever 0/342, ashby 0/2592, workable 0/4190, recruitee 1/983, smartrecruiters 0/34, workday 197/3218; live but unscheduled (on-demand, not judged): none; runs: feeds 2026-11-01T20:12 (success), ats 2026-11-01T19:20 (success), workday 2026-11-01T00:32 (success)
 - **S11** `parse_alert_email over tests/fixtures/alerts/holdout_p9_*.eml vs .json`: holdout_p9_cutshort_at_company_b64.eml 17/17, holdout_p9_foundit_tracked_qp.eml 17/17, holdout_p9_glassdoor_single_qp.eml 9/9, holdout_p9_hirist_multipart_qp.eml 17/17, holdout_p9_indeed_outlook_fwd.eml 17/17, holdout_p9_instahyre_labels_8bit.eml 17/17, holdout_p9_linkedin_newtemplate_b64.eml 25/25, holdout_p9_naukri_nonalert_profileviews.eml 1/1, holdout_p9_naukri_plaintext_qp.eml 17/17, holdout_p9_wellfound_tagline_qp.eml 17/17
 - **S12** `HTTP checks against https://getjoblens.vercel.app`: og_meta: ok; demo_link: ok; og_image_1200x630_png: ok; privacy: ok; terms: ok; favicon: ok; not_found_page: ok; robots_sitemap_line: ok; sitemap_xml: ok; demo_feed: ok
-- **S13** `GET https://getjoblens.vercel.app/api/auth/providers; identities table (live DB, read-only); GET https://getjoblens.vercel.app/auth/login/{p}`: google: enabled=True identities=2 handshake={'status': 302, 'location_host': 'accounts.google.com', 'provider_status': 200, 'provider_final': 'accounts.google.com/v3/signin/identifier', 'ok': True}; github: enabled=True identities=0 handshake={'status': 302, 'location_host': 'github.com', 'provider_status': 200, 'provider_final': 'github.com/login', 'ok': True}; linkedin: enabled=False identities=0 handshake=None
+- **S13** `GET https://getjoblens.vercel.app/api/auth/providers; identities table (live DB, read-only); GET https://getjoblens.vercel.app/auth/login/{p}`: google: enabled=True identities=2 handshake={'status': 302, 'location_host': 'accounts.google.com', 'provider_status': 200, 'provider_final': 'accounts.google.com/v3/signin/identifier', 'ok': True}; github: enabled=True identities=1 handshake={'status': 302, 'location_host': 'github.com', 'provider_status': 200, 'provider_final': 'github.com/login', 'ok': True}; linkedin: enabled=True identities=1 handshake={'status': 302, 'location_host': 'www.linkedin.com', 'provider_status': 303, 'provider_final': 'www.linkedin.com/uas/login', 'ok': True}
 
 ## How rows are judged
 
