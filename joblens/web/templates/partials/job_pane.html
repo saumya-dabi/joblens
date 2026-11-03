@@ -72,7 +72,7 @@
       {{ score(fit.score if fit else sc.score, "estimate") }}
       <div>
         <h3 class="pane-sub" id="pane-est-h">How the estimate adds up</h3>
-        <p class="hint">{% if fit %}The deep check couldn't cite your resume for this job, so its score stays an estimate.{% else %}Seven signals from the posting and your profile, weighted to 100 points. No AI yet: check it to read it against your resume.{% endif %}</p>
+        <p class="hint">{% if fit %}The deep check couldn't cite your resume for this job, so its score stays an estimate. There are no resume citations because {{ "you turned the AI step off for this upload" if not use_llm else "the AI step was unavailable for this job" }}.{% else %}Seven signals from the posting and your profile, weighted to 100 points. No AI yet: check it to read it against your resume.{% endif %}</p>
       </div>
     </div>
     {{ cbar(sc.components) }}

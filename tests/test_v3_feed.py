@@ -260,3 +260,29 @@ def test_pane_404_partial_is_swapped_in():
     body = m.group(0)
     assert "job-pane" in body and "404" in body
     assert "shouldSwap = true" in body and "isError = false" in body
+
+
+def _fallback_pane(use_llm: bool) -> str:
+    """The pane for a job whose deep check fell back (a fit with no requirements): the score stays an estimate."""
+    job = {
+        "id": 5,
+        "title": "Fictional Data Engineer",
+        "company_name": "Fictional Co",
+        "posted_at": "2026-10-31T12:00:00Z",
+        "apply_url": "https://example.com/jobs/5",
+        "score": {"score": 61, "components": {}, "evidence": {}},
+        "fit": {"score": 61, "requirements": []},
+        "description_text": "Build pipelines.",
+    }
+    return templates.env.get_template("partials/job_pane.html").render(
+        job=job, profile_id=7, saved_status=None, use_llm=use_llm
+    )
+
+
+def test_pane_fallback_says_why_like_the_job_page():
+    """Review Minor 3: the pane's fallback sentence says why there are no citations, the way job.html does."""
+    off = _fallback_pane(use_llm=False)
+    on = _fallback_pane(use_llm=True)
+    assert "you turned the AI step off for this upload" in off and "AI step was unavailable" not in off
+    assert "the AI step was unavailable for this job" in on and "turned the AI step off" not in on
+    assert "couldn't cite your resume for this job, so its score stays an estimate" in on
