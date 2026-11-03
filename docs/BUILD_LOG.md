@@ -575,3 +575,6 @@ to AWS, LinkedIn sign-in, an end-to-end redesign after deep research, and a new 
 - AWS: dedicated t4g.large in ap-south-1 provisioned and bootstrapped; daily EBS snapshots (keep 7), recovery alarms,
   $45 budget; CloudFront VPC origin being created. Cutover target 4 Nov 08:00Z; the public URL does not change.
 - Checkpoint at ~10:15Z: all branches pushed.
+
+## V1 sign-off, 2026-11-03T10:12:48Z
+Cutover to AWS EC2 (Mumbai) behind CloudFront at 09:43Z; Supabase user-data copy + restore on; nightly S3 catalog backup; scorecard 13/13; 4-viewport sweep 220/221. Details: docs/V1_SIGNOFF.md.

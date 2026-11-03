@@ -1,0 +1,42 @@
+# JobLens V1 sign-off (2026-11-03)
+
+Live: https://getjoblens.vercel.app (Vercel brand URL) -> CloudFront `d2csfv4efcx1d0.cloudfront.net` -> EC2
+t4g.large, ap-south-1 (Mumbai), since **2026-11-03 09:43Z**. Oracle VM (`hermes-a1`) no longer serves JobLens.
+
+## Architecture (owner decision 2026-11-03, option 3)
+- **AWS EC2**: app server + the job catalog (SQLite, ~8.7 GB, 970,915 jobs at cutover) on its EBS disk; daily EBS
+  snapshots (keep 7), recovery alarms, SNS alerts.
+- **AWS S3**: `joblens-backups-788575282739` (private, SSE-S3, 7-day lifecycle on `catalog/`); nightly
+  `joblens-s3backup.timer` 21:30Z (consistent snapshot + quick_check + gzip + vectors + manifest).
+- **Supabase** (eu-west-1): durable, field-encrypted copy of signed-in users' data (users, identities, profiles,
+  saved jobs, tracker, fit reports) via the SQLite outbox + `joblens-supa` worker; restore on sign-in ON.
+- **AI**: free Gemini keys only, two Google projects (`gemini` + `gemini2`); Hermes/OmniRoute stays out of public
+  traffic; site-wide 600 calls/day cap, guests 3 deep checks/day.
+
+## Evidence
+| Check | Result | When |
+|---|---|---|
+| Scorecard 13/13 (Oracle, before cutover) | all rows PASS (S1 1907 tests, S3 band 10/10 fallbacks 0, S4 0/50, S13 real Google+GitHub+LinkedIn sign-ins) | 08:02-08:21Z |
+| Scorecard on AWS (S1,S2,S5,S6,S7,S8,S12) | 7/7 PASS: S1 1930 tests, S2 R@10 0.909 MRR 0.736, S5 p95 0.041 s / first feed 2.37 s, S6 Lighthouse 100/100/100/100 (private feed SEO 66 noindex, waived), S7 0 console errors, S8 0 open, S12 10/10; scorecard 13/13 | 10:04-10:12Z |
+| 4-viewport sweep (1440/768/390/375 x 11 pages) on AWS | 220/221; only FAIL = 404 at 1440 "not_blank" heuristic (54 KB PNG; vision-checked: complete, sparse page) | 10:05Z |
+| Cutover data integrity | `PRAGMA quick_check` ok on EC2, jobs 970,915 = Oracle snapshot; vectors 842 files identical; dead lists identical | 09:31-09:40Z |
+| Public pages after cutover | / /jobs/sample /check /privacy /connect /terms /healthz 200, /demo 303, OAuth google/github/linkedin 302 | 09:44Z, 10:03Z |
+| Supabase runbook steps 0-7 | key fingerprints match; migrate + canary; 7/7 live tests; backfill 9 = expected 9; push 9/0 failed; healthz enabled, pending 0, dead 0; verify ok (7 tables local == remote); scratch restore drill ok (3 users, 0 orphans); restore flag on | 09:47-10:03Z |
+| Guest E2E on AWS | landing, upload, feed, deep check 1 PASS; deep check 2 fell back (only one Gemini key on EC2 at the time, fixed in 58bf8a2); re-run blocked by the per-IP daily guest quota (resets 00:00Z) | 09:45Z, 09:50Z |
+
+## Fixed today (commits on main)
+261b0db clock-dependent test; 9eb5df7/328d32e/87bd963/58bf8a2 LLM chain (dead quota + OpenRouter 401 -> two free
+Gemini projects, also on EC2); venv editable install re-pointed from the stale plan-a worktree (ingest/resplit ran old
+code); live resplit (163 false merges -> 0); c313fef S4 scorer rule; d84f41a S13 LinkedIn handshake judge; 4bb505d
+LinkedIn sign-in (no PKCE); 8e13519 44 px touch targets + phone card <= 240 px + compact /saved (sweep 176/221 ->
+220/221); 1263b84 J-loupe extension icons + versioned favicon URLs; b873e98 Supabase pre-enable fixes (migration
+0019); d7b2eb7 nightly S3 backup.
+
+## Open (not blocking V1)
+- Guest E2E deep checks 2-3 on AWS: re-run after 00:00Z (quota); a direct LLM call on EC2 worked (47.5 s on the 5th
+  model while the first four cooled down after the morning's evals).
+- OpenRouter key dead (401): renew to add a third free AI fallback.
+- Check a JD form redesign: moved to the redesign session (hand-off in `joblens-wt/redesign/.superpowers/jdcheck-handoff/`).
+- LinkedIn company page logo is still the old magnifier mark (operator task in the cloud browser).
+- Oracle rollback copy (read-only, services disabled) deleted by one-shot cron `abff90ccee8a` on 2026-11-10 10:00Z if AWS is healthy.
+- Product Hunt launch 2026-11-07 08:01Z; launch gate cron 2aa67f50afc3 (Nov 6 18:00Z).
