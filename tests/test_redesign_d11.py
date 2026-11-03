@@ -235,10 +235,47 @@ def test_phone_card_title_clamps_to_two_lines_and_keeps_the_budget(client, chrom
     show(chrome, f, 390, 844, mobile=True)
     m = chrome.eval("""(() => [...document.querySelectorAll('.job')].slice(0, 3).map(c => {
         const a = c.querySelector('.title a');
-        return {h: c.getBoundingClientRect().height, lines: a.getBoundingClientRect().height /
-                parseFloat(getComputedStyle(a).lineHeight), text: a.textContent.trim()};
+        const cs = getComputedStyle(a);  // the 44 px target pad is padding, not a line of text
+        return {h: c.getBoundingClientRect().height, lines: (a.getBoundingClientRect().height -
+                parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom)) / parseFloat(cs.lineHeight),
+                target: a.getBoundingClientRect().height, text: a.textContent.trim()};
       }))()""")
     for card in m:
         assert card["text"] == LONG_TITLE
         assert card["lines"] <= 2.05, m
         assert card["h"] <= 240, m
+        assert card["target"] >= 43.5, m  # pre-sign-off B: the title link is a 44 px touch target
+
+
+TITLE_70 = (
+    "Senior Product Manager - New Product. Global Legal Tech SaaS. Remote."  # the V-3 card, 2 lines at 390
+)
+
+
+def test_phone_capped_card_with_a_two_line_title_and_wrapped_meta_keeps_the_budget(client, chrome, tmp_path):  # noqa: F811
+    """Pre-sign-off V-3: a capped card with a two-line title (70 characters), a three-gap cap line and a meta row that
+    wraps measured 257-260 px at 390. Every card stays <= 240 px: the cap line runs its tail inline and clamps to two
+    lines, the title clamps to two lines."""
+    html = worst_case_demo(client)
+    html, n = re.subn(
+        r'(<h3 class="title job-title" id="jt-\d+">\s*<a href="/jobs/\d+[^"]*"[^>]*>)[^<]+(</a>)',
+        lambda m: m.group(1) + TITLE_70 + m.group(2),
+        html,
+    )
+    assert n >= 10
+    html = re.sub(
+        r'(<p class="job-co">)[^<]*',
+        r"\1Fictional Legal Tech Holdings International · San Francisco Bay Area, California, United States",
+        html,
+    )
+    f = page_file(html, tmp_path, "feed-390-v3.html")
+    show(chrome, f, 390, 844, mobile=True)
+    m = chrome.eval("""(() => [...document.querySelectorAll('.job')].map(c => {
+        const cap = c.querySelector('.line.cap'), cs = cap && getComputedStyle(cap);
+        return {h: c.getBoundingClientRect().height, capLines: cap ? cap.getBoundingClientRect().height /
+                parseFloat(cs.lineHeight) : 0, meta: c.querySelector('.meta').getBoundingClientRect().height};
+      }))()""")
+    assert any(c["capLines"] for c in m)
+    for c in m:
+        assert c["h"] <= 240, m
+        assert c["capLines"] <= 2.05, m

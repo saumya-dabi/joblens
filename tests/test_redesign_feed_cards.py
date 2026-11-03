@@ -289,12 +289,11 @@ def test_phone_cards_fit_the_budget_with_checked_capped_multi_gap_cards(client, 
       return {
         heights: cards.map(c => c.getBoundingClientRect().height),
         firstTitleTop: document.querySelector('.job .title').getBoundingClientRect().top,
-        clamp: [...document.querySelectorAll('.job .line .ev-text, .job .line.cap .cap-text')].map(el => ({
+        clamp: [...document.querySelectorAll('.job .line .ev-text, .job .line.cap')].map(el => ({
           lines: el.getBoundingClientRect().height / px(el, 'lineHeight'), text: el.textContent.trim() })),
-        tails: [...document.querySelectorAll('.job .line.cap .cap-tail')].map(t => {
-          const r = t.getBoundingClientRect(), p = t.parentElement.getBoundingClientRect();
-          return r.height > 0 && r.bottom <= p.bottom + 0.5 && r.right <= p.right + 0.5;
-        }),
+        // V-3: the cap sentence is whole in the DOM (accessible name), its tail inline in the two-line clamp
+        tails: [...document.querySelectorAll('.job .line.cap')].map(l => /has no line in your resume/.test(l.textContent)
+          && getComputedStyle(l.querySelector('.cap-tail')).display === 'inline'),
         toks: cards.filter(c => c.querySelector('.is-checked')).map(c => {
           const t = c.querySelector('.line .tok');
           if (!t) return null;
@@ -311,22 +310,22 @@ def test_phone_cards_fit_the_budget_with_checked_capped_multi_gap_cards(client, 
     assert all(c["lines"] <= 2.05 for c in m["clamp"]), m["clamp"]
     assert any(len(c["text"]) >= 60 for c in m["clamp"])
     assert m["toks"] and all(m["toks"]), "a checked card lost its token"
-    # the clamp shortens the requirement, never the sentence: "has no line in your resume, and 2 more." stays
+    # V-3: the cap line is one sentence clamped to two lines; the full sentence stays in the DOM
     assert m["tails"] and all(m["tails"]), m["tails"]
 
 
 def test_phone_cap_line_clamps_the_requirement_to_two_lines_not_a_few_characters(client, chrome, tmp_path):  # noqa: F811
     """RA-5 (review fix): on phones the cap line's requirement wraps and clamps to two lines (CSS line clamp), so a
     60+ character must-have still reads as one ("Experience taking machine-learning products to market..."), not
-    "Experience taking ma..." cut on line 1. The sentence's tail ("has no line in your resume, and 2 more.") stays
-    whole below it."""
+    "Experience taking ma..." cut on line 1. V-3: the whole cap sentence (lead, requirement, tail inline) is the clamp
+    box, so a capped card with a two-line title stays inside the 240 px budget."""
     f = page_file(worst_case_demo(client), tmp_path, "feed-390-cap.html")
     show(chrome, f, 390, 844, mobile=True)
     caps = chrome.eval("""(() => [...document.querySelectorAll('.job .line.cap')].map(line => {
       const req = line.querySelector('.cap-req');
       let box = req;
-      while (box && box !== line && getComputedStyle(box).webkitLineClamp !== '2') box = box.parentElement;
-      const clamp = box && box !== line ? box : null;
+      while (box && box !== line.parentElement && getComputedStyle(box).webkitLineClamp !== '2') box = box.parentElement;
+      const clamp = box && box !== line.parentElement ? box : null;  // V-3: the cap line itself is the clamp box
       const lh = clamp ? parseFloat(getComputedStyle(clamp).lineHeight) : 0;
       return {
         text: req.textContent.trim(),

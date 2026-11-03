@@ -1,6 +1,7 @@
 {#- Saved (DESIGN.md v2 Saved, RA-15): the compact card: the shared score block (estimate or checked, the cap on its
     bar) and at most one evidence line from partials/fit_badge.html, the title link, company · place, the meta row, then
-    the stage select, the note and Remove. Every control is a real button or select. -#}
+    one compact row: the stage select (saves on change), the note behind a disclosure, and Remove (V-4). Every control
+    is a real button or select. -#}
 {% from "_macros.html" import icon, source_text %}
 {% if r %}
 {%- set closed = r.closed -%}
@@ -20,32 +21,38 @@
       <p class="job-co">{{ r.company_name }}{% if r.location_raw %} · {{ r.location_raw }}{% endif %}</p>
       <p class="meta">
         <span class="age">{{ ("Closed " ~ age_label(r.closed_at)) if closed else ("Posted " ~ age_label(r.posted_at) if r.posted_at else "Date not stated") }}</span>
-        <span>{{ STATUS_LABELS[r.status] }} {{ age_label(r.updated_at) }}</span>
+        <span>Updated {{ age_label(r.updated_at) }}</span>
         {% if r.pay is defined %}<span>{{ r.pay or "Pay not stated" }}</span>{% endif %}
         {% if r.sources %}{{ source_text(r.sources) }}{% endif %}
       </p>
     </div>
   </article>
-  <form class="scard-edit" method="post" action="/tracker/{{ r.job_id }}" hx-patch="/tracker/{{ r.job_id }}" hx-target="#saved-row-{{ r.job_id }}" hx-swap="outerHTML">
-    <input type="hidden" name="next" value="/saved">
-    <div class="field">
+  {#- V-4: one compact row (stage select + Note + Remove). The select saves on change (the Move button is the
+      no-script fallback, hidden when the script runs, as on the tracker); the note sits behind a disclosure. -#}
+  <div class="scard-bar">
+    <form class="scard-stage" method="post" action="/tracker/{{ r.job_id }}" hx-patch="/tracker/{{ r.job_id }}" hx-trigger="change" hx-target="#saved-row-{{ r.job_id }}" hx-swap="outerHTML">
+      <input type="hidden" name="next" value="/saved">
       <label for="ss-{{ r.job_id }}">Stage</label>
-      <select id="ss-{{ r.job_id }}" name="status">
+      <select id="ss-{{ r.job_id }}" name="status"{% if focus is defined and focus == "stage" %} data-autofocus{% endif %}>
         {% for s in statuses %}<option value="{{ s }}"{% if s == r.status %} selected{% endif %}>{{ STATUS_LABELS[s] }}</option>{% endfor %}
       </select>
-    </div>
-    <div class="field field-grow">
-      <label for="sn-{{ r.job_id }}">Note</label>
-      <textarea id="sn-{{ r.job_id }}" name="note" rows="1" maxlength="2000" placeholder="Referral, recruiter, next step…">{{ r.note or "" }}</textarea>
-    </div>
-    <div class="scard-actions">
-      <button class="btn btn-secondary btn-sm" type="submit">Save changes</button>
-    </div>
-  </form>
-  <form class="scard-remove" method="post" action="/tracker/{{ r.job_id }}" hx-post="/tracker/{{ r.job_id }}" hx-target="#saved-row-{{ r.job_id }}" hx-swap="outerHTML">
-    <input type="hidden" name="action" value="remove"><input type="hidden" name="next" value="/saved">
-    <button class="btn-link btn-remove" type="submit">{{ icon("trash", cls="icon-xs") }} Remove<span class="visually-hidden"> {{ r.title }}</span></button>
-  </form>
+      <button class="btn btn-secondary btn-sm js-hide" type="submit">Move<span class="visually-hidden"> {{ r.title }}</span></button>
+    </form>
+    <details class="scard-note"{% if focus is defined and focus == "note" %} open{% endif %}>
+      <summary>{{ "Edit note" if r.note else "Add a note" }}<span class="visually-hidden"> for {{ r.title }}</span></summary>
+      <form class="scard-note-form" method="post" action="/tracker/{{ r.job_id }}" hx-patch="/tracker/{{ r.job_id }}" hx-target="#saved-row-{{ r.job_id }}" hx-swap="outerHTML">
+        <input type="hidden" name="next" value="/saved">
+        <label class="visually-hidden" for="sn-{{ r.job_id }}">Note for {{ r.title }}</label>
+        <textarea id="sn-{{ r.job_id }}" name="note" rows="2" maxlength="2000" placeholder="Referral, recruiter, next step…">{{ r.note or "" }}</textarea>
+        <button class="btn btn-secondary btn-sm" type="submit">Save note</button>
+      </form>
+    </details>
+    <form class="scard-remove" method="post" action="/tracker/{{ r.job_id }}" hx-post="/tracker/{{ r.job_id }}" hx-target="#saved-row-{{ r.job_id }}" hx-swap="outerHTML">
+      <input type="hidden" name="action" value="remove"><input type="hidden" name="next" value="/saved">
+      <button class="btn-link btn-remove" type="submit">{{ icon("trash", cls="icon-xs") }} Remove<span class="visually-hidden"> {{ r.title }}</span></button>
+    </form>
+  </div>
+  {% if r.note %}<p class="scard-note-text">{{ r.note }}</p>{% endif %}
 </li>
 {% else %}
 <li class="scard scard-gone" id="saved-row-{{ job_id }}">Removed.</li>

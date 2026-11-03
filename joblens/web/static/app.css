@@ -764,13 +764,21 @@ progress::-moz-progress-bar { background: var(--ink); border-radius: 999px; }
 .scard { background: var(--paper); border: 1px solid var(--rule); border-radius: 10px; overflow: hidden; min-width: 0; }
 .scard > .job { border-top: 0; padding: 16px 20px 14px; }
 .scard .job .title { font-size: 1.0625rem; }
-.scard-edit { display: grid; grid-template-columns: 11rem minmax(0, 1fr) auto; gap: var(--s2) var(--s4); align-items: end;
-  margin: 0; padding: 12px 20px 8px; border-top: 1px solid var(--rule); background: var(--ground); }
-.scard-edit .field { margin: 0; }
-.scard-edit label { font-size: 0.875rem; font-weight: 600; }
-.scard-edit textarea { min-height: 44px; resize: vertical; }
-.scard-actions { display: flex; gap: var(--s2); }
-.scard-remove { margin: 0; padding: 0 20px 10px; background: var(--ground); }
+/* V-4: one compact row under the card: "Stage [select]", the note disclosure, Remove at the end; an open note takes
+   the full width below. The saved note itself shows as one clamped line. */
+.scard-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 4px var(--s4); margin: 0; padding: 6px 20px;
+  border-top: 1px solid var(--rule); background: var(--ground); }
+.scard-stage { display: flex; align-items: center; gap: var(--s2); margin: 0; }
+.scard-stage label { font-size: 0.875rem; font-weight: 600; }
+.scard-stage select { width: auto; min-width: 9.5rem; }
+.scard-note summary { display: inline-flex; align-items: center; min-height: 44px; cursor: pointer; color: var(--ink-2);
+  font-size: 0.9375rem; text-decoration: underline; text-underline-offset: 0.2em; }
+.scard-note[open] { order: 4; flex-basis: 100%; }
+.scard-note-form { display: flex; flex-wrap: wrap; align-items: flex-end; gap: var(--s2); padding-bottom: var(--s2); }
+.scard-note-form textarea { flex: 1 1 16rem; min-height: 44px; resize: vertical; }
+.scard-remove { margin: 0 0 0 auto; }
+.scard-note-text { margin: 0; padding: 0 20px 8px; background: var(--ground); color: var(--ink-2); font-size: 0.875rem;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .scard-gone { padding: var(--s4) var(--s5); color: var(--ink-3); }
 .saved-count { margin: 0 0 var(--s3); color: var(--ink-2); font-size: 0.9375rem; }
 .saved-count strong { color: var(--ink); }
@@ -906,7 +914,6 @@ progress::-moz-progress-bar { background: var(--ink); border-radius: 999px; }
 }
 @media (max-width: 720px) {
   .btn-sm { min-height: 44px; }
-  .scard-edit { grid-template-columns: minmax(0, 1fr); }
   .also ul { columns: 1; }
   .prose .promises { grid-template-columns: 1fr; }
 }
@@ -916,7 +923,11 @@ progress::-moz-progress-bar { background: var(--ink); border-radius: 999px; }
   .upload-drop { padding: var(--s6) var(--s4); }
   .upload-drop .upload-btn { width: 100%; justify-content: center; }
   .scard > .job { padding: 14px 16px 12px; }
-  .scard-edit, .scard-remove { padding-inline: 16px; }
+  .scard-bar, .scard-note-text { padding-inline: 16px; }
+  .scard-bar { column-gap: 10px; padding-block: 2px; }
+  .scard-stage select { min-width: 0; width: 8.5rem; }
+  /* phones: the select keeps its "Stage" label for assistive tech; the visible word goes so the row fits 390 px */
+  .scard-stage label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
   .upload-foot .btn { width: 100%; }
   .connect-paper { padding-block: var(--s6) var(--s5); }
   .connect-band { margin-bottom: var(--s4); }
@@ -1019,7 +1030,8 @@ progress::-moz-progress-bar { background: var(--ink); border-radius: 999px; }
   .job .title { font-size: 1.0625rem; line-height: 1.25; }
   .job .title a { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow: hidden; }
   .job .co, .job .job-co { font-size: 0.9375rem; line-height: 1.3; }
-  .job .meta { gap: 0 8px; margin-top: 2px; font-size: 0.8125rem; line-height: 1.4; }
+  .job .job-co { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .job .meta { gap: 0 8px; margin-top: 2px; font-size: 0.8125rem; line-height: 1.3; }
   .job .meta .src { display: none; }
   .job .line { grid-column: 1 / -1; font-size: 0.9375rem; line-height: 1.3; margin-top: 4px; }
   .job .line + .line { margin-top: 2px; }
@@ -1029,8 +1041,10 @@ progress::-moz-progress-bar { background: var(--ink); border-radius: 999px; }
   .job .cite-q { display: none; }
   .job .ev-line { display: flex; align-items: flex-start; gap: 8px; }
   .job .ev-line .ev-text { flex: 1 1 auto; min-width: 0; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow: hidden; }
-  .job .line.cap .cap-text { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow: hidden; }
-  .job .line.cap .cap-tail { display: block; }
+  /* V-3: the cap line is one sentence clamped to two lines (lead, requirement and tail inline), so a capped card
+     with a two-line title and a wrapped meta row stays inside the 240 px budget; the job page has the full list */
+  .job .line.cap { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow: hidden; }
+  .job .line.cap .cap-text, .job .line.cap .cap-tail { display: inline; }
   .job .ev-line .tok-wrap { flex: none; }
   .job .line .tok::after { inset: -13px -6px; }
   .job-card { display: contents; }
@@ -1097,3 +1111,31 @@ progress::-moz-progress-bar { background: var(--ink); border-radius: 999px; }
   .rnote .btn-sm { min-height: 44px; }
 }
 /* end wave 5: notes */
+
+/* ---------- pre-sign-off fixes B: target sizes (WCAG 2.5.8 >= 24 px everywhere; >= 44 px on coarse pointers) ----------
+   Standalone links get a real box (inline-flex + min-height), never a bigger font. Card titles get a 24 px top pad
+   pulled back by a negative margin: the link's own box (and hit area) reaches 44 px with no change to the layout. */
+.demo-strip .wrap > a, .banner-demo .demo-banner-cta, .connect-jump a, .connect-foot a, .page-home .intro-link a,
+.page-head .edit, .job-page .crumbs a, .rail .row a { display: inline-flex; align-items: center; min-height: 24px; }
+.page-head .edit { text-decoration: underline; text-underline-offset: 3px; }  /* V-6: it reads as a link */
+.job .title a { padding-block: 12px; margin-block: -12px; }
+@media (min-width: 601px) { .job .title a { display: inline-block; } }
+.job .action { position: relative; z-index: 1; }  /* the title's pad never covers Save */
+/* phones: the title clamps to two lines (overflow hidden), so the pad goes on top only and never shows a third line */
+@media (max-width: 600px) { .job .title a { padding: 23px 0 0; margin: -23px 0 0; } }
+.connect-tool summary { padding-block: 10px; cursor: pointer; }
+@media (pointer: coarse) {
+  .footer-links a, .demo-strip .wrap > a, .banner-demo .demo-banner-cta, .connect-jump a, .connect-foot a,
+  .page-home .intro-link a, .page-head .edit, .job-page .crumbs a, .rail .row a, .tabs a, .also summary, a.badge,
+  .quiet-link { min-height: 44px; min-width: 44px; }
+  .footer-links a { justify-content: center; }
+  .btn-quiet, .btn-sm, .btn-link { min-height: 44px; }
+  .icon-btn { width: 44px; height: 44px; }
+  .fchip { height: 44px; }
+  .fcheck, .check { min-height: 44px; }
+  .fgroup select { min-height: 44px; }
+  .demo-strip .wrap, .banner-demo .wrap { padding-block: 0; min-height: 44px; }
+  .footer-links { gap: 0 16px; }
+  .connect-file label { display: flex; align-items: center; min-height: 44px; }
+}
+@media (pointer: coarse) and (min-width: 601px) { .job { grid-template-columns: 84px minmax(0, 1fr) 44px; } }

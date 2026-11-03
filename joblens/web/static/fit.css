@@ -136,6 +136,7 @@
 .resume-choice { border: 1px solid var(--rule); border-radius: var(--r-sm); padding: var(--s3) var(--s4) var(--s2); margin: 0; background: var(--ground); }
 .resume-choice legend { font-weight: 700; padding: 0 var(--s1); }
 .resume-choice .radio { display: flex; gap: var(--s2); align-items: baseline; margin: var(--s1) 0; min-height: 32px; }
+@media (pointer: coarse) { .resume-choice .radio { align-items: center; min-height: 44px; } }
 .resume-choice .radio input { accent-color: var(--ink); }
 .state-error { border-color: var(--gap); }
 .state-error .h2 { color: var(--gap-ink); }
