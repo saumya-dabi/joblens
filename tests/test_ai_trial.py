@@ -142,9 +142,13 @@ def test_purge_old_usage():
 def test_default_models_has_no_omniroute():
     from joblens.llm import DEFAULT_MODELS
 
-    assert "omniroute" not in DEFAULT_MODELS
-    assert "gemini" in DEFAULT_MODELS
-    assert "openrouter" in DEFAULT_MODELS
+    assert (
+        "omniroute" not in DEFAULT_MODELS
+    )  # Saumya 2026-11-03: AI stays on free Gemini keys, never Hermes's gateway
+    assert "gemini:" in DEFAULT_MODELS and "gemini2:" in DEFAULT_MODELS  # two free Google projects
+    assert (
+        "openrouter" not in DEFAULT_MODELS
+    )  # its key is dead (401 "User not found"); re-add only with a live key
 
 
 def test_all_cooling_method():
