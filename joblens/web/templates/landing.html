@@ -2,12 +2,12 @@
 {% from "_macros.html" import icon, verdict, token, score %}
 {% block title %}JobLens: every job board, ranked by the lines in your resume{% endblock %}
 {% block main %}
-{#- DESIGN.md v2 "Cited" (DR-024), prototype docs/design/prototype-2/landing.html. Two grounds only: paper bands, then
-    the ink close band and footer. Every person, company and number in the specimen and the comparison is fictional
-    static copy (RD13); the counts in "Where the jobs come from" come from the live index stats (RD12). -#}
+{#- DESIGN.md v2 "Cited" (DR-024), v3 landing (plan Task B). Two grounds only: paper bands, then the ink close band and
+    footer. Every person, company and number in the product window and the comparison is fictional static copy (RD13);
+    the counts in "Where the jobs come from" come from the live index stats (RD12). -#}
 <section class="hero" aria-labelledby="hero-h"><div class="wrap hero-grid">
-  <h1 id="hero-h">Every job board, ranked by the lines in your resume.</h1>
-  <div class="hero-side">
+  <div class="hero-copy">
+    <h1 id="hero-h">Every job board, ranked by the lines in your resume.</h1>
     <p class="lede">Upload your resume once. JobLens ranks open roles from career pages, job boards and your own alert emails, and every credited point cites the line that earned it.</p>
     <form class="actions" id="hero-upload" method="post" action="/start" enctype="multipart/form-data" data-autosubmit>
       {#- RD-D11-2 (as RD-B4-1 on /start): picking a file submits at once, so the AI-step opt-out comes first in DOM,
@@ -28,38 +28,40 @@
       <p class="fineprint" id="hero-fine">No account needed. PDF, DOCX or TXT up to 5 MB. Guest data is deleted after 24 hours.</p>
     </form>
   </div>
-  <div class="specimen" id="specimen" role="group" aria-label="Example result, annotated. Fictional resume, fictional job.">
-    <div class="spec-card" aria-hidden="true"></div>
-    <div class="sp sp-head"><div class="cardhead">
-      <div>
-        <p class="spec-title">Senior Product Manager, Payments</p>
-        <p class="spec-co">Kestrel Pay · Bengaluru · Hybrid</p>
-        <p class="meta-row"><span>3 days ago</span><span>Applicants not shared</span><span>₹40–52 LPA</span><span>via Greenhouse</span></p>
-      </div>
-      <div class="cardhead-score">{{ score(69, "checked", cap=69) }}<sup class="fn" aria-hidden="true">1</sup></div>
-      <span class="caplabel" aria-hidden="true">cap 69<sup class="fn">2</sup></span>
-    </div></div>
-    <div class="notes-head">
-      <p class="note n1"><span class="fn" aria-hidden="true">1</span><b>One score, with its state.</b> Checked means the posting was read requirement by requirement. Until then the score says estimate.</p>
-      <p class="note n2"><span class="fn" aria-hidden="true">2</span><b>The cap sits on the same bar.</b> One missing must-have holds the score at 69, whatever the rest adds up to.</p>
-    </div>
-    <div class="sp sp-ev"><div class="ev">
-      <p class="ev-head">{{ verdict("strong") }}<span class="ev-req">SQL for self-serve analysis</span></p>
-      <p class="ev-quote"><q>Wrote the SQL behind the weekly self-serve funnel dashboard used by 6 teams.</q>&nbsp;{{ token("L4", "Wrote the SQL behind the weekly self-serve funnel dashboard used by 6 teams.", source="Brightline Health, 2021–2025", href="#specimen") }}<sup class="fn" aria-hidden="true">3</sup></p>
-    </div></div>
-    <p class="note n3"><span class="fn" aria-hidden="true">3</span><b>Every credited point cites a line.</b> [L4] is line 4 of your resume; hover or focus it to read the line.</p>
-    <div class="sp sp-gap"><div class="ev">
-      <p class="ev-head">{{ verdict("gap") }}<span class="ev-req">PCI DSS compliance</span><sup class="fn" aria-hidden="true">4</sup></p>
-      <p class="ev-capline"><b>Capped at 69.</b> No line in your resume supports this must-have.</p>
-    </div></div>
-    <p class="note n4"><span class="fn" aria-hidden="true">4</span><b>Gaps are said plainly.</b> A requirement with no line behind it earns nothing.</p>
-    <p class="specimen-caption">Example result. Fictional resume (Alex Rivera, product manager), fictional job.</p>
-    <ol class="fnotes">
-      <li><span class="fn" aria-hidden="true">1</span><span><b>One score, with its state.</b> Checked means the posting was read requirement by requirement; before that it says estimate.</span></li>
-      <li><span class="fn" aria-hidden="true">2</span><span><b>The cap sits on the same bar.</b> One missing must-have holds the score at 69.</span></li>
-      <li><span class="fn" aria-hidden="true">3</span><span><b>Every credited point cites a line.</b> [L4] is line 4 of your resume.</span></li>
-      <li><span class="fn" aria-hidden="true">4</span><span><b>Gaps are said plainly.</b> No line behind it, no points.</span></li>
+  {#- The product window: three compact rows drawn like the feed cards (shown score, best first), fictional. Only the
+      tokens are links (they open on hover and focus); titles are plain text, the example goes nowhere. #}
+  <div class="hero-window" role="group" aria-label="Example ranked feed, fictional">
+    <p class="hw-head"><span class="hw-dot" aria-hidden="true"></span><b>Your ranked jobs</b><span>610 match</span></p>
+    <ol class="hw-list">
+      <li class="hw-row">
+        {{ score(86, "checked") }}
+        <div class="hw-body">
+          <p class="hw-title">Product Manager, Growth</p>
+          <p class="hw-co">Northwind · Bengaluru · Hybrid</p>
+          <p class="hw-meta"><span>2 days ago</span><span>₹34–44 LPA</span><span>via Lever</span></p>
+          <p class="hw-line">{{ verdict("strong") }} <span class="req">SQL for self-serve analysis</span> <span class="sep" aria-hidden="true">·</span> <q>Wrote the SQL behind the weekly self-serve funnel dashboard used by 6 teams.</q>&nbsp;{{ token("L4", "Wrote the SQL behind the weekly self-serve funnel dashboard used by 6 teams.", source="Brightline Health, 2021–2025", href="#how") }}</p>
+        </div>
+      </li>
+      <li class="hw-row">
+        {{ score(69, "checked", cap=CAP_ONE_GAP) }}
+        <div class="hw-body">
+          <p class="hw-title">Senior Product Manager, Payments</p>
+          <p class="hw-co">Kestrel Pay · Bengaluru · Hybrid</p>
+          <p class="hw-meta"><span>3 days ago</span><span>₹40–52 LPA</span><span>via Greenhouse</span></p>
+          <p class="hw-line hw-cap">{{ verdict("gap") }} Capped at {{ CAP_ONE_GAP }}: <span class="req">PCI DSS compliance</span> has no line in your resume.</p>
+        </div>
+      </li>
+      <li class="hw-row">
+        {{ score(58, "estimate") }}
+        <div class="hw-body">
+          <p class="hw-title">Product Manager, Platform</p>
+          <p class="hw-co">Halcyon · Remote</p>
+          <p class="hw-meta"><span>5 days ago</span><span>via Ashby</span></p>
+          <p class="hw-line hw-est">Closest overlap: SQL, A/B testing, onboarding funnels.</p>
+        </div>
+      </li>
     </ol>
+    <p class="hw-caption">Example: the ranked feed for Alex Rivera, product manager. Fictional resume, fictional jobs.</p>
   </div>
 </div></section>
 
@@ -104,23 +106,41 @@
 </div></section>
 
 {%- set signals = view.COMPONENTS|length %}
-{%- set top = view.COMPONENTS|map(attribute=2)|max %}
-<section class="band" id="how" aria-labelledby="points-h"><div class="wrap split">
-  <div>
-    <h2 id="points-h">How the 100 points split</h2>
-    <p class="intro">Before a deep check, a job's score is an estimate built from {{ signals }} signals in the posting and your profile.</p>
-    <p class="deep-note"><b>Then the deep check reads the posting.</b> <span>It lists the requirements and looks for a line in your resume behind each one. Must-haves count double. A strong line earns full credit, a partial line half, a gap nothing. One missing must-have caps the score at {{ CAP_ONE_GAP }}; two or more cap it at {{ CAP_MULTI_GAP }}. The score's state changes from estimate to checked.</span></p>
-  </div>
-  <table class="points">
-    <caption>The estimate: {{ signals }} signals, {{ view.COMPONENTS|sum(attribute=2) }} points</caption>
-    <thead class="visually-hidden"><tr><th scope="col">Signal</th><th scope="col">What it measures</th><td></td><th scope="col">Points</th></tr></thead>
-    <tbody>
+{%- set total = view.COMPONENTS|sum(attribute=2) %}
+<section class="band" id="how" aria-labelledby="points-h"><div class="wrap">
+  <h2 id="points-h">How the 100 points split</h2>
+  <p class="intro">Before a deep check, a job's score is an estimate built from {{ signals }} signals in the posting and your profile.</p>
+  {#- One stacked bar, the signals in the table's order, in ink tints; the table below carries the same numbers for
+      assistive tech, so the bar and its legend are aria-hidden. #}
+  <div class="pbar-wrap" aria-hidden="true">
+    <div class="pbar-stack">{% for key, label, w, help in view.COMPONENTS %}<span class="pseg pseg-{{ key }}" style="--w: {{ (100 * w / total)|round(2) }}%"></span>{% endfor %}</div>
+    <ol class="pbar-legend">
       {%- for key, label, w, help in view.COMPONENTS %}
-      <tr><th scope="row">{{ label }}</th><td class="help">{{ help }}</td><td class="pbar" aria-hidden="true"><span class="pb" style="width: {{ (100 * w / top)|round|int }}%"></span></td><td class="pts">{{ w }}</td></tr>
+      <li style="--w: {{ (100 * w / total)|round(2) }}%"><span class="psw pseg-{{ key }}"></span><span class="pl">{{ label }}</span><span class="pn">{{ w }}</span></li>
       {%- endfor %}
-    </tbody>
-    <tfoot><tr><th scope="row" colspan="3">Total</th><td class="pts">{{ view.COMPONENTS|sum(attribute=2) }}</td></tr></tfoot>
-  </table>
+    </ol>
+  </div>
+  <div class="how-grid">
+    <table class="points">
+      <caption>The estimate: {{ signals }} signals, {{ total }} points</caption>
+      <thead class="visually-hidden"><tr><th scope="col">Signal</th><th scope="col">What it measures</th><th scope="col">Points</th></tr></thead>
+      <tbody>
+        {%- for key, label, w, help in view.COMPONENTS %}
+        <tr><th scope="row">{{ label }}</th><td class="help">{{ help }}</td><td class="pts">{{ w }}</td></tr>
+        {%- endfor %}
+      </tbody>
+      <tfoot><tr><th scope="row" colspan="2">Total</th><td class="pts">{{ total }}</td></tr></tfoot>
+    </table>
+    <div class="deep-check">
+      <h3 id="dc-h">Then the deep check reads the posting</h3>
+      <p class="dc-intro">The score's state changes from estimate to checked. For each requirement:</p>
+      <ol class="dc-steps" aria-labelledby="dc-h">
+        <li class="dc-step"><span class="dc-n" aria-hidden="true">1</span><p><b>A requirement from the posting.</b> <span class="dc-ex">SQL for self-serve analysis, a must-have. Must-haves count double.</span></p></li>
+        <li class="dc-step"><span class="dc-n" aria-hidden="true">2</span><p><b>The line in your resume behind it.</b> <span class="dc-ex"><q>Wrote the SQL behind the weekly self-serve funnel dashboard used by 6 teams.</q>&nbsp;{{ token("L4", "Wrote the SQL behind the weekly self-serve funnel dashboard used by 6 teams.", source="Brightline Health, 2021–2025", href="#how") }}</span></p></li>
+        <li class="dc-step"><span class="dc-n" aria-hidden="true">3</span><p><b>Points, or a cap.</b> <span class="dc-ex">A strong line earns full credit, a partial line half, a gap nothing. One missing must-have caps the score at {{ CAP_ONE_GAP }}; two or more cap it at {{ CAP_MULTI_GAP }}.</span></p></li>
+      </ol>
+    </div>
+  </div>
 </div></section>
 
 <section class="band" aria-labelledby="src-h"><div class="wrap">
@@ -136,7 +156,12 @@
   </div>
   <p class="sync">{% if stats.updated_at %}<span>Synced {{ age_label(stats.updated_at) }}</span>{% endif %}<span>Live from the JobLens index.</span></p>
   {%- if stats.sources %}
-  <p class="sources"><b>Live sources:</b> {% for s in stats.sources %}{{ source_label(s) }}{% if not loop.last %}, {% endif %}{% endfor %}.</p>
+  <h3 class="src-label" id="src-list-h">Live sources</h3>
+  <ul class="src-chips" aria-labelledby="src-list-h">
+    {%- for s in stats.sources %}
+    <li>{{ source_label(s) }}</li>
+    {%- endfor %}
+  </ul>
   {%- endif %}
   {%- else %}
   <p class="sync">Index counts are unavailable right now. The feed still works.</p>

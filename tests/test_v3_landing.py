@@ -70,7 +70,9 @@ def test_hero_actions_sit_under_the_headline(client, chrome, tmp_path):  # noqa:
             assert abs(m[k]["left"] - m["h1"]["left"]) <= 1, (w, k, m)
         assert m["h1"]["bottom"] <= m["lede"]["top"] < m["ai"]["top"], (w, m)
         assert m["ai"]["bottom"] <= m["up"]["top"] + 0.5, (w, m)  # RD-D11-2 visual order
-        assert m["up"]["bottom"] <= m["fine"]["top"] + 0.5 and m["demo"]["bottom"] <= m["fine"]["top"] + 0.5, (w, m)
+        assert (
+            m["up"]["bottom"] <= m["fine"]["top"] + 0.5 and m["demo"]["bottom"] <= m["fine"]["top"] + 0.5
+        ), (w, m)
         assert m["sw"] <= w, (w, m)
         if w == 1440:
             assert abs(m["demo"]["top"] - m["up"]["top"]) <= 1, m  # both actions side by side
@@ -109,7 +111,9 @@ def test_hero_shows_a_product_window_with_three_rows(client):  # noqa: F811
     assert nums == sorted(nums, reverse=True), nums  # feed order = shown score
     cap = re.search(r'<p class="hw-caption">(.*?)</p>', win, re.S)
     assert cap and "Example" in cap.group(1) and "fictional" in cap.group(1) and "Alex Rivera" in cap.group(1)
-    assert "<a " not in "".join(re.sub(r'<a class="tok"[^>]*>', "", r) for r in rows)  # only the tokens are links
+    assert "<a " not in "".join(
+        re.sub(r'<a class="tok"[^>]*>', "", r) for r in rows
+    )  # only the tokens are links
 
 
 def test_landing_has_no_null_meta(client):  # noqa: F811
@@ -155,7 +159,7 @@ def test_sources_are_chips(client, monkeypatch):  # noqa: F811
 
 
 def test_compare_cards_are_equal_height(client, chrome, tmp_path):  # noqa: F811
-    """"Which is clearer, 1 or 2?": the two cards share one height at 1440 (subgrid rows), side by side; at 390 they
+    """ "Which is clearer, 1 or 2?": the two cards share one height at 1440 (subgrid rows), side by side; at 390 they
     stack. Option 2 is the real card: one score with the cap on its bar and two cited lines."""
     page = client.get("/").text
     clearer = _between(page, 'aria-labelledby="clearer-h"', "</section>")
@@ -169,6 +173,8 @@ def test_compare_cards_are_equal_height(client, chrome, tmp_path):  # noqa: F811
         })()""")
         assert m["sw"] <= w, (w, m)
         if w == 1440:
-            assert abs(m["a"]["height"] - m["b"]["height"]) <= 1 and abs(m["a"]["top"] - m["b"]["top"]) <= 1, m
+            assert (
+                abs(m["a"]["height"] - m["b"]["height"]) <= 1 and abs(m["a"]["top"] - m["b"]["top"]) <= 1
+            ), m
         else:
             assert m["b"]["top"] >= m["a"]["bottom"], m
