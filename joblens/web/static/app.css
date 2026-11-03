@@ -1104,7 +1104,11 @@ progress::-moz-progress-bar { background: var(--ink); border-radius: 999px; }
 .demo-strip .wrap > a, .banner-demo .demo-banner-cta, .connect-jump a, .connect-foot a, .page-home .intro-link a,
 .page-head .edit, .job-page .crumbs a, .rail .row a { display: inline-flex; align-items: center; min-height: 24px; }
 .page-head .edit { text-decoration: underline; text-underline-offset: 3px; }  /* V-6: it reads as a link */
-.job .title a { display: inline-block; padding-block: 12px; margin-block: -12px; }
+.job .title a { padding-block: 12px; margin-block: -12px; }
+@media (min-width: 601px) { .job .title a { display: inline-block; } }
+.job .action { position: relative; z-index: 1; }  /* the title's pad never covers Save */
+/* phones: the title clamps to two lines (overflow hidden), so the pad goes on top only and never shows a third line */
+@media (max-width: 600px) { .job .title a { padding: 23px 0 0; margin: -23px 0 0; } }
 .connect-tool summary { padding-block: 10px; cursor: pointer; }
 @media (pointer: coarse) {
   .footer-links a, .demo-strip .wrap > a, .banner-demo .demo-banner-cta, .connect-jump a, .connect-foot a,

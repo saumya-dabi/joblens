@@ -235,10 +235,13 @@ def test_phone_card_title_clamps_to_two_lines_and_keeps_the_budget(client, chrom
     show(chrome, f, 390, 844, mobile=True)
     m = chrome.eval("""(() => [...document.querySelectorAll('.job')].slice(0, 3).map(c => {
         const a = c.querySelector('.title a');
-        return {h: c.getBoundingClientRect().height, lines: a.getBoundingClientRect().height /
-                parseFloat(getComputedStyle(a).lineHeight), text: a.textContent.trim()};
+        const cs = getComputedStyle(a);  // the 44 px target pad is padding, not a line of text
+        return {h: c.getBoundingClientRect().height, lines: (a.getBoundingClientRect().height -
+                parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom)) / parseFloat(cs.lineHeight),
+                target: a.getBoundingClientRect().height, text: a.textContent.trim()};
       }))()""")
     for card in m:
         assert card["text"] == LONG_TITLE
         assert card["lines"] <= 2.05, m
         assert card["h"] <= 240, m
+        assert card["target"] >= 43.5, m  # pre-sign-off B: the title link is a 44 px touch target
