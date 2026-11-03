@@ -2,48 +2,48 @@
  {
   "id": "S1",
   "metric": "`make check`",
-  "value": "exit 0; 1907 passed, prev 1906",
+  "value": "exit 0; 1930 passed, prev 1907",
   "target": "green; test count never below the previous run's",
   "pass": true,
   "command": "make lint && make test (= make check)",
-  "details": "lint: .venv/bin/python -m ruff format --check . / 324 files already formatted / make[1]: Leaving directory '/home/opc/projects/joblens' || pytest:     self.ws.send(json.dumps({\"id\": i, \"method\": method, \"params\": params})) / -- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html / 1907 passed, 7 deselected, 6 warnings in 211.37s (0:03:31) / make[1]: Leaving directory '/home/opc/projects/joblens'",
-  "measured_at": "2026-11-03T08:21:27Z",
+  "details": "lint: .venv/bin/python -m ruff format --check . / 327 files already formatted / make[1]: Leaving directory '/home/opc/projects/joblens' || pytest:     self.ws.send(json.dumps({\"id\": i, \"method\": method, \"params\": params})) / -- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html / 1930 passed, 7 deselected, 6 warnings in 350.96s (0:05:50) / make[1]: Leaving directory '/home/opc/projects/joblens'",
+  "measured_at": "2026-11-03T10:10:13Z",
   "data": {
-   "passed": 1907,
+   "passed": 1930,
    "failed": 0,
    "errors": 0,
    "skipped": 0,
-   "summary": "1907 passed, 7 deselected, 6 warnings in 211.37s (0:03:31)",
+   "summary": "1930 passed, 7 deselected, 6 warnings in 350.96s (0:05:50)",
    "returncode": 0,
    "lint_ok": true,
-   "prev_count": 1906,
+   "prev_count": 1907,
    "failing_tests": [],
-   "notes": "lint: .venv/bin/python -m ruff format --check . / 324 files already formatted / make[1]: Leaving directory '/home/opc/projects/joblens' || pytest:     self.ws.send(json.dumps({\"id\": i, \"method\": method, \"params\": params})) / -- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html / 1907 passed, 7 deselected, 6 warnings in 211.37s (0:03:31) / make[1]: Leaving directory '/home/opc/projects/joblens'"
+   "notes": "lint: .venv/bin/python -m ruff format --check . / 327 files already formatted / make[1]: Leaving directory '/home/opc/projects/joblens' || pytest:     self.ws.send(json.dumps({\"id\": i, \"method\": method, \"params\": params})) / -- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html / 1930 passed, 7 deselected, 6 warnings in 350.96s (0:05:50) / make[1]: Leaving directory '/home/opc/projects/joblens'"
   }
  },
  {
   "id": "S2",
   "metric": "Known-item match eval, HELD-OUT split",
-  "value": "R@10 0.9091, MRR 0.7305, violations 0, neg leaks 0 (held n=33, stale 2)",
+  "value": "R@10 0.9091, MRR 0.7356, violations 0, neg leaks 0 (held n=33, stale 2)",
   "target": "R@10 >= 0.90, MRR >= 0.70, 0 constraint violations",
   "pass": true,
   "command": ".venv/bin/python evals/match/eval.py --split held --no-readme --out .cache/scorecard/match_held.json",
   "details": "held-out pairs 35, stale 2, ranker errors 0; results in .cache/scorecard/match_held.json",
-  "measured_at": "2026-11-03T08:07:25Z",
+  "measured_at": "2026-11-03T10:11:18Z",
   "data": {
    "evaluated": 33,
    "recall@10": 0.9091,
    "recall@20": 0.9394,
-   "mrr": 0.7305,
+   "mrr": 0.7356,
    "violations_top20": 0,
    "hard_negative_leaks": 0,
    "stale": 2,
    "errors": 0,
    "latency_ms": {
-    "mean": 1903.2,
-    "p50": 1596.2,
-    "p95": 2358.1,
-    "max": 11582.1
+    "mean": 1781.0,
+    "p50": 1487.4,
+    "p95": 2155.4,
+    "max": 11521.5
    },
    "notes": "held-out pairs 35, stale 2, ranker errors 0; results in .cache/scorecard/match_held.json"
   }
@@ -394,49 +394,49 @@
  {
   "id": "S5",
   "metric": "Feed latency via the public URL",
-  "value": "p95 0.447 s (n=20), first feed 2.78 s",
+  "value": "p95 0.041 s (n=20), first feed 2.37 s",
   "target": "p95 < 1.0 s; first feed after resume upload < 10 s",
   "pass": true,
   "command": "POST https://getjoblens.vercel.app/start (fictional resume) -> poll GET /p/{id}/feed -> 20x GET /p/{id}/feed?offset=0..80 -> DELETE /api/me",
-  "details": "profile 100; full feed page GETs at offsets 0-80, timings (s) [0.0983, 0.407, 0.33, 0.2396, 0.9022, 0.1935, 0.0853, 0.1001, 0.2642, 0.2243, 0.2253, 0.0767, 0.0566, 0.4473, 0.0757, 0.2313, 0.3626, 0.0731, 0.0611, 0.0431]",
-  "measured_at": "2026-11-03T08:14:30Z",
+  "details": "profile 108; full feed page GETs at offsets 0-80, timings (s) [0.0368, 0.0277, 0.0332, 0.0249, 0.041, 0.059, 0.0287, 0.0306, 0.0342, 0.0243, 0.0262, 0.0295, 0.0278, 0.0268, 0.0269, 0.0255, 0.0314, 0.0258, 0.0279, 0.0325]",
+  "measured_at": "2026-11-03T10:11:21Z",
   "data": {
-   "first_feed_s": 2.782,
+   "first_feed_s": 2.367,
    "feed_s": [
-    0.0983,
-    0.407,
-    0.33,
-    0.2396,
-    0.9022,
-    0.1935,
-    0.0853,
-    0.1001,
-    0.2642,
-    0.2243,
-    0.2253,
-    0.0767,
-    0.0566,
-    0.4473,
-    0.0757,
-    0.2313,
-    0.3626,
-    0.0731,
-    0.0611,
-    0.0431
+    0.0368,
+    0.0277,
+    0.0332,
+    0.0249,
+    0.041,
+    0.059,
+    0.0287,
+    0.0306,
+    0.0342,
+    0.0243,
+    0.0262,
+    0.0295,
+    0.0278,
+    0.0268,
+    0.0269,
+    0.0255,
+    0.0314,
+    0.0258,
+    0.0279,
+    0.0325
    ],
    "feed_errors": [],
-   "notes": "profile 100; full feed page GETs at offsets 0-80, timings (s) [0.0983, 0.407, 0.33, 0.2396, 0.9022, 0.1935, 0.0853, 0.1001, 0.2642, 0.2243, 0.2253, 0.0767, 0.0566, 0.4473, 0.0757, 0.2313, 0.3626, 0.0731, 0.0611, 0.0431]"
+   "notes": "profile 108; full feed page GETs at offsets 0-80, timings (s) [0.0368, 0.0277, 0.0332, 0.0249, 0.041, 0.059, 0.0287, 0.0306, 0.0342, 0.0243, 0.0262, 0.0295, 0.0278, 0.0268, 0.0269, 0.0255, 0.0314, 0.0258, 0.0279, 0.0325]"
   }
  },
  {
   "id": "S6",
   "metric": "Lighthouse on the public URL (mobile: landing, public sample feed, private feed)",
-  "value": "landing: P 100 A11y 100 BP 100 SEO 100; sample_feed: P 98 A11y 100 BP 100 SEO 100; feed: P 100 A11y 100 BP 100 SEO 66 (noindex by design, waived)",
+  "value": "landing: P 100 A11y 100 BP 100 SEO 100; sample_feed: P 100 A11y 100 BP 100 SEO 100; feed: P 100 A11y 100 BP 100 SEO 66 (noindex by design, waived)",
   "target": "Perf >= 90, A11y >= 95, Best Practices >= 95, SEO >= 95 (private feed SEO: noindex-only waiver, DR-017)",
   "pass": true,
   "command": "npx -y lighthouse {url} --form-factor=mobile (landing; /jobs/sample; feed with a fresh guest cookie)",
   "details": "one mobile run per page; feed: failing audits ['is-crawlable']",
-  "measured_at": "2026-11-03T08:15:12Z",
+  "measured_at": "2026-11-03T10:12:01Z",
   "data": {
    "pages": {
     "landing": {
@@ -449,7 +449,7 @@
      "failing_seo_audits": []
     },
     "sample_feed": {
-     "performance": 98,
+     "performance": 100,
      "accessibility": 100,
      "best-practices": 100,
      "seo": 100,
@@ -462,7 +462,7 @@
      "accessibility": 100,
      "best-practices": 100,
      "seo": 66,
-     "final_url": "https://getjoblens.vercel.app/p/100/feed",
+     "final_url": "https://getjoblens.vercel.app/p/108/feed",
      "failing_audits": [
       "is-crawlable"
      ],
@@ -482,7 +482,7 @@
   "pass": true,
   "command": "scripts/scorecard_cdp.py walkthrough (1440x900, 375x812) + parse evals/QA.md",
   "details": "steps desktop ['landing', 'upload', 'feed', 'job_detail', 'save', 'tracker'], mobile ['landing', 'upload', 'feed', 'job_detail', 'save', 'tracker']; console errors: none",
-  "measured_at": "2026-11-03T08:15:31Z",
+  "measured_at": "2026-11-03T10:12:17Z",
   "data": {
    "desktop": {
     "viewport": "1440x900",
@@ -496,7 +496,7 @@
     ],
     "completed": true,
     "failed_step": null,
-    "profile_id": 101,
+    "profile_id": 108,
     "job_cards": 20,
     "job_path": "/jobs/201226",
     "tracker_cards": 1,
@@ -527,7 +527,7 @@
     ],
     "completed": true,
     "failed_step": null,
-    "profile_id": 102,
+    "profile_id": 111,
     "job_cards": 20,
     "job_path": "/jobs/201226",
     "tracker_cards": 1,
@@ -563,12 +563,12 @@
   "target": "0 open high/medium findings in `evals/SECURITY.md`",
   "pass": true,
   "command": ".venv/bin/pip-audit -f json; .venv/bin/bandit -ll -r joblens -f json; parse evals/SECURITY.md",
-  "details": "bandit -ll by test id {'B608': 76}; pip-audit audited 89 packages, vulns []",
-  "measured_at": "2026-11-03T08:15:36Z",
+  "details": "bandit -ll by test id {'B608': 76}; pip-audit audited 93 packages, vulns []",
+  "measured_at": "2026-11-03T10:12:22Z",
   "data": {
    "pip_audit": {
     "vulns": [],
-    "audited": 89
+    "audited": 93
    },
    "bandit": {
     "issues": [
@@ -1038,7 +1038,7 @@
     "bad_rows": [],
     "closed_text": "S8-01 medium fixed No CSRF defence besides SameSite=Lax: cookie-authenticated POST/PUT/PATCH/DELETE (`POST /delete`, `DELETE /api/me`, `/auth/logout`, `/api/pairing`, tracker forms) accepted any Origin, so an old or non-compliant browser could be driven to delete a user's data. Fix: `joblens/auth/security.py` refuses state-changing requests whose `Sec-Fetch-Site` is cross-site/same-site or whose `Origin` is neither PUBLIC_BASE_URL nor the request host (403 `csrf`); `/api/ext/*` (bearer tokens) exempt. tests `test_security_http.py::test_csrf_cross_site_form_post_refused`, `test_csrf_same_origin_and_non_browser_requests_pass`, `test_csrf_unit_rules`, `test_extension_routes_keep_cors_and_skip_csrf`; live: evil Origin POST `/delete` 403, same-origin POST `/api/pairing` 401 (passes the check) S8-02 medium fixed No security headers from the app: no CSP, no `X-Content-Type-Options`, no frame-ancestors / `X-Frame-Options` (clickjacking of `/delete`), no Referrer-Policy. Fix: CSP `default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self' <3 OAuth hosts>; frame-ancestors 'none'` plus nosniff, DENY, strict-origin-when-cross-origin, Permissions-Policy, COOP on every response. `test_security_http.py::test_security_headers_on_pages_api_and_errors`, `test_templates_have_no_inline_script_or_event_handlers`; live `curl -I` shows all headers; live browser pass 0 CSP violations S8-03 medium fixed No per-client limits on profile creation (`POST /api/profile`, `/start`, `/demo` and `GET /demo`), pasted links (`/api/paste`, outbound fetches), LLM deep checks (`/api/feed/{id}/rerank`, `/p/{id}/deep-check`) or alert imports: one client could burn the free LLM quota for everyone, use paste as a fetch relay, or fill the DB. Fix: in-process sliding windows per client IP: profile 40/h, paste 60/h, deep check 30/10 min, alerts 60/h; 429 + Retry-After. `test_security_http.py::test_rate_limit_profile_creation_per_ip`, `test_rate_limiter_window_slides`, `test_rate_limit_routes` S8-04 low fixed `client_ip` fell back to the client-controlled `X-Forwarded-For`, against DR-002 (X-Vercel-Forwarded-For only); behind Vercel the fallback was unused, but on any path without XVFF one client could pick a new IP per request and dodge per-IP throttles. Fix: XVFF only, else the socket peer. `test_security_http.py::test_client_ip_ignores_x_forwarded_for`, `test_rate_limit_profile_creation_per_ip` (XFF spoof stays limited); `test_api.py::test_client_ip_from_vercel_header` S8-05 medium fixed PDF decompression bomb: a 306 KB PDF whose content stream inflates to 300 MB raised pypdf `LimitReachedError`, which `_pdf_text` did not catch, so the upload returned HTTP 500 after inflating up to pypdf's 75 MB default per stream. Fix: pypdf `apply_configuration` limits (8 MB per stream, 400k content-stream tokens) and catch `PyPdfError`/`MemoryError` -> 422 \"We couldn't read this PDF\". `test_security_inputs.py::test_pdf_decompression_bomb_is_a_clean_422`, `test_pdf_stream_over_resume_limit_refused_but_normal_pdf_reads`, `test_upload_api_bomb_is_422_not_500` (0.25 s, 68 MB RSS after the fix) S8-06 medium fixed DOCX XML bomb: a 132 KB DOCX with a 33 MB `word/document.xml` of empty paragraphs passed the 40 MB unzip cap and took 41 s of CPU and ~700 MB RSS in one request thread (a few in parallel would stall the API). Fix: each `.xml` part <= 4 MB uncompressed, at most 5000 body blocks, stop once 200k characters are read. `test_security_inputs.py::test_docx_xml_bomb_refused_fast` (now 0.0 s), `test_docx_block_cap_bounds_work`, `test_docx_zip_bomb_refused` S8-07 medium fixed No request-body cap outside the resume and alert routes: Starlette buffers a whole JSON body before validation and the Vercel rewrite passes bodies up to ~120 MB (DR-002), so a few large POSTs to `/api/paste`, `/api/saved`, `/api/ext/*` could exhaust the unit's 1.5 GB memory limit. Fix: pure-ASGI `BodyLimit`: 413 on Content-Length or streamed bytes over the route cap (uploads 5 MB + 64 KB, alerts 2 MB + 64 KB, extension batches 4 MB, everything else 1 MB). `test_security_http.py::test_oversized_json_body_refused_before_parsing`, `test_oversized_chunked_body_refused`, `test_body_caps_per_route`, `test_extension_batch_under_cap_reaches_validation`; live 3 MB POST `/api/paste` -> 413 `too_large` S8-08 high fixed bandit B324 (High): `hashlib.sha1` in `joblens/ingest/normalize.py:71` flagged as weak hashing. Actual use is a dedupe fingerprint, not a security control; marked `usedforsecurity=False` (identical digests, no fingerprint churn). `test_security_http.py::test_weak_hashes_are_marked_non_security_and_fingerprints_unchanged`; `bandit -ll` now reports 0 High S8-10 low accepted CSP `style-src` keeps `'unsafe-inline'`: `_macros.html` and `landing.html` set a CSS custom property in a style attribute (`--w`) and htmx injects its indicator `<style>`. Inline style cannot execute script; `script-src 'self'` has no `unsafe-inline`/`unsafe-eval`. Removing it needs a template change (T3's area). `joblens/auth/security.py` CSP; `test_security_headers_on_pages_api_and_errors` asserts script-src stays strict S8-11 low accepted Rate-limit and pairing-throttle counters live in process memory: they reset on an API restart and would not be shared across processes. Accepted: the app runs as one uvicorn process (systemd `joblens-api`), restarts are rare, and the limits are abuse brakes, not quotas. `RateLimiter` in `joblens/auth/security.py`; docs/extension.md \"Two simplifications\" S8-12 info accepted The CSRF check lets through state-changing requests that carry neither `Origin` nor `Sec-Fetch-Site` (curl, server-to-server). Every current browser sends `Origin` on POST/PUT/PATCH/DELETE, and SameSite=Lax still applies, so only pre-2020 browsers are left with SameSite alone. `test_csrf_same_origin_and_non_browser_requests_pass` S8-13 info accepted HSTS comes from the Vercel edge (`max-age=63072000; includeSubDomains; preload`), not the app: the origin only speaks plain HTTP to the local tunnel. live `curl -I https://getjoblens.vercel.app/` S8-14 info accepted `/healthz` is public and shows the open-job count and schema version. Needed by the uptime checker; neither is sensitive. `joblens/main.py` healthz S8-15 info accepted The web forms' `next` field (`/saved/{id}`, `/tracker/{id}`, `web/router.py::_safe_next`) is looser than `auth.safe_next` (allows control characters), but Starlette percent-encodes them (`/\\t/evil` -> `Location: /%09/evil`, a same-site path) and the forms are POST-only behind the CSRF check, so it is not an open redirect. `test_security_idor.py::test_form_next_cannot_redirect_off_site` S8-16 info accepted Resume text and job descriptions reach the free-tier LLM (prompt-injection surface). The LLM output is only parsed as JSON into fixed fields (profile, fit evidence), has no tools, and cannot change other users' data; users can opt out per upload (DR-008). `joblens/profile/llm_parse.py`, `joblens/match/jdfit/` S8-B01 medium accepted bandit B608 (string-built SQL) at `joblens/auth/store.py:218`: not injectable, the interpolated text is an IN-list of `?` placeholders built from the value count (`','.join('?' * n)`); every value is bound as a parameter. `bandit -ll` B608, confidence medium; reviewed by hand S8-B02 medium accepted bandit B608 (string-built SQL) at `joblens/ingest/expire.py:33`: not injectable, the interpolated text is an IN-list of `?` placeholders built from the value count (`','.join('?' * n)`); every value is bound as a parameter. `bandit -ll` B608, confidence medium; reviewed by hand S8-B03 medium accepted bandit B608 (string-built SQL) at `joblens/ingest/expire.py:48`: not injectable, the interpolated text is an IN-list of `?` placeholders built from the value count (`','.join('?' * n)`); every value is bound as a parameter. `bandit -ll` B608, confidence medium; reviewed by hand S8-B04 medium accepted bandit B608 (string-built SQL) at `joblens/ingest/expire.py:64`: not injectable, the interpolated text is an IN-list of `?` placeholders built from the value count; every value is bound as a parameter. `bandit -ll` B608, confidence medium; reviewed by hand S8-B05 medium accepted bandit B608 (string-built SQL) at `joblens/ingest/resplit.py:266`: not injectable, the interpolated text is an IN-list of `?` placeholders built from the value count (`','.join('?' * n)`); every value is bound as a parameter. `bandit -ll` B608, confidence medium; reviewed by hand S8-B06 medium accepted bandit B608 (string-built SQL) at `joblens/ingest/resplit.py:325`: not injectable, column names are the keys of a record built from the jobs table's own columns (internal); values bound. `bandit -ll` B608, confidence medium; reviewed by hand S8-B07 medium accepted bandit B608 (string-built SQL) at `joblens/ingest/resplit.py:384`: not injectable, a module-constant column list; values bound plus `?` placeholders. `bandit -ll` B608, confidence medium; reviewed by hand S8-B08 medium accepted bandit B608 (string-built SQL) at `joblens/ingest/resplit.py:421`: not injectable, a module-constant column list; values bound. `bandit -ll` B608, confidence medium; reviewed by hand S8-B09 medium accepted bandit B608 (string-built SQL) at `joblens/ingest/resplit.py:471`: not injectable, the interpolated text is an IN-list of `?` placeholders built from the value count; every value is bound as a parameter. `bandit -ll` B608, confidence medium; reviewed by hand S8-B10 medium accepted bandit B608 (string-built SQL) at `joblens/ingest/resplit.py:506`: not injectable, the interpolated text is an IN-list of `?` placeholders built from the value count; every value is bound as a parameter. `bandit -ll` B608, confidence medium; reviewed by hand S8-B11 medium accepted bandit B608 (string-built SQL) at `joblens/ingest/retention.py:103`: not injectable, the interpolated text is an IN-list of `?` placeholders built from the value count (`','.join('?' * n)`); every value is bound as a parameter. `bandit -ll` B608, confidence medium; reviewed by hand S8-B12 medium accepted bandit B608 (string-built SQL) at `joblens/ingest/retention.py:110`: not injectable, `_deletable_jobs_sql()` returns a constant string; placeholders bound; the interpolated text is an IN-list of `?` placeholders built from the value count (`','.join('?' * n)`); every value is bound as a parameter. `bandit -ll` B608, confidence medium; reviewed by hand S8-B13 medium accepted bandit B608 (string-built SQL) at `joblens/ingest/retention.py:139`: not injectable, table name and predicate come from a dict literal in the same function; cut-offs bound. `bandit -ll` B608, confidence medium; reviewed by hand S8-B14 medium accepted bandit B608 (string-built SQL) at `joblens/ingest/retention.py:145`: not injectable, table name and predicate come from a dict literal in the same function; cut-offs bound. `bandit -ll` B608, confidence medium; reviewed by hand S8-B15 medium accepted bandit B608 (string-built SQL) at `joblens/ingest/stats.py:39`: not injectable, `budget_sql` is one of two string literals chosen by a bool. `bandit -ll` B608, confidence medium; reviewed by hand S8-B16 medium accepted bandit B608 (string-built SQL) at `joblens/ingest/stats.py:93`: not injectable, `public` is a string literal in the same function. `bandit -ll` B608, confidence medium; reviewed by hand S8-B17 medium accepted bandit B608 (string-built SQL) at `joblens/ingest/stats.py:109`: not injectable, `public` is a string literal in the same function. `bandit -ll` B608, confidence medium; reviewed by hand S8-B18 medium accepted bandit B608 (string-built SQL) at `joblens/ingest/stats.py:114`: not injectable, `public` is a string literal in the same function. `bandit -ll` B608, confidence medium; reviewed by hand S8-B19 medium accepted bandit B608 (string-built SQL) at `joblens/ingest/stats.py:124`: not injectable, `public` is a string literal in the same function. `bandit -ll` B608, confidence medium; reviewed by hand S8-B20 medium accepted bandit B608 (string-built SQL) at `joblens/jobs/detail.py:171`: not injectable, the predicate comes from an owner helper that returns one of two constant strings (`user_id = ?` or `session_id = ? AND user_id IS NULL`); the owner value is bound. `bandit -ll` B608, confidence medium; reviewed by hand S8-B21 medium accepted bandit B608 (string-built SQL) at `joblens/jobs/detail.py:194`: not injectable, a module-constant column list; values bound. `bandit -ll` B608, confidence medium; reviewed by hand S8-B22 medium accepted bandit B608 (string-built SQL) at `joblens/llm.py:202`: not injectable, the interpolated text is an IN-list of `?` placeholders built from the value count; every value is bound as a parameter. `bandit -ll` B608, confidence low; reviewed by hand S8-B23 medium accepted bandit B608 (string-built SQL) at `joblens/match/api.py:344`: not injectable, the interpolated text is an IN-list of `?` placeholders built from the value count (`','.join('?' * n)`); every value is bound as a parameter. `bandit -ll` B608, confidence medium; reviewed by hand S8-B24 medium accepted bandit B608 (string-built SQL) at `joblens/match/embed.py:203`: not injectable, `visible_where()` returns a constant predicate with a bound cut-off date. `bandit -ll` B608, confidence low; reviewed by hand S8-B25 medium accepted bandit B608 (string-built SQL) at `joblens/match/jdfit/rerank.py:142`: not injectable, the interpolated text is an IN-list of `?` placeholders built from the value count; every value is bound as a parameter. `bandit -ll` B608, confidence low; reviewed by hand S8-B26 medium accepted bandit B608 (string-built SQL) at `joblens/match/jdfit/rerank.py:167`: not injectable, the interpolated text is an IN-list of `?` placeholders built from the value count; every value is bound as a parameter. `bandit -ll` B608, confidence low; reviewed by hand S8-B27 medium accepted bandit B608 (string-built SQL) at `joblens/match/rerank_jobs.py:244`: not injectable, the interpolated text is an IN-list of `?` placeholders built from the value count (`','.join('?' * n)`); every value is bound as a parameter. `bandit -ll` B608, confidence medium; reviewed by hand S8-B28 medium accepted bandit B608 (string-built SQL) at `joblens/match/retrieve.py:313`: not injectable, `visible_where()` returns a constant predicate with a bound cut-off date; `META_COLS` is a module constant. `bandit -ll` B608, confidence medium; reviewed by hand S8-B29 medium accepted bandit B608 (string-built SQL) at `joblens/match/retrieve.py:536`: not injectable, the BM25 weights are numeric module constants (`BM25_WEIGHTS`), not input. `bandit -ll` B608, confidence low; reviewed by hand S8-B30 medium accepted bandit B608 (string-built SQL) at `joblens/pairing/store.py:89`: not injectable, the predicate comes from an owner helper that returns one of two constant strings (`user_id = ?` or `session_id = ? AND user_id IS NULL`); the owner value is bound. `bandit -ll` B608, confidence medium; reviewed by hand S8-B31 medium accepted bandit B608 (string-built SQL) at `joblens/pairing/store.py:172`: not injectable, the predicate comes from an owner helper that returns one of two constant strings (`user_id = ?` or `session_id = ? AND user_id IS NULL`); the owner value is bound. `bandit -ll` B608, confidence medium; reviewed by hand S8-B32 medium accepted bandit B608 (string-built SQL) at `joblens/pairing/store.py:187`: not injectable, the predicate comes from an owner helper that returns one of two constant strings (`user_id = ?` or `session_id = ? AND user_id IS NULL`); the owner value is bound. `bandit -ll` B608, confidence medium; reviewed by hand S8-B33 medium accepted bandit B608 (string-built SQL) at `joblens/pairing/store.py:192`: not injectable, the predicate comes from an owner helper that returns one of two constant strings (`user_id = ?` or `session_id = ? AND user_id IS NULL`); the owner value is bound. `bandit -ll` B608, confidence medium; reviewed by hand S8-B34 medium accepted bandit B608 (string-built SQL) at `joblens/pairing/store.py:194`: not injectable, the predicate comes from an owner helper that returns one of two constant strings (`user_id = ?` or `session_id = ? AND user_id IS NULL`); the owner value is bound. `bandit -ll` B608, confidence medium; reviewed by hand S8-B35 medium accepted bandit B608 (string-built SQL) at `joblens/pairing/store.py:208`: not injectable, the predicate comes from an owner helper that returns one of two constant strings (`user_id = ?` or `session_id = ? AND user_id IS NULL`); the owner value is bound. `bandit -ll` B608, confidence medium; reviewed by hand S8-B36 medium accepted bandit B608 (string-built SQL) at `joblens/paste/api.py:91`: not injectable, the interpolated text is an IN-list of `?` placeholders built from the value count (`','.join('?' * n)`); every value is bound as a parameter. `bandit -ll` B608, confidence medium; reviewed by hand S8-B37 medium accepted bandit B608 (string-built SQL) at `joblens/profile/retention.py:32`: not injectable, `expired`/`doomed` are string literals in the same function; timestamps bound. `bandit -ll` B608, confidence medium; reviewed by hand S8-B38 medium accepted bandit B608 (string-built SQL) at `joblens/profile/retention.py:34`: not injectable, `expired`/`doomed` are string literals in the same function; timestamps bound. `bandit -ll` B608, confidence medium; reviewed by hand S8-B39 medium accepted bandit B608 (string-built SQL) at `joblens/profile/retention.py:35`: not injectable, `expired`/`doomed` are string literals in the same function; timestamps bound. `bandit -ll` B608, confidence medium; reviewed by hand S8-B40 medium accepted bandit B608 (string-built SQL) at `joblens/profile/store.py:295`: not injectable, the interpolated text is an IN-list of `?` placeholders built from the value count (`','.join('?' * n)`); every value is bound as a parameter. `bandit -ll` B608, confidence medium; reviewed by hand S8-B41 medium accepted bandit B608 (string-built SQL) at `joblens/profile/store.py:303`: not injectable, the interpolated text is an IN-list of `?` placeholders built from the value count (`','.join('?' * n)`); every value is bound as a parameter. `bandit -ll` B608, confidence medium; reviewed by hand S8-B42 medium accepted bandit B608 (string-built SQL) at `joblens/profile/store.py:312`: not injectable, the interpolated text is an IN-list of `?` placeholders built from the value count (`','.join('?' * n)`); every value is bound as a parameter. `bandit -ll` B608, confidence medium; reviewed by hand S8-B43 medium accepted bandit B608 (string-built SQL) at `joblens/profile/store.py:316`: not injectable, the interpolated text is an IN-list of `?` placeholders built from the value count (`','.join('?' * n)`); every value is bound as a parameter. `bandit -ll` B608, confidence medium; reviewed by hand S8-B44 medium accepted bandit B608 (string-built SQL) at `joblens/profile/store.py:360`: not injectable, the predicate comes from an owner helper that returns one of two constant strings (`user_id = ?` or `session_id = ? AND user_id IS NULL`); the owner value is bound. `bandit -ll` B608, confidence medium; reviewed by hand S8-B45 medium accepted bandit B608 (string-built SQL) at `joblens/profile/store.py:374`: not injectable, the predicate comes from an owner helper that returns one of two constant strings (`user_id = ?` or `session_id = ? AND user_id IS NULL`); the owner value is bound. `bandit -ll` B608, confidence medium; reviewed by hand S8-B46 medium accepted bandit B608 (string-built SQL) at `joblens/profile/store.py:375`: not injectable, the predicate comes from an owner helper that returns one of two constant strings (`user_id = ?` or `session_id = ? AND user_id IS NULL`); the owner value is bound. `bandit -ll` B608, confidence medium; reviewed by hand S8-B47 medium accepted bandit B608 (string-built SQL) at `joblens/profile/store.py:376`: not injectable, the predicate comes from an owner helper that returns one of two constant strings (`user_id = ?` or `session_id = ? AND user_id IS NULL`); the owner value is bound. `bandit -ll` B608, confidence medium; reviewed by hand S8-B48 medium accepted bandit B608 (string-built SQL) at `joblens/profile/store.py:377`: not injectable, the predicate comes from an owner helper that returns one of two constant strings (`user_id = ?` or `session_id = ? AND user_id IS NULL`); the owner value is bound. `bandit -ll` B608, confidence medium; reviewed by hand S8-B49 medium accepted bandit B608 (string-built SQL) at `joblens/tracker/store.py:124`: not injectable, the predicate comes from an owner helper that returns one of two constant strings (`user_id = ?` or `session_id = ? AND user_id IS NULL`); the owner value is bound. `bandit -ll` B608, confidence medium; reviewed by hand S8-B50 medium accepted bandit B608 (string-built SQL) at `joblens/tracker/store.py:167`: not injectable, the predicate comes from an owner helper that returns one of two constant strings (`user_id = ?` or `session_id = ? AND user_id IS NULL`); the owner value is bound. `bandit -ll` B608, confidence medium; reviewed by hand S8-B51 medium accepted bandit B608 (string-built SQL) at `joblens/tracker/store.py:173`: not injectable, the SET clause joins fixed column names (`status = ?`, `note = ?`); values bound. `bandit -ll` B608, confidence medium; reviewed by hand S8-B52 medium accepted bandit B608 (string-built SQL) at `joblens/tracker/store.py:185`: not injectable, the predicate comes from an owner helper that returns one of two constant strings (`user_id = ?` or `session_id = ? AND user_id IS NULL`); the owner value is bound. `bandit -ll` B608, confidence medium; reviewed by hand S8-B53 medium accepted bandit B608 (string-built SQL) at `joblens/tracker/store.py:207`: not injectable, the predicate comes from an owner helper that returns one of two constant strings (`user_id = ?` or `session_id = ? AND user_id IS NULL`); the owner value is bound. `bandit -ll` B608, confidence medium; reviewed by hand S8-B54 medium accepted bandit B608 (string-built SQL) at `joblens/tracker/store.py:217`: not injectable, the predicate comes from an owner helper that returns one of two constant strings (`user_id = ?` or `session_id = ? AND user_id IS NULL`); the owner value is bound. `bandit -ll` B608, confidence medium; reviewed by hand S8-B55 medium accepted bandit B608 (string-built SQL) at `joblens/userjobs/store.py:115`: not injectable, the predicate comes from an owner helper that returns one of two constant strings (`user_id = ?` or `session_id = ? AND user_id IS NULL`); the owner value is bound. `bandit -ll` B608, confidence low; reviewed by hand S8-B56 medium accepted bandit B608 (string-built SQL) at `joblens/userjobs/store.py:191`: not injectable, the predicate comes from an owner helper that returns one of two constant strings (`user_id = ?` or `session_id = ? AND user_id IS NULL`); the owner value is bound. `bandit -ll` B608, confidence medium; reviewed by hand"
    },
-   "notes": "bandit -ll by test id {'B608': 76}; pip-audit audited 89 packages, vulns []"
+   "notes": "bandit -ll by test id {'B608': 76}; pip-audit audited 93 packages, vulns []"
   }
  },
  {
@@ -1343,13 +1343,13 @@
   "pass": true,
   "command": "HTTP checks against https://getjoblens.vercel.app",
   "details": "og_meta: ok; demo_link: ok; og_image_1200x630_png: ok; privacy: ok; terms: ok; favicon: ok; not_found_page: ok; robots_sitemap_line: ok; sitemap_xml: ok; demo_feed: ok",
-  "measured_at": "2026-11-03T08:15:47Z",
+  "measured_at": "2026-11-03T10:12:27Z",
   "data": {
    "checks": {
     "og_meta": {
      "ok": true,
      "missing": [],
-     "og:image": "https://getjoblens.vercel.app/static/og.png?v=1793526136",
+     "og:image": "https://getjoblens.vercel.app/static/og.png?v=1793699141",
      "twitter:card": "summary_large_image"
     },
     "demo_link": {
@@ -1360,7 +1360,7 @@
     },
     "og_image_1200x630_png": {
      "ok": true,
-     "url": "https://getjoblens.vercel.app/static/og.png?v=1793526136",
+     "url": "https://getjoblens.vercel.app/static/og.png?v=1793699141",
      "status": 200,
      "png_size": [
       1200,
@@ -1412,7 +1412,7 @@
     "demo_feed": {
      "ok": true,
      "status": 200,
-     "final": "/p/102/feed",
+     "final": "/p/111/feed",
      "job_cards": 20,
      "note": "",
      "cleanup": {
