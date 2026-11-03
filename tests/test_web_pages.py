@@ -411,3 +411,22 @@ def test_home_screen_icons_and_manifest(plain):
         assert plain.get(icon["src"]).status_code == 200, icon["src"]
     head = plain.get("/privacy").text.split("</head>", 1)[0]
     assert 'rel="apple-touch-icon"' in head and 'rel="manifest"' in head
+
+
+def test_every_page_links_versioned_brand_icons_and_the_extension_ships_j_loupe(plain):
+    """Browsers and the edge cache keep unversioned icon URLs for a day: every icon link carries ?v= so a logo
+    change shows at once, and the extension's toolbar icons are the J-loupe tile (ink #0f1419 corner pixel area)."""
+    from PIL import Image
+
+    html = plain.get("/privacy").text
+    for rel in (
+        'rel="icon" href="/static/favicon.svg?v=',
+        'href="/static/icon-192.png?v=',
+        'rel="apple-touch-icon" href="/static/apple-touch-icon.png?v=',
+    ):
+        assert rel in html, rel
+    root = Path(__file__).resolve().parents[1]
+    for n in (16, 48, 128):
+        im = Image.open(root / "extension" / "icons" / f"icon{n}.png").convert("RGB")
+        r, g, b = im.getpixel((n // 2, n // 6))
+        assert max(r, g, b) < 40, (n, (r, g, b))  # ink tile, not the old blue magnifier (#1e5f8c)
