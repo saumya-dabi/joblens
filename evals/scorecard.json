@@ -2,48 +2,50 @@
  {
   "id": "S1",
   "metric": "`make check`",
-  "value": "exit 0; 1135 passed, prev 1135",
+  "value": "exit 2; 1906 passed, 1 failed, prev 1135",
   "target": "green; test count never below the previous run's",
-  "pass": true,
+  "pass": false,
   "command": "make lint && make test (= make check)",
-  "details": "lint: All checks passed! / .venv/bin/python -m ruff format --check . / 264 files already formatted || pytest:   See https://docs.pytest.org/en/stable/deprecations.html#callspec2-renamed /     from _pytest.python import CallSpec2 / -- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html / 1135 passed, 1 warning in 51.10s",
-  "measured_at": "2026-11-01T22:13:19Z",
+  "details": "lint: .venv/bin/python -m ruff format --check . / 324 files already formatted / make[1]: Leaving directory '/home/opc/projects/joblens' || pytest: FAILED tests/test_ai_trial.py::test_default_models_has_no_omniroute - Asserti... / 1 failed, 1906 passed, 7 deselected, 6 warnings in 231.22s (0:03:51) / make[1]: Leaving directory '/home/opc/projects/joblens' / make[1]: *** [Makefile:23: test] Error 1",
+  "measured_at": "2026-11-03T08:06:16Z",
   "data": {
-   "passed": 1135,
-   "failed": 0,
+   "passed": 1906,
+   "failed": 1,
    "errors": 0,
    "skipped": 0,
-   "summary": "1135 passed, 1 warning in 51.10s",
-   "returncode": 0,
+   "summary": "1 failed, 1906 passed, 7 deselected, 6 warnings in 231.22s (0:03:51)",
+   "returncode": 2,
    "lint_ok": true,
    "prev_count": 1135,
-   "failing_tests": [],
-   "notes": "lint: All checks passed! / .venv/bin/python -m ruff format --check . / 264 files already formatted || pytest:   See https://docs.pytest.org/en/stable/deprecations.html#callspec2-renamed /     from _pytest.python import CallSpec2 / -- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html / 1135 passed, 1 warning in 51.10s"
+   "failing_tests": [
+    "tests/test_ai_trial.py::test_default_models_has_no_omniroute"
+   ],
+   "notes": "lint: .venv/bin/python -m ruff format --check . / 324 files already formatted / make[1]: Leaving directory '/home/opc/projects/joblens' || pytest: FAILED tests/test_ai_trial.py::test_default_models_has_no_omniroute - Asserti... / 1 failed, 1906 passed, 7 deselected, 6 warnings in 231.22s (0:03:51) / make[1]: Leaving directory '/home/opc/projects/joblens' / make[1]: *** [Makefile:23: test] Error 1"
   }
  },
  {
   "id": "S2",
   "metric": "Known-item match eval, HELD-OUT split",
-  "value": "R@10 0.9091, MRR 0.7349, violations 0, neg leaks 0 (held n=33, stale 2)",
+  "value": "R@10 0.9091, MRR 0.7305, violations 0, neg leaks 0 (held n=33, stale 2)",
   "target": "R@10 >= 0.90, MRR >= 0.70, 0 constraint violations",
   "pass": true,
   "command": ".venv/bin/python evals/match/eval.py --split held --no-readme --out .cache/scorecard/match_held.json",
   "details": "held-out pairs 35, stale 2, ranker errors 0; results in .cache/scorecard/match_held.json",
-  "measured_at": "2026-11-01T22:14:23Z",
+  "measured_at": "2026-11-03T08:07:25Z",
   "data": {
    "evaluated": 33,
    "recall@10": 0.9091,
    "recall@20": 0.9394,
-   "mrr": 0.7349,
+   "mrr": 0.7305,
    "violations_top20": 0,
    "hard_negative_leaks": 0,
    "stale": 2,
    "errors": 0,
    "latency_ms": {
-    "mean": 1746.8,
-    "p50": 1535.0,
-    "p95": 2203.0,
-    "max": 10437.3
+    "mean": 1903.2,
+    "p50": 1596.2,
+    "p95": 2358.1,
+    "max": 11582.1
    },
    "notes": "held-out pairs 35, stale 2, ranker errors 0; results in .cache/scorecard/match_held.json"
   }
@@ -55,397 +57,392 @@
   "target": ">= 9/10 band accuracy, 0 credit without evidence, fallbacks 0",
   "pass": true,
   "command": ".venv/bin/python -m evals.jdfit.eval --fresh",
-  "details": "run 2026-11-01 22:19 UTC, strict band 9/10, models ['gemini:gemini-3-flash-preview', 'gemini:gemini-flash-lite-latest']; fresh results in .cache/scorecard/jdfit_results.json (evals/jdfit files restored)",
-  "measured_at": "2026-11-01T22:19:02Z",
+  "details": "run 2026-11-03 08:14 UTC, strict band 9/10, models ['gemini2:gemini-3-flash-preview', 'gemini2:gemini-3.5-flash', 'gemini:gemini-3-flash-preview', 'gemini:gemini-3.1-flash-lite', 'gemini:gemini-3.5-flash']; fresh results in .cache/scorecard/jdfit_results.json (evals/jdfit files restored)",
+  "measured_at": "2026-11-03T08:14:19Z",
   "data": {
    "band_accuracy": "10/10",
    "credit_without_evidence": 0,
    "fallbacks": 0,
    "jds": 10,
-   "spearman": 0.876,
-   "ts": "2026-11-01 22:19 UTC",
-   "notes": "run 2026-11-01 22:19 UTC, strict band 9/10, models ['gemini:gemini-3-flash-preview', 'gemini:gemini-flash-lite-latest']; fresh results in .cache/scorecard/jdfit_results.json (evals/jdfit files restored)"
+   "spearman": 0.774,
+   "ts": "2026-11-03 08:14 UTC",
+   "notes": "run 2026-11-03 08:14 UTC, strict band 9/10, models ['gemini2:gemini-3-flash-preview', 'gemini2:gemini-3.5-flash', 'gemini:gemini-3-flash-preview', 'gemini:gemini-3.1-flash-lite', 'gemini:gemini-3.5-flash']; fresh results in .cache/scorecard/jdfit_results.json (evals/jdfit files restored)"
   }
  },
  {
   "id": "S4",
   "metric": "Dedupe production spot-check (fresh 50-job sample)",
-  "value": "1 false merges in 50 (47 judged)",
+  "value": "0 false merges in 50 (50 judged)",
   "target": "<= 1 false merge in 50",
   "pass": true,
   "command": "scorecard_measure.measure_s4 (live DB read-only; deterministic false-merge rule)",
-  "details": "seed 20261102; false merges: job 270452: different countries (CR vs MX). Automated rule over stored badge snapshots, not a human label (see SCORECARD.md S4).",
-  "measured_at": "2026-11-02T13:50:21Z",
+  "details": "seed 20261103; false merges: none. Automated rule over stored badge snapshots, not a human label (see SCORECARD.md S4).",
+  "measured_at": "2026-11-03T08:14:23Z",
   "data": {
    "sampled": 50,
-   "judged": 47,
-   "false_merges": [
-    {
-     "job_id": 270452,
-     "reason": "different countries (CR vs MX)"
-    }
-   ],
-   "seed": 20261102,
+   "judged": 50,
+   "false_merges": [],
+   "seed": 20261103,
    "merged_jobs": {
-    "total": 28504,
-    "cross": 7397,
-    "same": 21074
+    "total": 29576,
+    "cross": 7301,
+    "same": 22242
    },
    "jobs": [
     {
-     "job_id": 227961,
+     "job_id": 17039,
      "badges": 2,
      "snapshots": 2,
      "false": null
     },
     {
-     "job_id": 16281,
+     "job_id": 18416,
+     "badges": 2,
+     "snapshots": 2,
+     "false": null
+    },
+    {
+     "job_id": 18900,
+     "badges": 2,
+     "snapshots": 2,
+     "false": null
+    },
+    {
+     "job_id": 18908,
+     "badges": 2,
+     "snapshots": 2,
+     "false": null
+    },
+    {
+     "job_id": 31805,
+     "badges": 2,
+     "snapshots": 2,
+     "false": null
+    },
+    {
+     "job_id": 266639,
+     "badges": 2,
+     "snapshots": 2,
+     "false": null
+    },
+    {
+     "job_id": 265189,
+     "badges": 2,
+     "snapshots": 2,
+     "false": null
+    },
+    {
+     "job_id": 901148,
+     "badges": 2,
+     "snapshots": 2,
+     "false": null
+    },
+    {
+     "job_id": 18199,
      "badges": 3,
      "snapshots": 3,
      "false": null
     },
     {
-     "job_id": 88209,
+     "job_id": 15970,
      "badges": 2,
      "snapshots": 2,
      "false": null
     },
     {
-     "job_id": 270452,
-     "badges": 2,
-     "snapshots": 2,
-     "false": "different countries (CR vs MX)"
-    },
-    {
-     "job_id": 283354,
-     "badges": 2,
-     "snapshots": 2,
-     "false": null
-    },
-    {
-     "job_id": 18772,
-     "badges": 2,
-     "snapshots": 2,
-     "false": null
-    },
-    {
-     "job_id": 17991,
-     "badges": 2,
-     "snapshots": 2,
-     "false": null
-    },
-    {
-     "job_id": 115983,
-     "badges": 2,
-     "snapshots": 1,
-     "false": null
-    },
-    {
-     "job_id": 15698,
-     "badges": 2,
-     "snapshots": 2,
-     "false": null
-    },
-    {
-     "job_id": 359045,
-     "badges": 2,
-     "snapshots": 2,
-     "false": null
-    },
-    {
-     "job_id": 903211,
-     "badges": 2,
-     "snapshots": 2,
-     "false": null
-    },
-    {
-     "job_id": 288012,
-     "badges": 2,
-     "snapshots": 2,
-     "false": null
-    },
-    {
-     "job_id": 35943,
-     "badges": 2,
-     "snapshots": 2,
-     "false": null
-    },
-    {
-     "job_id": 364214,
-     "badges": 2,
-     "snapshots": 2,
-     "false": null
-    },
-    {
-     "job_id": 107797,
-     "badges": 2,
-     "snapshots": 2,
-     "false": null
-    },
-    {
-     "job_id": 191345,
-     "badges": 2,
-     "snapshots": 2,
-     "false": null
-    },
-    {
-     "job_id": 265943,
-     "badges": 2,
-     "snapshots": 2,
-     "false": null
-    },
-    {
-     "job_id": 153879,
+     "job_id": 199754,
      "badges": 3,
      "snapshots": 3,
      "false": null
     },
     {
-     "job_id": 30862,
+     "job_id": 55845,
      "badges": 2,
      "snapshots": 2,
      "false": null
     },
     {
-     "job_id": 491697,
+     "job_id": 200156,
      "badges": 2,
      "snapshots": 2,
      "false": null
     },
     {
-     "job_id": 932463,
+     "job_id": 348943,
      "badges": 2,
      "snapshots": 2,
      "false": null
     },
     {
-     "job_id": 250882,
+     "job_id": 318616,
      "badges": 2,
      "snapshots": 2,
      "false": null
     },
     {
-     "job_id": 19481,
-     "badges": 2,
-     "snapshots": 1,
-     "false": null
-    },
-    {
-     "job_id": 329316,
+     "job_id": 329809,
      "badges": 2,
      "snapshots": 2,
      "false": null
     },
     {
-     "job_id": 221150,
+     "job_id": 184228,
      "badges": 2,
      "snapshots": 2,
      "false": null
     },
     {
-     "job_id": 677837,
+     "job_id": 17736,
      "badges": 2,
      "snapshots": 2,
      "false": null
     },
     {
-     "job_id": 855479,
+     "job_id": 19198,
      "badges": 2,
      "snapshots": 2,
      "false": null
     },
     {
-     "job_id": 692057,
+     "job_id": 142118,
      "badges": 2,
      "snapshots": 2,
      "false": null
     },
     {
-     "job_id": 879519,
+     "job_id": 362929,
+     "badges": 2,
+     "snapshots": 2,
+     "false": null
+    },
+    {
+     "job_id": 24815,
+     "badges": 2,
+     "snapshots": 2,
+     "false": null
+    },
+    {
+     "job_id": 59749,
+     "badges": 2,
+     "snapshots": 2,
+     "false": null
+    },
+    {
+     "job_id": 283569,
+     "badges": 2,
+     "snapshots": 2,
+     "false": null
+    },
+    {
+     "job_id": 176402,
+     "badges": 2,
+     "snapshots": 2,
+     "false": null
+    },
+    {
+     "job_id": 300205,
+     "badges": 2,
+     "snapshots": 2,
+     "false": null
+    },
+    {
+     "job_id": 529180,
+     "badges": 2,
+     "snapshots": 2,
+     "false": null
+    },
+    {
+     "job_id": 566981,
+     "badges": 2,
+     "snapshots": 2,
+     "false": null
+    },
+    {
+     "job_id": 678299,
+     "badges": 2,
+     "snapshots": 2,
+     "false": null
+    },
+    {
+     "job_id": 567774,
+     "badges": 2,
+     "snapshots": 2,
+     "false": null
+    },
+    {
+     "job_id": 678253,
+     "badges": 2,
+     "snapshots": 2,
+     "false": null
+    },
+    {
+     "job_id": 342863,
+     "badges": 2,
+     "snapshots": 2,
+     "false": null
+    },
+    {
+     "job_id": 388569,
+     "badges": 2,
+     "snapshots": 2,
+     "false": null
+    },
+    {
+     "job_id": 775105,
+     "badges": 2,
+     "snapshots": 2,
+     "false": null
+    },
+    {
+     "job_id": 182697,
      "badges": 3,
      "snapshots": 3,
      "false": null
     },
     {
-     "job_id": 574027,
+     "job_id": 32735,
      "badges": 2,
      "snapshots": 2,
      "false": null
     },
     {
-     "job_id": 377562,
+     "job_id": 96964,
      "badges": 2,
      "snapshots": 2,
      "false": null
     },
     {
-     "job_id": 849377,
+     "job_id": 528999,
      "badges": 2,
      "snapshots": 2,
      "false": null
     },
     {
-     "job_id": 777172,
+     "job_id": 360921,
      "badges": 2,
      "snapshots": 2,
      "false": null
     },
     {
-     "job_id": 89434,
-     "badges": 2,
-     "snapshots": 1,
-     "false": null
-    },
-    {
-     "job_id": 938091,
+     "job_id": 769168,
      "badges": 2,
      "snapshots": 2,
      "false": null
     },
     {
-     "job_id": 162754,
+     "job_id": 708489,
+     "badges": 2,
+     "snapshots": 2,
+     "false": null
+    },
+    {
+     "job_id": 377169,
+     "badges": 2,
+     "snapshots": 2,
+     "false": null
+    },
+    {
+     "job_id": 171371,
+     "badges": 2,
+     "snapshots": 2,
+     "false": null
+    },
+    {
+     "job_id": 600206,
      "badges": 3,
      "snapshots": 3,
      "false": null
     },
     {
-     "job_id": 201758,
+     "job_id": 591938,
      "badges": 2,
      "snapshots": 2,
      "false": null
     },
     {
-     "job_id": 950314,
+     "job_id": 39329,
      "badges": 2,
      "snapshots": 2,
      "false": null
     },
     {
-     "job_id": 131662,
+     "job_id": 117247,
      "badges": 2,
      "snapshots": 2,
      "false": null
     },
     {
-     "job_id": 818793,
+     "job_id": 718414,
      "badges": 2,
      "snapshots": 2,
      "false": null
     },
     {
-     "job_id": 848954,
+     "job_id": 205499,
      "badges": 2,
      "snapshots": 2,
      "false": null
     },
     {
-     "job_id": 3640,
-     "badges": 2,
-     "snapshots": 2,
-     "false": null
-    },
-    {
-     "job_id": 24368,
-     "badges": 2,
-     "snapshots": 2,
-     "false": null
-    },
-    {
-     "job_id": 737883,
-     "badges": 2,
-     "snapshots": 2,
-     "false": null
-    },
-    {
-     "job_id": 600025,
-     "badges": 3,
-     "snapshots": 3,
-     "false": null
-    },
-    {
-     "job_id": 855560,
-     "badges": 2,
-     "snapshots": 2,
-     "false": null
-    },
-    {
-     "job_id": 849222,
-     "badges": 2,
-     "snapshots": 2,
-     "false": null
-    },
-    {
-     "job_id": 123913,
-     "badges": 2,
-     "snapshots": 2,
-     "false": null
-    },
-    {
-     "job_id": 678568,
-     "badges": 2,
-     "snapshots": 2,
-     "false": null
-    },
-    {
-     "job_id": 926567,
+     "job_id": 318282,
      "badges": 2,
      "snapshots": 2,
      "false": null
     }
    ],
-   "notes": "seed 20261102; false merges: job 270452: different countries (CR vs MX). Automated rule over stored badge snapshots, not a human label (see SCORECARD.md S4)."
+   "notes": "seed 20261103; false merges: none. Automated rule over stored badge snapshots, not a human label (see SCORECARD.md S4)."
   }
  },
  {
   "id": "S5",
   "metric": "Feed latency via the public URL",
-  "value": "p95 0.433 s (n=20), first feed 2.26 s",
+  "value": "p95 0.447 s (n=20), first feed 2.78 s",
   "target": "p95 < 1.0 s; first feed after resume upload < 10 s",
   "pass": true,
   "command": "POST https://getjoblens.vercel.app/start (fictional resume) -> poll GET /p/{id}/feed -> 20x GET /p/{id}/feed?offset=0..80 -> DELETE /api/me",
-  "details": "profile 76; full feed page GETs at offsets 0-80, timings (s) [0.1609, 0.3269, 0.7645, 0.2118, 0.2928, 0.1786, 0.1668, 0.0347, 0.1601, 0.3335, 0.04, 0.4332, 0.3528, 0.0421, 0.0531, 0.0396, 0.0404, 0.0415, 0.316, 0.2832]",
-  "measured_at": "2026-11-01T22:14:33Z",
+  "details": "profile 100; full feed page GETs at offsets 0-80, timings (s) [0.0983, 0.407, 0.33, 0.2396, 0.9022, 0.1935, 0.0853, 0.1001, 0.2642, 0.2243, 0.2253, 0.0767, 0.0566, 0.4473, 0.0757, 0.2313, 0.3626, 0.0731, 0.0611, 0.0431]",
+  "measured_at": "2026-11-03T08:14:30Z",
   "data": {
-   "first_feed_s": 2.256,
+   "first_feed_s": 2.782,
    "feed_s": [
-    0.1609,
-    0.3269,
-    0.7645,
-    0.2118,
-    0.2928,
-    0.1786,
-    0.1668,
-    0.0347,
-    0.1601,
-    0.3335,
-    0.04,
-    0.4332,
-    0.3528,
-    0.0421,
-    0.0531,
-    0.0396,
-    0.0404,
-    0.0415,
-    0.316,
-    0.2832
+    0.0983,
+    0.407,
+    0.33,
+    0.2396,
+    0.9022,
+    0.1935,
+    0.0853,
+    0.1001,
+    0.2642,
+    0.2243,
+    0.2253,
+    0.0767,
+    0.0566,
+    0.4473,
+    0.0757,
+    0.2313,
+    0.3626,
+    0.0731,
+    0.0611,
+    0.0431
    ],
    "feed_errors": [],
-   "notes": "profile 76; full feed page GETs at offsets 0-80, timings (s) [0.1609, 0.3269, 0.7645, 0.2118, 0.2928, 0.1786, 0.1668, 0.0347, 0.1601, 0.3335, 0.04, 0.4332, 0.3528, 0.0421, 0.0531, 0.0396, 0.0404, 0.0415, 0.316, 0.2832]"
+   "notes": "profile 100; full feed page GETs at offsets 0-80, timings (s) [0.0983, 0.407, 0.33, 0.2396, 0.9022, 0.1935, 0.0853, 0.1001, 0.2642, 0.2243, 0.2253, 0.0767, 0.0566, 0.4473, 0.0757, 0.2313, 0.3626, 0.0731, 0.0611, 0.0431]"
   }
  },
  {
   "id": "S6",
   "metric": "Lighthouse on the public URL (mobile: landing, public sample feed, private feed)",
-  "value": "landing: P 92 A11y 100 BP 100 SEO 100; sample_feed: P 100 A11y 100 BP 100 SEO 100; feed: P 99 A11y 100 BP 100 SEO 66 (noindex by design, waived)",
+  "value": "landing: P 100 A11y 100 BP 100 SEO 100; sample_feed: P 98 A11y 100 BP 100 SEO 100; feed: P 100 A11y 100 BP 100 SEO 66 (noindex by design, waived)",
   "target": "Perf >= 90, A11y >= 95, Best Practices >= 95, SEO >= 95 (private feed SEO: noindex-only waiver, DR-017)",
   "pass": true,
   "command": "npx -y lighthouse {url} --form-factor=mobile (landing; /jobs/sample; feed with a fresh guest cookie)",
   "details": "one mobile run per page; feed: failing audits ['is-crawlable']",
-  "measured_at": "2026-11-01T22:15:15Z",
+  "measured_at": "2026-11-03T08:15:12Z",
   "data": {
    "pages": {
     "landing": {
-     "performance": 92,
+     "performance": 100,
      "accessibility": 100,
      "best-practices": 100,
      "seo": 100,
@@ -454,7 +451,7 @@
      "failing_seo_audits": []
     },
     "sample_feed": {
-     "performance": 100,
+     "performance": 98,
      "accessibility": 100,
      "best-practices": 100,
      "seo": 100,
@@ -463,11 +460,11 @@
      "failing_seo_audits": []
     },
     "feed": {
-     "performance": 99,
+     "performance": 100,
      "accessibility": 100,
      "best-practices": 100,
      "seo": 66,
-     "final_url": "https://getjoblens.vercel.app/p/76/feed",
+     "final_url": "https://getjoblens.vercel.app/p/100/feed",
      "failing_audits": [
       "is-crawlable"
      ],
@@ -487,7 +484,7 @@
   "pass": true,
   "command": "scripts/scorecard_cdp.py walkthrough (1440x900, 375x812) + parse evals/QA.md",
   "details": "steps desktop ['landing', 'upload', 'feed', 'job_detail', 'save', 'tracker'], mobile ['landing', 'upload', 'feed', 'job_detail', 'save', 'tracker']; console errors: none",
-  "measured_at": "2026-11-01T22:15:32Z",
+  "measured_at": "2026-11-03T08:15:31Z",
   "data": {
    "desktop": {
     "viewport": "1440x900",
@@ -501,7 +498,7 @@
     ],
     "completed": true,
     "failed_step": null,
-    "profile_id": 76,
+    "profile_id": 101,
     "job_cards": 20,
     "job_path": "/jobs/201226",
     "tracker_cards": 1,
@@ -532,7 +529,7 @@
     ],
     "completed": true,
     "failed_step": null,
-    "profile_id": 76,
+    "profile_id": 102,
     "job_cards": 20,
     "job_path": "/jobs/201226",
     "tracker_cards": 1,
@@ -564,137 +561,36 @@
  {
   "id": "S8",
   "metric": "Security review (`pip-audit`, `bandit -ll`, `evals/SECURITY.md`)",
-  "value": "SECURITY.md 0 open high/medium of 72; bandit -ll 58 issues (B608; unlisted: none); pip-audit 14 vulns, 14 fixable (unlisted: PYSEC-2026-4244, PYSEC-2026-4114, PYSEC-2026-4114, CVE-2026-49272, CVE-2026-119196, CVE-2026-119194, CVE-2026-119197, CVE-2026-119195, GHSA-chx6-46f5-w4vp, GHSA-c2m8-h5v5-343r, GHSA-3hv7-mjh2-fv65, CVE-2026-116577, CVE-2026-115927, CVE-2026-116578)",
+  "value": "SECURITY.md 0 open high/medium of 72; bandit -ll 76 issues (B608; unlisted: none); pip-audit 0 vulns, 0 fixable (unlisted: none)",
   "target": "0 open high/medium findings in `evals/SECURITY.md`",
-  "pass": false,
+  "pass": true,
   "command": ".venv/bin/pip-audit -f json; .venv/bin/bandit -ll -r joblens -f json; parse evals/SECURITY.md",
-  "details": "bandit -ll by test id {'B608': 58}; pip-audit audited 161 packages, vulns ['PYSEC-2026-4244', 'PYSEC-2026-4114', 'PYSEC-2026-4114', 'CVE-2026-49272', 'CVE-2026-119196', 'CVE-2026-119194', 'CVE-2026-119197', 'CVE-2026-119195', 'GHSA-chx6-46f5-w4vp', 'GHSA-c2m8-h5v5-343r', 'GHSA-3hv7-mjh2-fv65', 'CVE-2026-116577', 'CVE-2026-115927', 'CVE-2026-116578']",
-  "measured_at": "2026-11-01T22:15:49Z",
+  "details": "bandit -ll by test id {'B608': 76}; pip-audit audited 89 packages, vulns []",
+  "measured_at": "2026-11-03T08:15:36Z",
   "data": {
    "pip_audit": {
-    "vulns": [
-     {
-      "pkg": "multidict",
-      "version": "6.7.1",
-      "id": "PYSEC-2026-4244",
-      "fix_versions": [
-       "6.9.1"
-      ]
-     },
-     {
-      "pkg": "oauthlib",
-      "version": "3.3.1",
-      "id": "PYSEC-2026-4114",
-      "fix_versions": [
-       "4.0.0"
-      ]
-     },
-     {
-      "pkg": "oauthlib",
-      "version": "3.3.1",
-      "id": "PYSEC-2026-4114",
-      "fix_versions": [
-       "4.0.0"
-      ]
-     },
-     {
-      "pkg": "oauthlib",
-      "version": "3.3.1",
-      "id": "CVE-2026-49272",
-      "fix_versions": [
-       "4.0.0"
-      ]
-     },
-     {
-      "pkg": "pyasn1",
-      "version": "0.6.4",
-      "id": "CVE-2026-119196",
-      "fix_versions": [
-       "0.6.5"
-      ]
-     },
-     {
-      "pkg": "pyasn1",
-      "version": "0.6.4",
-      "id": "CVE-2026-119194",
-      "fix_versions": [
-       "0.6.5"
-      ]
-     },
-     {
-      "pkg": "pyasn1",
-      "version": "0.6.4",
-      "id": "CVE-2026-119197",
-      "fix_versions": [
-       "0.6.5"
-      ]
-     },
-     {
-      "pkg": "pyasn1",
-      "version": "0.6.4",
-      "id": "CVE-2026-119195",
-      "fix_versions": [
-       "0.6.5"
-      ]
-     },
-     {
-      "pkg": "tornado",
-      "version": "6.5.8",
-      "id": "GHSA-chx6-46f5-w4vp",
-      "fix_versions": [
-       "6.5.9"
-      ]
-     },
-     {
-      "pkg": "tornado",
-      "version": "6.5.8",
-      "id": "GHSA-c2m8-h5v5-343r",
-      "fix_versions": [
-       "6.5.9"
-      ]
-     },
-     {
-      "pkg": "tornado",
-      "version": "6.5.8",
-      "id": "GHSA-3hv7-mjh2-fv65",
-      "fix_versions": [
-       "6.5.9"
-      ]
-     },
-     {
-      "pkg": "tornado",
-      "version": "6.5.8",
-      "id": "CVE-2026-116577",
-      "fix_versions": [
-       "6.6"
-      ]
-     },
-     {
-      "pkg": "tornado",
-      "version": "6.5.8",
-      "id": "CVE-2026-115927",
-      "fix_versions": [
-       "6.6"
-      ]
-     },
-     {
-      "pkg": "tornado",
-      "version": "6.5.8",
-      "id": "CVE-2026-116578",
-      "fix_versions": [
-       "6.6"
-      ]
-     }
-    ],
-    "audited": 161
+    "vulns": [],
+    "audited": 89
    },
    "bandit": {
     "issues": [
      {
       "test_id": "B608",
       "severity": "MEDIUM",
+      "file": "joblens/auth/api.py",
+      "line": 100
+     },
+     {
+      "test_id": "B608",
+      "severity": "MEDIUM",
       "file": "joblens/auth/store.py",
-      "line": 218
+      "line": 235
+     },
+     {
+      "test_id": "B608",
+      "severity": "MEDIUM",
+      "file": "joblens/auth/store.py",
+      "line": 544
      },
      {
       "test_id": "B608",
@@ -718,37 +614,37 @@
       "test_id": "B608",
       "severity": "MEDIUM",
       "file": "joblens/ingest/resplit.py",
-      "line": 283
+      "line": 314
      },
      {
       "test_id": "B608",
       "severity": "MEDIUM",
       "file": "joblens/ingest/resplit.py",
-      "line": 342
+      "line": 373
      },
      {
       "test_id": "B608",
       "severity": "MEDIUM",
       "file": "joblens/ingest/resplit.py",
-      "line": 401
+      "line": 432
      },
      {
       "test_id": "B608",
       "severity": "MEDIUM",
       "file": "joblens/ingest/resplit.py",
-      "line": 438
+      "line": 469
      },
      {
       "test_id": "B608",
       "severity": "MEDIUM",
       "file": "joblens/ingest/resplit.py",
-      "line": 488
+      "line": 519
      },
      {
       "test_id": "B608",
       "severity": "MEDIUM",
       "file": "joblens/ingest/resplit.py",
-      "line": 523
+      "line": 554
      },
      {
       "test_id": "B608",
@@ -820,19 +716,25 @@
       "test_id": "B608",
       "severity": "MEDIUM",
       "file": "joblens/llm.py",
-      "line": 217
+      "line": 233
      },
      {
       "test_id": "B608",
       "severity": "MEDIUM",
       "file": "joblens/match/api.py",
-      "line": 376
+      "line": 414
      },
      {
       "test_id": "B608",
       "severity": "MEDIUM",
       "file": "joblens/match/embed.py",
       "line": 203
+     },
+     {
+      "test_id": "B608",
+      "severity": "MEDIUM",
+      "file": "joblens/match/jdfit/report.py",
+      "line": 188
      },
      {
       "test_id": "B608",
@@ -928,55 +830,133 @@
       "test_id": "B608",
       "severity": "MEDIUM",
       "file": "joblens/profile/store.py",
-      "line": 295
+      "line": 75
      },
      {
       "test_id": "B608",
       "severity": "MEDIUM",
       "file": "joblens/profile/store.py",
-      "line": 303
+      "line": 83
      },
      {
       "test_id": "B608",
       "severity": "MEDIUM",
       "file": "joblens/profile/store.py",
-      "line": 312
+      "line": 94
      },
      {
       "test_id": "B608",
       "severity": "MEDIUM",
       "file": "joblens/profile/store.py",
-      "line": 316
+      "line": 98
      },
      {
       "test_id": "B608",
       "severity": "MEDIUM",
       "file": "joblens/profile/store.py",
-      "line": 360
+      "line": 152
      },
      {
       "test_id": "B608",
       "severity": "MEDIUM",
       "file": "joblens/profile/store.py",
-      "line": 374
+      "line": 174
      },
      {
       "test_id": "B608",
       "severity": "MEDIUM",
       "file": "joblens/profile/store.py",
-      "line": 375
+      "line": 270
      },
      {
       "test_id": "B608",
       "severity": "MEDIUM",
       "file": "joblens/profile/store.py",
-      "line": 376
+      "line": 281
      },
      {
       "test_id": "B608",
       "severity": "MEDIUM",
       "file": "joblens/profile/store.py",
-      "line": 377
+      "line": 334
+     },
+     {
+      "test_id": "B608",
+      "severity": "MEDIUM",
+      "file": "joblens/profile/store.py",
+      "line": 342
+     },
+     {
+      "test_id": "B608",
+      "severity": "MEDIUM",
+      "file": "joblens/profile/store.py",
+      "line": 351
+     },
+     {
+      "test_id": "B608",
+      "severity": "MEDIUM",
+      "file": "joblens/profile/store.py",
+      "line": 355
+     },
+     {
+      "test_id": "B608",
+      "severity": "MEDIUM",
+      "file": "joblens/profile/store.py",
+      "line": 399
+     },
+     {
+      "test_id": "B608",
+      "severity": "MEDIUM",
+      "file": "joblens/profile/store.py",
+      "line": 413
+     },
+     {
+      "test_id": "B608",
+      "severity": "MEDIUM",
+      "file": "joblens/profile/store.py",
+      "line": 414
+     },
+     {
+      "test_id": "B608",
+      "severity": "MEDIUM",
+      "file": "joblens/profile/store.py",
+      "line": 415
+     },
+     {
+      "test_id": "B608",
+      "severity": "MEDIUM",
+      "file": "joblens/profile/store.py",
+      "line": 416
+     },
+     {
+      "test_id": "B608",
+      "severity": "MEDIUM",
+      "file": "joblens/supa/push.py",
+      "line": 264
+     },
+     {
+      "test_id": "B608",
+      "severity": "MEDIUM",
+      "file": "joblens/supa/push.py",
+      "line": 275
+     },
+     {
+      "test_id": "B608",
+      "severity": "MEDIUM",
+      "file": "joblens/supa/push.py",
+      "line": 282
+     },
+     {
+      "test_id": "B608",
+      "severity": "MEDIUM",
+      "file": "joblens/supa/push.py",
+      "line": 287
+     },
+     {
+      "test_id": "B608",
+      "severity": "MEDIUM",
+      "file": "joblens/supa/restore.py",
+      "line": 93
      },
      {
       "test_id": "B608",
@@ -1029,14 +1009,26 @@
      {
       "test_id": "B608",
       "severity": "MEDIUM",
-      "file": "joblens/web/fit.py",
-      "line": 104
+      "file": "joblens/web/demo.py",
+      "line": 215
+     },
+     {
+      "test_id": "B608",
+      "severity": "MEDIUM",
+      "file": "joblens/web/demo.py",
+      "line": 411
+     },
+     {
+      "test_id": "B608",
+      "severity": "MEDIUM",
+      "file": "joblens/web/demo.py",
+      "line": 452
      },
      {
       "test_id": "B608",
       "severity": "MEDIUM",
       "file": "joblens/web/fit.py",
-      "line": 110
+      "line": 106
      }
     ]
    },
@@ -1048,39 +1040,39 @@
     "bad_rows": [],
     "closed_text": "S8-01 medium fixed No CSRF defence besides SameSite=Lax: cookie-authenticated POST/PUT/PATCH/DELETE (`POST /delete`, `DELETE /api/me`, `/auth/logout`, `/api/pairing`, tracker forms) accepted any Origin, so an old or non-compliant browser could be driven to delete a user's data. Fix: `joblens/auth/security.py` refuses state-changing requests whose `Sec-Fetch-Site` is cross-site/same-site or whose `Origin` is neither PUBLIC_BASE_URL nor the request host (403 `csrf`); `/api/ext/*` (bearer tokens) exempt. tests `test_security_http.py::test_csrf_cross_site_form_post_refused`, `test_csrf_same_origin_and_non_browser_requests_pass`, `test_csrf_unit_rules`, `test_extension_routes_keep_cors_and_skip_csrf`; live: evil Origin POST `/delete` 403, same-origin POST `/api/pairing` 401 (passes the check) S8-02 medium fixed No security headers from the app: no CSP, no `X-Content-Type-Options`, no frame-ancestors / `X-Frame-Options` (clickjacking of `/delete`), no Referrer-Policy. Fix: CSP `default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self' <3 OAuth hosts>; frame-ancestors 'none'` plus nosniff, DENY, strict-origin-when-cross-origin, Permissions-Policy, COOP on every response. `test_security_http.py::test_security_headers_on_pages_api_and_errors`, `test_templates_have_no_inline_script_or_event_handlers`; live `curl -I` shows all headers; live browser pass 0 CSP violations S8-03 medium fixed No per-client limits on profile creation (`POST /api/profile`, `/start`, `/demo` and `GET /demo`), pasted links (`/api/paste`, outbound fetches), LLM deep checks (`/api/feed/{id}/rerank`, `/p/{id}/deep-check`) or alert imports: one client could burn the free LLM quota for everyone, use paste as a fetch relay, or fill the DB. Fix: in-process sliding windows per client IP: profile 40/h, paste 60/h, deep check 30/10 min, alerts 60/h; 429 + Retry-After. `test_security_http.py::test_rate_limit_profile_creation_per_ip`, `test_rate_limiter_window_slides`, `test_rate_limit_routes` S8-04 low fixed `client_ip` fell back to the client-controlled `X-Forwarded-For`, against DR-002 (X-Vercel-Forwarded-For only); behind Vercel the fallback was unused, but on any path without XVFF one client could pick a new IP per request and dodge per-IP throttles. Fix: XVFF only, else the socket peer. `test_security_http.py::test_client_ip_ignores_x_forwarded_for`, `test_rate_limit_profile_creation_per_ip` (XFF spoof stays limited); `test_api.py::test_client_ip_from_vercel_header` S8-05 medium fixed PDF decompression bomb: a 306 KB PDF whose content stream inflates to 300 MB raised pypdf `LimitReachedError`, which `_pdf_text` did not catch, so the upload returned HTTP 500 after inflating up to pypdf's 75 MB default per stream. Fix: pypdf `apply_configuration` limits (8 MB per stream, 400k content-stream tokens) and catch `PyPdfError`/`MemoryError` -> 422 \"We couldn't read this PDF\". `test_security_inputs.py::test_pdf_decompression_bomb_is_a_clean_422`, `test_pdf_stream_over_resume_limit_refused_but_normal_pdf_reads`, `test_upload_api_bomb_is_422_not_500` (0.25 s, 68 MB RSS after the fix) S8-06 medium fixed DOCX XML bomb: a 132 KB DOCX with a 33 MB `word/document.xml` of empty paragraphs passed the 40 MB unzip cap and took 41 s of CPU and ~700 MB RSS in one request thread (a few in parallel would stall the API). Fix: each `.xml` part <= 4 MB uncompressed, at most 5000 body blocks, stop once 200k characters are read. `test_security_inputs.py::test_docx_xml_bomb_refused_fast` (now 0.0 s), `test_docx_block_cap_bounds_work`, `test_docx_zip_bomb_refused` S8-07 medium fixed No request-body cap outside the resume and alert routes: Starlette buffers a whole JSON body before validation and the Vercel rewrite passes bodies up to ~120 MB (DR-002), so a few large POSTs to `/api/paste`, `/api/saved`, `/api/ext/*` could exhaust the unit's 1.5 GB memory limit. Fix: pure-ASGI `BodyLimit`: 413 on Content-Length or streamed bytes over the route cap (uploads 5 MB + 64 KB, alerts 2 MB + 64 KB, extension batches 4 MB, everything else 1 MB). `test_security_http.py::test_oversized_json_body_refused_before_parsing`, `test_oversized_chunked_body_refused`, `test_body_caps_per_route`, `test_extension_batch_under_cap_reaches_validation`; live 3 MB POST `/api/paste` -> 413 `too_large` S8-08 high fixed bandit B324 (High): `hashlib.sha1` in `joblens/ingest/normalize.py:71` flagged as weak hashing. Actual use is a dedupe fingerprint, not a security control; marked `usedforsecurity=False` (identical digests, no fingerprint churn). `test_security_http.py::test_weak_hashes_are_marked_non_security_and_fingerprints_unchanged`; `bandit -ll` now reports 0 High S8-10 low accepted CSP `style-src` keeps `'unsafe-inline'`: `_macros.html` and `landing.html` set a CSS custom property in a style attribute (`--w`) and htmx injects its indicator `<style>`. Inline style cannot execute script; `script-src 'self'` has no `unsafe-inline`/`unsafe-eval`. Removing it needs a template change (T3's area). `joblens/auth/security.py` CSP; `test_security_headers_on_pages_api_and_errors` asserts script-src stays strict S8-11 low accepted Rate-limit and pairing-throttle counters live in process memory: they reset on an API restart and would not be shared across processes. Accepted: the app runs as one uvicorn process (systemd `joblens-api`), restarts are rare, and the limits are abuse brakes, not quotas. `RateLimiter` in `joblens/auth/security.py`; docs/extension.md \"Two simplifications\" S8-12 info accepted The CSRF check lets through state-changing requests that carry neither `Origin` nor `Sec-Fetch-Site` (curl, server-to-server). Every current browser sends `Origin` on POST/PUT/PATCH/DELETE, and SameSite=Lax still applies, so only pre-2020 browsers are left with SameSite alone. `test_csrf_same_origin_and_non_browser_requests_pass` S8-13 info accepted HSTS comes from the Vercel edge (`max-age=63072000; includeSubDomains; preload`), not the app: the origin only speaks plain HTTP to the local tunnel. live `curl -I https://getjoblens.vercel.app/` S8-14 info accepted `/healthz` is public and shows the open-job count and schema version. Needed by the uptime checker; neither is sensitive. `joblens/main.py` healthz S8-15 info accepted The web forms' `next` field (`/saved/{id}`, `/tracker/{id}`, `web/router.py::_safe_next`) is looser than `auth.safe_next` (allows control characters), but Starlette percent-encodes them (`/\\t/evil` -> `Location: /%09/evil`, a same-site path) and the forms are POST-only behind the CSRF check, so it is not an open redirect. `test_security_idor.py::test_form_next_cannot_redirect_off_site` S8-16 info accepted Resume text and job descriptions reach the free-tier LLM (prompt-injection surface). The LLM output is only parsed as JSON into fixed fields (profile, fit evidence), has no tools, and cannot change other users' data; users can opt out per upload (DR-008). `joblens/profile/llm_parse.py`, `joblens/match/jdfit/` S8-B01 medium accepted bandit B608 (string-built SQL) at `joblens/auth/store.py:218`: not injectable, the interpolated text is an IN-list of `?` placeholders built from the value count (`','.join('?' * n)`); every value is bound as a parameter. `bandit -ll` B608, confidence medium; reviewed by hand S8-B02 medium accepted bandit B608 (string-built SQL) at `joblens/ingest/expire.py:33`: not injectable, the interpolated text is an IN-list of `?` placeholders built from the value count (`','.join('?' * n)`); every value is bound as a parameter. `bandit -ll` B608, confidence medium; reviewed by hand S8-B03 medium accepted bandit B608 (string-built SQL) at `joblens/ingest/expire.py:48`: not injectable, the interpolated text is an IN-list of `?` placeholders built from the value count (`','.join('?' * n)`); every value is bound as a parameter. `bandit -ll` B608, confidence medium; reviewed by hand S8-B04 medium accepted bandit B608 (string-built SQL) at `joblens/ingest/expire.py:64`: not injectable, the interpolated text is an IN-list of `?` placeholders built from the value count; every value is bound as a parameter. `bandit -ll` B608, confidence medium; reviewed by hand S8-B05 medium accepted bandit B608 (string-built SQL) at `joblens/ingest/resplit.py:266`: not injectable, the interpolated text is an IN-list of `?` placeholders built from the value count (`','.join('?' * n)`); every value is bound as a parameter. `bandit -ll` B608, confidence medium; reviewed by hand S8-B06 medium accepted bandit B608 (string-built SQL) at `joblens/ingest/resplit.py:325`: not injectable, column names are the keys of a record built from the jobs table's own columns (internal); values bound. `bandit -ll` B608, confidence medium; reviewed by hand S8-B07 medium accepted bandit B608 (string-built SQL) at `joblens/ingest/resplit.py:384`: not injectable, a module-constant column list; values bound plus `?` placeholders. `bandit -ll` B608, confidence medium; reviewed by hand S8-B08 medium accepted bandit B608 (string-built SQL) at `joblens/ingest/resplit.py:421`: not injectable, a module-constant column list; values bound. `bandit -ll` B608, confidence medium; reviewed by hand S8-B09 medium accepted bandit B608 (string-built SQL) at `joblens/ingest/resplit.py:471`: not injectable, the interpolated text is an IN-list of `?` placeholders built from the value count; every value is bound as a parameter. `bandit -ll` B608, confidence medium; reviewed by hand S8-B10 medium accepted bandit B608 (string-built SQL) at `joblens/ingest/resplit.py:506`: not injectable, the interpolated text is an IN-list of `?` placeholders built from the value count; every value is bound as a parameter. `bandit -ll` B608, confidence medium; reviewed by hand S8-B11 medium accepted bandit B608 (string-built SQL) at `joblens/ingest/retention.py:103`: not injectable, the interpolated text is an IN-list of `?` placeholders built from the value count (`','.join('?' * n)`); every value is bound as a parameter. `bandit -ll` B608, confidence medium; reviewed by hand S8-B12 medium accepted bandit B608 (string-built SQL) at `joblens/ingest/retention.py:110`: not injectable, `_deletable_jobs_sql()` returns a constant string; placeholders bound; the interpolated text is an IN-list of `?` placeholders built from the value count (`','.join('?' * n)`); every value is bound as a parameter. `bandit -ll` B608, confidence medium; reviewed by hand S8-B13 medium accepted bandit B608 (string-built SQL) at `joblens/ingest/retention.py:139`: not injectable, table name and predicate come from a dict literal in the same function; cut-offs bound. `bandit -ll` B608, confidence medium; reviewed by hand S8-B14 medium accepted bandit B608 (string-built SQL) at `joblens/ingest/retention.py:145`: not injectable, table name and predicate come from a dict literal in the same function; cut-offs bound. `bandit -ll` B608, confidence medium; reviewed by hand S8-B15 medium accepted bandit B608 (string-built SQL) at `joblens/ingest/stats.py:39`: not injectable, `budget_sql` is one of two string literals chosen by a bool. `bandit -ll` B608, confidence medium; reviewed by hand S8-B16 medium accepted bandit B608 (string-built SQL) at `joblens/ingest/stats.py:93`: not injectable, `public` is a string literal in the same function. `bandit -ll` B608, confidence medium; reviewed by hand S8-B17 medium accepted bandit B608 (string-built SQL) at `joblens/ingest/stats.py:109`: not injectable, `public` is a string literal in the same function. `bandit -ll` B608, confidence medium; reviewed by hand S8-B18 medium accepted bandit B608 (string-built SQL) at `joblens/ingest/stats.py:114`: not injectable, `public` is a string literal in the same function. `bandit -ll` B608, confidence medium; reviewed by hand S8-B19 medium accepted bandit B608 (string-built SQL) at `joblens/ingest/stats.py:124`: not injectable, `public` is a string literal in the same function. `bandit -ll` B608, confidence medium; reviewed by hand S8-B20 medium accepted bandit B608 (string-built SQL) at `joblens/jobs/detail.py:171`: not injectable, the predicate comes from an owner helper that returns one of two constant strings (`user_id = ?` or `session_id = ? AND user_id IS NULL`); the owner value is bound. `bandit -ll` B608, confidence medium; reviewed by hand S8-B21 medium accepted bandit B608 (string-built SQL) at `joblens/jobs/detail.py:194`: not injectable, a module-constant column list; values bound. `bandit -ll` B608, confidence medium; reviewed by hand S8-B22 medium accepted bandit B608 (string-built SQL) at `joblens/llm.py:202`: not injectable, the interpolated text is an IN-list of `?` placeholders built from the value count; every value is bound as a parameter. `bandit -ll` B608, confidence low; reviewed by hand S8-B23 medium accepted bandit B608 (string-built SQL) at `joblens/match/api.py:344`: not injectable, the interpolated text is an IN-list of `?` placeholders built from the value count (`','.join('?' * n)`); every value is bound as a parameter. `bandit -ll` B608, confidence medium; reviewed by hand S8-B24 medium accepted bandit B608 (string-built SQL) at `joblens/match/embed.py:203`: not injectable, `visible_where()` returns a constant predicate with a bound cut-off date. `bandit -ll` B608, confidence low; reviewed by hand S8-B25 medium accepted bandit B608 (string-built SQL) at `joblens/match/jdfit/rerank.py:142`: not injectable, the interpolated text is an IN-list of `?` placeholders built from the value count; every value is bound as a parameter. `bandit -ll` B608, confidence low; reviewed by hand S8-B26 medium accepted bandit B608 (string-built SQL) at `joblens/match/jdfit/rerank.py:167`: not injectable, the interpolated text is an IN-list of `?` placeholders built from the value count; every value is bound as a parameter. `bandit -ll` B608, confidence low; reviewed by hand S8-B27 medium accepted bandit B608 (string-built SQL) at `joblens/match/rerank_jobs.py:244`: not injectable, the interpolated text is an IN-list of `?` placeholders built from the value count (`','.join('?' * n)`); every value is bound as a parameter. `bandit -ll` B608, confidence medium; reviewed by hand S8-B28 medium accepted bandit B608 (string-built SQL) at `joblens/match/retrieve.py:313`: not injectable, `visible_where()` returns a constant predicate with a bound cut-off date; `META_COLS` is a module constant. `bandit -ll` B608, confidence medium; reviewed by hand S8-B29 medium accepted bandit B608 (string-built SQL) at `joblens/match/retrieve.py:536`: not injectable, the BM25 weights are numeric module constants (`BM25_WEIGHTS`), not input. `bandit -ll` B608, confidence low; reviewed by hand S8-B30 medium accepted bandit B608 (string-built SQL) at `joblens/pairing/store.py:89`: not injectable, the predicate comes from an owner helper that returns one of two constant strings (`user_id = ?` or `session_id = ? AND user_id IS NULL`); the owner value is bound. `bandit -ll` B608, confidence medium; reviewed by hand S8-B31 medium accepted bandit B608 (string-built SQL) at `joblens/pairing/store.py:172`: not injectable, the predicate comes from an owner helper that returns one of two constant strings (`user_id = ?` or `session_id = ? AND user_id IS NULL`); the owner value is bound. `bandit -ll` B608, confidence medium; reviewed by hand S8-B32 medium accepted bandit B608 (string-built SQL) at `joblens/pairing/store.py:187`: not injectable, the predicate comes from an owner helper that returns one of two constant strings (`user_id = ?` or `session_id = ? AND user_id IS NULL`); the owner value is bound. `bandit -ll` B608, confidence medium; reviewed by hand S8-B33 medium accepted bandit B608 (string-built SQL) at `joblens/pairing/store.py:192`: not injectable, the predicate comes from an owner helper that returns one of two constant strings (`user_id = ?` or `session_id = ? AND user_id IS NULL`); the owner value is bound. `bandit -ll` B608, confidence medium; reviewed by hand S8-B34 medium accepted bandit B608 (string-built SQL) at `joblens/pairing/store.py:194`: not injectable, the predicate comes from an owner helper that returns one of two constant strings (`user_id = ?` or `session_id = ? AND user_id IS NULL`); the owner value is bound. `bandit -ll` B608, confidence medium; reviewed by hand S8-B35 medium accepted bandit B608 (string-built SQL) at `joblens/pairing/store.py:208`: not injectable, the predicate comes from an owner helper that returns one of two constant strings (`user_id = ?` or `session_id = ? AND user_id IS NULL`); the owner value is bound. `bandit -ll` B608, confidence medium; reviewed by hand S8-B36 medium accepted bandit B608 (string-built SQL) at `joblens/paste/api.py:91`: not injectable, the interpolated text is an IN-list of `?` placeholders built from the value count (`','.join('?' * n)`); every value is bound as a parameter. `bandit -ll` B608, confidence medium; reviewed by hand S8-B37 medium accepted bandit B608 (string-built SQL) at `joblens/profile/retention.py:32`: not injectable, `expired`/`doomed` are string literals in the same function; timestamps bound. `bandit -ll` B608, confidence medium; reviewed by hand S8-B38 medium accepted bandit B608 (string-built SQL) at `joblens/profile/retention.py:34`: not injectable, `expired`/`doomed` are string literals in the same function; timestamps bound. `bandit -ll` B608, confidence medium; reviewed by hand S8-B39 medium accepted bandit B608 (string-built SQL) at `joblens/profile/retention.py:35`: not injectable, `expired`/`doomed` are string literals in the same function; timestamps bound. `bandit -ll` B608, confidence medium; reviewed by hand S8-B40 medium accepted bandit B608 (string-built SQL) at `joblens/profile/store.py:295`: not injectable, the interpolated text is an IN-list of `?` placeholders built from the value count (`','.join('?' * n)`); every value is bound as a parameter. `bandit -ll` B608, confidence medium; reviewed by hand S8-B41 medium accepted bandit B608 (string-built SQL) at `joblens/profile/store.py:303`: not injectable, the interpolated text is an IN-list of `?` placeholders built from the value count (`','.join('?' * n)`); every value is bound as a parameter. `bandit -ll` B608, confidence medium; reviewed by hand S8-B42 medium accepted bandit B608 (string-built SQL) at `joblens/profile/store.py:312`: not injectable, the interpolated text is an IN-list of `?` placeholders built from the value count (`','.join('?' * n)`); every value is bound as a parameter. `bandit -ll` B608, confidence medium; reviewed by hand S8-B43 medium accepted bandit B608 (string-built SQL) at `joblens/profile/store.py:316`: not injectable, the interpolated text is an IN-list of `?` placeholders built from the value count (`','.join('?' * n)`); every value is bound as a parameter. `bandit -ll` B608, confidence medium; reviewed by hand S8-B44 medium accepted bandit B608 (string-built SQL) at `joblens/profile/store.py:360`: not injectable, the predicate comes from an owner helper that returns one of two constant strings (`user_id = ?` or `session_id = ? AND user_id IS NULL`); the owner value is bound. `bandit -ll` B608, confidence medium; reviewed by hand S8-B45 medium accepted bandit B608 (string-built SQL) at `joblens/profile/store.py:374`: not injectable, the predicate comes from an owner helper that returns one of two constant strings (`user_id = ?` or `session_id = ? AND user_id IS NULL`); the owner value is bound. `bandit -ll` B608, confidence medium; reviewed by hand S8-B46 medium accepted bandit B608 (string-built SQL) at `joblens/profile/store.py:375`: not injectable, the predicate comes from an owner helper that returns one of two constant strings (`user_id = ?` or `session_id = ? AND user_id IS NULL`); the owner value is bound. `bandit -ll` B608, confidence medium; reviewed by hand S8-B47 medium accepted bandit B608 (string-built SQL) at `joblens/profile/store.py:376`: not injectable, the predicate comes from an owner helper that returns one of two constant strings (`user_id = ?` or `session_id = ? AND user_id IS NULL`); the owner value is bound. `bandit -ll` B608, confidence medium; reviewed by hand S8-B48 medium accepted bandit B608 (string-built SQL) at `joblens/profile/store.py:377`: not injectable, the predicate comes from an owner helper that returns one of two constant strings (`user_id = ?` or `session_id = ? AND user_id IS NULL`); the owner value is bound. `bandit -ll` B608, confidence medium; reviewed by hand S8-B49 medium accepted bandit B608 (string-built SQL) at `joblens/tracker/store.py:124`: not injectable, the predicate comes from an owner helper that returns one of two constant strings (`user_id = ?` or `session_id = ? AND user_id IS NULL`); the owner value is bound. `bandit -ll` B608, confidence medium; reviewed by hand S8-B50 medium accepted bandit B608 (string-built SQL) at `joblens/tracker/store.py:167`: not injectable, the predicate comes from an owner helper that returns one of two constant strings (`user_id = ?` or `session_id = ? AND user_id IS NULL`); the owner value is bound. `bandit -ll` B608, confidence medium; reviewed by hand S8-B51 medium accepted bandit B608 (string-built SQL) at `joblens/tracker/store.py:173`: not injectable, the SET clause joins fixed column names (`status = ?`, `note = ?`); values bound. `bandit -ll` B608, confidence medium; reviewed by hand S8-B52 medium accepted bandit B608 (string-built SQL) at `joblens/tracker/store.py:185`: not injectable, the predicate comes from an owner helper that returns one of two constant strings (`user_id = ?` or `session_id = ? AND user_id IS NULL`); the owner value is bound. `bandit -ll` B608, confidence medium; reviewed by hand S8-B53 medium accepted bandit B608 (string-built SQL) at `joblens/tracker/store.py:207`: not injectable, the predicate comes from an owner helper that returns one of two constant strings (`user_id = ?` or `session_id = ? AND user_id IS NULL`); the owner value is bound. `bandit -ll` B608, confidence medium; reviewed by hand S8-B54 medium accepted bandit B608 (string-built SQL) at `joblens/tracker/store.py:217`: not injectable, the predicate comes from an owner helper that returns one of two constant strings (`user_id = ?` or `session_id = ? AND user_id IS NULL`); the owner value is bound. `bandit -ll` B608, confidence medium; reviewed by hand S8-B55 medium accepted bandit B608 (string-built SQL) at `joblens/userjobs/store.py:115`: not injectable, the predicate comes from an owner helper that returns one of two constant strings (`user_id = ?` or `session_id = ? AND user_id IS NULL`); the owner value is bound. `bandit -ll` B608, confidence low; reviewed by hand S8-B56 medium accepted bandit B608 (string-built SQL) at `joblens/userjobs/store.py:191`: not injectable, the predicate comes from an owner helper that returns one of two constant strings (`user_id = ?` or `session_id = ? AND user_id IS NULL`); the owner value is bound. `bandit -ll` B608, confidence medium; reviewed by hand"
    },
-   "notes": "bandit -ll by test id {'B608': 58}; pip-audit audited 161 packages, vulns ['PYSEC-2026-4244', 'PYSEC-2026-4114', 'PYSEC-2026-4114', 'CVE-2026-49272', 'CVE-2026-119196', 'CVE-2026-119194', 'CVE-2026-119197', 'CVE-2026-119195', 'GHSA-chx6-46f5-w4vp', 'GHSA-c2m8-h5v5-343r', 'GHSA-3hv7-mjh2-fv65', 'CVE-2026-116577', 'CVE-2026-115927', 'CVE-2026-116578']"
+   "notes": "bandit -ll by test id {'B608': 76}; pip-audit audited 89 packages, vulns []"
   }
  },
  {
   "id": "S9",
   "metric": "Uptime from `joblens-uptime` logs, trailing 24 h",
-  "value": "100.00% (283/283 ok, 0 missed slots)",
+  "value": "100.00% (285/285 ok, 0 missed slots)",
   "target": ">= 99.5%",
   "pass": true,
   "command": "parse logs/uptime.jsonl (public.ok, trailing 24 h)",
-  "details": "window 2026-10-31T22:18:35+00:00 .. 2026-11-01T22:11:49+00:00 (23.95 h covered); failed checks at []",
-  "measured_at": "2026-11-01T22:15:49Z",
+  "details": "window 2026-11-02T08:18:04+00:00 .. 2026-11-03T08:15:18+00:00 (23.96 h covered); failed checks at []",
+  "measured_at": "2026-11-03T08:15:36Z",
   "data": {
-   "checks": 283,
-   "ok": 283,
+   "checks": 285,
+   "ok": 285,
    "missed_slots": 0,
-   "covered_h": 23.95,
-   "first_ts": "2026-10-31T22:18:35+00:00",
-   "last_ts": "2026-11-01T22:11:49+00:00",
-   "last_age_min": 4.0,
+   "covered_h": 23.96,
+   "first_ts": "2026-11-02T08:18:04+00:00",
+   "last_ts": "2026-11-03T08:15:18+00:00",
+   "last_age_min": 0.3,
    "failed_at": [],
-   "notes": "window 2026-10-31T22:18:35+00:00 .. 2026-11-01T22:11:49+00:00 (23.95 h covered); failed checks at []"
+   "notes": "window 2026-11-02T08:18:04+00:00 .. 2026-11-03T08:15:18+00:00 (23.96 h covered); failed checks at []"
   }
  },
  {
   "id": "S10",
   "metric": "Ingest health",
-  "value": "12 live sources, failed targets 200/15762 = 1.27%",
+  "value": "11 live sources, failed targets 2/12534 = 0.02%",
   "target": "every live source fetched in its last scheduled run; failed targets < 5%",
   "pass": true,
   "command": "joblens sources --json; journalctl -u joblens-ingest@{feeds,ats,workday} -o json",
-  "details": "failed/total targets per source: himalayas 0/1, themuse 0/1, arbeitnow 0/1, jobicy 0/1, remoteok 0/1, greenhouse 2/4398, lever 0/342, ashby 0/2592, workable 0/4190, recruitee 1/983, smartrecruiters 0/34, workday 197/3218; live but unscheduled (on-demand, not judged): none; runs: feeds 2026-11-01T20:12 (success), ats 2026-11-01T19:20 (success), workday 2026-11-01T00:32 (success)",
-  "measured_at": "2026-11-01T22:15:53Z",
+  "details": "failed/total targets per source: himalayas 0/1, themuse 0/1, arbeitnow 0/1, jobicy 0/1, remoteok 0/1, greenhouse 0/4393, lever 0/341, ashby 0/2589, workable 1/4189, recruitee 1/983, smartrecruiters 0/34; live but unscheduled (on-demand, not judged): none; runs: feeds 2026-11-03T06:13 (success), ats 2026-11-03T01:20 (success), workday 2026-11-03T00:34 (success)",
+  "measured_at": "2026-11-03T08:15:41Z",
   "data": {
    "live_sources": [
     "arbeitnow",
@@ -1093,17 +1085,16 @@
     "remoteok",
     "smartrecruiters",
     "themuse",
-    "workable",
-    "workday"
+    "workable"
    ],
    "groups": {
     "feeds": {
-     "invocation": "f50ff03ee7bd40359027b44213e0870e",
-     "start": "2026-11-01T20:12:41.872950+00:00",
-     "end": "2026-11-01T20:26:24.716711+00:00",
+     "invocation": "5da6aa67cf48420785ac55548cda5909",
+     "start": "2026-11-03T06:13:38.021168+00:00",
+     "end": "2026-11-03T06:27:12.330427+00:00",
      "result": "success",
      "stale": false,
-     "age_h": 2.1,
+     "age_h": 2.0,
      "live": [
       "himalayas",
       "themuse",
@@ -1179,12 +1170,12 @@
      }
     },
     "ats": {
-     "invocation": "a997a54911604c57821486c69953a6d6",
-     "start": "2026-11-01T19:20:46.333435+00:00",
-     "end": "2026-11-01T21:32:52.425275+00:00",
+     "invocation": "e00b9780cab543e08e977cc1c8cba8c9",
+     "start": "2026-11-03T01:20:01.381191+00:00",
+     "end": "2026-11-03T03:31:57.303336+00:00",
      "result": "success",
      "stale": false,
-     "age_h": 2.9,
+     "age_h": 6.9,
      "live": [
       "greenhouse",
       "lever",
@@ -1195,38 +1186,38 @@
      ],
      "summaries": {
       "greenhouse": {
-       "targets": 4398,
-       "ok_targets": 4396,
-       "error_targets": 2,
+       "targets": 4393,
+       "ok_targets": 4393,
+       "error_targets": 0,
        "blocked": false,
        "error": null,
-       "errors": {
-        "http_404": 2
-       }
+       "errors": {}
       },
       "lever": {
-       "targets": 342,
-       "ok_targets": 342,
+       "targets": 341,
+       "ok_targets": 341,
        "error_targets": 0,
        "blocked": false,
        "error": null,
        "errors": {}
       },
       "ashby": {
-       "targets": 2592,
-       "ok_targets": 2592,
+       "targets": 2589,
+       "ok_targets": 2589,
        "error_targets": 0,
        "blocked": false,
        "error": null,
        "errors": {}
       },
       "workable": {
-       "targets": 4190,
-       "ok_targets": 4190,
-       "error_targets": 0,
+       "targets": 4189,
+       "ok_targets": 4188,
+       "error_targets": 1,
        "blocked": false,
        "error": null,
-       "errors": {}
+       "errors": {
+        "http_404": 1
+       }
       },
       "recruitee": {
        "targets": 983,
@@ -1249,34 +1240,33 @@
      }
     },
     "workday": {
-     "invocation": "7d0a0f69b7144316a3c19cc6a0252a19",
-     "start": "2026-11-01T00:32:03.883177+00:00",
-     "end": "2026-11-01T04:05:59.301442+00:00",
+     "invocation": "6af4dcf9d45349008724795fdc37d264",
+     "start": "2026-11-03T00:34:13.887545+00:00",
+     "end": "2026-11-03T04:14:50.512090+00:00",
      "result": "success",
      "stale": false,
-     "age_h": 21.7,
-     "live": [
-      "workday"
-     ],
+     "age_h": 7.7,
+     "live": [],
      "summaries": {
       "workday": {
-       "targets": 3218,
-       "ok_targets": 3021,
-       "error_targets": 197,
+       "targets": 3188,
+       "ok_targets": 3020,
+       "error_targets": 168,
        "blocked": false,
        "error": null,
        "errors": {
-        "http_404": 31,
         "http_422": 114,
-        "http_403": 45,
-        "http_401": 4,
+        "http_403": 46,
+        "http_401": 3,
+        "JSONDecodeError": 1,
+        "http_404": 1,
         "http_502": 3
        }
       }
      }
     }
    },
-   "notes": "failed/total targets per source: himalayas 0/1, themuse 0/1, arbeitnow 0/1, jobicy 0/1, remoteok 0/1, greenhouse 2/4398, lever 0/342, ashby 0/2592, workable 0/4190, recruitee 1/983, smartrecruiters 0/34, workday 197/3218; live but unscheduled (on-demand, not judged): none; runs: feeds 2026-11-01T20:12 (success), ats 2026-11-01T19:20 (success), workday 2026-11-01T00:32 (success)"
+   "notes": "failed/total targets per source: himalayas 0/1, themuse 0/1, arbeitnow 0/1, jobicy 0/1, remoteok 0/1, greenhouse 0/4393, lever 0/341, ashby 0/2589, workable 1/4189, recruitee 1/983, smartrecruiters 0/34; live but unscheduled (on-demand, not judged): none; runs: feeds 2026-11-03T06:13 (success), ats 2026-11-03T01:20 (success), workday 2026-11-03T00:34 (success)"
   }
  },
  {
@@ -1287,7 +1277,7 @@
   "pass": true,
   "command": "parse_alert_email over tests/fixtures/alerts/holdout_p9_*.eml vs .json",
   "details": "holdout_p9_cutshort_at_company_b64.eml 17/17, holdout_p9_foundit_tracked_qp.eml 17/17, holdout_p9_glassdoor_single_qp.eml 9/9, holdout_p9_hirist_multipart_qp.eml 17/17, holdout_p9_indeed_outlook_fwd.eml 17/17, holdout_p9_instahyre_labels_8bit.eml 17/17, holdout_p9_linkedin_newtemplate_b64.eml 25/25, holdout_p9_naukri_nonalert_profileviews.eml 1/1, holdout_p9_naukri_plaintext_qp.eml 17/17, holdout_p9_wellfound_tagline_qp.eml 17/17",
-  "measured_at": "2026-11-01T22:15:54Z",
+  "measured_at": "2026-11-03T08:15:42Z",
   "data": {
    "files": 10,
    "fields": 154,
@@ -1355,7 +1345,7 @@
   "pass": true,
   "command": "HTTP checks against https://getjoblens.vercel.app",
   "details": "og_meta: ok; demo_link: ok; og_image_1200x630_png: ok; privacy: ok; terms: ok; favicon: ok; not_found_page: ok; robots_sitemap_line: ok; sitemap_xml: ok; demo_feed: ok",
-  "measured_at": "2026-11-01T22:15:58Z",
+  "measured_at": "2026-11-03T08:15:47Z",
   "data": {
    "checks": {
     "og_meta": {
@@ -1424,7 +1414,7 @@
     "demo_feed": {
      "ok": true,
      "status": 200,
-     "final": "/p/76/feed",
+     "final": "/p/102/feed",
      "job_cards": 20,
      "note": "",
      "cleanup": {
@@ -1451,7 +1441,7 @@
   "pass": true,
   "command": "GET https://getjoblens.vercel.app/api/auth/providers; identities table (live DB, read-only); GET https://getjoblens.vercel.app/auth/login/{p}",
   "details": "google: enabled=True identities=2 handshake={'status': 302, 'location_host': 'accounts.google.com', 'provider_status': 200, 'provider_final': 'accounts.google.com/v3/signin/identifier', 'ok': True}; github: enabled=True identities=1 handshake={'status': 302, 'location_host': 'github.com', 'provider_status': 200, 'provider_final': 'github.com/login', 'ok': True}; linkedin: enabled=True identities=1 handshake={'status': 302, 'location_host': 'www.linkedin.com', 'provider_status': 303, 'provider_final': 'www.linkedin.com/uas/login', 'ok': True}",
-  "measured_at": "2026-11-03T07:35:19Z",
+  "measured_at": "2026-11-03T08:15:50Z",
   "data": {
    "providers": [
     {
