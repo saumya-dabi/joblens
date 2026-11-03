@@ -713,7 +713,81 @@
     }
   });
 
-  function init(root) { enhanceChips(root); openWideDetails(root); showCopyButtons(root); }
+  /* ---------- /check: "Paste text | Use a link" tabs over the two alternatives, and a JD character count ---------- */
+  function enhanceSourceTabs(root) {
+    var groups = root.querySelectorAll ? root.querySelectorAll(".check-src:not([data-enhanced])") : [];
+    Array.prototype.forEach.call(groups, function (box) {
+      var bar = box.querySelector("[data-src-tabs]");
+      if (!bar) return;
+      box.setAttribute("data-enhanced", "1");
+      var tabs = Array.prototype.slice.call(bar.querySelectorAll("button[data-pane]"));
+      bar.setAttribute("role", "tablist");
+      bar.setAttribute("aria-label", "Job posting source");
+      function select(i, focus) {
+        tabs.forEach(function (t, k) {
+          var pane = document.getElementById(t.getAttribute("data-pane"));
+          var on = k === i;
+          t.setAttribute("aria-selected", on ? "true" : "false");
+          t.tabIndex = on ? 0 : -1;
+          if (pane) pane.hidden = !on;
+        });
+        box.setAttribute("data-src", i === 0 ? "paste" : "link");
+        if (focus) tabs[i].focus();
+      }
+      tabs.forEach(function (t, i) {
+        var pane = document.getElementById(t.getAttribute("data-pane"));
+        t.setAttribute("role", "tab");
+        t.setAttribute("aria-controls", t.getAttribute("data-pane"));
+        if (pane) { pane.setAttribute("role", "tabpanel"); pane.setAttribute("aria-labelledby", t.id); }
+        t.addEventListener("click", function () {
+          select(i, false);
+          var field = pane && pane.querySelector("textarea, input");
+          if (field) field.focus();
+        });
+        t.addEventListener("keydown", function (e) {
+          var n = tabs.length, j = null;
+          if (e.key === "ArrowRight") j = (i + 1) % n;
+          else if (e.key === "ArrowLeft") j = (i - 1 + n) % n;
+          else if (e.key === "Home") j = 0;
+          else if (e.key === "End") j = n - 1;
+          if (j !== null) { e.preventDefault(); select(j, true); }
+        });
+      });
+      /* the open tab decides: when its field is filled, the other pane's field is left out of the post */
+      var form = box.closest("form");
+      if (form) form.addEventListener("submit", function () {
+        var open = tabs.filter(function (t) { return t.getAttribute("aria-selected") === "true"; })[0];
+        var pane = open && document.getElementById(open.getAttribute("data-pane"));
+        var field = pane && pane.querySelector("textarea, input");
+        if (!field || !field.value.trim()) return;
+        tabs.forEach(function (t) {
+          var other = document.getElementById(t.getAttribute("data-pane"));
+          if (other && other !== pane) Array.prototype.forEach.call(other.querySelectorAll("textarea, input"), function (f) { f.disabled = true; });
+        });
+      });
+      window.addEventListener("pageshow", function () {
+        Array.prototype.forEach.call(box.querySelectorAll("textarea:disabled, input:disabled"), function (f) { f.disabled = false; });
+      });
+      box.classList.add("is-tabs");
+      bar.hidden = false;
+      select(box.getAttribute("data-src") === "link" ? 1 : 0, false);
+    });
+    var areas = root.querySelectorAll ? root.querySelectorAll("#jd-text") : [];
+    Array.prototype.forEach.call(areas, function (ta) {
+      var out = ta.parentNode.querySelector(".jd-count");
+      var max = parseInt(ta.getAttribute("maxlength"), 10) || 0;
+      if (!out || !max) return;
+      var timer = null;
+      function show() {
+        var n = ta.value.length;
+        out.textContent = n ? n.toLocaleString("en-US") + " of " + max.toLocaleString("en-US") + " characters" : "";
+      }
+      ta.addEventListener("input", function () { window.clearTimeout(timer); timer = window.setTimeout(show, 400); });
+      show();
+    });
+  }
+
+  function init(root) { enhanceChips(root); openWideDetails(root); showCopyButtons(root); enhanceSourceTabs(root); }
   document.addEventListener("DOMContentLoaded", function () {
     enhanceUpload();
     enhanceHeroUpload();
