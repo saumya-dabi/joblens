@@ -182,9 +182,10 @@ def test_daily_quota_429_cools_for_an_hour(conn):
 def test_env_file_keys_are_read_when_not_in_environment(monkeypatch, tmp_path):
     f = tmp_path / ".env"
     f.write_text("export GEMINI_API_KEY='from-file'\nOTHER=1\n", encoding="utf-8")
-    monkeypatch.delenv("GEMINI_API_KEY", raising=False)
-    monkeypatch.delenv("OPENROUTER_API_KEY", raising=False)
-    monkeypatch.delenv("OMNIROUTE_API_KEY", raising=False)
+    # Every provider key the shell may export (an agent shell exports ~/.hermes/.env, which also carries
+    # GOOGLE_API_KEY for the gemini2 project) must be cleared, or the expected dict picks it up.
+    for env in llm_mod.KEY_ENV.values():
+        monkeypatch.delenv(env, raising=False)
     monkeypatch.setenv("JOBLENS_SECRETS_FILE", str(f))
     llm_mod._file_secrets.cache_clear()
     try:
