@@ -1332,7 +1332,8 @@ html:has(.signin-dialog[open]) { overflow: hidden; }
   .filterbar-form .fchip { padding: 0 10px; }
   .filterbar-form .fchips { flex-wrap: nowrap; }
 
-  .feed-split { display: grid; grid-template-columns: minmax(0, 480px) minmax(0, 1fr); gap: 24px; align-items: start; }
+  /* the split grid and the pane only with JS (app.js puts .js on <html>): a no-JS desktop gets the single list */
+  .js .feed-split { display: grid; grid-template-columns: minmax(0, 480px) minmax(0, 1fr); gap: 24px; align-items: start; }
   .feed-list { min-width: 0; }
   .feed-split .job { grid-template-columns: 64px minmax(0, 1fr) 40px; gap: 2px 14px; padding: 12px 14px; cursor: default; }
   .feed-split .job .sbar, .feed-split .job .bar { width: 56px; }
@@ -1356,7 +1357,7 @@ html:has(.signin-dialog[open]) { overflow: hidden; }
   /* integration: the fresh-age pill is lens-tint like the selected card; give it a paper ground there */
   .feed-split .job[aria-current="true"] .age.fresh { background: var(--paper); }
 
-  .job-pane { display: block; position: sticky; top: calc(var(--bar-h) + 16px); max-height: calc(100vh - var(--bar-h) - 32px);
+  .js .job-pane { display: block; position: sticky; top: calc(var(--bar-h) + 16px); max-height: calc(100vh - var(--bar-h) - 32px);
     overflow: auto; overscroll-behavior: contain; background: var(--paper); border: 1px solid var(--rule); border-radius: var(--r-md);
     padding: 20px 24px 24px; min-width: 0; transition: opacity 150ms var(--ease); }
   .job-pane.htmx-request { opacity: 0.55; }
@@ -1395,6 +1396,12 @@ html:has(.signin-dialog[open]) { overflow: hidden; }
   .pane .desc { font-size: 0.9375rem; max-width: 72ch; }
   .pane-desc .hint { margin-top: 8px; }
   .pane-desc .hint a, .pane .hint a { display: inline-flex; align-items: center; min-height: 24px; }
+}
+/* touch screens 1061 px and wider (iPad landscape, touch laptops) get the split view: every control >= 44 px */
+@media (pointer: coarse) and (min-width: 1061px) {
+  .filterbar-form .more-filters > summary, .filterbar-form .filter-actions .btn, .pane-foot a, .pane .hint a,
+  .pane-desc .hint a, .pane .state-actions .btn { min-height: 44px; }
+  .feed-split .job { grid-template-columns: 64px minmax(0, 1fr) 44px; }
 }
 /* ===== end v3 feed ===== */
 /* ===== v3 pages: page polish (lane D; only this lane edits between these markers) ===== */

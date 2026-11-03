@@ -10,6 +10,7 @@ from joblens.profile import store
 from joblens.userjobs.store import Owner, add_user_job
 from joblens.web.router import reset_pop_ids, templates
 from tests.test_feed_userjobs import _raw, two_guests  # noqa: F401 - pytest fixture
+from tests.test_redesign_feed_cards import chrome  # noqa: F401 - pytest fixture
 from tests.test_web_pages import PREFS, PROFILE, env  # noqa: F401 - pytest fixture
 
 HX = {"HX-Request": "true"}
@@ -195,7 +196,7 @@ def test_deep_bar_tally_in_words_one_row():
     assert 'class="deepbar deep deep-done deep-row"' in html
 
 
-def test_feed_order_and_tokens_survive(env):  # noqa: F811
+def test_feed_order_matches_the_shown_scores_one_score_per_card(env):  # noqa: F811
     client, pid = env
     html = client.get(f"/p/{pid}/feed").text
     nums = [int(n) for n in re.findall(r'<span class="onescore-num" aria-hidden="true">(\d+)</span>', html)]
@@ -211,3 +212,152 @@ def test_selected_card_keeps_the_fresh_age_pill_visible():
 
     css = (Path(__file__).resolve().parents[1] / "joblens" / "web" / "static" / "app.css").read_text()
     assert re.search(r'\.job\[aria-current="true"\] \.age\.fresh\s*\{[^}]*background:\s*var\(--paper\)', css)
+
+
+def _feed_css() -> str:
+    from pathlib import Path
+
+    css = (Path(__file__).resolve().parents[1] / "joblens" / "web" / "static" / "app.css").read_text()
+    return css.split("/* ===== v3 feed:", 1)[1].split("/* ===== end v3 feed ===== */", 1)[0]
+
+
+def test_wide_touch_screens_get_44px_targets_in_the_split_view():
+    """Review Important 1: on touch screens >= 1061 px (iPad landscape) the split view keeps every control >= 44 px:
+    More filters, the filter-bar buttons, the pane links and a 44 px action column for the 44 px coarse Save."""
+    block = _feed_css().split("@media (pointer: coarse) and (min-width: 1061px) {", 1)[1]
+    rules = block.split("\n}\n", 1)[0]
+    for sel in (
+        ".filterbar-form .more-filters > summary",
+        ".filterbar-form .filter-actions .btn",
+        ".pane-foot a",
+        ".pane .hint a",
+    ):
+        assert re.search(re.escape(sel) + r"[^{]*\{[^}]*min-height:\s*44px", rules), sel
+    assert re.search(
+        r"\.feed-split \.job\s*\{[^}]*grid-template-columns:\s*64px minmax\(0, 1fr\) 44px", rules
+    )
+
+
+def _feed_js() -> str:
+    from pathlib import Path
+
+    js = (Path(__file__).resolve().parents[1] / "joblens" / "web" / "static" / "app.js").read_text()
+    return js.split("/* ===== v3 feed", 1)[1].split("/* ===== end v3 feed ===== */", 1)[0]
+
+
+def test_no_js_desktop_gets_the_single_list_not_a_dead_pane():
+    """Review Minor 2: the split grid and the pane show only under .js (app.js adds it on <html>), so a no-JS desktop
+    gets the one-column list instead of an empty pane that promises a click it cannot deliver."""
+    css = _feed_css()
+    assert re.search(r"\.js \.feed-split\s*\{[^}]*display:\s*grid", css)
+    assert re.search(r"\.js \.job-pane\s*\{[^}]*display:\s*block", css)
+    assert not re.search(r"(?<!\.js )\.feed-split\s*\{[^}]*display:\s*grid", css)
+    assert not re.search(r"(?<!\.js )\.job-pane\s*\{[^}]*display:\s*block", css)
+
+
+def test_pane_404_partial_is_swapped_in():
+    """Review Minor 1: htmx 2 does not swap 4xx; the feed block swaps the pane's 404 partial into #job-pane."""
+    js = _feed_js()
+    m = re.search(r"htmx:beforeSwap.*?\}\);", js, re.S)
+    assert m, "no htmx:beforeSwap listener in the v3 feed block"
+    body = m.group(0)
+    assert "job-pane" in body and "404" in body
+    assert "shouldSwap = true" in body and "isError = false" in body
+
+
+def _fallback_pane(use_llm: bool) -> str:
+    """The pane for a job whose deep check fell back (a fit with no requirements): the score stays an estimate."""
+    job = {
+        "id": 5,
+        "title": "Fictional Data Engineer",
+        "company_name": "Fictional Co",
+        "posted_at": "2026-10-31T12:00:00Z",
+        "apply_url": "https://example.com/jobs/5",
+        "score": {"score": 61, "components": {}, "evidence": {}},
+        "fit": {"score": 61, "requirements": []},
+        "description_text": "Build pipelines.",
+    }
+    return templates.env.get_template("partials/job_pane.html").render(
+        job=job, profile_id=7, saved_status=None, use_llm=use_llm
+    )
+
+
+def test_pane_fallback_says_why_like_the_job_page():
+    """Review Minor 3: the pane's fallback sentence says why there are no citations, the way job.html does."""
+    off = _fallback_pane(use_llm=False)
+    on = _fallback_pane(use_llm=True)
+    assert "you turned the AI step off for this upload" in off and "AI step was unavailable" not in off
+    assert "the AI step was unavailable for this job" in on and "turned the AI step off" not in on
+    assert "couldn't cite your resume for this job, so its score stays an estimate" in on
+
+
+def _live(app):
+    """The test app on a real loopback port (a thread), for Chromium to drive; yields the base URL."""
+    import importlib
+    import socket
+    import threading
+    import time
+
+    uv = importlib.import_module("uvicorn")
+    with socket.socket() as s:
+        s.bind(("127.0.0.1", 0))
+        port = s.getsockname()[1]
+    server = uv.Server(uv.Config(app, host="127.0.0.1", port=port, lifespan="off", log_level="error"))
+    th = threading.Thread(target=server.run, daemon=True)
+    th.start()
+    end = time.time() + 15
+    while not server.started and time.time() < end:
+        time.sleep(0.05)
+    return server, th, f"http://127.0.0.1:{port}"
+
+
+PANE_SAVE_STATE = """(() => {
+  const card = document.querySelector('#job-list .save-form[action="/saved/%s"] button');
+  const a = document.activeElement;
+  return { inPane: !!a.closest('#job-pane'), focused: a.textContent.trim(),
+           said: document.getElementById('announcer').textContent,
+           card: card.getAttribute('aria-pressed'), cardLabel: card.getAttribute('aria-label'),
+           cardAction: card.form.querySelector('input[name="action"]').value,
+           pane: document.querySelector('#job-pane .save-form .btn').getAttribute('aria-pressed') };
+})()"""
+
+
+def test_pane_save_keeps_focus_in_the_pane_and_syncs_the_card(env, chrome):  # noqa: F811
+    """Review Important 2, in real Chromium at 1440 x 900 against a live server: Save in the pane keeps focus in
+    #job-pane, announces "Saved." (then "Removed from saved jobs." on unsave) and the list card's toggle follows."""
+    client, pid = env
+    server, th, base = _live(client.app)
+    try:
+        chrome.call(
+            "Emulation.setDeviceMetricsOverride", width=1440, height=900, deviceScaleFactor=1, mobile=False
+        )
+        chrome.call("Emulation.setTouchEmulationEnabled", enabled=False, maxTouchPoints=1)
+        chrome.call("Network.setCookie", name="jl_sid", value=client.cookies.get("jl_sid"), url=base + "/")
+        chrome.events.clear()
+        chrome.nav(f"{base}/p/{pid}/feed")
+        chrome.wait("document.querySelector('#job-pane .pane')")
+        chrome.click("#job-list .job:nth-child(2) .job-title a[data-pane]")
+        jid = chrome.eval("document.querySelector('#job-list .job:nth-child(2)').id.slice(4)")
+        chrome.wait(f"document.querySelector('#job-pane .pane[data-job-id=\"{jid}\"]')")
+        state = PANE_SAVE_STATE % jid
+
+        chrome.click("#job-pane .save-form .btn")
+        chrome.wait("document.getElementById('announcer').textContent")
+        m = chrome.eval(state)
+        assert m["inPane"] and m["focused"] == "Saved", m
+        assert m["said"] == "Saved.", m
+        assert m["pane"] == "true" and m["card"] == "true" and m["cardLabel"].startswith("Saved:"), m
+        assert m["cardAction"] == "unsave", m
+
+        # unsave from the pane: the card follows back
+        chrome.eval("document.getElementById('announcer').textContent = ''")
+        chrome.click("#job-pane .save-form .btn")
+        chrome.wait("document.getElementById('announcer').textContent")
+        m = chrome.eval(state)
+        assert m["inPane"] and m["said"] == "Removed from saved jobs.", m
+        assert m["pane"] == "false" and m["card"] == "false" and m["cardLabel"].startswith("Save "), m
+        assert m["cardAction"] == "save", m
+        assert not chrome.errors(), chrome.errors()
+    finally:
+        server.should_exit = True
+        th.join(10)
