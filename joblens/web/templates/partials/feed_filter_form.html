@@ -43,8 +43,9 @@
     </div>
   </details>
   {% endif %}
+  {%- set any_on = filters.age or filters.remote or filters.seniority or filters.source or filters.min_fit != '0' -%}
   <div class="filter-actions">
     <button class="btn btn-secondary btn-sm js-hide" type="submit">Apply filters</button>
-    <a class="btn btn-quiet btn-sm" href="/p/{{ profile_id }}/feed">Clear filters</a>
+    {% if any_on or not bar %}<a class="btn btn-quiet btn-sm" href="/p/{{ profile_id }}/feed">Clear filters</a>{% endif %}
   </div>
 </form>

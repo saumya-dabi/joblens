@@ -206,13 +206,14 @@ def test_feed_page_structure_pagehead_filters_results_header(env):  # noqa: F811
     assert "<h1>Your ranked jobs</h1>" in html
     assert "Edit profile and preferences" in html
 
-    # Filters: desktop aside and phone details
-    assert '<aside class="filters filters-side"' in html
+    # Filters: the >= 1061 px filter bar (v3: chips inline + "More filters") and the phone/tablet disclosure
+    assert '<aside class="filters filters-side filterbar"' in html
     assert '<details class="filters filters-m"' in html
-    assert "Filters" in html
+    assert "Filters" in html and "More filters" in html
 
-    # Results header: count and estimate-vs-checked explanation
+    # Results header: the count, then the estimate-vs-checked explanation once, behind "How scores work" (v3)
     assert 'class="results-head"' in html
+    assert "<summary>How scores work</summary>" in html
     assert "Each job has one score" in html
     assert "An <b>estimate</b> adds up seven signals" in html
     assert "<b>Checked</b> means the deep check read the posting requirement by requirement" in html
@@ -410,6 +411,7 @@ def test_phone_feed_targets_are_comfortable_on_touch(client, chrome, tmp_path): 
         return [y - half, y + half].every(py => { const e = document.elementFromPoint(x, py);
                                                     return e && (e === el || el.contains(e)); });
       };
+      document.querySelector('.how-scores').open = true;  /* v3: the example token sits in "How scores work" */
       const toks = [...document.querySelectorAll('.tok')];
       document.querySelector('#filters-m').open = true;
       return {
@@ -484,8 +486,10 @@ def test_desktop_card_grid_layout_title_width_at_1440x900(env, chrome, tmp_path)
     req_padding = val.get("reqPadding")
     multi_line_cards = val.get("multiLineCards") or []
 
-    assert head_w is not None and head_w > 500, f"Card head width {head_w}px is squeezed into action column!"
-    assert title_w is not None and title_w > 500, f"Card title width {title_w}px is squeezed!"
+    # v3 R3: at 1440 the list is the 480 px column beside the detail pane, so the head fills what the score block
+    # (64 px) and Save (40 px) leave of it; it is never squeezed into the 40 px action column.
+    assert head_w is not None and head_w > 300, f"Card head width {head_w}px is squeezed into action column!"
+    assert title_w is not None and title_w > 300, f"Card title width {title_w}px is squeezed!"
     assert action_w is not None and action_w <= 50, f"Action button width {action_w}px unexpected"
     if req_padding is not None:
         assert req_padding == "0px", f"Req badge padding {req_padding} is not reset"

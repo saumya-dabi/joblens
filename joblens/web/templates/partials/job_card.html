@@ -9,8 +9,8 @@
 {%- set p_q = ("?p=" ~ profile_id) if profile_id else "" -%}
 {#- v3 R3: data-pane only on the private feed (the public sample keeps one list, no pane). -#}
 {%- set with_pane = profile_id and not public_sample|default(false) -%}
-<li class="job{% if closed %} closed{% endif %}{% if mine %} job-yours{% endif %}" id="job-{{ it.job_id }}" data-job-id="{{ it.job_id }}">
-  <article class="job-card" aria-labelledby="jt-{{ it.job_id }}">
+<li class="job{% if closed %} closed{% endif %}{% if mine %} job-yours{% endif %}" id="job-{{ it.job_id }}">
+  <article class="job-card" aria-labelledby="jt-{{ it.job_id }}" data-job-id="{{ it.job_id }}">
     <div class="fit-slot" id="fit-{{ it.job_id }}">
       {% with fit = it.fit, jid = it.job_id, match_score = it.score, closed = closed, it = it, profile_id = profile_id %}
         {% include "partials/fit_badge.html" %}

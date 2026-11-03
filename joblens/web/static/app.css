@@ -1146,7 +1146,8 @@ progress::-moz-progress-bar { background: var(--ink); border-radius: 999px; }
 /* ===== end v3 landing ===== */
 /* ===== v3 feed: feed, cards, detail pane (lane C; only this lane edits between these markers) ===== */
 /* Results head: the count stays visible; "How scores work" opens the one explanation (v3 spec Feed). */
-.results-head { gap: 4px; margin-bottom: 12px; }
+.results .results-head { gap: 4px; margin-bottom: 12px; }
+.results .results-head .count { padding: 0; }
 .how-scores { font-size: 0.9375rem; color: var(--ink-2); }
 .how-scores > summary { display: inline-flex; align-items: center; gap: 6px; min-height: 24px; cursor: pointer; color: var(--ink-2);
   font-weight: 600; text-decoration: underline; text-decoration-color: var(--rule-strong); text-underline-offset: 0.2em; list-style: none; }
@@ -1172,10 +1173,10 @@ progress::-moz-progress-bar { background: var(--ink); border-radius: 999px; }
 /* Compact cards (desktop <= ~130 px): tighter rows, pay first in the meta row, no absence facts. Phones keep their
    own budget rules (<= 600 px block above). */
 @media (min-width: 601px) {
-  .job { padding: 14px 18px; gap: 4px 18px; }
-  .job .title { font-size: 1.0625rem; }
-  .job .meta { margin-top: 2px; gap: 2px 12px; font-size: 0.875rem; }
-  .job .line { font-size: 0.9375rem; line-height: 1.45; }
+  .job-list > .job { padding: 14px 18px; gap: 4px 18px; }
+  .job-list > .job .title { font-size: 1.0625rem; }
+  .job-list > .job .meta { margin-top: 2px; gap: 2px 12px; font-size: 0.875rem; }
+  .job-list > .job .line { font-size: 0.9375rem; line-height: 1.45; }
 }
 .job .meta .pay { color: var(--ink); font-weight: 600; }
 

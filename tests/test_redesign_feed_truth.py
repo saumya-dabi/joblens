@@ -105,7 +105,10 @@ def bar(html: str) -> tuple[int | None, list[int], str]:
     """(the bar's "Checked N", its band tallies, the bar's text) from the deep-check section."""
     sec = re.search(r'<section id="deep-check".*?</section>', html, re.S).group(0)
     m = re.search(r"Checked (\d+) jobs", sec)
-    tallies = [int(x) for x in re.findall(r"<b>(\d+)</b> (?:80\+|60-79|&lt;60)", sec)]
+    tallies = [
+        int(x)
+        for x in re.findall(r"<b>(\d+)</b> (?:strong fits? \(80\+\)|good \(60-79\)|weak \(&lt;60\))", sec)
+    ]
     return (int(m.group(1)) if m else None), tallies, sec
 
 
