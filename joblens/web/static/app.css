@@ -1237,6 +1237,7 @@ progress::-moz-progress-bar { background: var(--ink); border-radius: 999px; }
   /* the selected card: 1 px lens ring inside the list's rules (no side stripe), tinted ground */
   .feed-split .job[aria-current="true"] { background: var(--lens-tint); box-shadow: inset 0 0 0 1px var(--lens); }
   .feed-split .job[aria-current="true"] .title a { color: var(--ink); }
+  .feed-split .job[aria-current="true"] .tok { background: var(--paper); }
 
   .job-pane { display: block; position: sticky; top: calc(var(--bar-h) + 16px); max-height: calc(100vh - var(--bar-h) - 32px);
     overflow: auto; overscroll-behavior: contain; background: var(--paper); border: 1px solid var(--rule); border-radius: var(--r-md);
@@ -1276,6 +1277,7 @@ progress::-moz-progress-bar { background: var(--ink); border-radius: 999px; }
   .pane-foot a { display: inline-flex; align-items: center; gap: 6px; min-height: 24px; font-weight: 600; color: var(--lens); }
   .pane .desc { font-size: 0.9375rem; max-width: 72ch; }
   .pane-desc .hint { margin-top: 8px; }
+  .pane-desc .hint a, .pane .hint a { display: inline-flex; align-items: center; min-height: 24px; }
 }
 /* ===== end v3 feed ===== */
 /* ===== v3 pages: page polish (lane D; only this lane edits between these markers) ===== */
