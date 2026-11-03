@@ -38,6 +38,8 @@ import httpx
 log = logging.getLogger("joblens.llm")
 
 DEFAULT_MODELS = (
+    "gemini:gemini-3.5-flash,"
+    "gemini:gemini-3.8-flash,"
     "gemini:gemini-3-flash-preview,"
     "gemini:gemini-flash-lite-latest,"
     "openrouter:google/gemma-4-31b-it:free,"

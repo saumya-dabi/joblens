@@ -71,7 +71,7 @@ def test_parse_models_free_only_and_provider_check():
         "gemini:a, openrouter:paid/model, openrouter:x/y:free, bogus:z, omniroute:auto/best-free"
     )
     assert [s.name for s in specs] == ["gemini:a", "openrouter:x/y:free", "omniroute:auto/best-free"]
-    assert [s.name for s in parse_models(None)][0] == "gemini:gemini-3-flash-preview"
+    assert [s.name for s in parse_models(None)][0] == "gemini:gemini-3.5-flash"
 
 
 def test_rotates_on_429_and_cools_the_model_down(conn):
