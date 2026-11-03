@@ -867,6 +867,8 @@
     paneLast = a.getAttribute("data-pane");
     pane.setAttribute("data-loaded", "1");
     pane.setAttribute("data-focus", focusPane ? "1" : "");
+    /* the pane is not a live region (a wall of speech on every j/k): announce the title only, unless focus moves there */
+    if (!focusPane) announcer("Showing " + a.textContent.trim());
     window.htmx.ajax("GET", paneLast, { target: "#job-pane", swap: "innerHTML" });
   }
   function paneLoadFirst() {
@@ -968,6 +970,14 @@
   document.addEventListener("htmx:beforeSwap", function (e) {
     var d = e.detail, t = d && d.target;
     if (t && t.id === "job-pane" && d.xhr && d.xhr.status === 404) { d.shouldSwap = true; d.isError = false; }
+  });
+  /* one score per job (DR-022) during a deep-check run: a poll swaps the checked cards' fit slots out of band; when the
+     SELECTED card's slot changes, re-fetch the pane so card and pane never show two scores for one job */
+  document.addEventListener("htmx:oobAfterSwap", function (e) {
+    var t = e.detail && e.detail.target;
+    var cur = document.querySelector('#job-list .job[aria-current="true"]');
+    if (!t || !cur || !paneLast || !paneWide()) return;
+    if (t.id === "fit-" + cur.id.slice(4)) window.htmx.ajax("GET", paneLast, { target: "#job-pane", swap: "innerHTML" });
   });
   document.addEventListener("DOMContentLoaded", function () {
     paneLoadFirst();

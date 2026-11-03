@@ -33,7 +33,7 @@
   <ul class="saved-list">
     {% for r in rows %}{% include "partials/saved_row.html" %}{% endfor %}
   </ul>
-  <p class="hint saved-note">Guest saves last 24 hours. <a href="/signin?next={{ signin_next|default('/saved')|urlencode }}" data-signin data-signin-reason="keep">Signing in</a> keeps them.</p>
+  {% if not signed_in|default(false) %}<p class="hint saved-note">Guest saves last 24 hours. <a href="/signin?next={{ signin_next|default('/saved')|urlencode }}" data-signin data-signin-reason="keep">Signing in</a> keeps them.</p>{% endif %}
   {% else %}
   <section class="state" aria-labelledby="saved-empty-h">
     {% if status %}

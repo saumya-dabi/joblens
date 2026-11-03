@@ -419,3 +419,22 @@ def test_dialog_legal_links_are_44_px_wide_on_touch():
     """Integration fix: at 390 px the "Terms" link measured 37 x 44; touch targets need 44 px in both directions."""
     css = (STATIC / "app.css").read_text(encoding="utf-8")
     assert re.search(r"\.signin-legal a \{[^}]*min-width:\s*44px", css)
+
+
+def test_saved_guest_note_only_for_guests(guest, tmp_path):
+    """Branch review minor 5: the "Guest saves last 24 hours" note (and its Sign in link) shows to a guest with saves and
+    never to a signed-in user."""
+    src = (ROOT / "joblens" / "web" / "templates" / "saved.html").read_text(encoding="utf-8")
+    note = src.find("Guest saves last 24 hours")
+    assert note != -1 and src.rfind("{% if not signed_in", 0, note) > src.rfind("{% endif %}", 0, note)
+    # behaviour: a guest with a save sees it; a signed-in user with a save does not
+    client, _pid, _sid = guest
+    job_id = int(re.search(r'id="job-(\d+)"', client.get(f"/p/{_pid}/feed").text).group(1))
+    client.post(f"/saved/{job_id}", headers={"Origin": "https://testserver"})
+    assert "Guest saves last 24 hours" in client.get("/saved").text
+    with _client(tmp_path) as c:
+        sign_in_as(c)
+        jid = c.app.state.db.execute("SELECT id FROM jobs ORDER BY id LIMIT 1").fetchone()
+        if jid:
+            c.post(f"/saved/{jid[0]}", headers={"Origin": "https://testserver"})
+        assert "Guest saves last 24 hours" not in c.get("/saved").text

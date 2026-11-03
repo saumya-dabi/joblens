@@ -72,7 +72,8 @@ def test_pane_never_shows_a_private_job_to_another_session(two_guests):  # noqa:
 def test_feed_has_list_and_pane_slots(env):  # noqa: F811
     client, pid = env
     html = client.get(f"/p/{pid}/feed").text
-    assert '<aside id="job-pane" class="job-pane" aria-label="Selected job" aria-live="polite">' in html
+    # the pane slot (branch review: not one big aria-live region; the title is announced instead)
+    assert '<aside id="job-pane" class="job-pane" aria-label="Selected job">' in html
     assert "Select a job" in html
     assert 'class="feed-split' in html
     cards = _cards(html)
@@ -361,3 +362,42 @@ def test_pane_save_keeps_focus_in_the_pane_and_syncs_the_card(env, chrome):  # n
     finally:
         server.should_exit = True
         th.join(10)
+
+
+# ---------------------------------------------------------------------- whole-branch review minors (integration)
+
+
+def _feed_js() -> str:
+    from pathlib import Path
+
+    js = (Path(__file__).resolve().parents[1] / "joblens" / "web" / "static" / "app.js").read_text()
+    return js.split("/* ===== v3 feed", 1)[1].split("/* ===== end v3 feed ===== */", 1)[0]
+
+
+def test_pane_follows_its_card_during_a_deep_check_run():
+    """Branch review minor 1 (one score per job, DR-022): when a poll swaps the SELECTED card's fit slot out of band,
+    the pane re-fetches, so card and pane never show two scores for one job during a run."""
+    js = _feed_js()
+    assert "htmx:oobAfterSwap" in js and "aria-current" in js and "paneLast" in js
+
+
+def test_pane_is_not_one_big_live_region(env):  # noqa: F811
+    """Branch review minor 2: the whole pane must not be aria-live (a wall of speech on every j/k); the title is
+    announced instead."""
+    client, pid = env
+    html = client.get(f"/p/{pid}/feed").text
+    aside = re.search(r"<aside id=\"job-pane\"[^>]*>", html)
+    assert aside and "aria-live" not in aside.group(0)
+    assert 'announcer("Showing "' in _feed_js()
+
+
+def test_pane_swatch_has_no_double_gap_and_the_cta_names_the_report():
+    """Branch review minors 3 and 4: the pane's swatch resets the global margin (its row already has a gap), and the
+    estimate CTA uses the job page's name for the same action (Full fit report)."""
+    assert re.search(r"\.pane \.swatch \{[^}]*margin-right: 0", _feed_css())
+    from pathlib import Path
+
+    pane = (
+        Path(__file__).resolve().parents[1] / "joblens" / "web" / "templates" / "partials" / "job_pane.html"
+    ).read_text()
+    assert "Check this job" not in pane and "Full fit report</a>" in pane
