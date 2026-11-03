@@ -384,7 +384,8 @@ def test_check_without_profile_offers_upload_and_sample(env):
     client, _, _ = make_client(FakeTailorGemini())
     client.cookies.clear()  # a first-time visitor: no session, no profile
     page = client.get("/check")
-    assert 'href="/start"' in page.text and 'value="sample" checked' in page.text
+    # one resume to offer: a statement + an "Upload your resume" button, the value in a hidden field (no lone radio)
+    assert 'href="/start"' in page.text and '<input type="hidden" name="resume" value="sample">' in page.text
     r = client.post("/check", data={"jd_text": JD, "resume": "profile"})
     assert r.status_code == 422 and "Upload your resume first" in r.text
     resp = client.post("/check", data={"jd_text": JD, "resume": "sample"}, follow_redirects=False)

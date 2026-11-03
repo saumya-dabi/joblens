@@ -27,7 +27,9 @@ def test_paste_and_link_are_one_group_with_the_rule_stated_once(plain):  # noqa:
     group = form.split('<fieldset class="check-src"', 1)[1].split("</fieldset>", 1)[0]
     assert 'id="jd-text"' in group and 'id="jd-url"' in group
     hint = re.search(r'<p class="hint" id="src-hint">(.*?)</p>', group, re.S)
-    assert hint and "One is enough" in hint.group(1) and "the pasted text is used" in hint.group(1)
+    assert hint and "One is enough" in hint.group(1)
+    # without JS both fields post, so the precedence rule shows; with the tabs the open tab decides (app.js)
+    assert '<span class="js-hide"> If you fill in both, the pasted text is used.</span>' in hint.group(1)
     assert 'aria-describedby="src-hint"' in form.split('<fieldset class="check-src"', 1)[1].split(">", 1)[0]
     # the divider sits BETWEEN the two fields, as its own full-width row (critique 2)
     paste, rest = group.split('<div class="check-or"', 1)
@@ -46,6 +48,7 @@ def test_tabs_are_progressive_enhancement(plain):  # noqa: F811
     js = (STATIC / "app.js").read_text()
     assert "data-src-tabs" in js and 'role", "tablist"' in js and "aria-selected" in js
     assert "ArrowRight" in js  # arrow keys move between the two tabs
+    assert "the open tab decides" in js and "f.disabled = true" in js
 
 
 def test_a_failed_link_reopens_on_the_link_tab(plain):  # noqa: F811
@@ -67,7 +70,7 @@ def test_jd_box_is_full_width_with_persistent_help_and_one_line_placeholder(plai
     assert count and 'aria-live="polite"' in count.group(0)
     css = (STATIC / "fit.css").read_text()
     rule = re.search(r"\.check-form textarea \{([^}]*)\}", css).group(1)
-    assert "width: 100%" in rule and "resize: vertical" in rule and "min-height: 240px" in rule
+    assert "width: 100%" in rule and "resize: vertical" in rule and "min-height: 232px" in rule
     assert re.search(r"@media \(max-width: 599px\) \{[^}]*\.check-form textarea \{[^}]*min-height: 180px", css)
 
 

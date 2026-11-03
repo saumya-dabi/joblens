@@ -753,6 +753,21 @@
           if (j !== null) { e.preventDefault(); select(j, true); }
         });
       });
+      /* the open tab decides: when its field is filled, the other pane's field is left out of the post */
+      var form = box.closest("form");
+      if (form) form.addEventListener("submit", function () {
+        var open = tabs.filter(function (t) { return t.getAttribute("aria-selected") === "true"; })[0];
+        var pane = open && document.getElementById(open.getAttribute("data-pane"));
+        var field = pane && pane.querySelector("textarea, input");
+        if (!field || !field.value.trim()) return;
+        tabs.forEach(function (t) {
+          var other = document.getElementById(t.getAttribute("data-pane"));
+          if (other && other !== pane) Array.prototype.forEach.call(other.querySelectorAll("textarea, input"), function (f) { f.disabled = true; });
+        });
+      });
+      window.addEventListener("pageshow", function () {
+        Array.prototype.forEach.call(box.querySelectorAll("textarea:disabled, input:disabled"), function (f) { f.disabled = false; });
+      });
       box.classList.add("is-tabs");
       bar.hidden = false;
       select(box.getAttribute("data-src") === "link" ? 1 : 0, false);

@@ -13,9 +13,11 @@
   {% else %}
   <input type="hidden" name="resume" value="{{ 'profile' if has_profile else 'sample' }}">
   <div class="resume-one">
-    <p class="resume-one-name">{{ icon("file") }} <span>The fictional sample resume ({{ sample_name }}, a product manager)</span></p>
+    <div class="resume-one-text">
+      <p class="resume-one-name">The fictional sample resume ({{ sample_name }}, a product manager)</p>
+      <p class="hint">Upload yours to check against your own experience. No account needed.</p>
+    </div>
     <a class="btn btn-secondary btn-sm" href="/start">{{ icon("upload") }} Upload your resume</a>
   </div>
-  <p class="hint">Upload yours to check against your own experience. No account needed.</p>
   {% endif %}
 </fieldset>

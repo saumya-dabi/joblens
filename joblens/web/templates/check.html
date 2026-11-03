@@ -19,14 +19,14 @@
   <form class="panel check-form" method="post" action="/check">
     <fieldset class="check-src" data-src="{{ src }}" aria-describedby="src-hint">
       <legend>Job posting</legend>
-      <p class="hint" id="src-hint">One is enough: paste the text or use a link. If you fill in both, the pasted text is used.</p>
+      <p class="hint" id="src-hint">One is enough: paste the text or use a link.<span class="js-hide"> If you fill in both, the pasted text is used.</span></p>
       <div class="seg" data-src-tabs hidden>
         <button type="button" id="src-tab-paste" data-pane="src-paste">{{ icon("file") }} Paste text</button>
         <button type="button" id="src-tab-link" data-pane="src-link">{{ icon("link") }} Use a link</button>
       </div>
       <div class="field src-pane" id="src-paste">
         <label for="jd-text">Job description</label>
-        <textarea id="jd-text" name="jd_text" rows="10" maxlength="60000" placeholder="Paste the full job posting here" aria-describedby="jd-text-help">{{ form.jd_text }}</textarea>
+        <textarea id="jd-text" name="jd_text" rows="8" maxlength="60000" placeholder="Paste the full job posting here" aria-describedby="jd-text-help">{{ form.jd_text }}</textarea>
         <div class="jd-meta">
           <p class="hint" id="jd-text-help">Include the requirements and responsibilities. Up to 60,000 characters.</p>
           <span class="jd-count" aria-live="polite"></span>
