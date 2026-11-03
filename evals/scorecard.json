@@ -2,25 +2,23 @@
  {
   "id": "S1",
   "metric": "`make check`",
-  "value": "exit 2; 1906 passed, 1 failed, prev 1135",
+  "value": "exit 0; 1907 passed, prev 1906",
   "target": "green; test count never below the previous run's",
-  "pass": false,
+  "pass": true,
   "command": "make lint && make test (= make check)",
-  "details": "lint: .venv/bin/python -m ruff format --check . / 324 files already formatted / make[1]: Leaving directory '/home/opc/projects/joblens' || pytest: FAILED tests/test_ai_trial.py::test_default_models_has_no_omniroute - Asserti... / 1 failed, 1906 passed, 7 deselected, 6 warnings in 231.22s (0:03:51) / make[1]: Leaving directory '/home/opc/projects/joblens' / make[1]: *** [Makefile:23: test] Error 1",
-  "measured_at": "2026-11-03T08:06:16Z",
+  "details": "lint: .venv/bin/python -m ruff format --check . / 324 files already formatted / make[1]: Leaving directory '/home/opc/projects/joblens' || pytest:     self.ws.send(json.dumps({\"id\": i, \"method\": method, \"params\": params})) / -- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html / 1907 passed, 7 deselected, 6 warnings in 211.37s (0:03:31) / make[1]: Leaving directory '/home/opc/projects/joblens'",
+  "measured_at": "2026-11-03T08:21:27Z",
   "data": {
-   "passed": 1906,
-   "failed": 1,
+   "passed": 1907,
+   "failed": 0,
    "errors": 0,
    "skipped": 0,
-   "summary": "1 failed, 1906 passed, 7 deselected, 6 warnings in 231.22s (0:03:51)",
-   "returncode": 2,
+   "summary": "1907 passed, 7 deselected, 6 warnings in 211.37s (0:03:31)",
+   "returncode": 0,
    "lint_ok": true,
-   "prev_count": 1135,
-   "failing_tests": [
-    "tests/test_ai_trial.py::test_default_models_has_no_omniroute"
-   ],
-   "notes": "lint: .venv/bin/python -m ruff format --check . / 324 files already formatted / make[1]: Leaving directory '/home/opc/projects/joblens' || pytest: FAILED tests/test_ai_trial.py::test_default_models_has_no_omniroute - Asserti... / 1 failed, 1906 passed, 7 deselected, 6 warnings in 231.22s (0:03:51) / make[1]: Leaving directory '/home/opc/projects/joblens' / make[1]: *** [Makefile:23: test] Error 1"
+   "prev_count": 1906,
+   "failing_tests": [],
+   "notes": "lint: .venv/bin/python -m ruff format --check . / 324 files already formatted / make[1]: Leaving directory '/home/opc/projects/joblens' || pytest:     self.ws.send(json.dumps({\"id\": i, \"method\": method, \"params\": params})) / -- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html / 1907 passed, 7 deselected, 6 warnings in 211.37s (0:03:31) / make[1]: Leaving directory '/home/opc/projects/joblens'"
   }
  },
  {

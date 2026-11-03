@@ -1,11 +1,11 @@
 # JobLens scorecard (P9)
 
-Generated 2026-11-03T08:15:50Z by `scripts/scorecard.py` against https://getjoblens.vercel.app, git HEAD `c4488df`.
-**12/13 rows pass.** Targets are fixed by docs/PLAN.md P9; `evals/scorecard.json` has the raw measurements.
+Generated 2026-11-03T08:21:27Z by `scripts/scorecard.py` against https://getjoblens.vercel.app, git HEAD `8a53af8`.
+**13/13 rows pass.** Targets are fixed by docs/PLAN.md P9; `evals/scorecard.json` has the raw measurements.
 
 | # | Metric | Target | Value | Pass | Measured at |
 |---|---|---|---|---|---|
-| S1 | `make check` | green; test count never below the previous run's | exit 2; 1906 passed, 1 failed, prev 1135 | **FAIL** | 2026-11-03T08:06:16Z |
+| S1 | `make check` | green; test count never below the previous run's | exit 0; 1907 passed, prev 1906 | PASS | 2026-11-03T08:21:27Z |
 | S2 | Known-item match eval, HELD-OUT split | R@10 >= 0.90, MRR >= 0.70, 0 constraint violations | R@10 0.9091, MRR 0.7305, violations 0, neg leaks 0 (held n=33, stale 2) | PASS | 2026-11-03T08:07:25Z |
 | S3 | JD Fit eval (`--fresh`) | >= 9/10 band accuracy, 0 credit without evidence, fallbacks 0 | band 10/10, credit w/o evidence 0, fallbacks 0 | PASS | 2026-11-03T08:14:19Z |
 | S4 | Dedupe production spot-check (fresh 50-job sample) | <= 1 false merge in 50 | 0 false merges in 50 (50 judged) | PASS | 2026-11-03T08:14:23Z |
@@ -21,7 +21,7 @@ Generated 2026-11-03T08:15:50Z by `scripts/scorecard.py` against https://getjobl
 
 ## Details and commands
 
-- **S1** `make lint && make test (= make check)`: lint: .venv/bin/python -m ruff format --check . / 324 files already formatted / make[1]: Leaving directory '/home/opc/projects/joblens' \|\| pytest: FAILED tests/test_ai_trial.py::test_default_models_has_no_omniroute - Asserti... / 1 failed, 1906 passed, 7 deselected, 6 warnings in 231.22s (0:03:51) / make[1]: Leaving directory '/home/opc/projects/joblens' / make[1]: *** [Makefile:23: test] Error 1
+- **S1** `make lint && make test (= make check)`: lint: .venv/bin/python -m ruff format --check . / 324 files already formatted / make[1]: Leaving directory '/home/opc/projects/joblens' \|\| pytest:     self.ws.send(json.dumps({"id": i, "method": method, "params": params})) / -- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html / 1907 passed, 7 deselected, 6 warnings in 211.37s (0:03:31) / make[1]: Leaving directory '/home/opc/projects/joblens'
 - **S2** `.venv/bin/python evals/match/eval.py --split held --no-readme --out .cache/scorecard/match_held.json`: held-out pairs 35, stale 2, ranker errors 0; results in .cache/scorecard/match_held.json
 - **S3** `.venv/bin/python -m evals.jdfit.eval --fresh`: run 2026-11-03 08:14 UTC, strict band 9/10, models ['gemini2:gemini-3-flash-preview', 'gemini2:gemini-3.5-flash', 'gemini:gemini-3-flash-preview', 'gemini:gemini-3.1-flash-lite', 'gemini:gemini-3.5-flash']; fresh results in .cache/scorecard/jdfit_results.json (evals/jdfit files restored)
 - **S4** `scorecard_measure.measure_s4 (live DB read-only; deterministic false-merge rule)`: seed 20261103; false merges: none. Automated rule over stored badge snapshots, not a human label (see SCORECARD.md S4).
