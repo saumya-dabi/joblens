@@ -13,10 +13,10 @@
     <nav class="state-links" aria-label="Places to go instead">
       <ul>
         {% if cta %}<li><a href="{{ cta[0] }}">{{ cta[1] }}</a></li>{% endif %}
-        {% if nav_profile_id %}<li><a href="/p/{{ nav_profile_id }}/feed">Your ranked jobs</a></li>
-        {% else %}<li><a href="/demo" rel="nofollow">Try with a sample resume</a></li>{% endif %}
-        <li><a href="/start">Upload a resume</a></li>
-        <li><a href="/#how">How the score works</a></li>
+        {% if nav_profile_id %}<li><a href="/p/{{ nav_profile_id }}/feed">Your ranked jobs</a><p>Your feed, ranked against your resume.</p></li>
+        {% else %}<li><a href="/demo" rel="nofollow">Try with a sample resume</a><p>A fictional resume, ranked in seconds, no upload.</p></li>{% endif %}
+        <li><a href="/start">Upload a resume</a><p>PDF, DOCX or TXT. Every score cites the line it rests on.</p></li>
+        <li><a href="/#how">How the score works</a><p>Seven signals, the deep check and the must-have cap.</p></li>
       </ul>
     </nav>
     {% elif retry %}
