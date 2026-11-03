@@ -195,7 +195,7 @@ def test_deep_bar_tally_in_words_one_row():
     assert 'class="deepbar deep deep-done deep-row"' in html
 
 
-def test_feed_order_and_tokens_survive(env):  # noqa: F811
+def test_feed_order_matches_the_shown_scores_one_score_per_card(env):  # noqa: F811
     client, pid = env
     html = client.get(f"/p/{pid}/feed").text
     nums = [int(n) for n in re.findall(r'<span class="onescore-num" aria-hidden="true">(\d+)</span>', html)]
@@ -211,3 +211,25 @@ def test_selected_card_keeps_the_fresh_age_pill_visible():
 
     css = (Path(__file__).resolve().parents[1] / "joblens" / "web" / "static" / "app.css").read_text()
     assert re.search(r'\.job\[aria-current="true"\] \.age\.fresh\s*\{[^}]*background:\s*var\(--paper\)', css)
+
+
+def _feed_css() -> str:
+    from pathlib import Path
+
+    css = (Path(__file__).resolve().parents[1] / "joblens" / "web" / "static" / "app.css").read_text()
+    return css.split("/* ===== v3 feed:", 1)[1].split("/* ===== end v3 feed ===== */", 1)[0]
+
+
+def test_wide_touch_screens_get_44px_targets_in_the_split_view():
+    """Review Important 1: on touch screens >= 1061 px (iPad landscape) the split view keeps every control >= 44 px:
+    More filters, the filter-bar buttons, the pane links and a 44 px action column for the 44 px coarse Save."""
+    block = _feed_css().split("@media (pointer: coarse) and (min-width: 1061px) {", 1)[1]
+    rules = block.split("\n}\n", 1)[0]
+    for sel in (
+        ".filterbar-form .more-filters > summary",
+        ".filterbar-form .filter-actions .btn",
+        ".pane-foot a",
+        ".pane .hint a",
+    ):
+        assert re.search(re.escape(sel) + r"[^{]*\{[^}]*min-height:\s*44px", rules), sel
+    assert re.search(r"\.feed-split \.job\s*\{[^}]*grid-template-columns:\s*64px minmax\(0, 1fr\) 44px", rules)

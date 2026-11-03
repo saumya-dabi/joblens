@@ -1396,6 +1396,12 @@ html:has(.signin-dialog[open]) { overflow: hidden; }
   .pane-desc .hint { margin-top: 8px; }
   .pane-desc .hint a, .pane .hint a { display: inline-flex; align-items: center; min-height: 24px; }
 }
+/* touch screens 1061 px and wider (iPad landscape, touch laptops) get the split view: every control >= 44 px */
+@media (pointer: coarse) and (min-width: 1061px) {
+  .filterbar-form .more-filters > summary, .filterbar-form .filter-actions .btn, .pane-foot a, .pane .hint a,
+  .pane-desc .hint a, .pane .state-actions .btn { min-height: 44px; }
+  .feed-split .job { grid-template-columns: 64px minmax(0, 1fr) 44px; }
+}
 /* ===== end v3 feed ===== */
 /* ===== v3 pages: page polish (lane D; only this lane edits between these markers) ===== */
 /* P0 targets (audit J6, S3, V2, V3, T2, P1): >= 24 px everywhere, >= 44 px at <= 600 px whether or not the pointer
