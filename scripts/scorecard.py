@@ -714,8 +714,9 @@ def render_md(rows: list[dict[str, Any]], head: str, generated: str, base: str) 
         "- S4: automated, deterministic rule (no human labels): a fresh, date-seeded sample of 25 cross-source + 25"
         " same-source merged public jobs (excluding the frozen evals/dedupe sample). A job is a false merge when two"
         " of its badges' stored snapshots differ in: requisition id (unless the same listing: same source, same"
-        " text head and length), country, region (same country), city (same country, neither remote), non-Latin title"
-        " words, or seniority/level words in the title. Jobs with < 2 snapshots are not judgeable; >= 40 must be.",
+        " text head and length), country (unless one side is remote and its location list names the other's"
+        " country: labelling rule 3), region (same country), city (same country, neither remote), non-Latin"
+        " title words, or seniority/level words in the title. Jobs with < 2 snapshots are not judgeable; >= 40 must be.",
         "- S5: wall-clock time of GET /p/{id}/feed (full HTML page) through the public URL; p95 is nearest-rank over"
         " 20 warm requests (offsets 0-80, as when scrolling); first feed = upload start until the feed page has a job card. The guest is deleted.",
         "- S7: console errors = console.error, uncaught exceptions and Log errors (incl. failed network loads).",

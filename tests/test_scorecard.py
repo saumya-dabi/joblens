@@ -425,6 +425,28 @@ def test_false_merge_rule():
     assert scm.judge_job([_badge(), _badge(), _badge(city="Köln")])[1].startswith("different cities")
 
 
+def test_false_merge_rule_multi_country_remote_list_is_rule_3():
+    # labelling rule 3: a remote listing whose multi-country list names the other's country is the same opening
+    multi = _badge(
+        country_code="DE", city=None, workplace="remote", location_raw="Germany, Ireland, Spain, Sweden, UK"
+    )
+    sweden = _badge(country_code="SE", city=None, workplace="remote", location_raw="Sweden (Remote)")
+    assert scm.false_merge_reason(multi, sweden) is None
+    assert scm.false_merge_reason(sweden, multi) is None
+    assert (
+        scm.false_merge_reason(multi, _badge(country_code="SE", city="Stockholm", location_raw="Stockholm"))
+        is None
+    )
+    # still flagged: the list does not name the other's country, or neither side is remote
+    assert "countries" in scm.false_merge_reason(multi, _badge(country_code="FR", city=None, workplace="remote",
+                                                               location_raw="France (Remote)"))  # fmt: skip
+    onsite = _badge(country_code="US", city="New York", location_raw="New York, US or London, UK")
+    assert "countries" in scm.false_merge_reason(onsite, _badge(country_code="GB", city="London",
+                                                                location_raw="London, UK"))  # fmt: skip
+    assert "countries" in scm.false_merge_reason(_badge(location_raw="Berlin, Germany"),
+                                                 _badge(country_code="AT", city="Vienna", location_raw="Vienna"))  # fmt: skip
+
+
 def test_badge_info_reads_snapshot_and_req():
     raw = json.dumps({"_badge": {"title": "X", "location_raw": None}, "requisition_id": " R-1 "})
     info = scm.badge_info("greenhouse", raw)
