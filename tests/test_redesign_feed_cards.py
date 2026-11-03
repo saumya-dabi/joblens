@@ -523,7 +523,9 @@ def test_deep_check_bar_default_state_guest():
     }
     html = tpl.render(deep=deep, profile_id=1, ids="1,2,3,4,5,6,7,8,9,10", use_llm=True, message=None)
     assert "Deep check · 0 of your top 10 are checked." in html
-    assert "Checking the other 10 uses 1 of the 2 left today. Signed-in checks are unlimited." in html
+    # v3: with none checked yet, "the other 10" read wrong ("other" implies some are checked): it says "all 10"
+    assert "Checking all 10 uses 1 of the 2 left today. Signed-in checks are unlimited." in html
+    assert "Checking the other" not in html
     assert "2 of 3 free deep checks left today" in html
     assert "2 left" in html
     assert "Deep check top 10" in html

@@ -202,3 +202,12 @@ def test_feed_order_and_tokens_survive(env):  # noqa: F811
     assert nums == sorted(nums, reverse=True)  # page 1 order = the score each card shows (RA-3)
     for c in _cards(html):
         assert c.count('class="onescore"') == 1  # one score per card
+
+
+def test_selected_card_keeps_the_fresh_age_pill_visible():
+    """Integration fix: the fresh-age pill is lens-tint on a paper card, and the selected card is lens-tint too, so the
+    pill vanished on the selected card. A selected card's fresh pill gets a paper ground."""
+    from pathlib import Path
+
+    css = (Path(__file__).resolve().parents[1] / "joblens" / "web" / "static" / "app.css").read_text()
+    assert re.search(r'\.job\[aria-current="true"\] \.age\.fresh\s*\{[^}]*background:\s*var\(--paper\)', css)

@@ -1353,6 +1353,8 @@ html:has(.signin-dialog[open]) { overflow: hidden; }
   .feed-split .job[aria-current="true"] { background: var(--lens-tint); box-shadow: inset 0 0 0 1px var(--lens); }
   .feed-split .job[aria-current="true"] .title a { color: var(--ink); }
   .feed-split .job[aria-current="true"] .tok { background: var(--paper); }
+  /* integration: the fresh-age pill is lens-tint like the selected card; give it a paper ground there */
+  .feed-split .job[aria-current="true"] .age.fresh { background: var(--paper); }
 
   .job-pane { display: block; position: sticky; top: calc(var(--bar-h) + 16px); max-height: calc(100vh - var(--bar-h) - 32px);
     overflow: auto; overscroll-behavior: contain; background: var(--paper); border: 1px solid var(--rule); border-radius: var(--r-md);

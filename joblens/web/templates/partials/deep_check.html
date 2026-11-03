@@ -65,7 +65,7 @@
         {% if public_sample|default(false) %}
         <p class="tally">Upload your resume to check open jobs requirement by requirement.</p>
         {% elif trial and trial.is_guest and trial.remaining is not none %}
-        <p class="tally">Checking the other {{ n_other }} uses 1 of the {{ trial.remaining }} left today. Signed-in checks are unlimited.</p>
+        <p class="tally">Checking {{ "all" if n_checked == 0 else "the other" }} {{ n_other }} uses 1 of the {{ trial.remaining }} left today. Signed-in checks are unlimited.</p>
         {% else %}
         <p class="tally">Signed-in checks are unlimited.</p>
         {% endif %}
