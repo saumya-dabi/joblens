@@ -101,6 +101,31 @@
 .skel { display: block; border-radius: var(--r-sm); background: var(--rule); opacity: 0.7; }
 .skel-tile { height: 58px; } .skel-line { height: 46px; background: var(--ground); border: 1px solid var(--rule); }
 
+/* v3 (F2): the progress skeleton has a layout: requirement tiles left, resume lines right, at their widths */
+.fit-progress-msg { margin: 0 0 var(--s5); color: var(--ink-2); max-width: 62ch; }
+.skel-map { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: var(--s5); }
+.skel-col { display: grid; gap: var(--s2); align-content: start; }
+.skel-w92 { width: 92%; } .skel-w90 { width: 90%; } .skel-w86 { width: 86%; } .skel-w84 { width: 84%; }
+.skel-w81 { width: 81%; } .skel-w78 { width: 78%; } .skel-w72 { width: 72%; } .skel-w70 { width: 70%; }
+@keyframes skel-pulse { 50% { opacity: 0.4; } }
+.skel { animation: skel-pulse 1.6s ease-in-out infinite; }
+@media (max-width: 600px) { .skel-map { grid-template-columns: minmax(0, 1fr); } }
+/* v3 (F2): the rail estimate on the report: label and points on one row, skills and lead lines as quiet lists */
+.side-dl { display: grid; grid-template-columns: minmax(0, 1fr) auto; margin: var(--s2) 0 0; font-size: 0.9375rem; }
+.side-dl dt, .side-dl dd { margin: 0; padding: 6px 0; border-bottom: 1px solid var(--rule); }
+.side-dl dt { display: flex; align-items: center; font-weight: 600; }
+.side-dl dd { text-align: right; color: var(--ink-3); font-variant-numeric: tabular-nums; }
+.side-dl dd strong { color: var(--ink); }
+.fit-skills { font-size: 0.875rem; }
+.fit-skills mark { font-size: 0.8125rem; }
+.fit-rules .h3 { font-size: 0.9375rem; margin: var(--s4) 0 0; }
+.fit-lead { list-style: none; padding: 0; margin: var(--s2) 0 0; display: grid; gap: 0; }
+.fit-lead li { padding: var(--s2) 0; border-top: 1px solid var(--rule); font-size: 0.875rem; }
+.fit-lead li p { margin: 0; color: var(--ink); }
+.fit-lead cite { font: 600 0.75rem/1.6 var(--font-data); font-style: normal; color: var(--lens); }
+/* v3 (F3): the Points head sits over the earned numbers (it carries the same "of N" offset as the cells) */
+.receipt thead th.pts { padding-right: calc(4.6 * 0.8125rem + 4px); }
+
 /* ---------- Tailored bullets ---------- */
 .guardsum { display: inline-flex; align-items: center; gap: var(--s2); font-weight: 700; font-size: 0.9375rem;
   color: var(--strong); white-space: nowrap; }
@@ -141,11 +166,17 @@
 .check-row { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--s4); }
 @media (min-width: 600px) { .check-row { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 .check-actions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s3) var(--s4); }
-/* tall pointer/tablet screens: the submit row sticks to the bottom edge until the form's end scrolls into view, so the
-   CTA is never below the fold (phones keep it in flow: a sticky bar would sit over the keyboard) */
+/* v3 (C1/C3): on tall pointer/tablet screens the submit row is a deliberate action bar: it sticks to the bottom
+   edge with a lifted shadow until the form's end scrolls into view (then it sits flat in the form), so the CTA is
+   never below the fold at 1440x900. One line: the button and the cost; phones keep it in flow (keyboard). */
 @media (min-width: 600px) and (min-height: 640px) {
-  .check-actions { position: sticky; bottom: 0; z-index: 2; margin: calc(-1 * var(--s3)) calc(-1 * var(--pad));
-    padding: var(--s3) var(--pad); background: var(--paper); border-top: 1px solid var(--rule); }
+  .check-actions { position: sticky; bottom: 0; z-index: 2; flex-wrap: nowrap; margin: 0 calc(-1 * var(--pad)) calc(-1 * var(--s3));
+    padding: var(--s3) var(--pad); background: var(--paper); border-top: 1px solid var(--rule);
+    border-radius: 0 0 var(--r-md) var(--r-md); box-shadow: 0 -12px 28px -14px rgb(20 23 28 / 0.45); }
+  .check-actions .btn { flex: none; }
+  .check-actions .trial-remaining { flex: 1 1 auto; min-width: 0; max-width: 52ch; font-size: 0.875rem; line-height: 1.35; }
+  /* the bar never hides a field: the form keeps room for it when scrolled to a control */
+  .check-form { scroll-padding-bottom: 96px; }
 }
 @media (max-width: 599px) { .check-actions .btn { width: 100%; } }
 .check-foot { margin: 0; }
@@ -161,22 +192,29 @@
 .jd-count { flex: none; font: 400 0.875rem/1.6 var(--font-data); font-variant-numeric: tabular-nums; color: var(--ink-3); }
 .check-or { display: flex; align-items: center; gap: var(--s3); color: var(--ink-3); font-size: 0.9375rem; }
 .check-or::before, .check-or::after { content: ""; flex: 1 1 0; border-top: 1px solid var(--rule); }
-/* JS: "Paste text | Use a link" segmented control (app.js enhanceSourceTabs); one pane shows, the other is hidden */
-.seg { display: inline-grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 4px; justify-self: start;
-  padding: 4px; background: var(--partial-tint); border-radius: var(--r-control); }
+/* JS: "Paste text | Use a link" tabs (app.js enhanceSourceTabs), v3 (C2): real tabs attached to the field below:
+   an underlined tab row on a rule, the selected tab in ink with a 2 px ink underline, the field directly under it.
+   One pane shows, the other is hidden. */
+.seg { display: flex; gap: var(--s5); margin: 0 0 calc(-1 * var(--s3)); border-bottom: 1px solid var(--rule); }
 .seg[hidden] { display: none; }
-.seg button { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 36px; padding: 0 16px;
-  border: 0; border-radius: var(--r-sm); background: transparent; color: var(--ink-2);
-  font: 600 0.9375rem/1.15 var(--font-text); cursor: pointer; white-space: nowrap; }
-.seg button:hover { color: var(--ink); }
-.seg button[aria-selected="true"] { background: var(--paper); color: var(--ink); box-shadow: 0 1px 2px rgb(20 23 28 / 0.12), 0 0 0 1px rgb(20 23 28 / 0.06); }
+.seg button { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 2px; margin-bottom: -1px;
+  border: 0; border-bottom: 2px solid transparent; border-radius: 0; background: transparent; color: var(--ink-2);
+  font: 600 0.9375rem/1.15 var(--font-text); cursor: pointer; white-space: nowrap;
+  transition: color 150ms var(--ease), border-color 150ms var(--ease); }
+.seg button:hover { color: var(--ink); border-bottom-color: var(--rule-strong); }
+.seg button[aria-selected="true"] { color: var(--ink); border-bottom-color: var(--ink); }
+.seg button:focus-visible { outline: 2px solid var(--lens); outline-offset: 2px; }
 .seg button .icon { width: 18px; height: 18px; }
+.check-src.is-tabs .src-pane { padding-top: var(--s1); }
 .check-src.is-tabs .check-or { display: none; }
 .check-src.is-tabs .src-pane[hidden] { display: none; }
+/* no layout shift: once the script class is on, the link pane and the "or" rule are out of flow before the tabs wire */
+.js .check-src:not(.is-tabs)[data-src="paste"] #src-link, .js .check-src:not(.is-tabs) .check-or { display: none; }
+.js .check-src:not(.is-tabs)[data-src="link"] #src-paste { display: none; }
+.js .check-src:not(.is-tabs) .seg[hidden] { display: flex; visibility: hidden; }
 /* with the tabs, the selected tab names the field: its label stays for screen readers, out of sight */
 .check-src.is-tabs .src-pane > label { position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
-@media (pointer: coarse) { .seg button { min-height: 44px; } }
-@media (max-width: 599px) { .seg { display: grid; justify-self: stretch; } .seg[hidden] { display: none; } }
+@media (max-width: 599px) { .seg { gap: var(--s4); } }
 
 /* resume: radios only with two choices; one resume is a statement + an upload button (critique defect 8) */
 /* same inset as every other field: no nested box (the grey inset read as a different form) */

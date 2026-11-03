@@ -4,7 +4,7 @@
   {% for s in statuses %}
   {%- set items = columns.get(s, []) -%}
   <section class="col col-{{ s }}" aria-labelledby="col-{{ s }}">
-    <h2 class="col-h" id="col-{{ s }}"><span class="col-name">{{ STATUS_LABELS[s] }}</span> <span class="col-count" aria-label="{{ items|length }} {{ 'job' if items|length == 1 else 'jobs' }}">{{ items|length }}</span></h2>
+    <h2 class="col-h" id="col-{{ s }}"><span class="col-name">{{ STATUS_LABELS[s] }}</span> <span class="col-count{% if not items %} is-zero{% endif %}" aria-label="{{ items|length }} {{ 'job' if items|length == 1 else 'jobs' }}">{{ items|length }}</span></h2>
     <ul class="col-list">
       {% for r in items %}
       <li class="tcard{% if r.closed %} is-closed{% endif %}{% if focus_job is defined and focus_job == r.job_id %} is-moved{% endif %}">
@@ -13,6 +13,7 @@
         {% if r.closed %}<p class="tag tag-closed">Posting closed</p>{% endif %}
         <p class="tcard-age">{{ icon("clock", cls="icon-xs") }} {{ STATUS_LABELS[s] }} {{ age_label(r.updated_at) }}</p>
         {% if r.note %}<p class="tcard-note">{{ r.note }}</p>{% endif %}
+        <div class="tcard-bar">
         <form class="tcard-move" method="post" action="/tracker/{{ r.job_id }}"
               hx-patch="/tracker/{{ r.job_id }}" hx-trigger="change" hx-target="#board" hx-swap="outerHTML">
           <label class="visually-hidden" for="st-{{ r.job_id }}">Stage for {{ r.title }}</label>
@@ -23,8 +24,9 @@
         </form>
         <form class="tcard-remove" method="post" action="/tracker/{{ r.job_id }}" hx-post="/tracker/{{ r.job_id }}" hx-target="#board" hx-swap="outerHTML">
           <input type="hidden" name="action" value="remove">
-          <button class="btn-link btn-remove" type="submit">{{ icon("trash", cls="icon-xs") }} Remove<span class="visually-hidden"> {{ r.title }}</span></button>
+          <button class="btn-link btn-remove" type="submit">{{ icon("trash", cls="icon-xs") }} <span class="rm-word">Remove</span><span class="visually-hidden"> {{ r.title }}</span></button>
         </form>
+        </div>
       </li>
       {% else %}
       <li class="col-empty">Nothing in {{ STATUS_LABELS[s] }} yet.</li>

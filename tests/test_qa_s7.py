@@ -182,7 +182,7 @@ def test_error_page_has_links_and_no_dead_end(plain):  # noqa: F811
     page = plain.get("/no-such-page").text
     main = page.split('<main id="main"', 1)[1].split("</main>", 1)[0]
     hrefs = re.findall(r'<a href="([^"]+)"', main.split('class="state-links"', 1)[1])
-    assert hrefs == ["/demo", "/start", "/#how"] and 'class="btn' not in main
+    assert hrefs == ["/demo", "/start", "/check", "/#how"] and 'class="btn' not in main
     assert page.count('<a class="lockup" href="/"') == 2  # home from the top bar and the footer
 
 

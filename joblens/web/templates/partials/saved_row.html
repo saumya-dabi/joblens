@@ -20,9 +20,9 @@
       <h2 class="title job-title" id="st-title-{{ r.job_id }}"><a href="/jobs/{{ r.job_id }}{{ p_q }}">{{ r.title }}</a></h2>
       <p class="job-co">{{ r.company_name }}{% if r.location_raw %} · {{ r.location_raw }}{% endif %}</p>
       <p class="meta">
-        <span class="age">{{ ("Closed " ~ age_label(r.closed_at)) if closed else ("Posted " ~ age_label(r.posted_at) if r.posted_at else "Date not stated") }}</span>
+        {% if closed or r.posted_at %}<span class="age">{{ ("Closed " ~ age_label(r.closed_at)) if closed else ("Posted " ~ age_label(r.posted_at)) }}</span>{% endif %}
         <span>Updated {{ age_label(r.updated_at) }}</span>
-        {% if r.pay is defined %}<span>{{ r.pay or "Pay not stated" }}</span>{% endif %}
+        {% if r.pay is defined and r.pay %}<span>{{ r.pay }}</span>{% endif %}
         {% if r.sources %}{{ source_text(r.sources) }}{% endif %}
       </p>
     </div>
