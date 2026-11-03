@@ -1,4 +1,7 @@
-<form class="filters-form" method="get" action="/p/{{ profile_id }}/feed"
+{#- One filter form per placement. is_bar (v3, the >= 1061 px bar above the list): the two chip groups inline, the
+    rest behind a "More filters" disclosure; still one form, the same field names, the same HTMX behaviour. -#}
+{%- set bar = is_bar|default(false) -%}
+<form class="filters-form{% if bar %} filterbar-form{% endif %}" method="get" action="/p/{{ profile_id }}/feed"
       hx-get="/p/{{ profile_id }}/feed" hx-target="#results" hx-swap="outerHTML" hx-trigger="change, submit"
       hx-push-url="true" hx-indicator="#results">
   <fieldset class="fgroup">
@@ -13,6 +16,12 @@
       {% for v, label in view.FIT_CHOICES %}<label class="fchip"><input type="radio" name="min_fit" value="{{ v }}"{% if filters.min_fit == v %} checked{% endif %}><span>{{ label }}</span></label>{% endfor %}
     </div>
   </fieldset>
+  {% if bar %}
+  {%- set n_more = (1 if filters.remote else 0) + (filters.seniority|length) + (1 if filters.source else 0) -%}
+  <details class="more-filters">
+    <summary>More filters{% if n_more %} <span class="more-n">· {{ n_more }} on</span>{% endif %}</summary>
+    <div class="more-body">
+  {% endif %}
   <fieldset class="fgroup">
     <legend>Where</legend>
     <label class="fcheck check"><input type="checkbox" name="remote" value="1"{% if filters.remote %} checked{% endif %}> <span>Remote only</span></label>
@@ -30,6 +39,10 @@
       {% for s in sources %}<option value="{{ s }}"{% if filters.source == s %} selected{% endif %}>{{ source_label(s) }}</option>{% endfor %}
     </select>
   </div>
+  {% if bar %}
+    </div>
+  </details>
+  {% endif %}
   <div class="filter-actions">
     <button class="btn btn-secondary btn-sm js-hide" type="submit">Apply filters</button>
     <a class="btn btn-quiet btn-sm" href="/p/{{ profile_id }}/feed">Clear filters</a>

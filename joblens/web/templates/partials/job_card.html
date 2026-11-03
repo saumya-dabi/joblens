@@ -6,7 +6,10 @@
 {%- set pay = item_salary_label(it.salary) -%}
 {%- set applicants = it.applicant_count if it.applicant_count is defined else ev.applicant_count -%}
 {%- set closed = it.closed or (it.closed_at is defined and it.closed_at is not none) -%}
-<li class="job{% if closed %} closed{% endif %}{% if mine %} job-yours{% endif %}" id="job-{{ it.job_id }}">
+{%- set p_q = ("?p=" ~ profile_id) if profile_id else "" -%}
+{#- v3 R3: data-pane only on the private feed (the public sample keeps one list, no pane). -#}
+{%- set with_pane = profile_id and not public_sample|default(false) -%}
+<li class="job{% if closed %} closed{% endif %}{% if mine %} job-yours{% endif %}" id="job-{{ it.job_id }}" data-job-id="{{ it.job_id }}">
   <article class="job-card" aria-labelledby="jt-{{ it.job_id }}">
     <div class="fit-slot" id="fit-{{ it.job_id }}">
       {% with fit = it.fit, jid = it.job_id, match_score = it.score, closed = closed, it = it, profile_id = profile_id %}
@@ -15,14 +18,17 @@
     </div>
     <div class="head">
       <h3 class="title job-title" id="jt-{{ it.job_id }}">
-        <a href="/jobs/{{ it.job_id }}{% if profile_id %}?p={{ profile_id }}{% endif %}"{% if first_new is defined and first_new %} data-autofocus{% endif %}>{{ it.title }}</a>
+        <a href="/jobs/{{ it.job_id }}{{ p_q }}"{% if with_pane %} data-pane="/jobs/{{ it.job_id }}/pane{{ p_q }}"{% endif %}{% if first_new is defined and first_new %} data-autofocus{% endif %}>{{ it.title }}</a>
         {% if mine %}<span class="tag yours badge-yours"><svg viewBox="0 0 16 16" aria-hidden="true"><rect x="3.5" y="7" width="9" height="6.5" rx="1.5"/><path d="M5.5 7V5.5a2.5 2.5 0 0 1 5 0V7"/></svg>Your job · only you see it</span>{% endif %}
       </h3>
+      {#- "Remote · Remote" collapses: a location that only repeats the workplace is not printed twice. -#}
       <p class="job-co">{{ it.company_name }}{%- set loc_is_tag = wp and (it.location or "")|trim|lower == wp|lower -%}{% if it.location and not loc_is_tag %} · {{ it.location }}{% endif %}{% if wp %} · {{ wp }}{% endif %}</p>
+      {#- R6: no absence facts on cards ("Applicants not shared", "Pay not stated"); pay first when stated. The job
+          page keeps them as facts. -#}
       <div class="meta">
+        {% if pay %}<span class="pay">{{ pay }}</span>{% endif %}
         <span class="age{% if is_fresh(fresh_at) and not closed %} fresh{% endif %}">{{ "Closed " ~ age_label(it.closed_at or fresh_at) if closed else age_label(fresh_at) }}</span>
-        {% if not closed and applicants is not none and applicants is defined %}<span>{% if applicants > 100 %}Over 100{% else %}About {{ applicants }}{% endif %} applicants</span>{% elif not closed and not mine %}<span>Applicants not shared</span>{% endif %}
-        <span>{{ pay or "Pay not stated" }}</span>
+        {% if not closed and applicants is not none and applicants is defined %}<span>{% if applicants > 100 %}Over 100{% else %}About {{ applicants }}{% endif %} applicants</span>{% endif %}
         {% if mine %}<span>{{ mine }}</span>{% else %}{{ source_text(it.sources or []) }}{% endif %}
       </div>
     </div>
