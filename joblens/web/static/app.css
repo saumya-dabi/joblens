@@ -1116,7 +1116,7 @@ html:has(.signin-dialog[open]) { overflow: hidden; }
 @media (pointer: coarse), (max-width: 600px) {
   .btn-signin { min-height: 44px; }
   .signin-close .icon-btn { width: 44px; height: 44px; }
-  .signin-legal a { min-height: 44px; }
+  .signin-legal a { min-height: 44px; min-width: 44px; justify-content: center; }
 }
 #signin .provider-list:empty { display: none; } /* /connect Gmail card: the script fills it once signed in */
 .signin-page { display: grid; place-items: center; padding-block: var(--s7) var(--s8); }

@@ -31,7 +31,7 @@
   {#- The product window: three compact rows drawn like the feed cards (shown score, best first), fictional. Only the
       tokens are links (they open on hover and focus); titles are plain text, the example goes nowhere. #}
   <div class="hero-window" role="group" aria-label="Example ranked feed, fictional">
-    <p class="hw-head"><span class="hw-dot" aria-hidden="true"></span><b>Your ranked jobs</b><span>610 jobs match, best fit first</span></p>
+    <p class="hw-head"><span class="hw-dot" aria-hidden="true"></span><b>Your ranked jobs</b><span>Example · 610 jobs match, best fit first</span></p>
     <ol class="hw-list">
       <li class="hw-row">
         {{ score(86, "checked") }}
@@ -43,7 +43,7 @@
         </div>
       </li>
       <li class="hw-row">
-        {{ score(69, "checked", cap=CAP_ONE_GAP) }}
+        {{ score(CAP_ONE_GAP, "checked", cap=CAP_ONE_GAP) }}
         <div class="hw-body">
           <p class="hw-title">Senior Product Manager, Payments</p>
           <p class="hw-co">Kestrel Pay · Bengaluru · Hybrid</p>

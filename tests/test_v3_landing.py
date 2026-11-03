@@ -178,3 +178,15 @@ def test_compare_cards_are_equal_height(client, chrome, tmp_path):  # noqa: F811
             ), m
         else:
             assert m["b"]["top"] >= m["a"]["bottom"], m
+
+
+def test_window_example_label_and_capped_score_follow_the_cap(client):  # noqa: F811
+    """Integration fixes (landing review minors 1 and 7): the capped example row shows the cap constant as its score
+    (a changed CAP_ONE_GAP can never leave the number above or below its own cap tick), and the window header says it
+    is an example right next to the fictional count, so "610 jobs match" never reads as a live number."""
+    win = _window(client.get("/").text)
+    head = re.search(r'<p class="hw-head">(.*?)</p>', win, re.S)
+    assert head and "Example" in head.group(1), head
+    capped = [r for r in win.split('<li class="hw-row')[1:] if 'class="onescore-capped"' in r]
+    assert len(capped) == 1
+    assert f'class="onescore-num" aria-hidden="true">{CAP_ONE_GAP}<' in capped[0]

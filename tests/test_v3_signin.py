@@ -408,8 +408,14 @@ def test_dialog_js_contract():
     assert touch, "touch block"
     assert re.search(r"\.btn-signin \{ min-height: 44px; \}", touch.group(1))
     assert re.search(r"\.signin-close \.icon-btn \{ width: 44px; height: 44px; \}", touch.group(1))
-    assert re.search(r"\.signin-legal a \{ min-height: 44px; \}", touch.group(1))
+    assert re.search(r"\.signin-legal a \{ min-height: 44px;[^}]*\}", touch.group(1))
     assert re.search(r"\.signin-legal a \{ display: inline-flex;[^}]*min-height: 24px;", sheet)
     assert 'a[href^="/signin"]' in block  # a future /signin link without data-signin still opens the popup
     # the /connect fallback never shows a signed-in user the guest "Coming soon" copy
     assert 'document.body.querySelector(".acct")' in js
+
+
+def test_dialog_legal_links_are_44_px_wide_on_touch():
+    """Integration fix: at 390 px the "Terms" link measured 37 x 44; touch targets need 44 px in both directions."""
+    css = (STATIC / "app.css").read_text(encoding="utf-8")
+    assert re.search(r"\.signin-legal a \{[^}]*min-width:\s*44px", css)
