@@ -925,6 +925,11 @@
     }
     paneLoadFirst();  /* no-op unless the results were swapped in (a new, empty pane) */
   });
+  /* htmx 2 does not swap 4xx: let the pane's "This job isn't here" partial (a 404) replace the previous job */
+  document.addEventListener("htmx:beforeSwap", function (e) {
+    var d = e.detail, t = d && d.target;
+    if (t && t.id === "job-pane" && d.xhr && d.xhr.status === 404) { d.shouldSwap = true; d.isError = false; }
+  });
   document.addEventListener("DOMContentLoaded", function () {
     paneLoadFirst();
     /* narrow-then-wide: the pane fills the first time the window grows past 1061 px; narrowing just hides it */

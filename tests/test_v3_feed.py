@@ -233,3 +233,30 @@ def test_wide_touch_screens_get_44px_targets_in_the_split_view():
     ):
         assert re.search(re.escape(sel) + r"[^{]*\{[^}]*min-height:\s*44px", rules), sel
     assert re.search(r"\.feed-split \.job\s*\{[^}]*grid-template-columns:\s*64px minmax\(0, 1fr\) 44px", rules)
+
+
+def _feed_js() -> str:
+    from pathlib import Path
+
+    js = (Path(__file__).resolve().parents[1] / "joblens" / "web" / "static" / "app.js").read_text()
+    return js.split("/* ===== v3 feed", 1)[1].split("/* ===== end v3 feed ===== */", 1)[0]
+
+
+def test_no_js_desktop_gets_the_single_list_not_a_dead_pane():
+    """Review Minor 2: the split grid and the pane show only under .js (app.js adds it on <html>), so a no-JS desktop
+    gets the one-column list instead of an empty pane that promises a click it cannot deliver."""
+    css = _feed_css()
+    assert re.search(r"\.js \.feed-split\s*\{[^}]*display:\s*grid", css)
+    assert re.search(r"\.js \.job-pane\s*\{[^}]*display:\s*block", css)
+    assert not re.search(r"(?<!\.js )\.feed-split\s*\{[^}]*display:\s*grid", css)
+    assert not re.search(r"(?<!\.js )\.job-pane\s*\{[^}]*display:\s*block", css)
+
+
+def test_pane_404_partial_is_swapped_in():
+    """Review Minor 1: htmx 2 does not swap 4xx; the feed block swaps the pane's 404 partial into #job-pane."""
+    js = _feed_js()
+    m = re.search(r"htmx:beforeSwap.*?\}\);", js, re.S)
+    assert m, "no htmx:beforeSwap listener in the v3 feed block"
+    body = m.group(0)
+    assert "job-pane" in body and "404" in body
+    assert "shouldSwap = true" in body and "isError = false" in body
