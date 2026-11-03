@@ -127,7 +127,10 @@ def test_guest_with_a_live_session_gets_the_continue_bar(env):  # noqa: F811
     assert 'class="rnote rnote-continue"' in note
     assert f'<a href="/p/{pid}/feed">Continue where you left off</a>' in note
     assert re.search(r"deleted in 5 h (29|30) min", _text(note)), _text(note)
-    assert '<a class="btn btn-primary btn-sm" href="/connect#signin">Sign in to keep it</a>' in note
+    assert (
+        f'<a class="btn btn-primary btn-sm" href="/signin?next=/p/{pid}/feed" data-signin data-next="/p/{pid}/feed"'
+        ' data-signin-reason="keep">Sign in to keep it</a>' in note
+    )  # v3: opens the sign-in popup
     assert 'id="hero-h"' in html  # still the landing
     # an expired session is no session: the plain landing
     conn.execute(
@@ -151,7 +154,7 @@ def _assert_invitation(note: str) -> None:
     assert "kept until you delete them" in text  # what is kept
     assert "free" in text
     assert "one click deletes everything" in text
-    assert 'href="/connect#signin"' in note
+    assert 'href="/signin?next=/' in note and " data-signin " in note  # v3: opens the sign-in popup
     assert 'action="/notes/dismiss"' in note
 
 

@@ -23,7 +23,7 @@
         <p>You've used today's {{ GUEST_DAILY_LIMIT|default(3) }} free deep checks. They reset at 00:00 UTC, in {{ reset_countdown(now if now is defined else none) }}. Sign in free for unlimited checks. Estimates keep working.</p>
         {% if trial.providers %}
         <div class="trial-auth-buttons">
-          {% for p in trial.providers %}<a class="btn btn-secondary btn-sm" href="/auth/login/{{ p.id }}?next=/p/{{ profile_id }}/feed">Sign in with {{ p.name }}</a>{% endfor %}
+          <a class="btn btn-primary btn-sm" href="/signin?next=/p/{{ profile_id }}/feed" data-signin data-next="/p/{{ profile_id }}/feed" data-signin-reason="limit">Sign in</a>
         </div>
         {% endif %}
         <p class="hint">We never ask for a job-board password.</p>

@@ -101,7 +101,9 @@ def test_guest_sees_sign_in_on_every_page(plain, path, text):
     r = plain.get(path)
     assert r.status_code == 200
     topbar = r.text.split("<header", 1)[1].split("</header>", 1)[0]
-    assert 'href="/connect#signin"' in topbar, path
+    assert 'href="/signin?next=' in topbar and " data-signin>Sign in</a>" in topbar, (
+        path
+    )  # v3: opens the popup
 
 
 @pytest.mark.parametrize(
@@ -301,8 +303,8 @@ def test_connect_page_renders_every_tool_while_apis_are_stubs(plain):
     r = plain.get("/connect")
     assert r.status_code == 200
     for text in ("Paste a job link", 'id="paste-form"', "Import a job-alert email", 'id="alert-form"',
-                 "Get a pairing code", "Unpair all", "Sign in and Gmail job alerts", "Sync Gmail alerts",
-                 "Sign in with Google", "Your jobs", "Nothing yet. Paste a link"):  # fmt: skip
+                 "Get a pairing code", "Unpair all", "Gmail job alerts", "Sync Gmail alerts",
+                 "Continue with Google", "Your jobs", "Nothing yet. Paste a link"):  # fmt: skip
         assert text in r.text, text
     # the extension downloads from JobLens itself (a versioned /static zip) and installs from steps on the page
     version = json.loads((ROOT / "extension" / "manifest.json").read_text(encoding="utf-8"))["version"]

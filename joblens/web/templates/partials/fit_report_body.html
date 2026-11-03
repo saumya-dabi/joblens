@@ -18,7 +18,7 @@
       <p>{{ trial_note }}</p>
       <p>Your ranked feed, estimates, saved jobs and tracker all keep working. The deep checks reset at midnight UTC.</p>
       <div class="state-actions">
-        {% for p in providers %}<a class="btn btn-primary" href="/auth/login/{{ p.id }}?next={{ next_url }}">Sign in with {{ p.name }}</a>{% endfor %}
+        {% if providers %}<a class="btn btn-primary" href="/signin?next={{ next_url|urlencode }}" data-signin data-next="{{ next_url }}" data-signin-reason="limit">Sign in</a>{% endif %}
         {% if rep.job_id %}<a class="btn btn-quiet" href="/jobs/{{ rep.job_id }}{{ p_q }}">Back to the job</a>{% else %}<a class="btn btn-quiet" href="/check">Back to Check a JD</a>{% endif %}
       </div>
       <p class="fineprint">We never ask for a job-board password.</p>

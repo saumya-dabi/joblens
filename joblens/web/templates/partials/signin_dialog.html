@@ -1,0 +1,14 @@
+{#- v3 sign-in popup (spec "The sign-in popup", R2): rendered once per guest page by base.html, never `open`. Only a
+    click on a [data-signin] link opens it (static/app.js, v3 signin block); without JS that link goes to /signin. -#}
+<dialog id="signin-dialog" class="signin-dialog" aria-labelledby="signin-h"
+  data-copy-save="Saved for 24 hours. Sign in to keep it."
+  data-copy-limit="You've used today's {{ GUEST_DAILY_LIMIT|default(3) }} free deep checks. Sign in for unlimited."
+  data-copy-keep="Guest data is deleted after 24 hours. Sign in to keep it.">
+  <div class="signin-panel">
+    <form method="dialog" class="signin-close">
+      <button class="icon-btn" type="submit" value="close" aria-label="Close"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
+    </form>
+    <p class="signin-reason" hidden></p>
+    {% include "partials/signin_body.html" %}
+  </div>
+</dialog>

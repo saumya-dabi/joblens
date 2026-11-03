@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% from "_macros.html" import icon, provider_mark %}
+{% from "_macros.html" import icon %}
 {% block title %}Connect your platforms · JobLens{% endblock %}
 {% block description %}Bring your own job alerts, the jobs you browse and any job link into one ranked feed, without ever giving JobLens a platform password.{% endblock %}
 {% block main %}
@@ -24,17 +24,17 @@
   {% if not connect_profile_id %}<p class="hint">Tip: <a href="/start">upload your resume</a> first, so the jobs you bring in get an estimate straight away.</p>{% endif %}
   <ul class="connect-list">
     <li class="connect-row" id="signin">
-      <div class="connect-name">{{ icon("mail", cls="icon-lg") }}<h2 class="h3">Sign in and Gmail job alerts</h2><span class="status-pill" data-pill="auth" hidden></span></div>
+      <div class="connect-name">{{ icon("mail", cls="icon-lg") }}<h2 class="h3">Gmail job alerts</h2><span class="status-pill" data-pill="auth" hidden></span></div>
       <div class="connect-body">
-        <p><strong>Account continuity:</strong> Saves, tracker, your jobs and uploaded resumes move into your account at sign-in. The demo resume does not.</p>
+        <p><strong>What it does:</strong> read-only access, limited to the job-alert emails LinkedIn, Naukri, Indeed, Glassdoor, Wellfound and Instahyre already send you. It can't send, delete or change mail; disconnecting or deleting your data removes the tokens immediately.</p>
         <p><strong>What JobLens stores:</strong> JobLens keeps the email and name your provider shares (and an encrypted read-only token if you connect Gmail alerts).</p>
-        <p><strong>Gmail job alerts</strong> (Google sign-in): read-only access, limited to the job-alert emails LinkedIn, Naukri, Indeed, Glassdoor, Wellfound and Instahyre already send you. It can't send, delete or change mail; disconnecting or deleting your data removes the tokens immediately.</p>
         <div class="connect-tool">
-          <ul class="provider-list" id="providers" aria-label="Sign-in options">
-            {%- for p in sign_in_providers %}
-            <li data-provider="{{ p.id }}">{% if p.enabled %}<a class="btn btn-secondary btn-provider btn-{{ p.id }}" href="/auth/login/{{ p.id }}?next=/connect">{{ provider_mark(p.id) }}<span>Sign in with {{ p.name }}</span></a>{% else %}<span class="btn btn-secondary btn-provider btn-{{ p.id }} btn-soon" aria-disabled="true">{{ provider_mark(p.id) }}<span>Sign in with {{ p.name }}</span> <span class="badge badge-soon">Coming soon</span></span>{% endif %}</li>
-            {%- endfor %}
-          </ul>
+          {%- if not signed_in %}
+          <div class="connect-actions"><a class="btn btn-primary" href="/signin?next=/connect" data-signin data-next="/connect">Sign in</a></div>
+          <p class="hint">Gmail alert sync needs a Google sign-in. Saves, tracker, your jobs and uploaded resumes move into your account at sign-in. The demo resume does not.</p>
+          {%- endif %}
+          {#- the script adds "Connect Gmail alerts (read-only)" here once a Google-signed-in user can grant it #}
+          <ul class="provider-list" id="providers" aria-label="Gmail alerts"></ul>
           <p class="hint" id="signin-status" role="status" aria-live="polite"></p>
           <div id="gmail-box" hidden>
             <div class="connect-actions"><button class="btn btn-primary" type="button" id="gmail-sync">Sync Gmail alerts</button></div>

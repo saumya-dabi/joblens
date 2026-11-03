@@ -1141,6 +1141,55 @@ progress::-moz-progress-bar { background: var(--ink); border-radius: 999px; }
 @media (pointer: coarse) and (min-width: 601px) { .job { grid-template-columns: 84px minmax(0, 1fr) 44px; } }
 
 /* ===== v3 signin: sign-in dialog and /signin page (lane A; only this lane edits between these markers) ===== */
+.btn-signin { min-height: 40px; padding: 0 14px; }
+.signin-dialog { width: min(440px, calc(100vw - 32px)); max-width: none; max-height: calc(100dvh - 32px); margin: auto;
+  padding: 0; border: 0; background: transparent; color: var(--ink); overflow: visible; }
+.signin-dialog::backdrop { background: rgb(15 20 25 / .55); }
+.signin-dialog[open] { animation: signin-rise 180ms ease-out; }
+.signin-dialog[open]::backdrop { animation: signin-fade 180ms ease-out; }
+@keyframes signin-rise { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+@keyframes signin-fade { from { opacity: 0; } to { opacity: 1; } }
+html:has(.signin-dialog[open]) { overflow: hidden; }
+.signin-panel { position: relative; background: var(--paper); border: 1px solid var(--rule); border-radius: var(--r-lg);
+  box-shadow: var(--shadow-pop); padding: 32px 28px 24px; max-height: calc(100dvh - 32px); overflow-y: auto; }
+.signin-close { position: absolute; top: 32px; right: 28px; margin: 0; }
+.signin-close .icon-btn { border-color: transparent; background: transparent; color: var(--ink-2); }
+.signin-close .icon-btn:hover { border-color: var(--rule); background: var(--ground); }
+.signin-reason { margin: 0 48px var(--s4) 0; padding: var(--s2) var(--s3); border-radius: var(--r-control);
+  background: var(--lens-tint); color: var(--ink); font-size: 0.9375rem; font-weight: 600; }
+.signin-reason[hidden] { display: none; }
+.signin-body { display: grid; gap: 0; }
+.signin-mark { display: block; margin-bottom: var(--s4); }
+.signin-h { margin: 0; font-family: var(--font-text); font-weight: 700; font-size: 1.5rem; line-height: 1.2; letter-spacing: -0.015em; }
+.signin-lede { margin: var(--s2) 0 var(--s5); color: var(--ink-2); font-size: 1rem; line-height: 1.5; }
+.signin-providers { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
+.signin-providers .btn-provider { width: 100%; justify-content: center; min-height: 48px; font-size: 1rem; }
+.signin-providers .btn-provider .pmark { flex: none; }
+.signin-providers .btn-soon { justify-content: center; flex-wrap: wrap; }
+.signin-off { margin: var(--s3) 0 0; }
+.btn-provider.btn-google { background: #fff; color: var(--ink); border: 1px solid #747775; }
+.btn-provider.btn-google:hover { background: #f8f9fa; border-color: #747775; }
+.btn-provider.btn-google.btn-soon, .btn-provider.btn-google.btn-soon:hover { background: var(--ground); border: 1px dashed var(--rule-strong); }
+.signin-promises { list-style: none; margin: var(--s5) 0 0; padding: var(--s4) 0 0; border-top: 1px solid var(--rule); display: grid; gap: var(--s2); }
+.signin-promises li { display: flex; align-items: flex-start; gap: var(--s2); color: var(--ink-2); font-size: 0.9375rem; line-height: 1.45; }
+.signin-promises .icon { flex: none; width: 18px; height: 18px; margin-top: 2px; color: var(--ink-3); }
+.signin-fine { margin: var(--s4) 0 0; color: var(--ink-3); font-size: 0.8125rem; line-height: 1.5; }
+.signin-fine a { color: var(--ink-2); }
+.signin-legal { margin-top: var(--s1); }
+#signin .provider-list:empty { display: none; } /* /connect Gmail card: the script fills it once signed in */
+.signin-page { display: grid; place-items: center; padding-block: var(--s7) var(--s8); }
+.signin-card { width: min(440px, 100%); }
+@media (max-width: 600px) {
+  .signin-dialog { width: 100%; max-height: 92dvh; margin: auto 0 0; }
+  .signin-dialog .signin-panel { border-radius: var(--r-lg) var(--r-lg) 0 0; border-bottom: 0; max-height: 92dvh;
+    padding: 28px 20px calc(20px + env(safe-area-inset-bottom)); }
+  .signin-dialog .signin-close { top: 28px; right: 20px; }
+  .signin-page { padding-block: var(--s5) var(--s7); }
+  .signin-card { padding: 28px 20px 20px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .signin-dialog[open], .signin-dialog[open]::backdrop { animation: none; }
+}
 /* ===== end v3 signin ===== */
 /* ===== v3 landing: landing rebuild (lane B; only this lane edits between these markers) ===== */
 /* ===== end v3 landing ===== */

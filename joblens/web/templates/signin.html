@@ -1,0 +1,12 @@
+{% extends "base.html" %}
+{% block title %}Sign in · JobLens{% endblock %}
+{% block description %}Sign in to JobLens with Google, GitHub or LinkedIn to keep your feed, saves and tracker, and get unlimited deep checks. Free.{% endblock %}
+{% block robots %}<meta name="robots" content="noindex">{% endblock %}
+{% block main %}
+{#- v3: the sign-in dialog's body as a page: the no-JS fallback behind every Sign in link, and the direct URL. -#}
+<div class="wrap signin-page">
+  <section class="signin-panel signin-card">
+    {% include "partials/signin_body.html" %}
+  </section>
+</div>
+{% endblock %}

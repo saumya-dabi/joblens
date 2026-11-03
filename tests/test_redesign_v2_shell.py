@@ -146,7 +146,8 @@ def test_top_bar_is_the_paper_bar_with_lockup_nav_and_menu_disclosure(plain):  #
     assert (
         '<a href="/check" aria-current="page">Check a JD</a>' in menu
     )  # the same links, reachable without JS
-    assert '<a class="btn btn-quiet" href="/connect#signin">Sign in</a>' in bar
+    # v3: the Sign in link opens the sign-in popup; without JS it is the /signin page
+    assert '<a class="btn btn-secondary btn-signin" href="/signin?next=/check" data-signin>Sign in</a>' in bar
     assert "meter" not in _header(plain.get("/privacy").text)  # the quota shows only where a deep check runs
 
 

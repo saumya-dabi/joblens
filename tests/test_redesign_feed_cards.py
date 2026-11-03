@@ -641,8 +641,12 @@ def test_deep_check_bar_limit_state():
     assert re.search(r"They reset at 00:00 UTC, in (\d+ h )?\d+ min\.", html)  # RA-28: the countdown
     assert "Sign in free for unlimited checks." in html
     assert "Estimates keep working." in html
-    assert "/auth/login/google" in html
-    assert "/auth/login/github" in html
+    # v3: ONE Sign in button that opens the popup (the popup lists Google and GitHub)
+    assert "/auth/login/" not in html
+    assert (
+        'href="/signin?next=/p/1/feed" data-signin data-next="/p/1/feed" data-signin-reason="limit">Sign in</a>'
+        in html
+    )
     assert "0 of 3 free deep checks left today" in html
     assert "0 left" in html
     # No action button to start check
