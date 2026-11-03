@@ -10,6 +10,7 @@ from joblens.profile import store
 from joblens.userjobs.store import Owner, add_user_job
 from joblens.web.router import reset_pop_ids, templates
 from tests.test_feed_userjobs import _raw, two_guests  # noqa: F401 - pytest fixture
+from tests.test_redesign_feed_cards import chrome  # noqa: F401 - pytest fixture
 from tests.test_web_pages import PREFS, PROFILE, env  # noqa: F401 - pytest fixture
 
 HX = {"HX-Request": "true"}
@@ -232,7 +233,9 @@ def test_wide_touch_screens_get_44px_targets_in_the_split_view():
         ".pane .hint a",
     ):
         assert re.search(re.escape(sel) + r"[^{]*\{[^}]*min-height:\s*44px", rules), sel
-    assert re.search(r"\.feed-split \.job\s*\{[^}]*grid-template-columns:\s*64px minmax\(0, 1fr\) 44px", rules)
+    assert re.search(
+        r"\.feed-split \.job\s*\{[^}]*grid-template-columns:\s*64px minmax\(0, 1fr\) 44px", rules
+    )
 
 
 def _feed_js() -> str:
@@ -286,3 +289,75 @@ def test_pane_fallback_says_why_like_the_job_page():
     assert "you turned the AI step off for this upload" in off and "AI step was unavailable" not in off
     assert "the AI step was unavailable for this job" in on and "turned the AI step off" not in on
     assert "couldn't cite your resume for this job, so its score stays an estimate" in on
+
+
+def _live(app):
+    """The test app on a real loopback port (a thread), for Chromium to drive; yields the base URL."""
+    import importlib
+    import socket
+    import threading
+    import time
+
+    uv = importlib.import_module("uvicorn")
+    with socket.socket() as s:
+        s.bind(("127.0.0.1", 0))
+        port = s.getsockname()[1]
+    server = uv.Server(uv.Config(app, host="127.0.0.1", port=port, lifespan="off", log_level="error"))
+    th = threading.Thread(target=server.run, daemon=True)
+    th.start()
+    end = time.time() + 15
+    while not server.started and time.time() < end:
+        time.sleep(0.05)
+    return server, th, f"http://127.0.0.1:{port}"
+
+
+PANE_SAVE_STATE = """(() => {
+  const card = document.querySelector('#job-list .save-form[action="/saved/%s"] button');
+  const a = document.activeElement;
+  return { inPane: !!a.closest('#job-pane'), focused: a.textContent.trim(),
+           said: document.getElementById('announcer').textContent,
+           card: card.getAttribute('aria-pressed'), cardLabel: card.getAttribute('aria-label'),
+           cardAction: card.form.querySelector('input[name="action"]').value,
+           pane: document.querySelector('#job-pane .save-form .btn').getAttribute('aria-pressed') };
+})()"""
+
+
+def test_pane_save_keeps_focus_in_the_pane_and_syncs_the_card(env, chrome):  # noqa: F811
+    """Review Important 2, in real Chromium at 1440 x 900 against a live server: Save in the pane keeps focus in
+    #job-pane, announces "Saved." (then "Removed from saved jobs." on unsave) and the list card's toggle follows."""
+    client, pid = env
+    server, th, base = _live(client.app)
+    try:
+        chrome.call(
+            "Emulation.setDeviceMetricsOverride", width=1440, height=900, deviceScaleFactor=1, mobile=False
+        )
+        chrome.call("Emulation.setTouchEmulationEnabled", enabled=False, maxTouchPoints=1)
+        chrome.call("Network.setCookie", name="jl_sid", value=client.cookies.get("jl_sid"), url=base + "/")
+        chrome.events.clear()
+        chrome.nav(f"{base}/p/{pid}/feed")
+        chrome.wait("document.querySelector('#job-pane .pane')")
+        chrome.click("#job-list .job:nth-child(2) .job-title a[data-pane]")
+        jid = chrome.eval("document.querySelector('#job-list .job:nth-child(2)').id.slice(4)")
+        chrome.wait(f"document.querySelector('#job-pane .pane[data-job-id=\"{jid}\"]')")
+        state = PANE_SAVE_STATE % jid
+
+        chrome.click("#job-pane .save-form .btn")
+        chrome.wait("document.getElementById('announcer').textContent")
+        m = chrome.eval(state)
+        assert m["inPane"] and m["focused"] == "Saved", m
+        assert m["said"] == "Saved.", m
+        assert m["pane"] == "true" and m["card"] == "true" and m["cardLabel"].startswith("Saved:"), m
+        assert m["cardAction"] == "unsave", m
+
+        # unsave from the pane: the card follows back
+        chrome.eval("document.getElementById('announcer').textContent = ''")
+        chrome.click("#job-pane .save-form .btn")
+        chrome.wait("document.getElementById('announcer').textContent")
+        m = chrome.eval(state)
+        assert m["inPane"] and m["said"] == "Removed from saved jobs.", m
+        assert m["pane"] == "false" and m["card"] == "false" and m["cardLabel"].startswith("Save "), m
+        assert m["cardAction"] == "save", m
+        assert not chrome.errors(), chrome.errors()
+    finally:
+        server.should_exit = True
+        th.join(10)

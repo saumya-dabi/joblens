@@ -911,7 +911,46 @@
     links[n].closest(".job").scrollIntoView({ block: "nearest" });
     paneSelect(links[n], false);
   });
+  /* Save in the pane: its form posts to the same /saved/{id} as the card's toggle, so the shared save-focus code
+     (lastSaveForm) would focus and announce the first match, the list card. Registered after that listener, this one
+     runs after it: clear lastSaveForm and handle the pane's save here (focus stays in the pane, the announcement reads
+     the pane's new state, and the card's toggle is set to the same state; no second request). */
+  var paneSaving = false;
+  document.addEventListener("htmx:beforeRequest", function (e) {
+    var elt = e.detail && e.detail.elt;
+    if (elt && elt.closest && elt.closest("#job-pane .save-form")) { lastSaveForm = null; paneSaving = true; }
+  });
+  document.addEventListener("htmx:afterRequest", function (e) {
+    if (paneSaving && e.detail && !e.detail.successful) paneSaving = false;
+  });
+  function paneSyncCard(form) {
+    var btn = form.querySelector("button[aria-pressed]");
+    var card = document.querySelector('#job-list .save-form[action="' + form.getAttribute("action") + '"]');
+    if (!btn || !card) return;
+    var cb = card.querySelector("button[aria-pressed]");
+    if (!cb) return;
+    var on = btn.getAttribute("aria-pressed") === "true";
+    cb.setAttribute("aria-pressed", on ? "true" : "false");
+    cb.setAttribute("aria-label", btn.getAttribute("aria-label"));
+    var act = card.querySelector('input[name="action"]');
+    if (act) act.value = on ? "unsave" : "save";
+    var svg = cb.querySelector("svg");
+    if (svg) svg.setAttribute("fill", on ? "currentColor" : "none");
+    var vh = cb.querySelector(".visually-hidden");
+    if (vh) vh.textContent = on ? "Saved" : "Save";
+  }
   document.addEventListener("htmx:afterSettle", function (e) {
+    if (paneSaving) {
+      paneSaving = false;
+      var form = document.querySelector("#job-pane .save-form");
+      var b = form && form.querySelector(".btn");
+      if (b) {
+        b.focus();
+        if (!form.querySelector(".inline-error")) announcer(b.textContent.indexOf("Saved") >= 0 ? "Saved." : "Removed from saved jobs.");
+        paneSyncCard(form);
+      }
+      return;
+    }
     var tgt = e.detail && e.detail.target;
     if (!tgt) return;
     if (tgt.id === "job-pane") {
