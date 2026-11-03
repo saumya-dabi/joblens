@@ -764,13 +764,21 @@ progress::-moz-progress-bar { background: var(--ink); border-radius: 999px; }
 .scard { background: var(--paper); border: 1px solid var(--rule); border-radius: 10px; overflow: hidden; min-width: 0; }
 .scard > .job { border-top: 0; padding: 16px 20px 14px; }
 .scard .job .title { font-size: 1.0625rem; }
-.scard-edit { display: grid; grid-template-columns: 11rem minmax(0, 1fr) auto; gap: var(--s2) var(--s4); align-items: end;
-  margin: 0; padding: 12px 20px 8px; border-top: 1px solid var(--rule); background: var(--ground); }
-.scard-edit .field { margin: 0; }
-.scard-edit label { font-size: 0.875rem; font-weight: 600; }
-.scard-edit textarea { min-height: 44px; resize: vertical; }
-.scard-actions { display: flex; gap: var(--s2); }
-.scard-remove { margin: 0; padding: 0 20px 10px; background: var(--ground); }
+/* V-4: one compact row under the card: "Stage [select]", the note disclosure, Remove at the end; an open note takes
+   the full width below. The saved note itself shows as one clamped line. */
+.scard-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 4px var(--s4); margin: 0; padding: 6px 20px;
+  border-top: 1px solid var(--rule); background: var(--ground); }
+.scard-stage { display: flex; align-items: center; gap: var(--s2); margin: 0; }
+.scard-stage label { font-size: 0.875rem; font-weight: 600; }
+.scard-stage select { width: auto; min-width: 9.5rem; }
+.scard-note summary { display: inline-flex; align-items: center; min-height: 44px; cursor: pointer; color: var(--ink-2);
+  font-size: 0.9375rem; text-decoration: underline; text-underline-offset: 0.2em; }
+.scard-note[open] { order: 4; flex-basis: 100%; }
+.scard-note-form { display: flex; flex-wrap: wrap; align-items: flex-end; gap: var(--s2); padding-bottom: var(--s2); }
+.scard-note-form textarea { flex: 1 1 16rem; min-height: 44px; resize: vertical; }
+.scard-remove { margin: 0 0 0 auto; }
+.scard-note-text { margin: 0; padding: 0 20px 8px; background: var(--ground); color: var(--ink-2); font-size: 0.875rem;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .scard-gone { padding: var(--s4) var(--s5); color: var(--ink-3); }
 .saved-count { margin: 0 0 var(--s3); color: var(--ink-2); font-size: 0.9375rem; }
 .saved-count strong { color: var(--ink); }
@@ -906,7 +914,6 @@ progress::-moz-progress-bar { background: var(--ink); border-radius: 999px; }
 }
 @media (max-width: 720px) {
   .btn-sm { min-height: 44px; }
-  .scard-edit { grid-template-columns: minmax(0, 1fr); }
   .also ul { columns: 1; }
   .prose .promises { grid-template-columns: 1fr; }
 }
@@ -916,7 +923,11 @@ progress::-moz-progress-bar { background: var(--ink); border-radius: 999px; }
   .upload-drop { padding: var(--s6) var(--s4); }
   .upload-drop .upload-btn { width: 100%; justify-content: center; }
   .scard > .job { padding: 14px 16px 12px; }
-  .scard-edit, .scard-remove { padding-inline: 16px; }
+  .scard-bar, .scard-note-text { padding-inline: 16px; }
+  .scard-bar { column-gap: 10px; padding-block: 2px; }
+  .scard-stage select { min-width: 0; width: 8.5rem; }
+  /* phones: the select keeps its "Stage" label for assistive tech; the visible word goes so the row fits 390 px */
+  .scard-stage label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
   .upload-foot .btn { width: 100%; }
   .connect-paper { padding-block: var(--s6) var(--s5); }
   .connect-band { margin-bottom: var(--s4); }

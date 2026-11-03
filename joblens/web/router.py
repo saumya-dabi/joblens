@@ -1304,6 +1304,9 @@ async def _tracker_update(job_id: int, request: Request):
     conn = _db(request)
     nxt = _safe_next(str(form.get("next") or ""), "/tracker")
     announce = None
+    kwargs_saved: dict[
+        str, Any
+    ] = {}  # V-4: the swapped /saved row puts focus back on the control that was used
     if form.get("action") == "remove":
         t.unsave(conn, owner, job_id)
         announce = "Removed from your tracker."
@@ -1315,6 +1318,7 @@ async def _tracker_update(job_id: int, request: Request):
             kwargs["status"] = status
         if note is not None:
             kwargs["note"] = str(note)[:2000]
+        kwargs_saved = kwargs
         if kwargs:
             try:
                 t.update_saved(conn, owner, job_id, **kwargs)
@@ -1335,7 +1339,7 @@ async def _tracker_update(job_id: int, request: Request):
         )
         return render(
             request, "partials/saved_row.html", r=rows[0] if rows else None, job_id=job_id, statuses=list(t.STATUSES),
-            announce=announce, profile_id=profile_id,
+            announce=announce, profile_id=profile_id, focus="note" if "note" in kwargs_saved else "stage",
         )  # fmt: skip
     return render(
         request, "partials/board.html", **_board_ctx(request, t, owner, focus_job=job_id, announce=announce)

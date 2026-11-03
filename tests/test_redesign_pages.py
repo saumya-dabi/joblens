@@ -402,3 +402,56 @@ def test_demo_confirm_page_v2_styling_and_noindex(env):  # noqa: F811
     assert 'class="btn btn-primary"' in html and "Replace it with the demo" in html
     assert 'class="btn btn-quiet"' in html and f'href="/p/{pid}/feed"' in html and "Keep my profile" in html
     assert '<meta name="robots" content="noindex">' in html
+
+
+def test_saved_card_is_one_compact_row_under_the_budget(env, chrome, tmp_path):  # noqa: F811
+    """Pre-sign-off V-4 (DESIGN.md Saved, RA-15 rest): the stage select saves on change (its Move button is the
+    no-script fallback, js-hide as on the tracker), the note sits behind a <details>, Remove shares the row, the meta
+    says "Updated ..." without repeating the stage, and a card is <= 240 px at 390 (feed-card size). Keyboard: the
+    select, the note summary and Remove are focusable, in that order."""
+    from tests.test_redesign_feed_cards import page_file, show
+
+    client, pid = env
+    job_id = _first_job_id(client, pid)
+    client.post(f"/saved/{job_id}", data={"next": "/saved"})
+    client.patch(
+        f"/tracker/{job_id}", data={"status": "interview", "note": "Recruiter call on Friday (fictional)."}
+    )
+    html = client.get("/saved").text
+    c = re.search(rf'<li class="scard[^"]*" id="saved-row-{job_id}">(.*?)</li>', _main(html), re.S).group(1)
+    stage = re.search(r'<form class="scard-stage"[^>]*>', c).group(0)
+    assert 'hx-trigger="change"' in stage and f'hx-patch="/tracker/{job_id}"' in stage
+    assert re.search(r'<button class="btn btn-secondary btn-sm js-hide" type="submit">Move', c)
+    assert re.search(r'<details class="scard-note"[^>]*>\s*<summary>Edit note', c)
+    assert "Save changes" not in c
+    meta = re.search(r'<p class="meta">(.*?)</p>', c, re.S).group(1)
+    assert "Updated " in meta and "Interview" not in meta
+    # the htmx swap of a stage change puts focus back on the select
+    row = client.patch(
+        f"/tracker/{job_id}",
+        data={"status": "offer"},
+        headers={"HX-Request": "true", "HX-Target": f"saved-row-{job_id}"},
+    )
+    assert re.search(rf'<select id="ss-{job_id}" name="status" data-autofocus>', row.text)
+    f = page_file(html, tmp_path, "saved-390.html")
+    for w, h in ((390, 844), (1440, 900)):
+        show(chrome, f, w, h, mobile=w < 600, touch=w < 600)
+        m = chrome.eval("""(() => {
+          document.documentElement.classList.add('js');
+          const card = document.querySelector('.scard');
+          const order = [...card.querySelectorAll('select, summary, button:not(.js-hide), a[href]')].filter(e => e.checkVisibility())
+            .map(e => e.tagName.toLowerCase() + (e.className ? '.' + e.className.split(' ')[0] : ''));
+          const bar = card.querySelector('.scard-bar').getBoundingClientRect();
+          const tops = [...card.querySelectorAll('.scard-stage select, .scard-note summary, .scard-remove button')]
+            .map(e => Math.round(e.getBoundingClientRect().top));
+          return {h: card.getBoundingClientRect().height, order, bar: bar.height, tops,
+                  noteOpen: card.querySelector('.scard-note').open};
+        })()""")
+        assert m["h"] <= 240, (w, m)
+        assert max(m["tops"]) - min(m["tops"]) <= 4, (w, m)  # stage, note and Remove share one row
+        assert not m["noteOpen"]
+        assert [o for o in m["order"] if not o.startswith("a")][-3:] == [
+            "select",
+            "summary",
+            "button.btn-link",
+        ], m
