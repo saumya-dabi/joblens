@@ -504,3 +504,17 @@ def test_render_md_and_merge(tmp_path, monkeypatch):
     assert hist[-1]["measured"] == ["S11"] and hist[-1]["pass"] == 1 and hist[-1]["total"] == 2
     keys = {"id", "metric", "value", "target", "pass", "command", "details", "measured_at"}
     assert keys <= set(by["S11"])
+
+
+def test_linkedin_handshake_judges_the_first_hop():
+    from scorecard_measure import linkedin_hop_ok
+
+    ok = "https://www.linkedin.com/uas/login?session_redirect=%2Foauth%2Fv2%2Flogin-success%3Fapp_id%3D264213285%26x"
+    assert linkedin_hop_ok(303, ok)
+    assert not linkedin_hop_ok(
+        200, ""
+    )  # unknown client_id / redirect_uri not registered: error page, no redirect
+    assert not linkedin_hop_ok(
+        303, "https://www.linkedin.com/uas/login?session_redirect=%2Ffeed"
+    )  # no app_id
+    assert not linkedin_hop_ok(302, "https://evil.example/uas/login?app_id=1")

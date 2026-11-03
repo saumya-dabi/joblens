@@ -1018,12 +1018,35 @@ def handshake(base: str, provider: str) -> dict:
         if r.status_code != 302 or urlparse(loc).netloc != host:
             out["ok"] = False
             return out
+        if provider == "linkedin":
+            # LinkedIn's /uas/login answers every non-browser client with 403 (bot wall), so judge the first hop:
+            # a registered app + allowed redirect_uri gets a 30x to /uas/login carrying its app_id; an unknown
+            # client_id or a redirect_uri outside the app's list gets a 200 error page with no redirect.
+            with _client(follow_redirects=False) as p:
+                pr = p.get(loc)
+            nxt = pr.headers.get("location", "")
+            out.update(
+                provider_status=pr.status_code, provider_final=f"{urlparse(nxt).netloc}{urlparse(nxt).path}"
+            )
+            out["ok"] = linkedin_hop_ok(pr.status_code, nxt)
+            return out
         with _client(follow_redirects=True) as p:
             pr = p.get(loc)
         fu = urlparse(str(pr.url))
         out.update(provider_status=pr.status_code, provider_final=f"{fu.netloc}{fu.path}")
         out["ok"] = pr.status_code == 200 and fu.netloc == host and fu.path.startswith(path_prefix)
         return out
+
+
+def linkedin_hop_ok(status: int, location: str) -> bool:
+    """True when LinkedIn's authorize endpoint accepted the app: a redirect to its login page that carries an app_id."""
+    u = urlparse(location)
+    return (
+        status in (301, 302, 303, 307)
+        and u.netloc == "www.linkedin.com"
+        and u.path == "/uas/login"
+        and ("app_id%3D" in location or "app_id=" in location)
+    )
 
 
 def measure_s13(base: str, prev: dict) -> dict:
