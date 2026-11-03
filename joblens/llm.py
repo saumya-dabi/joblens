@@ -41,7 +41,9 @@ DEFAULT_MODELS = (
     "gemini:gemini-3.5-flash,"
     "gemini:gemini-3.8-flash,"
     "gemini:gemini-3-flash-preview,"
+    "gemini:gemini-3.1-flash-lite,"
     "gemini:gemini-flash-lite-latest,"
+    "gemini:gemini-3.5-flash-lite,"
     "openrouter:google/gemma-4-31b-it:free,"
     "openrouter:nvidia/nemotron-3-ultra-550b-a55b:free"
 )
