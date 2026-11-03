@@ -185,8 +185,8 @@ zero changes; run it anyway.
 
 ## After the cutover (later, separate review)
 
-Before `joblens-supa` is enabled on EC2: update the privacy copy. Both variants of "Where your data is stored" in
-`joblens/web/templates/privacy.html` say nothing about Supabase, which is correct only while joblens-supa is off
-(RB9). TODO (with the Supabase enablement change): add a sentence naming Supabase (region, encrypted copy of
-signed-in users' data) behind a second flag such as `JOBLENS_SUPABASE_ENABLED`, test both copies, deploy it, then
-`sudo systemctl enable --now joblens-supa`, `joblens supa backfill`, `joblens supa verify`.
+The privacy and account copy already follows Supabase by itself: every Supabase sentence (Supabase, Ireland, an
+encrypted copy of signed-in users' data) is behind `supa_backup`, which is `/healthz` `supa.enabled` (sync configured
+AND a worker success within 30 min; `joblens/web/router.py` `_supa_backup`). No template change or extra flag is
+needed. Enable Supabase with `docs/supabase.md` section 6, "Enabling sync" (migrate, `backfill --reset`, `push-once`,
+`systemctl enable --now joblens-supa`, verify, restore drill, then `JOBLENS_SUPA_RESTORE=1` via envpush).

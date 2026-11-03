@@ -703,3 +703,49 @@ def test_restore_logs_carry_no_key_material(tmp_path, box: Fernet, other_box: Fe
     for rec in caplog.records:
         text = rec.getMessage() + json.dumps({k: str(v) for k, v in rec.__dict__.items()})
         assert canary.CANARY_VALUE not in text and "gAAAA" not in text  # no canary, no Fernet token
+
+
+def test_placeholder_keeps_the_original_job_closed_flag_so_verify_and_pushes_match(tmp_path, box: Fernet):
+    """Runbook step 6 drill: a scratch DB has no public jobs, so every save lands on a (closed) placeholder. Its
+    snapshot must still carry the remote's job_closed (False for an open job), else verify says mismatch and a later
+    push of the save overwrites the remote flag."""
+    from joblens.supa import serialize
+
+    remote = FakeRemote()
+    bundle = _bundle_with_unknown_save(box)  # job_closed False, public job not local
+    # Supabase holds both timestamps (NOT NULL), as a real pushed user would
+    bundle["user"].update(created_at="2026-10-30T09:00:00Z", last_seen_at="2026-10-31T09:00:00Z")
+    bundle["saved_jobs"].append(
+        {
+            "uid": "sj_sa11_000000000000000000000002",
+            "user_uid": bundle["user"]["uid"],
+            "status": "applied",
+            "updated_at": "2026-10-31T12:00:00Z",
+            "enc": crypto.seal(
+                box,
+                {
+                    "note": None,
+                    "title": "Closed Role",
+                    "company": "Fictional Co",
+                    "location": None,
+                    "apply_url": None,
+                    "source_keys": [],
+                    "job_closed": True,
+                },
+            ),
+        }
+    )
+    _seed_remote(remote, bundle)
+    conn = _db(tmp_path)
+    import_bundle(conn, remote.user_bundle(bundle["user"]["uid"]), box)
+    for sj_uid, closed in (
+        ("sj_sa11_000000000000000000000001", False),
+        ("sj_sa11_000000000000000000000002", True),
+    ):
+        snap = serialize.snapshot(conn, "saved_jobs", sj_uid, box)
+        assert snap is not None
+        assert crypto.unseal(box, snap["enc"])["job_closed"] is closed, sj_uid
+    from joblens.supa.verify import verify_report
+
+    report = verify_report(conn, remote, box)
+    assert report["status"] == "ok", report.get("discrepancies")

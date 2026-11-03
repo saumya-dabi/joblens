@@ -333,7 +333,7 @@ Restores user accounts and data from Supabase into local SQLite (the operator pa
     snapshot, a placeholder's source keys). Chosen over a "restoring" flag in the trigger WHEN clauses: no trigger
     rewrite, and no flag that could get stuck on and silently stop sync.
   - **Profiles**: Restored with `session_id = NULL` (user owns them; activates on next login).
-  - **Saved Jobs**: Re-links to local indexed jobs using `source_keys` (source_id + external_id matching). If the original public job is no longer in the local index, a private closed placeholder job is created so tracker history remains intact, and its original `source_keys` are kept in `restored_job_keys`: a later push of that save re-sends them and a later restore re-links it once the public job exists locally.
+  - **Saved Jobs**: Re-links to local indexed jobs using `source_keys` (source_id + external_id matching). If the original public job is no longer in the local index, a private closed placeholder job is created so tracker history remains intact, and its original `source_keys` and `job_closed` flag are kept in `restored_job_keys` (migrations 0018, 0019): a later push of that save re-sends them (an open job stays open remotely, and `verify` on a restored DB matches) and a later restore re-links it once the public job exists locally.
   - **User Jobs & Private Jobs**: Restored with original metadata and description text.
   - **Fit Reports**: Re-created with full evaluation results, citations, and stage-2 evidence.
 - **Output** (real, AF3 run on a fresh DB, `FakeRemote` with 2 users + 1 user without identities):
@@ -382,8 +382,13 @@ one writer only). Run on EC2 after the DB copy, with `joblens-supa` stopped and 
    must print `{"users": U, "restored_records": R, "orphans": {"count": 0, ...}}` with U = local users with id>0,
    then
    `JOBLENS_DB_PATH=/tmp/jl-drill.db joblens supa verify` must print `"status": "ok"`. No worker may run against it.
+   `restore` and `verify` apply the local migrations first, so the drill file may not exist beforehand. Delete it
+   afterwards (`rm -f /tmp/jl-drill.db*`): it holds decrypted user data.
 7. Only after steps 1-6 pass and the restore fixes (audit A.5-A.9) are deployed, set `JOBLENS_SUPA_RESTORE=1` for
-   `joblens-api`.
+   `joblens-api`: on the Oracle VM add `JOBLENS_SUPA_RESTORE=1` to `~/.hermes/.env` and run
+   `python -m joblens.ops.envpush` (it is in the EC2 allow-list and try-restarts the units; the EC2 env file is fully
+   managed, so never edit it by hand). `/healthz` `supa.restore` must then be `true`. Off again: set it to `0` and
+   push.
 
 ---
 

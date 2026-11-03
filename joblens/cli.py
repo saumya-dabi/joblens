@@ -308,6 +308,7 @@ def cmd_supa_verify(_: argparse.Namespace) -> int:
 
     remote = PgRemote(dsn)
     conn = connect(settings.db_path)
+    migrate(conn)  # a fresh scratch DB (runbook step 6 drill) has no tables yet; a no-op on an up-to-date DB
     try:
         canary_state = _check_canary(remote, box, require=False)
         if canary_state is None:
@@ -349,6 +350,8 @@ def cmd_supa_restore(args: argparse.Namespace) -> int:
 
     remote = PgRemote(dsn)
     conn = connect(settings.db_path)
+    # restore into a fresh scratch DB (runbook step 6 drill, disaster recovery) needs the schema first
+    migrate(conn)
     try:
         if _check_canary(remote, box, require=False) is None:
             return 2
