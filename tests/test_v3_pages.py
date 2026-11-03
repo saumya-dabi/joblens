@@ -47,7 +47,7 @@ def test_p0_targets_reach_44px_on_narrow_screens_without_a_coarse_pointer():
         assert sel in narrow, sel
     assert "min-height: 44px" in narrow
     assert re.search(r"\.rail-link[^{]*\{[^}]*min-height: 24px", V3)
-    assert re.search(r"\.tcard-title \{[^}]*min-height: 24px", V3)
+    assert re.search(r"\.tcard \.tcard-title \{[^}]*min-height: 24px", V3)
     assert re.search(r"\.chip button::after \{[^}]*inset: -8px", V3)  # P1: chip remove hit area
 
 
@@ -156,10 +156,58 @@ def test_tracker_counts_are_quiet_and_card_controls_share_a_row(env):  # noqa: F
     assert page.count('class="col-count is-zero"') == 4
     bar = page.split('<div class="tcard-bar">', 1)[1]
     assert bar.index('class="tcard-move"') < bar.index('class="tcard-remove"')
-    assert re.search(r"\.col-empty \{[^}]*dashed", V3)
-    assert re.search(r"\.col-count \{[^}]*font-size: 0\.8125rem", V3)
+    assert re.search(r"\.board \.col-empty \{[^}]*dashed", V3)
+    assert re.search(r"\.board \.col-count \{[^}]*font-size: 0\.8125rem", V3)
 
 
 def test_read_pages_have_a_real_type_scale():
     """R1: the h2 under a read page's display title is 1.375rem, not up to 1.75rem."""
     assert re.search(r"\.prose h2 \{ font-size: 1\.375rem", V3)
+
+
+# ---------------------------------------------------------------------------------------- group 3: /check
+
+
+def test_check_tabs_read_as_tabs_attached_to_the_field():
+    """C2: an underlined tab row on a rule (no pill toggle), 44 px tabs, no layout shift before app.js wires them."""
+    seg = re.search(r"\.seg \{([^}]*)\}", FIT_CSS).group(1)
+    assert "border-bottom: 1px solid var(--rule)" in seg and "partial-tint" not in seg
+    assert re.search(
+        r'\.seg button\[aria-selected="true"\] \{[^}]*border-bottom-color: var\(--ink\)', FIT_CSS
+    )
+    assert re.search(r"\.seg button \{[^}]*min-height: 44px", FIT_CSS)
+    assert ".js .check-src:not(.is-tabs) .check-or { display: none; }" in FIT_CSS
+
+
+def test_check_action_bar_is_deliberate():
+    """C1/C3: the sticky submit row is lifted (shadow), one line (no wrap), and stays a sticky bar on tall screens."""
+    bar = FIT_CSS.split("@media (min-width: 600px) and (min-height: 640px) {", 1)[1].split("\n}\n", 1)[0]
+    assert "position: sticky" in bar and "box-shadow" in bar and "flex-wrap: nowrap" in bar
+
+
+def test_check_form_keeps_its_contracts(plain):  # noqa: F811
+    main = _main(plain.get("/check").text)
+    assert 'maxlength="60000"' in main and '<div class="seg" data-src-tabs hidden>' in main
+    assert main.count("btn-primary") == 1
+
+
+# ---------------------------------------------------------------------------------------- group 4: fit report
+
+
+def test_fit_report_rail_and_skeleton_are_styled():
+    """F2: the rail estimate (.side-dl, .fit-lead, .fit-skills) and the progress skeleton have layout rules."""
+    for sel in (".side-dl {", ".fit-lead {", ".fit-skills {", ".skel-map {", ".skel-col {", ".skel-w92 {"):
+        assert sel in FIT_CSS, sel
+    assert re.search(r"\.receipt thead th\.pts \{ padding-right:", FIT_CSS)  # F3
+
+
+def test_fit_report_header_matches_the_job_page():
+    """F1: the report header carries the text Save (secondary) even without an apply link, the workplace once, and
+    "Seen on" in the meta row (not a 13 px "via")."""
+    tpl = (
+        Path(__file__).resolve().parents[1] / "joblens" / "web" / "templates" / "fit_report.html"
+    ).read_text()
+    head = tpl.split('<div class="jobhead">', 1)[1].split("</div>\n  {% else %}", 1)[0]
+    assert 'variant = "text"' in head and "Seen on" in head and "source_text" not in head
+    assert head.index('<div class="actions">') < head.index("{% if job.apply_url %}")
+    assert "loc_is_tag" in head

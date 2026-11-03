@@ -1150,14 +1150,14 @@ progress::-moz-progress-bar { background: var(--ink); border-radius: 999px; }
 /* P0 targets (audit J6, S3, V2, V3, T2, P1): >= 24 px everywhere, >= 44 px at <= 600 px whether or not the pointer
    reports coarse (narrow desktop windows and emulators report fine). Hit areas grow without moving the layout. */
 .rail-link, .job-page .crumbs a, .fit-page .crumbs a, .rail .row a { display: inline-flex; align-items: center; min-height: 24px; }
-.tcard-title { display: inline-block; padding-block: 2px; min-height: 24px; color: var(--ink); }
+.tcard .tcard-title { display: inline-block; padding-block: 2px; min-height: 24px; color: var(--ink); }
 .chip button { position: relative; }
 .chip button::after { content: ""; position: absolute; inset: -8px; }
 @media (max-width: 600px) {
   .rail-link, .job-page .crumbs a, .fit-page .crumbs a, .rail .row a, .quiet-link, .tabs a,
   .pagehead-side .btn, .btn-quiet, .btn-sm, .btn-link, .scard-note summary, .start-aside a { min-height: 44px; }
   .tabs a { padding: 0 14px; }
-  .tcard-title { padding-block: 10px; margin-block: -10px; }
+  .tcard .tcard-title { padding-block: 10px; margin-block: -10px; }
   .chip button { width: 32px; height: 32px; }
 }
 
@@ -1171,11 +1171,12 @@ progress::-moz-progress-bar { background: var(--ink); border-radius: 999px; }
 .state-page { padding: clamp(var(--s5), 4vw, var(--s7)); margin-bottom: var(--s8); }
 .state-page .h1 { font-size: clamp(2rem, 1.4rem + 2vw, 2.75rem); letter-spacing: -0.025em; }
 .state-page > p { font-size: 1.125rem; }
-.state-links { margin-top: var(--s5); padding-top: 0; border-top: 0; }
+.state-page .state-links { margin-top: var(--s5); padding-top: 0; border-top: 0; }
 .state-links ul { gap: 0; border-top: 1px solid var(--rule); }
-.state-links li { display: grid; grid-template-columns: minmax(0, 15rem) minmax(0, 1fr); gap: 2px var(--s5); align-items: baseline;
+.state-links li { display: grid; grid-template-columns: minmax(0, 12rem) minmax(0, 1fr); gap: 2px var(--s5); align-items: baseline;
   padding: var(--s2) 0; border-bottom: 1px solid var(--rule); }
-.state-links li p { margin: 0; color: var(--ink-2); font-size: 0.9375rem; }
+.state-links li:last-child { border-bottom: 0; padding-bottom: 0; }
+.state-links li p { margin: 0; color: var(--ink-2); font-size: 1rem; }
 @media (max-width: 600px) { .state-links li { grid-template-columns: minmax(0, 1fr); padding-bottom: var(--s3); } }
 
 /* J1: one primary in the job header: Apply. Save (and "Saved · Applied") is a secondary, never a second ink fill */
@@ -1190,7 +1191,7 @@ progress::-moz-progress-bar { background: var(--ink); border-radius: 999px; }
 .job-page .report-main > .panel + .panel, .fit-page .report-main > .panel + .panel,
 .fit-report .report-main > .panel + .panel { margin-top: 0; }
 .report-main, .fit-report .report-main { gap: var(--s5); }
-.rail { gap: var(--s4); }
+.report-grid .rail { gap: var(--s4); }
 @media (max-width: 600px) {
   .job-page .panel, .fit-report .panel { padding: var(--s5) var(--s4); }
   .job-page .rail .panel, .fit-report .rail .panel { padding: var(--s4); }
@@ -1213,18 +1214,17 @@ progress::-moz-progress-bar { background: var(--ink); border-radius: 999px; }
   box-shadow: inset 0 0 0 1px rgb(20 23 28 / 0.12); }
 
 /* T1: column counts are quiet figures beside the stage name; empty columns count 0 in muted ink */
-.col-h { align-items: center; }
-.col-count { display: inline-grid; place-items: center; min-width: 26px; height: 24px; padding: 0 7px; border-radius: var(--r-pill);
+.board .col-h { align-items: center; }
+.board .col-count { display: inline-grid; place-items: center; min-width: 26px; height: 24px; padding: 0 7px; border-radius: var(--r-pill);
   background: var(--ink); color: var(--paper); font-size: 0.8125rem; font-weight: 700; letter-spacing: 0; }
-.col-count.is-zero { background: var(--ground); color: var(--ink-3); box-shadow: inset 0 0 0 1px var(--rule); }
+.board .col-count.is-zero { background: var(--ground); color: var(--ink-3); box-shadow: inset 0 0 0 1px var(--rule); }
 /* T2: the card title is ink (the title is the link); the stage select and Remove share one row */
-.tcard-title { color: var(--ink); }
 .tcard-bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px var(--s3); margin-top: 4px; }
 .tcard-bar .tcard-move { margin: 0; flex: 1 1 8rem; min-width: 0; }
 .tcard-bar .tcard-move select { width: 100%; }
 /* T3: an empty column is a dashed drop-place, so the board reads empty, not broken */
-.col-empty { border: 1px dashed var(--rule-strong); border-radius: 10px; padding: var(--s4); text-align: center; background: transparent; }
-@media (max-width: 1060px) { .col-empty { text-align: left; padding: var(--s3) var(--s4); } }
+.board .col-empty { border: 1px dashed var(--rule-strong); border-radius: 10px; padding: var(--s4); text-align: center; background: transparent; }
+@media (max-width: 1060px) { .board .col-empty { text-align: left; padding: var(--s3) var(--s4); } }
 
 /* S1/S2: /start: the aside heading outranks its list; the upload panel uses the app panel padding; hints keep a measure */
 .start-aside .h3 { font-size: 1.125rem; margin-bottom: var(--s4); }

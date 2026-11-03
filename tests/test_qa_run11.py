@@ -113,7 +113,8 @@ def test_job_page_without_a_deep_check_offers_this_jobs_check_first(env):
     client, _, pid = make_client(FakeTailorGemini())
     ev = client.get("/jobs/1", params={"p": pid}).text.split('id="evidence"', 1)[1].split("</section>", 1)[0]
     assert "Run the deep check from your feed" not in ev
-    first_btn = re.search(r'<a class="btn btn-primary" href="([^"]+)"', ev)
+    # v3 (audit J2): Apply is the page's one primary, so this action is a secondary; it still comes first
+    first_btn = re.search(r'<a class="btn btn-[a-z]+[^"]*" href="([^"]+)"', ev)
     assert first_btn and first_btn.group(1) == "/jobs/1/fit"  # the card's "Deep check" lands on a real check
     assert (
         f'href="/p/{pid}/feed#deep-check"' in ev
