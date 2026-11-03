@@ -61,7 +61,9 @@ def test_demo_visitor_is_offered_the_sample_resume_once(env):
         )
         assert web_demo.SAMPLE_NAME.lower() not in client.get(page).text  # no lower-cased "alex rivera"
     html = client.get("/check").text
-    assert '<input type="hidden" name="resume" value="profile">' in html  # the demo profile (and its edited preferences)
+    assert (
+        '<input type="hidden" name="resume" value="profile">' in html
+    )  # the demo profile (and its edited preferences)
 
 
 def test_own_resume_and_the_sample_stay_two_choices(env):

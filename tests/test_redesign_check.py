@@ -71,7 +71,9 @@ def test_jd_box_is_full_width_with_persistent_help_and_one_line_placeholder(plai
     css = (STATIC / "fit.css").read_text()
     rule = re.search(r"\.check-form textarea \{([^}]*)\}", css).group(1)
     assert "width: 100%" in rule and "resize: vertical" in rule and "min-height: 232px" in rule
-    assert re.search(r"@media \(max-width: 599px\) \{[^}]*\.check-form textarea \{[^}]*min-height: 180px", css)
+    assert re.search(
+        r"@media \(max-width: 599px\) \{[^}]*\.check-form textarea \{[^}]*min-height: 180px", css
+    )
 
 
 def test_form_is_a_grid_that_beats_the_narrow_flex_rule():
@@ -99,7 +101,9 @@ def test_single_resume_is_a_statement_with_an_upload_button(plain):  # noqa: F81
 
 def test_two_resumes_stay_radios(env):  # noqa: F811
     client, _ = env
-    box = _form(client.get("/check").text).split('class="field resume-choice"', 1)[1].split("</fieldset>", 1)[0]
+    box = (
+        _form(client.get("/check").text).split('class="field resume-choice"', 1)[1].split("</fieldset>", 1)[0]
+    )
     assert box.count('type="radio"') == 2
 
 
@@ -113,5 +117,7 @@ def test_intro_is_short_and_must_have_never_breaks(plain):  # noqa: F811
 def test_behaviour_kept_cta_and_ai_copy(plain):  # noqa: F811
     form = _form(plain.get("/check").text)
     assert 'method="post" action="/check"' in plain.get("/check").text
-    assert re.search(r'<button class="btn btn-primary btn-lg" type="submit">.*Check the fit</button>', form, re.S)
+    assert re.search(
+        r'<button class="btn btn-primary btn-lg" type="submit">.*Check the fit</button>', form, re.S
+    )
     assert "Your resume text and the job text go to a free AI provider" in form
