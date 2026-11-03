@@ -1076,9 +1076,10 @@ progress::-moz-progress-bar { background: var(--ink); border-radius: 999px; }
 /* ===== v3 landing: landing rebuild (lane B; only this lane edits between these markers) ===== */
 /* Hero: one column of copy (headline, lede, the compact AI-step row, both actions, fine print) beside the product
    window, a fictional ranked feed drawn like the real cards; the window stacks under the actions at 860 px. */
-.hero { padding: clamp(28px, 4vw, 56px) 0 clamp(48px, 6vw, 88px); }
+.hero { padding: clamp(28px, 4vw, 56px) 0 clamp(40px, 4.5vw, 64px); }
+.hero-window { margin-top: 6px; }
 .hero-grid { display: grid; grid-template-columns: minmax(0, 6fr) minmax(0, 5fr); column-gap: clamp(32px, 4.5vw, 64px);
-  row-gap: 36px; align-items: center; }
+  row-gap: 36px; align-items: start; }
 .hero-copy { display: grid; gap: 22px; min-width: 0; }
 .hero h1 { margin: 0; max-width: 14ch; font-size: clamp(2.375rem, 1.3rem + 3.3vw, 4.125rem); line-height: 1.02;
   letter-spacing: -0.03em; }
@@ -1116,7 +1117,7 @@ progress::-moz-progress-bar { background: var(--ink); border-radius: 999px; }
 .hw-body .hw-line { margin-top: 8px; font-size: 0.875rem; line-height: 1.5; color: var(--ink); }
 .hw-line .v { font-size: 0.8125rem; }
 .hw-line .req { font-weight: 600; }
-.hw-line .sep { margin: 0 4px; color: var(--ink-3); }
+.hw-quote { display: block; margin-top: 2px; }
 .hw-line q { color: var(--ink-2); }
 .hw-cap { color: var(--ink-2); }
 .hw-cap .req { color: var(--ink); }
@@ -1137,9 +1138,9 @@ progress::-moz-progress-bar { background: var(--ink); border-radius: 999px; }
 .pseg-skills { background: var(--ink-2); }
 .pseg-seniority { background: var(--ink-3); }
 .pseg-location { background: var(--rule-strong); }
-.pseg-freshness { background: color-mix(in srgb, var(--rule-strong) 65%, var(--paper)); }
-.pseg-salary { background: color-mix(in srgb, var(--rule-strong) 45%, var(--paper)); }
-.pseg-competition { background: color-mix(in srgb, var(--rule-strong) 28%, var(--paper)); }
+.pseg-freshness { background: color-mix(in srgb, var(--rule-strong) 72%, var(--paper)); }
+.pseg-salary { background: color-mix(in srgb, var(--rule-strong) 52%, var(--paper)); }
+.pseg-competition { background: color-mix(in srgb, var(--rule-strong) 34%, var(--paper)); box-shadow: inset 0 0 0 1px var(--rule-strong); }
 .pbar-legend { list-style: none; display: flex; flex-wrap: wrap; gap: 8px 28px; margin: 14px 0 0; padding: 0;
   font-size: 0.9375rem; }
 .pbar-legend li { display: inline-flex; align-items: center; gap: 8px; white-space: nowrap; }

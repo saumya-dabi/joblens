@@ -31,7 +31,7 @@
   {#- The product window: three compact rows drawn like the feed cards (shown score, best first), fictional. Only the
       tokens are links (they open on hover and focus); titles are plain text, the example goes nowhere. #}
   <div class="hero-window" role="group" aria-label="Example ranked feed, fictional">
-    <p class="hw-head"><span class="hw-dot" aria-hidden="true"></span><b>Your ranked jobs</b><span>610 match</span></p>
+    <p class="hw-head"><span class="hw-dot" aria-hidden="true"></span><b>Your ranked jobs</b><span>610 jobs match, best fit first</span></p>
     <ol class="hw-list">
       <li class="hw-row">
         {{ score(86, "checked") }}
@@ -39,7 +39,7 @@
           <p class="hw-title">Product Manager, Growth</p>
           <p class="hw-co">Northwind · Bengaluru · Hybrid</p>
           <p class="hw-meta"><span>2 days ago</span><span>₹34–44 LPA</span><span>via Lever</span></p>
-          <p class="hw-line">{{ verdict("strong") }} <span class="req">SQL for self-serve analysis</span> <span class="sep" aria-hidden="true">·</span> <q>Wrote the SQL behind the weekly self-serve funnel dashboard used by 6 teams.</q>&nbsp;{{ token("L4", "Wrote the SQL behind the weekly self-serve funnel dashboard used by 6 teams.", source="Brightline Health, 2021–2025", href="#how") }}</p>
+          <p class="hw-line">{{ verdict("strong") }} <span class="req">SQL for self-serve analysis</span> <span class="hw-quote"><q>Wrote the SQL behind the weekly self-serve funnel dashboard used by 6 teams.</q>&nbsp;{{ token("L4", "Wrote the SQL behind the weekly self-serve funnel dashboard used by 6 teams.", source="Brightline Health, 2021–2025", href="#how") }}</span></p>
         </div>
       </li>
       <li class="hw-row">
