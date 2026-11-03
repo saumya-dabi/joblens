@@ -14,7 +14,12 @@
 {%- set s60 = counts.r60 if counts.r60 is defined else (fits.values() | selectattr("score", "defined") | selectattr("score", "ge", 60) | rejectattr("score", "ge", 80) | list | length) -%}
 {%- set slow = counts.r_low if counts.r_low is defined else (fits.values() | selectattr("score", "defined") | selectattr("score", "lt", 60) | list | length) -%}
 {%- set scapped = counts.capped if counts.capped is defined else (fits.values() | selectattr("capped", "defined") | selectattr("capped") | list | length) -%}
-<section id="deep-check" class="deepbar deep deep-{{ st }}{% if limited %} deep-limit{% endif %}" aria-labelledby="deep-h"
+{#- v3: the tally in words, on the bar's one row ("1 strong fit (80+), 2 good (60-79), 7 weak (<60) · 6 capped"); the
+    counts are exactly the cards' fits (RA-4). -#}
+{%- macro tally_words() -%}
+<p class="tally"><span class="tally-80"><b>{{ s80 }}</b> strong {{ "fit" if s80 == 1 else "fits" }} (80+)</span>, <span class="tally-60"><b>{{ s60 }}</b> good (60-79)</span>, <span class="tally-low"><b>{{ slow }}</b> weak (&lt;60)</span>{% if scapped %} <span class="sep" aria-hidden="true">·</span> <span class="tally-capped"><b>{{ scapped }}</b> capped</span>{% endif %}</p>
+{%- endmacro -%}
+<section id="deep-check" class="deepbar deep deep-{{ st }} deep-row{% if limited %} deep-limit{% endif %}" aria-labelledby="deep-h"
   {% if active and profile_id %}hx-get="/p/{{ profile_id }}/deep-check?ids={{ ids }}{% if fq %}&amp;{{ fq }}{% endif %}" hx-trigger="every 2s" hx-swap="outerHTML"{% endif %}>
   <div class="deep-copy">
     {% if limited %}
@@ -37,21 +42,21 @@
     {% elif st in ("done", "partial") %}
       <div role="status">
         <h2 id="deep-h" class="deep-h">Deep check</h2>
-        <p>Checked {{ n_checked }} jobs{% if st == "done" %}, each read requirement by requirement against {{ "the sample resume" if (demo_profile or public_sample|default(false)) else "your resume" }}{% endif %}.{% if st == "partial" %} {{ counts.fallback }} {{ "job" if counts.fallback == 1 else "jobs" }} fell back to the estimate; each of those cards says why.{% endif %}</p>
-        <p class="tally"><span class="tally-80"><b>{{ s80 }}</b> 80+</span> <span class="tally-60"><b>{{ s60 }}</b> 60-79</span> <span class="tally-low"><b>{{ slow }}</b> &lt;60</span>{% if scapped %} <span class="tally-capped"><b>{{ scapped }}</b> capped</span>{% endif %}</p>
+        <p>Checked {{ n_checked }} jobs{% if st == "done" %} against {{ "the sample resume" if (demo_profile or public_sample|default(false)) else "your resume" }}:{% else %}.{% endif %}{% if st == "partial" %} {{ counts.fallback }} {{ "job" if counts.fallback == 1 else "jobs" }} fell back to the estimate; each of those cards says why.{% endif %}</p>
+        {{ tally_words() }}
       </div>
     {% elif st == "fallback" and not use_llm %}
       <div role="status">
         <h2 id="deep-h" class="deep-h">Deep check</h2>
         <p>Checked {{ n_checked }} jobs. The AI step is off for this upload, so these scores stay estimates, without resume citations.</p>
-        <p class="tally"><span class="tally-80"><b>{{ s80 }}</b> 80+</span> <span class="tally-60"><b>{{ s60 }}</b> 60-79</span> <span class="tally-low"><b>{{ slow }}</b> &lt;60</span>{% if scapped %} <span class="tally-capped"><b>{{ scapped }}</b> capped</span>{% endif %}</p>
+        {{ tally_words() }}
       </div>
     {% elif st == "error" or (st == "fallback" and use_llm) %}
       <div role="status">
         <h2 id="deep-h" class="deep-h">Deep check</h2>
         <p>The deep check couldn't finish: the AI service is busy. Your estimate is unchanged and this check wasn't counted.</p>
         {% if n_checked %}
-        <p class="tally"><span class="tally-80"><b>{{ s80 }}</b> 80+</span> <span class="tally-60"><b>{{ s60 }}</b> 60-79</span> <span class="tally-low"><b>{{ slow }}</b> &lt;60</span>{% if scapped %} <span class="tally-capped"><b>{{ scapped }}</b> capped</span>{% endif %}</p>
+        {{ tally_words() }}
         {% endif %}
       </div>
     {% else %}

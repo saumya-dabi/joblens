@@ -1,0 +1,117 @@
+{#- v3 R3/R4: the desktop feed's detail pane, loaded by app.js into <aside id="job-pane"> beside the list (GET
+    /jobs/{id}/pane, HTMX only). The job page's head, score summary and evidence, built from the same job_detail data
+    and the same partials (evidence_map.html, fit_capnote.html, the score() macro); never a second score (DR-022). -#}
+{% from "_macros.html" import icon, cbar, score, verdict %}
+{%- if job is none -%}
+<div class="pane-state">
+  <h2 class="pane-h" id="pane-h" tabindex="-1">This job isn't here</h2>
+  <p>It may have closed, expired with a guest session, or been brought in by someone else. Pick another job from the list.</p>
+</div>
+{%- else -%}
+{%- set sc = job.score -%}
+{%- set fit = job.fit -%}
+{%- set wp = workplace_label(job.workplace) -%}
+{%- set p_q = ("?p=" ~ profile_id) if profile_id else "" -%}
+{%- set page_url = "/jobs/" ~ job.id ~ p_q -%}
+<article class="pane" data-job-id="{{ job.id }}" aria-labelledby="pane-h">
+  <header class="pane-head">
+    <h2 class="pane-h" id="pane-h" tabindex="-1">{{ job.title }}</h2>
+    {%- set loc_is_tag = wp and (job.location_raw or "")|trim|lower == wp|lower -%}
+    <p class="pane-co">{{ job.company_name }}{% if job.location_raw and not loc_is_tag %} · {{ job.location_raw }}{% endif %}{% if wp %} · {{ wp }}{% endif %}</p>
+    <p class="meta pane-meta">
+      {%- set fresh_at = job.posted_at or job.first_seen_at -%}
+      {%- set mine = yours_label(job.yours) -%}
+      {% if mine %}<span>{{ mine }}</span>{% endif %}
+      {% if job.private %}<span>Private: only you can see this job</span>{% endif %}
+      {% if job.closed_at %}<span>Closed</span>{% else %}<span>Posted {{ age_label(fresh_at) }}</span>{% endif %}
+      {% if salary_label(job) %}<span>{{ salary_label(job) }}</span>{% endif %}
+      {%- set sen_lbl = view.SENIORITY_LABELS.get(job.seniority, job.seniority) if job.seniority and job.seniority != "unknown" else None -%}
+      {% if sen_lbl %}<span>{{ sen_lbl }}</span>{% endif %}
+    </p>
+    <div class="pane-actions">
+      {% if job.apply_url %}<a class="btn btn-primary" href="{{ job.apply_url }}" rel="noopener nofollow" target="_blank">Apply on the original site {{ icon("external") }}<span class="visually-hidden"> (opens in a new tab)</span></a>{% endif %}
+      {% with job_id = job.id, status = saved_status, error = None, nxt = ("/p/" ~ profile_id ~ "/feed") if profile_id else page_url, title = job.title, variant = "text" %}{% include "partials/save_button.html" %}{% endwith %}
+      <a class="btn btn-secondary pane-open" href="{{ page_url }}">Open the job page</a>
+    </div>
+  </header>
+
+  {% if job.closed_at %}<p class="banner banner-closed">This posting has closed.</p>{% endif %}
+
+  {% if fit and fit.requirements %}
+  {%- set gaps = fit.must_gaps or [] -%}
+  {%- set cap_val = (CAP_ONE_GAP if gaps|length == 1 else CAP_MULTI_GAP) if gaps else none -%}
+  {%- set reqs = fit.requirements -%}
+  {%- set n_must = reqs|selectattr("must")|list|length -%}
+  {%- set counts = {"strong": reqs|selectattr("verdict", "equalto", "strong")|list|length, "partial": reqs|selectattr("verdict", "equalto", "partial")|list|length, "gap": reqs|selectattr("verdict", "equalto", "gap")|list|length} -%}
+  {%- set emap_rows = [] -%}
+  {%- for r in reqs %}{% set lid = (r.evidence_line_id or r.evidence_line or "")|string %}{% set _ = emap_rows.append({"text": r.text, "must": r.must, "verdict": r.verdict, "lid": lid if (lid and r.evidence_text) else none, "quote": r.evidence_text, "reason": r.reason}) %}{% endfor -%}
+  <section class="pane-sec pane-sum" aria-labelledby="pane-sum-h">
+    <div class="pane-score">
+      {{ score(fit.score, "checked", cap_val if fit.capped else none) }}
+      <div>
+        <h3 class="pane-sub" id="pane-sum-h">What they ask, what you have</h3>
+        <p class="hint">{{ reqs|length }} requirement{{ "s" if reqs|length != 1 else "" }}, {{ n_must }} must-have{{ "s" if n_must != 1 else "" }}. Each verdict cites the resume line it rests on.</p>
+        <div class="tallies">
+          {{ verdict("strong", counts.strong ~ " strong") }}
+          {{ verdict("partial", counts.partial ~ " partial") }}
+          {{ verdict("gap", counts.gap ~ (" gap" if counts.gap == 1 else " gaps")) }}
+        </div>
+      </div>
+    </div>
+    {% with cap = cap_val, capped = fit.capped, raw = none %}{% include "partials/fit_capnote.html" %}{% endwith %}
+  </section>
+  <section class="pane-sec" aria-labelledby="pane-ev-h">
+    <h3 class="pane-sub" id="pane-ev-h">Evidence map</h3>
+    {% include "partials/evidence_map.html" %}
+  </section>
+  <p class="pane-foot"><a class="fit-report-link" href="/jobs/{{ job.id }}/fit">{{ icon("lens") }} Full fit report: tailored bullets and gap talking points</a></p>
+  {% else %}
+  <section class="pane-sec pane-est" aria-labelledby="pane-est-h">
+    {% if sc %}
+    <div class="pane-score">
+      {{ score(fit.score if fit else sc.score, "estimate") }}
+      <div>
+        <h3 class="pane-sub" id="pane-est-h">How the estimate adds up</h3>
+        <p class="hint">{% if fit %}The deep check couldn't cite your resume for this job, so its score stays an estimate.{% else %}Seven signals from the posting and your profile, weighted to 100 points. No AI yet: check it to read it against your resume.{% endif %}</p>
+      </div>
+    </div>
+    {{ cbar(sc.components) }}
+    <table class="breakdown">
+      <caption class="visually-hidden">Score components</caption>
+      <thead class="visually-hidden"><tr><th scope="col">Signal</th><th scope="col">Points</th><th scope="col">Why</th></tr></thead>
+      <tbody>
+      {%- set ev = sc.evidence or {} -%}
+      {% for p in score_parts(sc.components) %}
+      <tr>
+        <th scope="row"><span class="swatch cbar-{{ p.key }}" aria-hidden="true"></span>{{ p.label }}</th>
+        <td class="num"><strong>{{ p.points|round|int }}</strong> / {{ p.max }}</td>
+        <td class="why">
+          {%- if p.key == "skills" -%}{% if ev.matched_skills %}{% for s in ev.matched_skills %}<mark>{{ s }}</mark> {% endfor %}{% else %}None of your skills appear in the posting.{% endif %}
+          {%- elif p.key == "title" -%}{% if ev.matched_title_tokens %}Shared title words: {{ ev.matched_title_tokens|join(", ") }}{% else %}{{ p.help }}{% endif %}
+          {%- elif p.key == "location" -%}{% set loc_txt = ev.location if ev.location is string else p.help %}{{ loc_txt[:1]|upper }}{{ loc_txt[1:] }}
+          {%- elif p.key == "seniority" -%}{% if ev.seniority and ev.seniority.required_years %}Asks for {{ ev.seniority.required_years }}+ years. {% endif %}{% if ev.seniority and ev.seniority.band_distance is not none %}{{ ["Same level as yours.", "One level from yours.", "Two levels from yours."][ev.seniority.band_distance] if ev.seniority.band_distance < 3 else "Far from your level." }}{% else %}Level not stated.{% endif %}
+          {%- elif p.key == "freshness" -%}{% if ev.age_days is defined and ev.age_days is not none %}Posted {{ ev.age_days|round|int }} days ago.{% else %}{{ p.help }}{% endif %}
+          {%- elif p.key == "salary" -%}{% if ev.annual_salary %}About {{ "{:,.0f}".format(ev.annual_salary) }} a year stated.{% else %}No pay stated.{% endif %}
+          {%- else -%}{{ p.help }}{%- endif -%}
+        </td>
+      </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+    {% else %}
+    <h3 class="pane-sub" id="pane-est-h">No score yet</h3>
+    {% endif %}
+    <div class="state-actions">
+      <a class="btn btn-secondary btn-sm" href="/jobs/{{ job.id }}/fit">{{ icon("lens") }} Check this job</a>
+    </div>
+  </section>
+  {% endif %}
+
+  <section class="pane-sec pane-desc" aria-labelledby="pane-desc-h">
+    <h3 class="pane-sub" id="pane-desc-h">The posting</h3>
+    {% if job.description_text %}<div class="desc">{{ job.description_text|truncate(1400, killwords=False, end="…") }}</div>
+    <p class="hint"><a href="{{ page_url }}">Read the full posting on the job page</a></p>
+    {% else %}<p class="hint">The source didn't include a description. Read it on the original site.</p>{% endif %}
+  </section>
+</article>
+{%- endif %}

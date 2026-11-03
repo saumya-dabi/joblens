@@ -2,12 +2,16 @@
 {% from "_macros.html" import icon %}
 {% block title %}Your ranked jobs · JobLens{% endblock %}
 {% block robots %}<meta name="robots" content="noindex">{% endblock %}
+{#- the pane's evidence map and score summary share the job page's fit.css; only desktops (the pane) need it -#}
+{% block head %}<link rel="stylesheet" href="{{ static('fit.css') }}" media="(min-width: 1061px)">{% endblock %}
 {% block main %}
-<div class="wrap">
+<div class="wrap feed-wrap">
   <div class="page-head">
     <h1>Your ranked jobs</h1>
     <a class="edit" href="/p/{{ profile_id }}">Edit profile and preferences</a>
   </div>
+  {#- v3 R3/R5: at >= 1061 px the filters are a bar above the list, and the results split into the list and the
+      selected job's pane (feed_results.html); below 1061 px one column, the filters a disclosure, no pane. -#}
   <div class="feed-grid">
     <details class="filters filters-m" id="filters-m">
       <summary class="filters-summary">{{ icon("filter", cls="icon-sm") }}<span class="filters-label">Filters</span>{% include "partials/filter_count.html" %}</summary>
@@ -15,9 +19,9 @@
         {% with is_mobile_filters = true %}{% include "partials/feed_filter_form.html" %}{% endwith %}
       </div>
     </details>
-    <aside class="filters filters-side" aria-label="Filters">
+    <aside class="filters filters-side filterbar" aria-label="Filters">
       <div class="fbody">
-        {% with is_mobile_filters = false %}{% include "partials/feed_filter_form.html" %}{% endwith %}
+        {% with is_mobile_filters = false, is_bar = true %}{% include "partials/feed_filter_form.html" %}{% endwith %}
       </div>
     </aside>
     <div class="feed-main">

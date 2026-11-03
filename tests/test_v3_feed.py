@@ -1,0 +1,204 @@
+"""v3 lane C (feed): the desktop detail pane route and its access rules, the list + pane slots, compact cards without
+absence facts, the estimate overlap de-dupe, the results head disclosure, and the one-row deep-check bar.
+Fictional data only (the synthetic index from test_match_retrieve)."""
+
+from __future__ import annotations
+
+import re
+
+from joblens.profile import store
+from joblens.userjobs.store import Owner, add_user_job
+from joblens.web.router import reset_pop_ids, templates
+from tests.test_feed_userjobs import _raw, two_guests  # noqa: F401 - pytest fixture
+from tests.test_web_pages import PREFS, PROFILE, env  # noqa: F401 - pytest fixture
+
+HX = {"HX-Request": "true"}
+
+
+def _cards(html: str) -> list[str]:
+    return re.findall(r'<li class="job[^"]*"[^>]*>.*?</li>', html, re.S)
+
+
+def test_pane_route_html_and_redirect(env):  # noqa: F811
+    client, pid = env
+    r = client.get(f"/jobs/1/pane?p={pid}", headers=HX)
+    assert r.status_code == 200
+    assert r.headers["x-robots-tag"] == "noindex"
+    html = r.text
+    assert "Senior Backend Engineer" in html
+    assert f'class="btn btn-secondary pane-open" href="/jobs/1?p={pid}"' in html
+    assert ">Open the job page<" in html
+    assert 'href="https://example.com/jobs/1"' in html and "Apply on the original site" in html
+    assert 'action="/saved/1"' in html and ">Save<" in html
+    assert html.count('class="onescore"') == 1  # one score (DR-022)
+    assert "<html" not in html  # a partial, not a page
+
+    # no JS / a copied URL: the job page
+    r = client.get(f"/jobs/1/pane?p={pid}", follow_redirects=False)
+    assert r.status_code == 303 and r.headers["location"] == f"/jobs/1?p={pid}"
+    r = client.get("/jobs/1/pane", follow_redirects=False)
+    assert r.status_code == 303 and r.headers["location"] == "/jobs/1"
+
+    # unknown id: the pane's 404 state
+    r = client.get("/jobs/99999/pane", headers=HX)
+    assert r.status_code == 404 and "This job isn't here" in r.text
+    assert r.headers["x-robots-tag"] == "noindex"
+
+    # a foreign ?p= (another session's profile) is ignored: a session with no profile of its own gets no score
+    conn = client.app.state.db
+    token_b, _sid_b = store.new_guest_session(conn)
+    client.cookies.set("jl_sid", token_b)
+    r = client.get(f"/jobs/1/pane?p={pid}", headers=HX)
+    assert r.status_code == 200
+    assert 'class="onescore"' not in r.text
+    assert f"?p={pid}" not in r.text
+
+
+def test_pane_never_shows_a_private_job_to_another_session(two_guests):  # noqa: F811
+    client, conn, (g1, g2) = two_guests
+    res = add_user_job(conn, Owner(session_id=g1["sid"]), _raw(1), via="paste", platform="web")
+    assert res.created and not res.public
+    client.cookies.set("jl_sid", g2["token"])
+    assert client.get(f"/jobs/{res.job_id}/pane?p={g1['pid']}", headers=HX).status_code == 404
+    assert client.get(f"/jobs/{res.job_id}/pane?p={g2['pid']}", headers=HX).status_code == 404
+    client.cookies.clear()
+    assert client.get(f"/jobs/{res.job_id}/pane", headers=HX).status_code == 404
+    client.cookies.set("jl_sid", g1["token"])
+    own = client.get(f"/jobs/{res.job_id}/pane?p={g1['pid']}", headers=HX)
+    assert own.status_code == 200 and "only you can see this job" in own.text
+
+
+def test_feed_has_list_and_pane_slots(env):  # noqa: F811
+    client, pid = env
+    html = client.get(f"/p/{pid}/feed").text
+    assert '<aside id="job-pane" class="job-pane" aria-label="Selected job" aria-live="polite">' in html
+    assert "Select a job" in html
+    assert 'class="feed-split' in html
+    cards = _cards(html)
+    assert cards
+    for c in cards:
+        jid = re.search(r'data-job-id="(\d+)"', c).group(1)
+        assert f'data-pane="/jobs/{jid}/pane?p={pid}"' in c
+        assert f'href="/jobs/{jid}?p={pid}"' in c  # the link still opens the job page (no JS, middle click)
+    # private feeds stay noindex
+    assert '<meta name="robots" content="noindex">' in html
+
+
+def test_sample_feed_has_new_cards_but_no_pane(env):  # noqa: F811
+    client, _pid = env
+    html = client.get("/jobs/sample").text
+    assert 'id="job-pane"' not in html and "data-pane=" not in html
+    assert "Applicants not shared" not in html and "Pay not stated" not in html
+
+
+def test_cards_drop_absence_facts(env):  # noqa: F811
+    client, pid = env
+    html = client.get(f"/p/{pid}/feed?min_fit=0").text
+    assert "Applicants not shared" not in html
+    assert "Pay not stated" not in html
+    assert "Remote · Remote" not in html
+    card = templates.env.get_template("partials/job_card.html").render(
+        it={
+            "job_id": 12,
+            "title": "Backend Engineer",
+            "company_name": "Fictional Highpay",
+            "location": "Remote",
+            "workplace": "remote",
+            "posted_at": "2026-10-31T12:00:00Z",
+            "score": 70,
+            "salary": {"min": 170000, "max": 200000, "currency": "USD", "period": "year"},
+            "sources": [],
+        },
+        profile_id=1,
+    )
+    assert "170" in card and "200" in card  # pay prints when present
+    assert "Remote · Remote" not in card
+    meta = re.search(r'<div class="meta">(.*?)</div>', card, re.S).group(1)
+    assert meta.index("170") < meta.index('class="age')  # pay first
+
+
+def _est_item(jid: int, skills: list[str]) -> dict:
+    return {
+        "job_id": jid,
+        "title": f"Fictional role {jid}",
+        "company_name": f"Fictional Co {jid}",
+        "location": "Austin, US",
+        "workplace": "onsite",
+        "posted_at": "2026-10-31T12:00:00Z",
+        "score": 60 - jid,
+        "evidence": {"matched_skills": skills},
+        "sources": [],
+        "fit": None,
+    }
+
+
+def _render_results(items: list[dict]) -> str:
+    reset_pop_ids()
+    return templates.env.get_template("partials/feed_results.html").render(
+        items=items,
+        total=len(items),
+        offset=0,
+        next_offset=None,
+        filter_query="",
+        filters={"age": "", "remote": False, "seniority": [], "source": "", "min_fit": "0"},
+        profile_id=7,
+        deep={"status": "none", "fits": {}, "n_total": 10, "counts": {}},
+        ids="",
+        use_llm=False,
+        htmx=False,
+    )
+
+
+def test_estimate_overlap_line_not_repeated():
+    html = _render_results(
+        [_est_item(1, ["Python", "SQL"]), _est_item(2, ["Python", "SQL"]), _est_item(3, ["Figma"])]
+    )
+    cards = _cards(html)
+    assert len(cards) == 3
+    assert "Closest overlap: Python, SQL." in cards[0]
+    assert "Closest overlap" not in cards[1]
+    assert "Closest overlap: Figma." in cards[2]
+
+
+def test_results_head_explains_once_in_a_disclosure(env):  # noqa: F811
+    client, pid = env
+    html = client.get(f"/p/{pid}/feed").text
+    head = re.search(r'<div class="results-head">(.*?)</details>', html, re.S).group(1)
+    assert (
+        '<p class="count">' in head.split('<details class="how-scores">')[0]
+    )  # the count line stays visible
+    details = html.split('<details class="how-scores">', 1)[1].split("</details>", 1)[0]
+    assert "<summary>How scores work</summary>" in details
+    assert "An <b>estimate</b> adds up seven signals" in details
+    assert html.count("adds up seven signals") == 1
+
+
+def test_deep_bar_tally_in_words_one_row():
+    html = templates.env.get_template("partials/deep_check.html").render(
+        deep={
+            "status": "done",
+            "fits": {1: {}, 2: {}, 3: {}},
+            "n_done": 3,
+            "n_total": 3,
+            "counts": {"r80": 1, "r60": 2, "r_low": 0, "capped": 1, "fallback": 0},
+            "trial": {"is_guest": False, "allowed": True, "remaining": None},
+        },
+        profile_id=7,
+        ids="1,2,3",
+        use_llm=True,
+    )
+    tally = re.search(r'<p class="tally">(.*?)</p>', html, re.S).group(1)
+    text = re.sub(r"<[^>]+>", "", tally)
+    assert (
+        "1 strong fit (80+)" in text and "2 good (60-79)" in text and "0 weak" in text and "1 capped" in text
+    )
+    assert 'class="deepbar deep deep-done deep-row"' in html
+
+
+def test_feed_order_and_tokens_survive(env):  # noqa: F811
+    client, pid = env
+    html = client.get(f"/p/{pid}/feed").text
+    nums = [int(n) for n in re.findall(r'<span class="onescore-num" aria-hidden="true">(\d+)</span>', html)]
+    assert nums == sorted(nums, reverse=True)  # page 1 order = the score each card shows (RA-3)
+    for c in _cards(html):
+        assert c.count('class="onescore"') == 1  # one score per card

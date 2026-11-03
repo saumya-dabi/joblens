@@ -3,14 +3,31 @@
   <h2 id="results-h" class="visually-hidden">Results</h2>
   <div class="results-head">
     <p class="count"><b>{{ "{:,}".format(total) }}</b> {{ "job matches" if total == 1 else "jobs match" }}{% if filter_query %} these filters{% endif %}{% if items %}, best fit first{% endif %}.</p>
-    <p class="explain">Each job has one score. An <b>estimate</b> adds up seven signals from the posting and your profile. <b>Checked</b> means the deep check read the posting requirement by requirement: every credited line is cited, like <span class="nw"><span class="tok-wrap"><a class="tok" href="/#how" aria-describedby="pop-feed-L4">[L4]</a><span class="pop" role="tooltip" id="pop-feed-L4"><span class="pop-src">Line 4 of your resume · Brightline Health, 2021–2025</span><q>Wrote the SQL behind the weekly self-serve funnel dashboard used by 6 teams.</q></span></span>,</span> and a missing must-have caps the score on the same bar.</p>
+    {#- v3: the explanation once, behind a disclosure, instead of an always-on paragraph. -#}
+    <details class="how-scores">
+      <summary>How scores work</summary>
+      <p class="explain">Each job has one score. An <b>estimate</b> adds up seven signals from the posting and your profile. <b>Checked</b> means the deep check read the posting requirement by requirement: every credited line is cited, like <span class="nw"><span class="tok-wrap"><a class="tok" href="/#how" aria-describedby="pop-feed-L4">[L4]</a><span class="pop" role="tooltip" id="pop-feed-L4"><span class="pop-src">Line 4 of your resume · Brightline Health, 2021–2025</span><q>Wrote the SQL behind the weekly self-serve funnel dashboard used by 6 teams.</q></span></span>,</span> and a missing must-have caps the score on the same bar.</p>
+    </details>
   </div>
   {% include "partials/deep_check.html" %}
   {% if items %}
-  <ol class="jobs job-list" id="job-list" aria-label="Ranked jobs" start="{{ offset + 1 }}">
-    {% for it in items %}{% include "partials/job_card.html" %}{% endfor %}
-  </ol>
-  {% include "partials/more_button.html" %}
+  {#- R6: an estimate card's "Closest overlap" line is skipped when it repeats the previous card's (fit_badge.html). -#}
+  {%- set overlap_ns = namespace(prev=none) -%}
+  <div class="feed-split">
+    <div class="feed-list">
+      <ol class="jobs job-list" id="job-list" aria-label="Ranked jobs" start="{{ offset + 1 }}">
+        {% for it in items %}{% include "partials/job_card.html" %}{% endfor %}
+      </ol>
+      {% include "partials/more_button.html" %}
+    </div>
+    {#- R3: filled by app.js only at >= 1061 px (GET /jobs/{id}/pane); hidden below, so phones never load it. -#}
+    <aside id="job-pane" class="job-pane" aria-label="Selected job" aria-live="polite">
+      <div class="pane-state pane-empty">
+        <h2 class="pane-h">Select a job</h2>
+        <p>Pick a job in the list to see its score, the evidence behind it and the apply link here.</p>
+      </div>
+    </aside>
+  </div>
   {% elif filter_query %}
   <div class="state">
     <h3 class="h2">No jobs pass these filters</h3>

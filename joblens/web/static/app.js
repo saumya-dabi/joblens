@@ -846,6 +846,91 @@
   /* ===== end v3 signin ===== */
 
   /* ===== v3 feed (lane C; only this lane edits between these markers; self-register with your own DOMContentLoaded / htmx.onLoad listeners here) ===== */
+  /* The desktop detail pane (v3 R3): only while (min-width: 1061px) matches, a plain left click on a card title with
+     data-pane loads /jobs/{id}/pane into #job-pane (the link's href stays the job page for no-JS, middle and modified
+     clicks); the first card loads on page load and after the results swap; j/k move the selection, Enter opens the
+     job page. Phones never request a pane. */
+  var paneMQ = window.matchMedia ? window.matchMedia("(min-width: 1061px)") : null;
+  var paneLast = null;
+  function paneWide() { return !!(paneMQ && paneMQ.matches && window.htmx && document.getElementById("job-pane")); }
+  function paneLinks() { return document.querySelectorAll("#job-list .job-title a[data-pane]"); }
+  function paneSelect(a, focusPane) {
+    if (!a || !paneWide()) return;
+    var li = a.closest(".job");
+    Array.prototype.forEach.call(document.querySelectorAll('#job-list .job[aria-current="true"]'), function (el) {
+      if (el !== li) el.removeAttribute("aria-current");
+    });
+    if (li) li.setAttribute("aria-current", "true");
+    var pane = document.getElementById("job-pane");
+    paneLast = a.getAttribute("data-pane");
+    pane.setAttribute("data-loaded", "1");
+    pane.setAttribute("data-focus", focusPane ? "1" : "");
+    window.htmx.ajax("GET", paneLast, { target: "#job-pane", swap: "innerHTML" });
+  }
+  function paneLoadFirst() {
+    if (!paneWide()) return;
+    var pane = document.getElementById("job-pane");
+    if (pane.getAttribute("data-loaded")) return;  /* a fresh #job-pane (page load, results swap) has none */
+    var links = paneLinks();
+    var a = null;
+    Array.prototype.forEach.call(links, function (l) { if (!a && l.getAttribute("data-pane") === paneLast) a = l; });
+    a = a || links[0];
+    if (!a) return;
+    pane.setAttribute("data-loaded", "1");
+    paneSelect(a, false);
+  }
+  document.addEventListener("click", function (e) {
+    var a = e.target && e.target.closest ? e.target.closest("#job-list .job-title a[data-pane]") : null;
+    if (!a || !paneWide()) return;
+    if (e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+    e.preventDefault();
+    paneSelect(a, true);
+  });
+  document.addEventListener("keydown", function (e) {
+    if (!paneWide() || e.metaKey || e.ctrlKey || e.altKey) return;
+    if (e.key !== "j" && e.key !== "k" && e.key !== "Enter") return;
+    var t = e.target;
+    if (t && (t.closest("input, textarea, select, [contenteditable]") || t.isContentEditable)) return;
+    if (document.querySelector("dialog[open]")) return;
+    var links = Array.prototype.slice.call(paneLinks());
+    if (!links.length) return;
+    var cur = document.querySelector('#job-list .job[aria-current="true"] .job-title a[data-pane]');
+    var i = links.indexOf(cur);
+    if (e.key === "Enter") {
+      /* Enter opens the job page only when focus is in the list (a focused title link already does this natively) */
+      if (cur && t && t.closest && t.closest("#job-list") && !t.closest("a, button, form")) { window.location.href = cur.getAttribute("href"); }
+      return;
+    }
+    var n = e.key === "j" ? Math.min(i + 1, links.length - 1) : Math.max(i - 1, 0);
+    if (i < 0) n = 0;
+    if (n === i) return;
+    e.preventDefault();
+    links[n].focus({ preventScroll: true });
+    links[n].closest(".job").scrollIntoView({ block: "nearest" });
+    paneSelect(links[n], false);
+  });
+  document.addEventListener("htmx:afterSettle", function (e) {
+    var tgt = e.detail && e.detail.target;
+    if (!tgt) return;
+    if (tgt.id === "job-pane") {
+      if (tgt.getAttribute("data-focus") === "1") {
+        tgt.setAttribute("data-focus", "");
+        var h = tgt.querySelector("#pane-h");
+        if (h) h.focus({ preventScroll: true });
+      }
+      tgt.scrollTop = 0;
+      return;
+    }
+    paneLoadFirst();  /* no-op unless the results were swapped in (a new, empty pane) */
+  });
+  document.addEventListener("DOMContentLoaded", function () {
+    paneLoadFirst();
+    /* narrow-then-wide: the pane fills the first time the window grows past 1061 px; narrowing just hides it */
+    if (paneMQ) {
+      var onChange = function () { if (paneMQ.matches) paneLoadFirst(); };
+      if (paneMQ.addEventListener) paneMQ.addEventListener("change", onChange); else if (paneMQ.addListener) paneMQ.addListener(onChange);
+    }
+  });
   /* ===== end v3 feed ===== */
 
   /* ===== v3 pages (lane D; only this lane edits between these markers; self-register with your own DOMContentLoaded / htmx.onLoad listeners here) ===== */

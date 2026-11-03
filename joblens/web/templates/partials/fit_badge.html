@@ -7,6 +7,7 @@
 {%- set one = one_line is defined and one_line -%}
 {%- set is_closed = closed or (it is defined and (it.closed or (it.closed_at is defined and it.closed_at is not none))) -%}
 {%- if fit -%}
+{%- if overlap_ns is defined and overlap_ns %}{% set overlap_ns.prev = none %}{% endif -%}
 {%- set reqs = fit.requirements or [] -%}
 {%- set gaps = fit.must_gaps or [] -%}
 {%- set ngaps = gaps|length -%}
@@ -69,6 +70,11 @@
       {%- set overlap = "title and background match your profile" -%}
     {%- endif -%}
   {%- endif -%}
+  {#- v3 R6: in a list (overlap_ns from feed_results.html) the line is skipped when it repeats the previous card's. -#}
+  {%- set has_ns = overlap_ns is defined and overlap_ns -%}
+  {%- if not (has_ns and overlap_ns.prev == overlap) %}
   <p class="line est">{% if not overlap.lower().startswith("closest overlap") %}Closest overlap: {% endif %}{{ overlap }}{% if not overlap.endswith(".") %}.{% endif %}</p>
+  {%- endif %}
+  {%- if has_ns %}{% set overlap_ns.prev = overlap %}{% endif %}
 {%- endif %}
 {%- endif -%}

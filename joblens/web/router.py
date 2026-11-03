@@ -1132,6 +1132,51 @@ def deep_check_poll(
 # ------------------------------------------------------------------------------------------------ job detail
 
 
+@router.get("/jobs/{job_id}/pane", response_class=HTMLResponse)
+def job_pane(job_id: int, request: Request, p: int | None = None):
+    """v3 R3: the desktop feed's detail pane (partials/job_pane.html), loaded by HTMX beside the list. Same access
+    rules as job_page (registered before it): `?p=` scores only for a profile this session owns, else the session's
+    own newest profile; a private job another session brought in is a 404. Never indexed; a non-HTMX request (no JS,
+    a copied URL) goes to the job page."""
+    if not is_htmx(request):
+        return _redirect(f"/jobs/{job_id}" + (f"?p={p}" if p is not None else ""))
+    noindex = {"X-Robots-Tag": "noindex"}
+    sid = _sid(request)
+    profile_id = None
+    if p is not None and sid and profile_store.get_profile_row(_db(request), p, sid) is not None:
+        profile_id = p  # only score against a profile this session owns
+    elif sid:
+        profile_id = profile_store.latest_profile_id(_db(request), sid)
+    from joblens.jobs.detail import job_detail
+
+    job = job_detail(
+        _db(request),
+        job_id,
+        profile_id=profile_id,
+        owner=_owner(request),
+        llm_enabled=bool(request.app.state.settings.llm_enabled),
+    )
+    if job is None:
+        miss = render(request, "partials/job_pane.html", 404, _sid=sid, job=None, profile_id=profile_id)
+        return _with_headers(miss, noindex)
+    out = render(
+        request,
+        "partials/job_pane.html",
+        _sid=sid,
+        job=job,
+        profile_id=profile_id,
+        saved_status=job.get("saved"),
+        use_llm=_use_llm(request, profile_id) if profile_id else False,
+    )
+    return _with_headers(out, noindex)
+
+
+def _with_headers(resp: Response, headers: dict[str, str]) -> Response:
+    for k, v in headers.items():
+        resp.headers[k] = v
+    return resp
+
+
 @router.get("/jobs/{job_id}", response_class=HTMLResponse)
 def job_page(job_id: int, request: Request, p: int | None = None):
     sid = _sid(request)

@@ -219,6 +219,16 @@ def walkthrough(base: str, resume: Path, w: int, h: int, mobile: bool, shot: Pat
         steps.append(step)
         step = "job_detail"
         page.click(".job-card .job-title a")
+        if not mobile:
+            # v3 R7: at desktop width the title opens the detail pane beside the list; the real path to the job page
+            # is then the pane's "Open the job page" link. Phones: the title still navigates.
+            page.wait(
+                "location.pathname.startsWith('/jobs/') || !!document.querySelector('#job-pane .pane-open')",
+                45,
+            )
+            if not page.eval("location.pathname.startsWith('/jobs/')"):
+                out["pane"] = True
+                page.click("#job-pane .pane-open")
         page.wait("location.pathname.startsWith('/jobs/') && document.readyState === 'complete'", 45)
         page.pump(0.5)
         out["job_path"] = page.eval("location.pathname")
