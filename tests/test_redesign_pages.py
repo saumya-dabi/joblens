@@ -273,6 +273,7 @@ def test_404_is_a_heading_and_links(env, plain):  # noqa: F811
     assert links == [
         ("/demo", "Try with a sample resume"),
         ("/start", "Upload a resume"),
+        ("/check", "Check a JD"),  # v3 (audit E1): a fourth real destination
         ("/#how", "How the score works"),
     ]
     assert "chartmini" not in main and "isn't on the chart" not in main and ">404<" not in main
@@ -280,7 +281,7 @@ def test_404_is_a_heading_and_links(env, plain):  # noqa: F811
     client, pid = env
     mine = unescape(_main(client.get("/no-such-page").text))
     links = re.findall(r'<a href="([^"]+)"[^>]*>([^<]+)</a>', mine.split('class="state-links"', 1)[1])
-    assert links[0] == (f"/p/{pid}/feed", "Your ranked jobs") and len(links) == 3
+    assert links[0] == (f"/p/{pid}/feed", "Your ranked jobs") and len(links) == 4
 
 
 def test_job_page_shows_the_free_check_meter(env):  # noqa: F811

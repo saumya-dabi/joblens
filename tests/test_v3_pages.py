@@ -71,7 +71,7 @@ def test_404_links_each_say_where_they_go(plain):  # noqa: F811
         r'<nav class="state-links" aria-label="Places to go instead">(.*?)</nav>', main, re.S
     ).group(1)
     items = re.findall(r"<li>(.*?)</li>", nav, re.S)
-    assert len(items) == 3 and all("<p>" in li for li in items)
+    assert len(items) == 4 and all("<p>" in li for li in items)
     assert 'class="btn' not in main
 
 
@@ -119,7 +119,9 @@ def test_job_title_keeps_its_hyphen_with_the_word_before_and_meta_has_separators
     """J3: " - " in a title becomes a no-break space + hyphen; the meta row gets a dot between items (CSS)."""
     html = _job_page(title="Product Manager - Clinician Workflow")
     assert "Product Manager\u00a0- Clinician Workflow" in html
-    assert re.search(r'\.jobhead \.meta > span:not\(:last-child\)::after \{ content: "\\00b7"', V3)
+    assert (
+        re.search(r'\.jobhead \.meta > span::before \{ content: "\\00b7"', V3) and "clip-path: inset(" in V3
+    )
 
 
 def test_rail_estimate_tag_and_swatches_are_styled():
@@ -156,6 +158,7 @@ def test_tracker_counts_are_quiet_and_card_controls_share_a_row(env):  # noqa: F
     assert page.count('class="col-count is-zero"') == 4
     bar = page.split('<div class="tcard-bar">', 1)[1]
     assert bar.index('class="tcard-move"') < bar.index('class="tcard-remove"')
+    assert '<span class="rm-word">Remove</span>' in bar  # the word stays in the accessible name
     assert re.search(r"\.board \.col-empty \{[^}]*dashed", V3)
     assert re.search(r"\.board \.col-count \{[^}]*font-size: 0\.8125rem", V3)
 

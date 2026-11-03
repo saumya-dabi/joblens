@@ -1185,8 +1185,11 @@ progress::-moz-progress-bar { background: var(--ink); border-radius: 999px; }
   clip-path: polygon(0 0, 100% 0, 100% 100%, 50% 72%, 0 100%); }
 /* J3: the meta row reads as one sentence of facts: a dot between items, the title never breaks before its hyphen */
 .jobhead h1 { text-wrap: balance; }
-.jobhead .meta { gap: 4px 0; }
-.jobhead .meta > span:not(:last-child)::after { content: "\00b7"; margin: 0 10px; color: var(--ink-3); }
+/* the dot sits in each item's leading pad; the row is shifted left by one pad and that strip is clipped, so a wrapped
+   line never starts (or ends) with a dangling dot */
+.jobhead .meta { gap: 4px 0; margin-left: -22px; clip-path: inset(-4px -4px -4px 22px); }
+.jobhead .meta > span { position: relative; padding-left: 22px; }
+.jobhead .meta > span::before { content: "\00b7"; position: absolute; left: 8px; color: var(--ink-3); }
 /* J4: one panel rhythm: the grid gap is the only gap between panels (no extra .panel + .panel margin) */
 .job-page .report-main > .panel + .panel, .fit-page .report-main > .panel + .panel,
 .fit-report .report-main > .panel + .panel { margin-top: 0; }
@@ -1215,13 +1218,23 @@ progress::-moz-progress-bar { background: var(--ink); border-radius: 999px; }
 
 /* T1: column counts are quiet figures beside the stage name; empty columns count 0 in muted ink */
 .board .col-h { align-items: center; }
-.board .col-count { display: inline-grid; place-items: center; min-width: 26px; height: 24px; padding: 0 7px; border-radius: var(--r-pill);
-  background: var(--ink); color: var(--paper); font-size: 0.8125rem; font-weight: 700; letter-spacing: 0; }
-.board .col-count.is-zero { background: var(--ground); color: var(--ink-3); box-shadow: inset 0 0 0 1px var(--rule); }
+.board .col-count { display: inline-grid; place-items: center; min-width: 26px; height: 24px; padding: 0 8px; border-radius: var(--r-pill);
+  background: var(--ground); color: var(--ink); box-shadow: inset 0 0 0 1px var(--rule-strong); font-size: 0.8125rem;
+  font-weight: 700; letter-spacing: 0; font-variant-numeric: tabular-nums; }
+.board .col-count.is-zero { color: var(--ink-3); box-shadow: inset 0 0 0 1px var(--rule); font-weight: 600; }
 /* T2: the card title is ink (the title is the link); the stage select and Remove share one row */
-.tcard-bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px var(--s3); margin-top: 4px; }
-.tcard-bar .tcard-move { margin: 0; flex: 1 1 8rem; min-width: 0; }
-.tcard-bar .tcard-move select { width: 100%; }
+.tcard-bar { display: flex; flex-wrap: nowrap; align-items: center; justify-content: space-between; gap: var(--s2); margin-top: 4px; }
+.tcard-bar .tcard-move { margin: 0; flex: 1 1 auto; min-width: 0; }
+.tcard-bar .tcard-move select { width: 100%; min-width: 0; }
+.tcard-bar .tcard-remove { flex: none; }
+.tcard-bar .btn-remove { white-space: nowrap; }
+/* five columns: Remove shows its trash icon in a 36 px box (the word stays for assistive tech) so the select keeps
+   room for "Interview"/"Rejected" */
+@media (min-width: 1061px) {
+  .tcard-bar .btn-remove { justify-content: center; min-width: 36px; min-height: 36px; padding: 0; border-radius: var(--r-sm); }
+  .tcard-bar .btn-remove:hover { background: var(--ground); }
+  .tcard-bar .rm-word { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+}
 /* T3: an empty column is a dashed drop-place, so the board reads empty, not broken */
 .board .col-empty { border: 1px dashed var(--rule-strong); border-radius: 10px; padding: var(--s4); text-align: center; background: transparent; }
 @media (max-width: 1060px) { .board .col-empty { text-align: left; padding: var(--s3) var(--s4); } }
