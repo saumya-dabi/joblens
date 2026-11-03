@@ -193,11 +193,22 @@ def test_signin_page_without_js(tmp_path):
         for pid in ("google", "github", "linkedin"):
             assert f'href="/auth/login/{pid}?next=/jobs/sample"' in main, pid
         assert "<dialog" not in html and html.count('id="signin-h"') == 1  # the page is the dialog's body
-        for bad in ("//evil.com", "https://evil.com/x", "/\\evil.com", "/signin", "/signin?next=/privacy"):
+        for bad in (
+            "//evil.com",
+            "https://evil.com/x",
+            "/\\evil.com",
+            "javascript:alert(1)",
+            "/signin",
+            "/signin?next=/privacy",
+        ):
             page = c.get("/signin", params={"next": bad}).text
             assert 'href="/auth/login/google?next=/"' in page, bad
-            assert "evil" not in page.split('<main id="main"', 1)[1].split("</main>", 1)[0], bad
+            main_html = page.split('<main id="main"', 1)[1].split("</main>", 1)[0]
+            assert "evil" not in main_html and "javascript" not in main_html, bad
         assert 'href="/auth/login/github?next=/"' in c.get("/signin").text  # no next: home
+        # /signin offers no Sign in link to itself (top bar or footer): it would only reload the page
+        assert 'class="btn btn-secondary btn-signin"' not in html
+        assert 'href="/signin' not in html and "data-signin" not in html
 
 
 def test_signin_next_keeps_the_query_and_the_account_redirect_points_at_signin(tmp_path):
@@ -389,3 +400,16 @@ def test_dialog_js_contract():
     assert re.search(r"@media \(prefers-reduced-motion: reduce\)[^{]*\{[^}]*\.signin-", sheet)
     assert "html:has(.signin-dialog[open])" in sheet
     assert "#747775" in sheet  # Google's button border (sign-in branding)
+    # review fixes: the landing close band's link is on-ink (lens fails AA on ink), and keeps an underline
+    assert re.search(r"\.close \.fineprint a \{[^}]*color: var\(--on-ink\)[^}]*underline", sheet)
+    assert ".close .fineprint a:hover { color: var(--paper); }" in sheet
+    # >= 44 px on touch / phones: the top-bar Sign in, the dialog close and the legal links
+    touch = re.search(r"@media \(pointer: coarse\), \(max-width: 600px\) \{(.*?)\n\}", sheet, re.S)
+    assert touch, "touch block"
+    assert re.search(r"\.btn-signin \{ min-height: 44px; \}", touch.group(1))
+    assert re.search(r"\.signin-close \.icon-btn \{ width: 44px; height: 44px; \}", touch.group(1))
+    assert re.search(r"\.signin-legal a \{ min-height: 44px; \}", touch.group(1))
+    assert re.search(r"\.signin-legal a \{ display: inline-flex;[^}]*min-height: 24px;", sheet)
+    assert 'a[href^="/signin"]' in block  # a future /signin link without data-signin still opens the popup
+    # the /connect fallback never shows a signed-in user the guest "Coming soon" copy
+    assert 'document.body.querySelector(".acct")' in js

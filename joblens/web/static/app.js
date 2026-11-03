@@ -566,6 +566,8 @@
         if (res.ok && res.data && res.data.providers) { renderProviders(res.data); return; }
         // The server already rendered a working provider button (in the sign-in popup): never contradict it.
         if (document.querySelector("#signin-dialog a[data-provider]")) { pill("auth", "Live", true); return; }
+        // A signed-in user (the account menu is there) never gets the guest "Coming soon" copy.
+        if (document.body.querySelector(".acct")) { pill("auth", "Live", true); return; }
         pill("auth", "Coming soon");
         $("signin-status").textContent = unavailable(res.status) || res.status === 0 ? "Sign-in isn't available yet. Guest mode keeps working." : "Couldn't load the sign-in options (error " + res.status + ").";
       });
@@ -817,7 +819,7 @@
     }
     document.addEventListener("click", function (e) {
       if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
-      var link = e.target.closest ? e.target.closest("[data-signin]") : null;
+      var link = e.target.closest ? e.target.closest('[data-signin], a[href^="/signin"]') : null;
       var dlg = document.getElementById("signin-dialog");
       if (!link || !dlg) return;
       if (typeof dlg.showModal === "function") {

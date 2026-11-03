@@ -33,5 +33,27 @@ Branch `v3-signin` (base 962aa0e). No merge, no deploy. Attempt 2 (the first att
 ## Not done / concerns
 - The deep-check limit bar was not shot live (the scratch server has no ranked index here); its markup is covered by `test_limit_bar_has_one_sign_in_button`, and the reason line was exercised in the browser with a synthetic trigger.
 - `partials/deep_check.html` is shared with lane C: I changed only the inner `trial-auth-buttons` content inside `{% if trial.providers %}`. Lane C must keep that block as it is on this branch when merging.
-- Provider icons are centred with their labels, so they are not vertically aligned across the three buttons (vision nit; left as is to match the Google branding's centred label).
+- Provider icons are centred with their labels, so they are not vertically aligned across the three buttons (vision nit; left as is to match the Google branding's centred label). (Superseded in the review pass below: now a 20 px slot, left-aligned.)
 - On /signin the top bar's own "Sign in" link still points at /signin (no dialog there, so it reloads the page). Harmless.
+  (Fixed in the review pass below.)
+
+## Review fixes (after review.md, NEEDS FIXES)
+
+| Item | Done | Evidence |
+|---|---|---|
+| Important 1: landing close-band link contrast | `.close .fineprint a { color: var(--on-ink); text-decoration-line: underline; }` + `:hover { color: var(--paper); }` in the v3 signin CSS block (#f4f6f8 on #14171c is about 16:1) | `test_dialog_js_contract` asserts both rules; Playwright on `/`: computed `rgb(244, 246, 248)`, `underline` at 1440 and 390 |
+| Important 2: `.btn-signin` ≥ 44 px on touch / ≤ 600 px | `@media (pointer: coarse), (max-width: 600px) { .btn-signin { min-height: 44px; } … }` | test asserts the rule inside that media block; Playwright: 40 px at 1440, 44 px at 390; sweep touch-target checks PASS at 390 and 375 on every page |
+| Minor 1: /connect fallback guard for signed-in users | app.js `loadProviders`: `if (document.body.querySelector(".acct")) { pill("auth", "Live", true); return; }` before the "Coming soon" branch | test asserts the guard is in app.js |
+| Minor 2: fine-print link `/connect` vs `/connect#signin` | **Deliberate deviation, kept `/connect`**: `test_no_connect_signin_links_left` forbids `href="/connect#signin"` on pages, and the link reads as "Connect", the page | — |
+| Minor 3: `.signin-legal a` target box | `display: inline-flex; align-items: center; min-height: 24px`; 44 px under `(pointer: coarse), (max-width: 600px)` | test asserts both; Playwright: Privacy/Terms 24 px tall at 1440, 44 px at 390 |
+| Minor 4: test name + `javascript:` case | `test_guest_gets_the_redirect_to_signin`; `"javascript:alert(1)"` added to the bad-next tuple (also asserts no `javascript` in `<main>`) | tests pass |
+| Minor 5: sweep evidence | sweep run, counts below | `.cache/v3signin-signoff/report.md` |
+| Minor 6: no Sign in links on /signin itself | base.html: top-bar button and footer link skipped when `signin_page` | `test_signin_page_without_js` asserts no `href="/signin` and no `data-signin` anywhere on /signin |
+| Minor 7: delegation selector | `closest('[data-signin], a[href^="/signin"]')` | test asserts `a[href^="/signin"]` in the block |
+| Polish: close button | 40 × 40 px hit box (44 × 44 on touch / ≤ 600 px), hover background `--ground` + ink colour | Playwright: 40×40 at 1440, 44×44 at 390; hover bg `rgb(246, 247, 249)` |
+| Polish: space above Privacy · Terms | `.signin-legal { margin-top: var(--s3) }` (12 px) | Playwright: gap 12 px between the two fine-print lines |
+| Polish: provider icons in a fixed slot | left-aligned with a 16 px inset, 12 px gap, mark in a 20 px slot (`.pmark { width: 20px }`); Google's G stays left of its label | Playwright: marks at the same x (546 / 38), labels at the same x (578 at 1440, 70 at 390) |
+
+- Tests: `tests/test_v3_signin.py tests/test_account_page.py tests/test_redesign_b4.py tests/test_web_pages.py`: **72 passed**. `ruff check` + `ruff format --check` on the two changed .py files: clean.
+- Sweep (`scripts/v1_signoff.py … --no-llm --parts sweep` against `v1_signoff_server.py 8781 --slice-from …`): **220 PASS / 1 FAIL out of 221**. The only FAIL is `1440x900 404 not_blank` (the accepted one).
+- Shots re-taken with `.cache/signin_shots.py` (on the fake-key scratch server so the providers render enabled): `privacy-dialog-1440.png` and `privacy-dialog-390.png` were checked with vision. Icons sit in one column, the labels share an x, the Google G is visible, there is space above Privacy · Terms, the close × is visible, and there is no clipping or overflow. Esc, backdrop click and focus return still behave as before.
