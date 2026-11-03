@@ -14,6 +14,7 @@ import logging
 import os
 import re
 import sqlite3
+from collections.abc import Callable
 from contextvars import ContextVar
 from pathlib import Path
 from typing import Any
@@ -843,6 +844,30 @@ def _filter_query(f: dict[str, Any]) -> str:
     return urlencode(pairs)
 
 
+def _card_fits(
+    request: Request, profile_id: int, window_ids: Callable[[], list[int]]
+) -> tuple[dict[str, Any], dict[int, dict[str, Any]]]:
+    """(rerank body, job id -> fit) exactly as the feed cards show them: the profile's rerank row, or for a demo
+    profile whose row holds none, the cached sample fits for the rerank window only (the row's job ids, else the
+    first top-N of `window_ids()`, page 1 in Stage 2 order; called only when needed). The feed's cards, its bar and
+    the detail pane all read this one source (RA-4, DR-022: one score per job)."""
+    # Read-only (RA-27): the demo's rerank_jobs row is seeded once, when /demo creates the profile.
+    body = match_api.get_rerank(profile_id, request)
+    fits_by_id = {int(it["job_id"]): it["fit"] for it in body.get("items", []) if it.get("fit")}
+    if (
+        _is_demo_profile(request, profile_id)
+        and not fits_by_id
+        and body.get("status", "none") not in rerank_jobs.ACTIVE
+    ):
+        window = [int(it["job_id"]) for it in body.get("items", []) if it.get("job_id")]
+        window = window or window_ids()[: rerank_jobs.top_n_setting()]
+        demo_fits = web_demo.get_sample_fits(_db(request), window)
+        if demo_fits:
+            fits_by_id = {int(j): f for j, f in demo_fits.items()}
+            body = {"status": "done", "n_done": len(demo_fits), "n_total": len(demo_fits), "items": []}
+    return body, fits_by_id
+
+
 def _deep_state(
     request: Request,
     profile_id: int,
@@ -855,20 +880,7 @@ def _deep_state(
     at all) shows the cached real sample fits, but only for the rerank window: the row's job ids, else the first
     top-N of `window_ids` (page 1 in Stage 2 order). With `page_ids`, only fits for jobs on the page count, so the
     bar's "Checked N" is exactly the number of cards that render as checked."""
-    # Read-only (RA-27): the demo's rerank_jobs row is seeded once, when /demo creates the profile.
-    body = match_api.get_rerank(profile_id, request)
-    fits_by_id = {int(it["job_id"]): it["fit"] for it in body.get("items", []) if it.get("fit")}
-    if (
-        _is_demo_profile(request, profile_id)
-        and not fits_by_id
-        and body.get("status", "none") not in rerank_jobs.ACTIVE
-    ):
-        window = [int(it["job_id"]) for it in body.get("items", []) if it.get("job_id")]
-        window = window or list(window_ids or [])[: rerank_jobs.top_n_setting()]
-        demo_fits = web_demo.get_sample_fits(_db(request), window)
-        if demo_fits:
-            fits_by_id = {int(j): f for j, f in demo_fits.items()}
-            body = {"status": "done", "n_done": len(demo_fits), "n_total": len(demo_fits), "items": []}
+    body, fits_by_id = _card_fits(request, profile_id, lambda: list(window_ids or []))
     if page_ids is not None:
         on_page = set(page_ids)
         fits_by_id = {j: f for j, f in fits_by_id.items() if j in on_page}
@@ -1159,6 +1171,14 @@ def job_pane(job_id: int, request: Request, p: int | None = None):
     if job is None:
         miss = render(request, "partials/job_pane.html", 404, _sid=sid, job=None, profile_id=profile_id)
         return _with_headers(miss, noindex)
+    if (pane_pid := job.get("profile_id")) is not None:
+        # DR-022: the pane shows the card's fit, never job_detail's out-of-window cached check (the card says
+        # "estimate" for it). A cold-created demo's window is the unfiltered page 1, as the feed renders it.
+        def _page1() -> list[int]:
+            feed = match_api.get_feed(pane_pid, request, limit=PAGE_SIZE, offset=0)
+            return [int(it["job_id"]) for it in feed["items"]]
+
+        job["fit"] = _card_fits(request, pane_pid, _page1)[1].get(job_id)
     out = render(
         request,
         "partials/job_pane.html",
