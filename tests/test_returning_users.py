@@ -75,7 +75,10 @@ def test_signed_in_root_goes_to_the_feed_with_welcome_back_once_per_visit(env): 
     # once per visit: the next render of the same visit doesn't repeat it
     assert "rnote-welcome" not in client.get(f"/p/{pid}/feed").text
     # a new visit (prev_seen moves) greets again
-    client.app.state.db.execute("UPDATE users SET prev_seen_at = ?", (ts(now_utc() - timedelta(hours=7)),))
+    # earlier the same UTC day whatever time the suite runs (now - 7 h is "yesterday" before 07:00Z)
+    now = now_utc()
+    earlier = max(now.replace(hour=0, minute=0, second=0, microsecond=0), now - timedelta(hours=7))
+    client.app.state.db.execute("UPDATE users SET prev_seen_at = ?", (ts(earlier),))
     again = _text(_notes(client.get(f"/p/{pid}/feed").text))
     assert re.search(r"Welcome back, Asha\. (No|\d+) new match(es)? since earlier today\.", again), again
 
