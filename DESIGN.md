@@ -715,3 +715,45 @@ As specified under Components. Same top bar and footer; no dead ends.
 ### Phones (390 px)
 Top bar 56 px with the menu disclosure; demo strip one line; filters closed; compact cards; report rows two lines;
 popovers clamp inside the viewport; the rail after the content; nothing scrolls sideways.
+
+## v3 notes (2026-11-03): sign-in popup, feed detail pane, card meta
+
+These amend the sections above; where they differ, these win. Source: the v3 spec
+(`docs/superpowers/specs/2026-11-03-joblens-v3-redesign-design.md`, rulings R1-R7).
+
+### Sign-in popup (component)
+- One native `<dialog id="signin-dialog">` per guest page (base.html), opened with `showModal()` **only** from a
+  click on a Sign in link or button (`[data-signin]`). Never on load, on a timer, on scroll or from an HTMX response
+  (no `HX-Trigger`, no `open` attribute in server HTML). Signed-in pages carry no dialog.
+- Every opener is a real link to `/signin?next=<this page>`, so without JavaScript (or without `<dialog>` support)
+  it opens the `/signin` page, which renders the same body as a centred card (noindex; signed-in users go to
+  `/account`). `data-next` overrides where sign-in returns to; `data-signin-reason` (save, limit, keep) adds one
+  context line above the providers.
+- Panel: paper, 440 px wide, `--r-lg` radius, `--shadow-pop`, padding 28 to 32 px, backdrop
+  `rgb(15 20 25 / .55)`; at ≤ 600 px a bottom sheet (full width, top radius only, safe-area padding). Motion: 180 ms
+  fade + 8 px rise, ease-out; none under `prefers-reduced-motion`. Esc, the close button and a backdrop click close
+  it; focus goes to the first provider on open and back to the opener on close; the page behind does not scroll.
+- Body: the J-loupe mark, "Sign in to JobLens", one line on what an account keeps, the providers as full-width
+  buttons "Continue with Google / GitHub / LinkedIn" in that order (Google per its branding: white, 1 px `#747775`
+  border, the four-colour G), "Coming soon" only for a provider without keys, three reassurance lines, and the fine
+  print (Gmail alert sync is separate and optional; Privacy, Terms).
+- Supersedes "Limit (0 left today)" actions above: every moment that asks (deep-check limit, spent-quota blocks, the
+  fit report's offer, the first-save note, returning-user notes, /saved, the job page meter) shows ONE "Sign in"
+  button that opens the popup, not one button per provider.
+
+### Feed detail pane (≥ 1061 px, private feeds and /demo only)
+- The feed becomes list + pane: a compact filter bar above the list, the ranked list (~480 px) on the left and a
+  sticky detail pane on the right (`top: bar-h + 16px`, own scroll) showing the selected job: header, score and
+  state, the evidence (cited lines, cap line, gaps) or the estimate, and the actions (Apply on the original site,
+  Save, Full fit report, Open the job page). The page container widens to 1360 px for this view only.
+- A title click loads the pane over HTMX; the title's `href` stays the job page, so middle-click, no-JS and phones
+  navigate. The pane loads only when `(min-width: 1061px)` matches; j/k move the selection when focus is not in a
+  field and no dialog is open. `/jobs/sample` keeps a single list (no pane). The pane route keeps the job page's
+  access rules (`can_view_job`, owned `?p=` only) and is noindex.
+
+### Card meta (R6)
+- Feed and saved cards drop the absence facts ("Applicants not shared", "Pay not stated"); pay prints first when it
+  is posted; a place equal to the workplace prints once ("Remote", not "Remote · Remote"). The job page keeps the
+  absence facts as facts (Do's above still apply there).
+- The estimate line "Closest overlap: …" prints only when it differs from the previous card's line.
+- The results header's long explanation moves into a "How scores work" disclosure; the count line stays visible.
