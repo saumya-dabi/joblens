@@ -163,3 +163,32 @@ def test_fit_start_page_is_one_centred_column(client, chrome, tmp_path):  # noqa
       const b = e.getBoundingClientRect(); return [Math.round(b.left), Math.round(innerWidth - b.right)]; }))()""")
     assert len(m) == 3 and len({tuple(x) for x in m}) == 1, m
     assert abs(m[0][0] - m[0][1]) <= 16, m  # centred (the scrollbar may take a few px)
+
+
+def test_profile_columns_match_and_page_head_buttons_sit_level_with_the_title(client, chrome, tmp_path):  # noqa: F811
+    """F8: two equal profile columns whose first fields start on one line; F9: the page head's side button is
+    top-aligned with the h1 (it drifted with the lede's wrap)."""
+    html = _demo_feed(client)
+    pid = re.search(r'href="/p/(\d+)"', html).group(1)
+    f = page_file(client.get(f"/p/{pid}").text, tmp_path, "profile.html")
+    show(chrome, f, 1440, 900, mobile=False)
+    m = chrome.eval("""(() => ({
+      cols: [...document.querySelectorAll('.profile-grid > .panel')].map(x => [Math.round(x.getBoundingClientRect().width),
+             Math.round(x.querySelector('.field label').getBoundingClientRect().top)]),
+      h1: document.querySelector('.pagehead .h1').getBoundingClientRect().top,
+      btn: document.querySelector('.pagehead-side .btn').getBoundingClientRect().top }))()""")
+    (w1, t1), (w2, t2) = m["cols"]
+    assert w1 == w2 and abs(t1 - t2) <= 2, m
+    assert abs(m["h1"] - m["btn"]) <= 2, m
+
+
+def test_phone_page_heads_stay_compact(client, chrome, tmp_path):  # noqa: F811
+    """T6 regression: the desktop flex-basis for the page head's text column must not apply when the head stacks
+    (<= 600 px), where it became a 448 px tall blank between the h1 and its side button."""
+    html = _demo_feed(client)
+    pid = re.search(r'href="/p/(\d+)"', html).group(1)
+    f = page_file(client.get(f"/p/{pid}").text, tmp_path, "profile-phone.html")
+    for w, h in ((320, 640), (390, 844)):
+        show(chrome, f, w, h, mobile=True)
+        hh = chrome.eval("document.querySelector('.pagehead').getBoundingClientRect().height")
+        assert hh < 200, (w, hh)

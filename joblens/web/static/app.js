@@ -1004,10 +1004,17 @@
     if (!panel) return;
     panel.style.removeProperty("--fp-dx");
     if (PHONE_MQ && PHONE_MQ.matches) return;
+    // keep the panel inside the page's content column (the .wrap edges), else 12 px inside the viewport
     var r = panel.getBoundingClientRect(), margin = 12;
     var vw = document.documentElement.clientWidth || window.innerWidth, dx = 0;
-    if (r.right > vw - margin) dx = vw - margin - r.right;
-    if (r.left + dx < margin) dx = margin - r.left;
+    var wrap = d.closest(".wrap"), lo = margin, hi = vw - margin;
+    if (wrap) {
+      var wr = wrap.getBoundingClientRect(), cs = getComputedStyle(wrap);
+      var wl = wr.left + parseFloat(cs.paddingLeft || 0), wrr = wr.right - parseFloat(cs.paddingRight || 0);
+      if (wrr - wl >= r.width) { lo = Math.max(lo, wl); hi = Math.min(hi, wrr); }
+    }
+    if (r.right > hi) dx = hi - r.right;
+    if (r.left + dx < lo) dx = lo - r.left;
     if (dx) panel.style.setProperty("--fp-dx", Math.round(dx) + "px");
   }
   function closeFilterPanels(form, except, refocus) {

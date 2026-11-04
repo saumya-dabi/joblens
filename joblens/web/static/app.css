@@ -180,7 +180,7 @@ q { quotes: "\201C" "\201D"; }
 .footer-links { list-style: none; display: flex; flex-wrap: wrap; gap: 0 20px; padding: 0; margin: 0; }
 .footer-links a { display: inline-flex; align-items: center; min-height: 32px; color: var(--ink-2); text-decoration: none; }
 .footer-links a:hover { color: var(--ink); text-decoration: underline; }
-.footer-sample { margin: 0 0 0 auto; }
+.footer-sample { margin: 0; flex: 1 1 100%; } /* F9: own left-aligned line under the links (a right-aligned note always wrapped alone) */
 .page-home .footer { margin-top: 0; background: var(--ink); border-top-color: #2a2f37; color: var(--on-ink-2); }
 .page-home .footer .lockup, .page-home .footer-links a { color: var(--on-ink); }
 .page-home .footer :focus-visible { outline-color: var(--paper); }
@@ -347,7 +347,7 @@ q { quotes: "\201C" "\201D"; }
 .page-head h1 { font-size: clamp(1.625rem, 1.3rem + 1vw, 2rem); line-height: 1.15; letter-spacing: -0.02em; font-weight: 700; margin: 0; }
 .page-head .edit { font-size: 0.9375rem; font-weight: 600; color: var(--ink); text-decoration: none; }
 .page-head .edit:where(:hover) { text-decoration: underline; }
-.pagehead { padding: var(--s6) 0 var(--s5); display: flex; flex-wrap: wrap; gap: var(--s3) var(--s5); align-items: end; }
+.pagehead { padding: var(--s6) 0 var(--s5); display: flex; flex-wrap: wrap; gap: var(--s3) var(--s5); align-items: flex-start; } /* F9: side button level with the h1 */
 .pagehead .h1 { margin-bottom: 4px; }
 .pagehead .lede { margin: 0; font-size: 1rem; }
 .feed-grid { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; align-items: start; padding-bottom: var(--s8); }
@@ -610,7 +610,7 @@ progress { width: 100%; height: 8px; appearance: none; border: 0; border-radius:
 progress::-webkit-progress-bar { background: var(--ground); border-radius: 999px; }
 progress::-webkit-progress-value { background: var(--ink); border-radius: 999px; }
 progress::-moz-progress-bar { background: var(--ink); border-radius: 999px; }
-.start-aside { padding-top: var(--s2); }
+.start-aside { padding-top: clamp(var(--s4), 3vw, var(--s6)); } /* F7: first line level with the panel's */
 .start-aside .h3 { font-size: 1rem; margin-bottom: var(--s3); }
 .next-list { list-style: none; counter-reset: n; padding: 0; margin: 0 0 var(--s5); display: grid; gap: var(--s3); }
 .next-list li { position: relative; padding: 0 0 var(--s3) 40px; border-bottom: 1px solid var(--rule); }
@@ -1479,6 +1479,8 @@ html:not(.js) .js-only, .fbar [hidden] { display: none !important; }
   max-width: calc(100vw - 2 * var(--gutter)); padding: 10px; background: var(--paper); border: 1px solid var(--rule);
   border-radius: var(--r-md); box-shadow: var(--shadow-pop); }
 .fp-panel-wide { width: 420px; }
+/* a closed panel takes no layout (Chrome keeps boxes inside a closed <details>, so a far-right one measured off-screen) */
+.fp:not([open]) > .fp-panel { display: none; }
 .fp-panel fieldset { border: 0; margin: 0; padding: 0; min-width: 0; }
 .fp-panel legend { padding: 2px 8px 6px; font-size: 0.8125rem; font-weight: 700; color: var(--ink); }
 .fp-panel .hint { margin: 0 8px 6px; font-size: 0.8125rem; max-width: 34ch; }
@@ -1570,7 +1572,6 @@ html:not(.js) .js-only, .fbar [hidden] { display: none !important; }
 
 /* ===== layout pass: /start (T4, F7) ===== */
 /* the aside's heading starts on the upload panel's first line (it sat 25 px above it) */
-.start-aside { padding-top: clamp(var(--s4), 3vw, var(--s6)); }
 @media (max-width: 960px) { .start-aside { padding-top: 0; } }
 /* 320 px: one inset around the upload button so its label stays on one line */
 @media (max-width: 400px) {
@@ -1579,3 +1580,23 @@ html:not(.js) .js-only, .fbar [hidden] { display: none !important; }
   .upload-drop .upload-btn { padding-inline: 14px; white-space: nowrap; }
 }
 /* ===== end layout pass: /start ===== */
+
+/* ===== layout pass: profile, saved/tracker, footer, top bar (T5, F8-F10) ===== */
+/* F8: equal columns, so the dense "From your resume" card is not the narrow one; the second card's first field
+   starts on the same line as the first card's (the first card has a one-line parser hint under its title) */
+@media (min-width: 961px) {
+  .profile-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .profile-grid > .panel:nth-child(2) > .panel-title { margin-bottom: calc(var(--s2) + var(--s5) + 0.9375rem * 1.55); }
+}
+/* F9: the page head's side button sits level with the title (top-aligned in the base .pagehead rule) */
+/* row layout only: <= 600 px the head is a column (RA-11), where a 28rem basis would become a 448 px tall blank */
+@media (min-width: 601px) { .pagehead > div:first-child { flex: 1 1 28rem; min-width: 0; } }
+/* F9: empty states keep their content in a readable column instead of a 1,100 px card with text in the top left */
+@media (min-width: 861px) { .wrap > .state { max-width: 760px; } }
+/* F10: <= 360 px the top bar keeps one row with room between its controls */
+@media (max-width: 360px) {
+  .topbar-inner { gap: var(--s2); }
+  .topbar-right { gap: 6px; }
+  .topbar .btn-signin { padding: 0 10px; }
+}
+/* ===== end layout pass: T5 ===== */
