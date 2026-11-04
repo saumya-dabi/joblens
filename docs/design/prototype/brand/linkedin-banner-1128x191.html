@@ -1,20 +1,84 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8"><link rel="stylesheet" href="../joblens.css"><style>html,body{margin:0;background:var(--room);overflow:hidden}
-.b{width:100vw;height:100vh;display:grid;place-items:center;color:var(--room-ink)}</style></head><body><svg width="0" height="0" class="vh" aria-hidden="true" focusable="false">
-<symbol id="i-check" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></symbol>
-<symbol id="i-x" viewBox="0 0 24 24"><path d="M7 7l10 10M17 7 7 17"/></symbol>
-<symbol id="i-upload" viewBox="0 0 24 24"><path d="M12 15V4M7.5 8.5 12 4l4.5 4.5M4.5 15v3.5a1.5 1.5 0 0 0 1.5 1.5h12a1.5 1.5 0 0 0 1.5-1.5V15"/></symbol>
-<symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></symbol>
-<symbol id="i-users" viewBox="0 0 24 24"><circle cx="9" cy="8.5" r="3.2"/><path d="M3.5 19c.9-3 3-4.6 5.5-4.6s4.6 1.6 5.5 4.6"/><path d="M15.5 5.6a3.2 3.2 0 0 1 0 5.8M17.5 14.7c1.5.6 2.5 2 3 4.3"/></symbol>
-<symbol id="i-bookmark" viewBox="0 0 24 24"><path d="M7 4.5h10v15l-5-3.6-5 3.6z"/></symbol>
-<symbol id="i-external" viewBox="0 0 24 24"><path d="M13.5 4.5h6v6M19.5 4.5l-8 8M17 14v4.5a1 1 0 0 1-1 1H5.5a1 1 0 0 1-1-1V8a1 1 0 0 1 1-1H10"/></symbol>
-<symbol id="i-back" viewBox="0 0 24 24"><path d="M19 12H5M11 6l-6 6 6 6"/></symbol>
-<symbol id="i-shield" viewBox="0 0 24 24"><path d="M12 3.5 5 6v5.5c0 4.2 2.9 7.6 7 9 4.1-1.4 7-4.8 7-9V6z"/></symbol>
-<symbol id="i-trash" viewBox="0 0 24 24"><path d="M4.5 7h15M9.5 7V4.5h5V7M6.5 7l1 12.5h9l1-12.5"/></symbol>
-<symbol id="i-key" viewBox="0 0 24 24"><circle cx="8" cy="12" r="3.5"/><path d="M11.5 12h9M17 12v3M20 12v2"/></symbol>
-<symbol id="i-filter" viewBox="0 0 24 24"><path d="M4 7h16M7 12h10M10 17h4"/></symbol>
-<symbol id="i-pen" viewBox="0 0 24 24"><path d="M4 20h4L19.5 8.5a2.1 2.1 0 0 0-4-4L4 16z"/></symbol>
-<symbol id="i-lens" viewBox="6 2 52 60"><path d="M44 6V40A14 14 0 1 1 18.532 31.97" fill="none" stroke="currentColor" stroke-width="8"/><circle cx="18.532" cy="31.97" r="4" fill="currentColor" stroke="none"/><circle cx="30" cy="40" r="5.5" fill="#ffb000" stroke="none"/></symbol>
-</svg><div class="b" style="grid-template-columns:auto 1fr;justify-items:start;gap:28px;padding:0 64px;box-sizing:border-box">
-  <div style="width:96px;height:96px"><svg viewBox="0 0 32 32" aria-hidden="true" style="color:var(--room-ink)"><use href="#i-lens"/></svg></div>
-  <div><p class="display" style="font-size:40px;margin:0">Every job board. One lens.</p>
-  <p style="margin:6px 0 0;font-size:20px;color:var(--room-ink-2)">Jobs ranked by the lines in your resume. joblens.club</p></div></div></body></html>
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>JobLens LinkedIn cover 1128x191 (v3)</title>
+<style>
+@font-face {
+  font-family: "Public Sans";
+  src: url("file:///home/opc/projects/joblens/joblens/web/static/fonts/public-sans.woff2") format("woff2");
+  font-weight: 100 900;
+  font-style: normal;
+}
+@font-face {
+  font-family: "Atkinson Hyperlegible Mono";
+  src: url("file:///home/opc/projects/joblens/joblens/web/static/fonts/atkinson-mono.woff2") format("woff2");
+  font-weight: 200 800;
+  font-style: normal;
+}
+html, body { margin: 0; padding: 0; }
+body { width: 1128px; height: 191px; overflow: hidden; }
+.cover {
+  position: relative;
+  box-sizing: border-box;
+  width: 1128px;
+  height: 191px;
+  background: #f6f7f9;
+  color: #14171c;
+  font-family: "Public Sans", sans-serif;
+  font-feature-settings: "tnum" 1;
+}
+.text {
+  position: absolute;
+  left: 330px;
+  right: 120px;
+  top: 0;
+  bottom: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+}
+h1 {
+  margin: 0;
+  font-weight: 700;
+  font-size: 32px;
+  line-height: 38px;
+  letter-spacing: -0.012em;
+  color: #14171c;
+}
+p {
+  margin: 12px 0 0;
+  font-weight: 400;
+  font-size: 18px;
+  line-height: 26px;
+  color: #3f4652;
+}
+.tok {
+  font-family: "Atkinson Hyperlegible Mono", monospace;
+  font-weight: 600;
+  font-size: 16px;
+  color: #2348c9;
+  background: #eaeffc;
+  border-radius: 4px;
+  padding: 1px 5px;
+  margin: 0 1px;
+}
+.url {
+  margin-top: 8px;
+  font-size: 16px;
+  line-height: 22px;
+  font-weight: 600;
+  color: #3f4652;
+}
+</style>
+</head>
+<body>
+<div class="cover">
+  <div class="text">
+    <h1>Every job board, ranked by<br>the lines in your resume.</h1>
+    <p>Upload your resume once. Every credited point cites the line that earned it <span class="tok">[L4]</span></p>
+    <p class="url">joblens.club</p>
+  </div>
+</div>
+</body>
+</html>

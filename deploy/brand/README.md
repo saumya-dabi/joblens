@@ -9,10 +9,10 @@ Optician Sans display + Atkinson Hyperlegible text.
 |---|---|---|---|---|
 | `logo-400.png` | 400 x 400 | 10,002 | LinkedIn company logo; general avatar | `docs/design/prototype/brand/logo-400.html` |
 | `ph-thumb-240.png` | 240 x 240 | 5,167 | Product Hunt thumbnail (mark only; PH crops to a rounded square) | `docs/design/prototype/brand/ph-thumb-240.html` |
-| `linkedin-banner-1128x191.png` | 1128 x 191 | 17,409 | LinkedIn company page banner | `docs/design/prototype/brand/linkedin-banner-1128x191.html` |
+| `linkedin-banner-1128x191.png` | 2256 x 382 (1128x191 @2x) | 34,776 | LinkedIn company page banner (v3, joblens.club; live 2026-11-04) | `docs/design/prototype/brand/linkedin-banner-1128x191.html` |
 | `og.png` | 1200 x 630 | 108,362 | Open Graph / Twitter card, v2 "Cited" (2026-10-31): the landing hero (headline + the fictional annotated specimen); identical copy of `joblens/web/static/og.png` (served via `static()` at `/static/og.png?v=...`) | the v2 landing `/`, captured by `capture_og.py` (see below) |
-| `ph-gallery-1-landing.png` | 1270 x 760 | 138,080 | Product Hunt gallery 1: landing hero | live `https://getjoblens.vercel.app/` |
-| `ph-gallery-2-feed.png` | 1270 x 760 | 139,827 | Product Hunt gallery 2: ranked feed (fictional demo persona Alex Rivera), first-visitor meter `3 of 3` | live `https://getjoblens.vercel.app/demo` -> `/p/42/feed`, recaptured 2026-10-31 07:4xZ |
+| `ph-gallery-1-landing.png` | 1270 x 760 | 138,080 | Product Hunt gallery 1: landing hero | live `https://joblens.club/` |
+| `ph-gallery-2-feed.png` | 1270 x 760 | 139,827 | Product Hunt gallery 2: ranked feed (fictional demo persona Alex Rivera), first-visitor meter `3 of 3` | live `https://joblens.club/demo` -> `/p/42/feed`, recaptured 2026-10-31 07:4xZ |
 | `ph-gallery-3-report.png` | 1270 x 760 | 191,816 | Product Hunt gallery 3: JD Fit report, requirement to evidence map with the first strong must-have traced to its resume line (fictional demo persona) | real report `/fit/{id}` rendered on the VM by a second instance of the API run from the working tree (`http://127.0.0.1:8731`; same DB, templates and CSS as the public site) |
 
 ## How they were made
