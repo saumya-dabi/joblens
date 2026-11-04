@@ -1106,6 +1106,21 @@
       closeFilterPanels(form, inside && form.contains(inside) ? inside : null, false);
     });
   });
+  // the all-filters sheet is aria-modal: Tab and Shift+Tab wrap inside it instead of reaching the page behind the scrim
+  document.addEventListener("keydown", function (e) {
+    if (e.key !== "Tab") return;
+    var form = document.querySelector("form.fbar.is-sheet");
+    var sheet = form && form.querySelector(".fbar-pills");
+    if (!sheet) return;
+    var items = Array.prototype.filter.call(
+      sheet.querySelectorAll('a[href], button, input, select, textarea, summary, [tabindex]:not([tabindex="-1"])'),
+      function (el) { return !el.disabled && el.getClientRects().length > 0; });
+    if (!items.length) return;
+    var first = items[0], last = items[items.length - 1], a = document.activeElement;
+    if (!sheet.contains(a)) { e.preventDefault(); first.focus(); }
+    else if (e.shiftKey && (a === first || a === sheet.querySelector(".fsheet-h"))) { e.preventDefault(); last.focus(); }
+    else if (!e.shiftKey && a === last) { e.preventDefault(); first.focus(); }
+  });
   document.addEventListener("keydown", function (e) {
     if (e.key !== "Escape") return;
     Array.prototype.forEach.call(document.querySelectorAll("form.fbar"), function (form) {

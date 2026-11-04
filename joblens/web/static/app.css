@@ -1604,11 +1604,12 @@ html:not(.js) .js-only, .fbar [hidden] { display: none !important; }
 /* ===== layout pass: review fixes (T6) ===== */
 /* the no-JS Apply at the end of the pill row (Remote only has no panel of its own) */
 .fp-apply { height: 36px; }
+@media (max-width: 600px), (pointer: coarse) { .fp-apply { height: 44px; min-height: 44px; } }
 /* the all-filters sheet is a modal dialog: the page behind it does not scroll */
 html:has(.fbar.is-sheet) { overflow: hidden; }
 @media (max-width: 360px) { .fopts-2 { columns: 1; } }
 /* phones, job page: a saved job's "Saved · Interview" button needs its own row, or Apply's label runs into it */
-@media (max-width: 600px) { .jobhead .actions:has(.btn-saved) { grid-template-columns: minmax(0, 1fr); } }
+@media (max-width: 600px) { .jobhead .actions:has(a.btn-saved) { grid-template-columns: minmax(0, 1fr); } }
 /* F2: a guest's sign-in note on the feed shares the feed's 1360 px edges */
 @media (min-width: 1061px) { .page-feed .wrap.rnotes { max-width: 1360px; } }
 /* ===== end layout pass: review fixes ===== */

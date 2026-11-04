@@ -238,8 +238,12 @@ def test_a_saved_jobs_actions_do_not_overlap_on_phones(client, chrome, tmp_path,
     """T6 review I2: "Saved · Interview" is wider than "Save"; sharing a row would squeeze Apply to ~170 px and wrap its
     label over three lines, so Apply takes its own full row and keeps one line."""
     html = client.get(_job_url(client)).text
-    html = re.sub(r'<(button|a) class="btn btn-secondary[^"]*"([^>]*)>Save</\1>',
-                  r'<a class="btn btn-secondary btn-saved" href="/tracker">Saved · Interview</a>', html, count=1)
+    html = re.sub(
+        r'<(button|a) class="btn btn-secondary[^"]*"([^>]*)>Save</\1>',
+        r'<a class="btn btn-secondary btn-saved" href="/tracker">Saved · Interview</a>',
+        html,
+        count=1,
+    )
     assert "btn-saved" in html
     f = page_file(html, tmp_path, f"saved-job-{w}.html")
     show(chrome, f, w, h, mobile=True, touch=True)
@@ -248,7 +252,24 @@ def test_a_saved_jobs_actions_do_not_overlap_on_phones(client, chrome, tmp_path,
       return [Math.round(b.left), Math.round(b.right), Math.round(b.top), c.scrollWidth <= c.clientWidth + 1,
               Math.round(b.height)]; }))()""")
     assert len(m) >= 2, m
-    (l1, r1, t1, fit1, h1), (l2, r2, t2, fit2, h2) = m[0], m[1]
+    (_l1, r1, t1, fit1, h1), (l2, _r2, t2, fit2, _h2) = m[0], m[1]
     assert fit1 and fit2, m
     assert r1 <= l2 or t2 > t1, m  # side by side without overlap, or stacked
     assert h1 <= 52, m  # Apply's label on one line
+
+
+def test_tab_stays_inside_the_open_filters_sheet(client, chrome, tmp_path):  # noqa: F811
+    """T6 re-review: the sheet is aria-modal while open, so Tab from its last control wraps to its first."""
+    f = page_file(_demo_feed(client), tmp_path, "trap.html")
+    show(chrome, f, 390, 844, mobile=True, touch=True)
+    m = chrome.eval("""(async () => {
+      document.querySelector('.fp-all').click();
+      await new Promise(r => setTimeout(r, 300));
+      const sheet = document.querySelector('.fbar-pills');
+      const close = document.querySelector('[data-fsheet-close]'); close.focus();
+      const ev = new KeyboardEvent('keydown', { key: 'Tab', bubbles: true, cancelable: true });
+      close.dispatchEvent(ev);
+      return { prevented: ev.defaultPrevented, inside: sheet.contains(document.activeElement),
+               role: sheet.getAttribute('role'), modal: sheet.getAttribute('aria-modal') };
+    })()""")
+    assert m == {"prevented": True, "inside": True, "role": "dialog", "modal": "true"}, m

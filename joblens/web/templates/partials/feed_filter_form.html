@@ -15,7 +15,7 @@
 {%- macro apply() %}<div class="fp-foot"><button class="btn btn-secondary btn-sm js-hide" type="submit">Apply</button><button class="btn btn-primary btn-sm js-only" type="button" data-fp-done>Done</button></div>{% endmacro -%}
 <form class="fbar" id="filters" method="get" action="/p/{{ profile_id }}/feed" aria-label="Filters"
       hx-get="/p/{{ profile_id }}/feed" hx-target="#results" hx-swap="outerHTML" hx-trigger="change, submit"
-      hx-push-url="true" hx-indicator="#results">
+      hx-push-url="true" hx-indicator="#results" hx-sync="this:replace">
   <button class="fp-all js-only" type="button" aria-expanded="false" aria-controls="fsheet">{{ icon("filter", cls="icon-sm") }}<span>Filters</span>{% include "partials/filter_count.html" %}</button>
   <div class="fbar-pills" id="fsheet" aria-labelledby="fsheet-h">
     <div class="fsheet-head"><h2 class="fsheet-h" id="fsheet-h" tabindex="-1">Filters</h2></div>
