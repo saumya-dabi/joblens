@@ -36,7 +36,7 @@ def _private_job(conn, owner: Owner) -> int:
 @pytest.fixture
 def world(tmp_path):
     settings = Settings(
-        PUBLIC_BASE_URL="https://getjoblens.vercel.app/",
+        PUBLIC_BASE_URL="https://joblens.club/",
         JOBLENS_DB_PATH=tmp_path / "idor.db",
         JOBLENS_LLM_ENABLED=False,
     )

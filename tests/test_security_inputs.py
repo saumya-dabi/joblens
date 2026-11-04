@@ -145,7 +145,7 @@ def test_docx_external_entities_not_resolved():
 
 def test_upload_api_bomb_is_422_not_500(tmp_path):
     settings = Settings(
-        PUBLIC_BASE_URL="https://getjoblens.vercel.app/",
+        PUBLIC_BASE_URL="https://joblens.club/",
         JOBLENS_DB_PATH=tmp_path / "u.db",
         JOBLENS_LLM_ENABLED=False,
     )

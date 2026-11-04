@@ -7,7 +7,7 @@ they end up only inside CloudFront (function code, origin custom header). Uses t
   python3 deploy/aws/cloudfront.py            # create/update function, create distribution if missing
   python3 deploy/aws/cloudfront.py --status   # print ids, domain and status
 
-The gate: Vercel rewrites https://getjoblens.vercel.app/<path> to https://<dist>.cloudfront.net/_o/<secret>/<path>.
+The gate: Vercel rewrites https://joblens.club/<path> to https://<dist>.cloudfront.net/_o/<secret>/<path>.
 The viewer-request function strips /_o/<secret> and forwards; any other request gets 403, so nobody can call
 CloudFront directly and forge X-Vercel-Forwarded-For (the app's client-IP source, DR-003).
 """

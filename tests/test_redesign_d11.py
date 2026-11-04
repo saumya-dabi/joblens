@@ -30,7 +30,7 @@ def _main(html: str) -> str:
 def _app(tmp_path, name: str = "d11.db"):
     get_settings.cache_clear()
     web_stats.clear()
-    settings = Settings(PUBLIC_BASE_URL="https://getjoblens.vercel.app/", JOBLENS_DB_PATH=tmp_path / name)
+    settings = Settings(PUBLIC_BASE_URL="https://joblens.club/", JOBLENS_DB_PATH=tmp_path / name)
     return create_app(settings)
 
 

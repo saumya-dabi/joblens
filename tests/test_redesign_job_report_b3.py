@@ -33,7 +33,7 @@ from tests.test_sample_feed import client  # noqa: F401 - pytest fixture
 ROOT = Path(__file__).resolve().parents[1]
 TEMPLATES = ROOT / "joblens" / "web" / "templates"
 STATIC = ROOT / "joblens" / "web" / "static"
-SETTINGS = SimpleNamespace(absolute_url=lambda p: "https://getjoblens.vercel.app" + p)
+SETTINGS = SimpleNamespace(absolute_url=lambda p: "https://joblens.club" + p)
 
 RESUME = """FICTIONAL synthetic test resume, not a real person
 Product Manager - Fictional Payments Co | Jan 2021 - Present

@@ -28,7 +28,7 @@ from joblens.profile.retention import purge_expired
 from joblens.profile.store import new_guest_session, now_utc, token_hash
 from joblens.userjobs.store import Owner, add_user_job, start_sync_run
 
-BASE = "https://getjoblens.vercel.app"
+BASE = "https://joblens.club"
 ENV_NAMES = [
     f"JOBLENS_{p}_CLIENT_{k}" for p in ("GOOGLE", "GITHUB", "LINKEDIN") for k in ("ID", "SECRET")
 ] + ["JOBLENS_SECRET_KEY"]

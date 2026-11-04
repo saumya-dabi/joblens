@@ -49,7 +49,7 @@ def _fake_home(tmp_path, monkeypatch) -> Path:
 
 def _settings(tmp_path: Path, key: str, db: str = "w.db") -> Settings:
     return Settings(
-        PUBLIC_BASE_URL="https://getjoblens.vercel.app/",
+        PUBLIC_BASE_URL="https://joblens.club/",
         JOBLENS_DB_PATH=tmp_path / db,
         JOBLENS_SECRET_KEY=key,
     )

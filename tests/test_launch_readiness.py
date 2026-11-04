@@ -27,7 +27,7 @@ from joblens.web import stats as web_stats
 from joblens.web import view
 from tests.test_match_retrieve import FakeEmbedder, make_db
 
-BASE = "https://getjoblens.vercel.app"
+BASE = "https://joblens.club"
 
 
 @pytest.fixture

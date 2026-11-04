@@ -81,7 +81,7 @@ def client(tmp_path, monkeypatch):
     D.limiter.reset()
     S.clear_cache()
     settings = Settings(
-        PUBLIC_BASE_URL="https://getjoblens.vercel.app/", JOBLENS_DB_PATH=db, JOBLENS_LLM_ENABLED=False
+        PUBLIC_BASE_URL="https://joblens.club/", JOBLENS_DB_PATH=db, JOBLENS_LLM_ENABLED=False
     )
     with TestClient(create_app(settings), base_url="https://testserver") as c:
         yield c

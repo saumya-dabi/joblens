@@ -199,9 +199,9 @@ def test_e2e_checks_mark_unreached_steps_and_console_errors():
 def test_e2e_refuses_remote_base_without_flag():
     assert v1._is_loopback("http://127.0.0.1:8799")
     assert v1._is_loopback("http://localhost:8799/")
-    assert not v1._is_loopback("https://getjoblens.vercel.app")
+    assert not v1._is_loopback("https://joblens.club")
     with pytest.raises(SystemExit):
-        v1.main(["https://getjoblens.vercel.app", "/nonexistent-v1-out", "--parts", "e2e"])
+        v1.main(["https://joblens.club", "/nonexistent-v1-out", "--parts", "e2e"])
 
 
 # ------------------------------------------------------------------------------------------------ fix round 1
@@ -306,9 +306,9 @@ def test_slice_copies_sources_without_notes_or_last_error(tmp_path):
     [
         ("http://127.0.0.1:8799", False, False, True),  # scratch: demo feed swept
         ("http://localhost:8799", False, True, False),  # --no-demo wins
-        ("https://getjoblens.vercel.app", False, False, False),  # remote: no guest profile left behind
-        ("https://getjoblens.vercel.app", True, False, True),  # remote with --allow-demo
-        ("https://getjoblens.vercel.app", True, True, False),
+        ("https://joblens.club", False, False, False),  # remote: no guest profile left behind
+        ("https://joblens.club", True, False, True),  # remote with --allow-demo
+        ("https://joblens.club", True, True, False),
     ],
 )
 def test_sweep_demo_choice(base, allow_demo, no_demo, want):

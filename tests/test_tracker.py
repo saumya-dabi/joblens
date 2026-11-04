@@ -154,7 +154,7 @@ def test_deleted_job_row_cascades_saved_rows(db):
 @pytest.fixture
 def client(tmp_path, monkeypatch):
     monkeypatch.setenv("JOBLENS_DB_PATH", str(tmp_path / "api.db"))
-    monkeypatch.setenv("PUBLIC_BASE_URL", "https://getjoblens.vercel.app/")
+    monkeypatch.setenv("PUBLIC_BASE_URL", "https://joblens.club/")
     get_settings.cache_clear()
     with TestClient(create_app(get_settings()), base_url="https://testserver") as c:
         conn = c.app.state.db

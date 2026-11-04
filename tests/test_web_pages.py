@@ -51,7 +51,7 @@ HX = {"HX-Request": "true"}
 @pytest.fixture
 def plain(tmp_path):
     web_stats.clear()
-    settings = Settings(PUBLIC_BASE_URL="https://getjoblens.vercel.app/", JOBLENS_DB_PATH=tmp_path / "w.db")
+    settings = Settings(PUBLIC_BASE_URL="https://joblens.club/", JOBLENS_DB_PATH=tmp_path / "w.db")
     with TestClient(create_app(settings), base_url="https://testserver") as c:
         yield c
 
@@ -71,7 +71,7 @@ def env(tmp_path, monkeypatch):
     A.clear_cache()
     web_stats.clear()
     settings = Settings(
-        PUBLIC_BASE_URL="https://getjoblens.vercel.app/", JOBLENS_DB_PATH=db, JOBLENS_LLM_ENABLED=False
+        PUBLIC_BASE_URL="https://joblens.club/", JOBLENS_DB_PATH=db, JOBLENS_LLM_ENABLED=False
     )
     with TestClient(create_app(settings), base_url="https://testserver") as client:
         conn = client.app.state.db
@@ -126,8 +126,8 @@ def test_public_pages_render(plain, path, text):
     assert text in r.text
     # shared layout: viewport, OpenGraph with absolute URLs from PUBLIC_BASE_URL, skip link, vendored assets
     assert '<meta name="viewport"' in r.text
-    assert 'property="og:image" content="https://getjoblens.vercel.app/static/og.png?v=' in r.text
-    assert f'property="og:url" content="https://getjoblens.vercel.app{path}"' in r.text
+    assert 'property="og:image" content="https://joblens.club/static/og.png?v=' in r.text
+    assert f'property="og:url" content="https://joblens.club{path}"' in r.text
     assert 'href="#main"' in r.text and "/static/htmx.min.js?v=" in r.text and "/static/app.css?v=" in r.text
 
 

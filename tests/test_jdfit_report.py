@@ -511,7 +511,7 @@ def test_nav_landing_and_sitemap_link_the_check_page(env):
     make_client, _ = env
     client, _, _ = make_client(FakeTailorGemini())
     assert 'href="/check"' in client.get("/").text
-    assert "https://getjoblens.vercel.app/check" in client.get("/sitemap.xml").text
+    assert "https://joblens.club/check" in client.get("/sitemap.xml").text
 
 
 def test_report_page_shows_the_free_check_meter(env):

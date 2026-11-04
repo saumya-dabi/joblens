@@ -342,7 +342,7 @@ def test_opengraph_only_on_clear_job_pages():
 @pytest.fixture
 def api(tmp_path):
     settings = Settings(
-        PUBLIC_BASE_URL="https://getjoblens.vercel.app",
+        PUBLIC_BASE_URL="https://joblens.club",
         JOBLENS_DB_PATH=tmp_path / "paste.db",
         JOBLENS_LLM_ENABLED=False,
     )
@@ -356,7 +356,7 @@ def api(tmp_path):
 
 
 def test_paste_requires_session(tmp_path):
-    settings = Settings(PUBLIC_BASE_URL="https://getjoblens.vercel.app", JOBLENS_DB_PATH=tmp_path / "p.db")
+    settings = Settings(PUBLIC_BASE_URL="https://joblens.club", JOBLENS_DB_PATH=tmp_path / "p.db")
     with TestClient(create_app(settings), base_url="https://testserver") as client:
         r = client.post("/api/paste", json={"url": "https://careers.fernbrook.example/jobs/x"})
         assert r.status_code == 401 and r.json()["error"] == "no_session"

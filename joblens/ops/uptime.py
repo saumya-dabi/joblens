@@ -1,6 +1,6 @@
 """Uptime check (P7), run every 5 minutes by joblens-uptime.timer.
 
-GET the public https://getjoblens.vercel.app/healthz and the local http://127.0.0.1:8710/healthz and log both.
+GET the public https://joblens.club/healthz and the local http://127.0.0.1:8710/healthz and log both.
 - Public fails 3 runs in a row while local is ok: restart joblens-tunnel (cloudflared lost its edge, or the quick
   tunnel was dropped); proxy-sync then deploys the new URL within ~2 minutes.
 - Local fails 3 runs in a row: restart joblens-api (systemd already restarts it if it crashes; this covers a hang).

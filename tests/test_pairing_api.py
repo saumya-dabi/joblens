@@ -37,7 +37,7 @@ EXT = "chrome-extension://abcdefghijklmnopabcdefghijklmnop"
 
 def make_app(tmp_path):
     settings = Settings(
-        PUBLIC_BASE_URL="https://getjoblens.vercel.app",
+        PUBLIC_BASE_URL="https://joblens.club",
         JOBLENS_DB_PATH=tmp_path / "pair.db",
         JOBLENS_LLM_ENABLED=False,
     )

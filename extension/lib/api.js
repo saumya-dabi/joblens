@@ -13,7 +13,7 @@
 })(typeof globalThis !== "undefined" ? globalThis : this, function () {
   "use strict";
 
-  const DEFAULT_BASE = "https://getjoblens.vercel.app";
+  const DEFAULT_BASE = "https://joblens.club";
   const BATCH = 100; // the server's per-call cap
 
   class ApiError extends Error {

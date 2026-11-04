@@ -1,4 +1,4 @@
-"""`joblens ops point-vercel`: point https://getjoblens.vercel.app at an origin by hand (Plan B, B11 cutover).
+"""`joblens ops point-vercel`: point https://joblens.club at an origin by hand (Plan B, B11 cutover).
 
 A thin wrapper around joblens.ops.vercel.deploy_rewrite with three targets:
 
@@ -213,7 +213,7 @@ def _run(target: str, *, origin: str | None = None, dry_run: bool = False) -> in
 def add_parser(ops_sub) -> None:
     p = ops_sub.add_parser(
         "point-vercel",
-        help="point getjoblens.vercel.app at an origin (B11 cutover); --oracle rolls back to the quick tunnel",
+        help="point joblens.club at an origin (B11 cutover); --oracle rolls back to the quick tunnel",
     )
     grp = p.add_mutually_exclusive_group(required=True)
     grp.add_argument(

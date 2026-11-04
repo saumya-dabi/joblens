@@ -82,7 +82,7 @@ def make_client_with_remote(
 ) -> Iterator[tuple[TestClient, FakeRemote]]:
     make_env(monkeypatch)
     db_path = tmp_path / "restore_test.db"
-    monkeypatch.setenv("JOBLENS_PUBLIC_BASE_URL", "https://getjoblens.vercel.app")
+    monkeypatch.setenv("JOBLENS_PUBLIC_BASE_URL", "https://joblens.club")
     monkeypatch.setenv("JOBLENS_DB_PATH", str(db_path))
     monkeypatch.setenv("JOBLENS_SECRET_KEY", FAKE_SECRET)
     monkeypatch.setenv("SUPABASE_DB_URL", SYNTHETIC_URL)
@@ -94,7 +94,7 @@ def make_client_with_remote(
     app = create_app(settings)
     app.state.supa_remote = remote
     app.state.supa_remote_factory = lambda: remote
-    with TestClient(app, base_url="https://getjoblens.vercel.app") as client:
+    with TestClient(app, base_url="https://joblens.club") as client:
         yield client, remote
 
 
@@ -109,7 +109,7 @@ def _supa_env(monkeypatch, tmp_path, *, restore: str | None) -> Settings:
         monkeypatch.setenv("JOBLENS_SUPA_RESTORE", restore)
     get_settings.cache_clear()
     return Settings(
-        PUBLIC_BASE_URL="https://getjoblens.vercel.app/",
+        PUBLIC_BASE_URL="https://joblens.club/",
         JOBLENS_DB_PATH=tmp_path / "t.db",
         JOBLENS_LLM_ENABLED="0",
     )

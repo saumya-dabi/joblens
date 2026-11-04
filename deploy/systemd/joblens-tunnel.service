@@ -8,7 +8,7 @@ Type=simple
 User=opc
 WorkingDirectory=/home/opc/projects/joblens
 # A quick tunnel gets a new random *.trycloudflare.com URL on every start; joblens-proxy-sync.timer reads it from
-# the log and repoints https://getjoblens.vercel.app. Output is appended (O_APPEND) so logrotate's copytruncate works.
+# the log and repoints https://joblens.club. Output is appended (O_APPEND) so logrotate's copytruncate works.
 ExecStart=/bin/bash -c 'exec /usr/local/bin/cloudflared tunnel --no-autoupdate --url http://127.0.0.1:8710 >> /home/opc/projects/joblens/logs/tunnel.log 2>&1'
 Restart=always
 RestartSec=5

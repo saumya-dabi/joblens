@@ -24,9 +24,7 @@ GOOGLE_COLOURS = ("#4285F4", "#34A853", "#FBBC05", "#EA4335")
 def _connect(tmp_path, **creds) -> str:
     get_settings.cache_clear()
     web_stats.clear()
-    settings = Settings(
-        PUBLIC_BASE_URL="https://getjoblens.vercel.app/", JOBLENS_DB_PATH=tmp_path / "c.db", **creds
-    )
+    settings = Settings(PUBLIC_BASE_URL="https://joblens.club/", JOBLENS_DB_PATH=tmp_path / "c.db", **creds)
     with TestClient(create_app(settings), base_url="https://testserver") as c:
         html = c.get("/connect").text
     get_settings.cache_clear()
@@ -37,9 +35,7 @@ def _dialog(tmp_path, **creds) -> str:
     """v3: the provider buttons live in the sign-in popup (on every guest page), no longer on the /connect card."""
     get_settings.cache_clear()
     web_stats.clear()
-    settings = Settings(
-        PUBLIC_BASE_URL="https://getjoblens.vercel.app/", JOBLENS_DB_PATH=tmp_path / "c.db", **creds
-    )
+    settings = Settings(PUBLIC_BASE_URL="https://joblens.club/", JOBLENS_DB_PATH=tmp_path / "c.db", **creds)
     with TestClient(create_app(settings), base_url="https://testserver") as c:
         html = c.get("/connect").text
     get_settings.cache_clear()
@@ -190,7 +186,7 @@ def test_start_ai_opt_out_comes_before_the_upload(tmp_path, chrome):  # noqa: F8
 
     get_settings.cache_clear()
     web_stats.clear()
-    settings = Settings(PUBLIC_BASE_URL="https://getjoblens.vercel.app/", JOBLENS_DB_PATH=tmp_path / "s.db")
+    settings = Settings(PUBLIC_BASE_URL="https://joblens.club/", JOBLENS_DB_PATH=tmp_path / "s.db")
     with TestClient(create_app(settings), base_url="https://testserver") as c:
         html = c.get("/start").text
     get_settings.cache_clear()

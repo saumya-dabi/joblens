@@ -16,7 +16,7 @@ def test_no_slash_redirect_leaks_host(client):
 
 def test_index_uses_public_base_url(client):
     r = client.get("/", headers={"host": "random.trycloudflare.com"})
-    assert "https://getjoblens.vercel.app/" in r.text
+    assert "https://joblens.club/" in r.text
     assert "trycloudflare" not in r.text
 
 

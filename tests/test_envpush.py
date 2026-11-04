@@ -353,7 +353,7 @@ def test_defaults_are_never_overridden_by_the_secrets_file(tmp_path):
             {**ALLOWED, "PUBLIC_BASE_URL": "https://elsewhere.example"}, envsync.DEFAULTS
         )
     )
-    assert parse_env(f)["PUBLIC_BASE_URL"] == "https://getjoblens.vercel.app"
+    assert parse_env(f)["PUBLIC_BASE_URL"] == "https://joblens.club"
 
 
 def test_render_does_not_depend_on_the_secrets_file_order():

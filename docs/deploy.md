@@ -1,9 +1,9 @@
 # Deploy (P7): systemd + Cloudflare quick tunnel + Vercel rewrite
 
-The app runs on this VM (Oracle free tier, arm64) and is public at **https://getjoblens.vercel.app** for $0 (DR-002).
+The app runs on this VM (Oracle free tier, arm64) and is public at **https://joblens.club** for $0 (DR-002).
 
 ```
-browser ──HTTPS──> Vercel edge (project `joblens`, prod domains getjoblens.vercel.app, joblens-azure.vercel.app)
+browser ──HTTPS──> Vercel edge (project `joblens`, domain joblens.club; www, joblens.club, joblens-azure 308 to it)
                     │  vercel.json: {"rewrites":[{"source":"/(.*)","destination":"https://<tunnel>/$1"}],
                     │                "headers":[X-Robots-Tag rules, see below]}   (joblens.ops.vercel.vercel_json)
                     ▼
@@ -39,7 +39,7 @@ browser ──HTTPS──> Vercel edge (project `joblens`, prod domains getjoble
   `/`, `/start`, `/connect`, `/privacy`, `/terms`, `/robots.txt`, `/sitemap.xml`; a test keeps it a superset of
   the sitemap) and `noindex` on every other path (feeds, `/p/`, `/saved`, `/tracker`, `/api/`, `/demo`, ...). The
   private pages also keep their `<meta name="robots" content="noindex">` and the robots.txt disallows. Check:
-  `curl -s -D - -o /dev/null https://getjoblens.vercel.app/ | grep -i robots` -> one `x-robots-tag: all`. The raw
+  `curl -s -D - -o /dev/null https://joblens.club/ | grep -i robots` -> one `x-robots-tag: all`. The raw
   `*.trycloudflare.com` URL still sends `none`, which is what we want for the bypass host.
 
 ## Units and timers
@@ -104,7 +104,7 @@ sudo systemctl enable --now joblens-proxy-sync.timer joblens-uptime.timer joblen
 ```bash
 systemctl status joblens-api joblens-tunnel --no-pager
 systemctl list-timers 'joblens-*' --no-pager
-curl -s https://getjoblens.vercel.app/healthz          # {"status":"ok","schema":8,...}
+curl -s https://joblens.club/healthz          # {"status":"ok","schema":8,...}
 curl -s localhost:8710/healthz
 
 journalctl -u joblens-api -f                           # JSON request logs

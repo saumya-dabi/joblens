@@ -39,7 +39,7 @@ def box() -> Fernet:
 @pytest.fixture
 def sync_settings(tmp_path) -> Settings:
     return Settings(
-        PUBLIC_BASE_URL="https://getjoblens.vercel.app/",
+        PUBLIC_BASE_URL="https://joblens.club/",
         JOBLENS_DB_PATH=tmp_path / "t.db",
         JOBLENS_SECRET_KEY=SYNTHETIC_SECRET,
         SUPABASE_DB_URL=SYNTHETIC_URL,
@@ -49,9 +49,7 @@ def sync_settings(tmp_path) -> Settings:
 
 def _sealed(remote: FakeRemote) -> FakeRemote:
     """The key canary as `joblens supa migrate` writes it: the worker refuses to start without one (AF3 fix round 1)."""
-    box = crypto.box(
-        Settings(PUBLIC_BASE_URL="https://getjoblens.vercel.app/", JOBLENS_SECRET_KEY=SYNTHETIC_SECRET)
-    )
+    box = crypto.box(Settings(PUBLIC_BASE_URL="https://joblens.club/", JOBLENS_SECRET_KEY=SYNTHETIC_SECRET))
     assert box is not None
     canary.seal_canary(remote, box)
     return remote
@@ -59,7 +57,7 @@ def _sealed(remote: FakeRemote) -> FakeRemote:
 
 def test_worker_refuses_without_secret(tmp_path):
     settings = Settings(
-        PUBLIC_BASE_URL="https://getjoblens.vercel.app/",
+        PUBLIC_BASE_URL="https://joblens.club/",
         JOBLENS_DB_PATH=tmp_path / "t.db",
         JOBLENS_SECRET_KEY=None,
         SUPABASE_DB_URL=SYNTHETIC_URL,
@@ -72,7 +70,7 @@ def test_worker_refuses_without_secret(tmp_path):
 
 def test_worker_refuses_without_sync_dsn(tmp_path):
     settings = Settings(
-        PUBLIC_BASE_URL="https://getjoblens.vercel.app/",
+        PUBLIC_BASE_URL="https://joblens.club/",
         JOBLENS_DB_PATH=tmp_path / "t.db",
         JOBLENS_SECRET_KEY=SYNTHETIC_SECRET,
         SUPABASE_DB_URL=None,
@@ -227,7 +225,7 @@ def test_worker_heartbeat_cadence(sync_settings):
 
 def test_health_block_shape_disabled(tmp_path):
     settings = Settings(
-        PUBLIC_BASE_URL="https://getjoblens.vercel.app/",
+        PUBLIC_BASE_URL="https://joblens.club/",
         JOBLENS_DB_PATH=tmp_path / "t.db",
         JOBLENS_SECRET_KEY=None,
     )
@@ -310,14 +308,14 @@ def test_health_stale_last_ok_is_not_enabled(sync_settings):
 
 def test_health_recent_ok_without_config_is_not_enabled(tmp_path):
     """A leftover last_ok_at on a box whose worker config was removed is not "running"."""
-    settings = Settings(PUBLIC_BASE_URL="https://getjoblens.vercel.app/", JOBLENS_DB_PATH=tmp_path / "t.db")
+    settings = Settings(PUBLIC_BASE_URL="https://joblens.club/", JOBLENS_DB_PATH=tmp_path / "t.db")
     supa = _probe_supa(settings, datetime.now(UTC).isoformat())
     assert (supa["enabled"], supa["configured"]) == (False, False)
 
 
 def test_health_reports_restore_flag(tmp_path):
     settings = Settings(
-        PUBLIC_BASE_URL="https://getjoblens.vercel.app/",
+        PUBLIC_BASE_URL="https://joblens.club/",
         JOBLENS_DB_PATH=tmp_path / "t.db",
         JOBLENS_SECRET_KEY=SYNTHETIC_SECRET,
         SUPABASE_DB_URL=SYNTHETIC_URL,

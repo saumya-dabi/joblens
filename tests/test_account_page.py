@@ -23,7 +23,7 @@ from joblens.main import create_app
 from joblens.profile.store import new_guest_session
 from joblens.supa.config import PLACEHOLDER
 
-BASE = "https://getjoblens.vercel.app/"
+BASE = "https://joblens.club/"
 EMAIL = "asha.fictional@example.org"  # fictional
 
 

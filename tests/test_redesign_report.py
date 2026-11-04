@@ -163,7 +163,7 @@ def test_states_generating_fallback_error_and_limit():
 
 
 def _job_page(**job) -> str:
-    settings = SimpleNamespace(absolute_url=lambda p: "https://getjoblens.vercel.app" + p)
+    settings = SimpleNamespace(absolute_url=lambda p: "https://joblens.club" + p)
     base = {
         "id": 7, "title": "Fictional PM", "company_name": "Fictional Co", "location_raw": "Pune", "workplace": "remote",
         "sources": [], "visible": True, "closed_at": None, "description_text": "FICTIONAL posting.",
@@ -326,7 +326,7 @@ def test_fit_report_full_page_renders_with_sources():
         "company": "Fictional Co",
         "status": "done",
     }
-    settings = SimpleNamespace(absolute_url=lambda p: "https://getjoblens.vercel.app" + p)
+    settings = SimpleNamespace(absolute_url=lambda p: "https://joblens.club" + p)
     html = templates.env.get_template("fit_report.html").render(
         start=False,
         rep=rep,

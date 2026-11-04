@@ -114,7 +114,7 @@ the first feed in under 60 s from upload.
 
 ## P6 Accounts and per-user sync (see DR-001)
 - Sign-in with Google, GitHub and LinkedIn (OIDC) through OAuth. Each provider is enabled once its keys exist.
-  Guest mode always works. Callback contract: `https://getjoblens.vercel.app/auth/callback/{google|github|linkedin}`.
+  Guest mode always works. Callback contract: `https://joblens.club/auth/callback/{google|github|linkedin}`.
 - Gmail job-alert sync (Google OAuth, gmail.readonly, testing mode), with parsers for at least 6 senders (LinkedIn,
   Naukri, Indeed, Glassdoor, Wellfound, and Instahyre, foundit or others). The parsed jobs become the user's private
   jobs and merge into their feed.
@@ -129,7 +129,7 @@ their fixture tests, the extension's content scripts pass fixture tests on saved
 ## P7 Deploy
 - systemd units for the API, ingestion timers, the tunnel and the Vercel proxy-sync timer, with MemoryMax limits,
   restart policies, log rotation and an uptime check.
-- The stable URL https://getjoblens.vercel.app (Vercel project `joblens`) uses an external rewrite to the current tunnel
+- The stable URL https://joblens.club (Vercel project `joblens`) uses an external rewrite to the current tunnel
   and is redeployed only when the tunnel URL changes.
 
 Acceptance: from the public URL, a fresh browser completes upload, feed, detail and save (as a guest) with no errors.

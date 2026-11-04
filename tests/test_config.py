@@ -6,13 +6,13 @@ from joblens.config import Settings
 
 
 def test_absolute_url_from_public_base(tmp_path):
-    s = Settings(PUBLIC_BASE_URL="https://getjoblens.vercel.app/", JOBLENS_DB_PATH=tmp_path / "x.db")
-    assert s.absolute_url("/auth/callback/google") == "https://getjoblens.vercel.app/auth/callback/google"
+    s = Settings(PUBLIC_BASE_URL="https://joblens.club/", JOBLENS_DB_PATH=tmp_path / "x.db")
+    assert s.absolute_url("/auth/callback/google") == "https://joblens.club/auth/callback/google"
 
 
 def test_rejects_relative_base(tmp_path):
     with pytest.raises(ValueError):
-        Settings(PUBLIC_BASE_URL="getjoblens.vercel.app", JOBLENS_DB_PATH=tmp_path / "x.db")
+        Settings(PUBLIC_BASE_URL="joblens.club", JOBLENS_DB_PATH=tmp_path / "x.db")
 
 
 def test_env_overrides(monkeypatch, tmp_path):

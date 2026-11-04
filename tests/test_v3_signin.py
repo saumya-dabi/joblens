@@ -63,7 +63,7 @@ def guest(tmp_path, monkeypatch):
     A.clear_cache()
     web_stats.clear()
     settings = Settings(
-        PUBLIC_BASE_URL="https://getjoblens.vercel.app/",
+        PUBLIC_BASE_URL="https://joblens.club/",
         JOBLENS_DB_PATH=db,
         JOBLENS_LLM_ENABLED=False,
         **KEYS,

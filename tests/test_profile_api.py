@@ -72,7 +72,7 @@ def _reset():
 
 def make_client(tmp_path, fake: FakeLLM | None = None, **settings_kw):
     settings = Settings(
-        PUBLIC_BASE_URL="https://getjoblens.vercel.app", JOBLENS_DB_PATH=tmp_path / "api.db", **settings_kw
+        PUBLIC_BASE_URL="https://joblens.club", JOBLENS_DB_PATH=tmp_path / "api.db", **settings_kw
     )
     app = create_app(settings)
     fake = fake or FakeLLM()

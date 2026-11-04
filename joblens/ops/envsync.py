@@ -32,7 +32,7 @@ ENV_PATH = PROJECT_ROOT / ".env"
 SECRETS_PATH = Path(os.environ.get("JOBLENS_SECRETS_FILE", Path.home() / ".hermes" / ".env"))
 
 DEFAULTS = {
-    "PUBLIC_BASE_URL": "https://getjoblens.vercel.app",
+    "PUBLIC_BASE_URL": "https://joblens.club",
     "JOBLENS_PORT": "8710",
     "JOBLENS_LOG_LEVEL": "INFO",
     "JOBLENS_LLM_ENABLED": "1",

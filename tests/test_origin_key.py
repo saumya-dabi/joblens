@@ -22,7 +22,7 @@ PATHS = ("/", "/api/auth/providers", "/healthz")  # a page, an API route, the he
 
 def _client(tmp_path, origin_key, peer=CLOUDFRONT) -> TestClient:
     settings = Settings(
-        PUBLIC_BASE_URL="https://getjoblens.vercel.app/",
+        PUBLIC_BASE_URL="https://joblens.club/",
         JOBLENS_DB_PATH=tmp_path / "origin.db",
         JOBLENS_LLM_ENABLED=False,
         JOBLENS_ORIGIN_KEY=origin_key,

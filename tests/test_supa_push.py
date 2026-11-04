@@ -309,7 +309,7 @@ def test_poison_row_is_retried_then_dead_lettered(local_conn: sqlite3.Connection
     assert dead_at and queued_at
     assert local_conn.execute("SELECT count(*) FROM sync_outbox;").fetchone()[0] == 0
 
-    settings = Settings(PUBLIC_BASE_URL="https://getjoblens.vercel.app/", JOBLENS_DB_PATH=":memory:")
+    settings = Settings(PUBLIC_BASE_URL="https://joblens.club/", JOBLENS_DB_PATH=":memory:")
     probe = HealthProbe(":memory:", shared=local_conn, settings=settings)
     assert probe.check().supa["dead"] == 1
 
@@ -585,7 +585,7 @@ def test_identity_conflict_counts_in_healthz(tmp_path, box: Fernet):
     from joblens.config import Settings
     from joblens.health import HealthProbe
 
-    settings = Settings(PUBLIC_BASE_URL="https://getjoblens.vercel.app/", JOBLENS_DB_PATH=tmp_path / "h.db")
+    settings = Settings(PUBLIC_BASE_URL="https://joblens.club/", JOBLENS_DB_PATH=tmp_path / "h.db")
     conn = connect(settings.db_path)
     migrate(conn)
     conn.execute(

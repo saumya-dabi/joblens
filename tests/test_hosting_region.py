@@ -15,7 +15,7 @@ AWS_COPY = "Amazon Web Services"
 
 
 def _privacy(tmp_path, **env) -> str:
-    s = Settings(PUBLIC_BASE_URL="https://getjoblens.vercel.app", JOBLENS_DB_PATH=tmp_path / "t.db", **env)
+    s = Settings(PUBLIC_BASE_URL="https://joblens.club", JOBLENS_DB_PATH=tmp_path / "t.db", **env)
     with TestClient(create_app(s)) as c:
         r = c.get("/privacy")
     assert r.status_code == 200
@@ -72,7 +72,7 @@ def test_every_template_sees_hosting_region(tmp_path):
         return real(request, name, ctx, status_code=status_code)
 
     s = Settings(
-        PUBLIC_BASE_URL="https://getjoblens.vercel.app",
+        PUBLIC_BASE_URL="https://joblens.club",
         JOBLENS_DB_PATH=tmp_path / "t.db",
         JOBLENS_HOSTING_REGION="aws-mumbai",
     )

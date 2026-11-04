@@ -23,7 +23,7 @@ from joblens.main import create_app
 
 @pytest.fixture
 def app_db(tmp_path):
-    settings = Settings(PUBLIC_BASE_URL="https://getjoblens.vercel.app/", JOBLENS_DB_PATH=tmp_path / "t.db")
+    settings = Settings(PUBLIC_BASE_URL="https://joblens.club/", JOBLENS_DB_PATH=tmp_path / "t.db")
     app = create_app(settings)
     with TestClient(app) as client:
         yield app, client, tmp_path / "t.db"

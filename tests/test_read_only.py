@@ -36,7 +36,7 @@ READS = ["/", "/start", "/api/auth/providers", "/healthz"]
 
 def _client(tmp_path, read_only, origin_key=None, peer=("testclient", 50000)) -> TestClient:
     settings = Settings(
-        PUBLIC_BASE_URL="https://getjoblens.vercel.app/",
+        PUBLIC_BASE_URL="https://joblens.club/",
         JOBLENS_DB_PATH=tmp_path / "ro.db",
         JOBLENS_LLM_ENABLED=False,
         JOBLENS_READ_ONLY=read_only,

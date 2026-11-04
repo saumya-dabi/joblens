@@ -105,7 +105,7 @@ Redeploying through the REST API switches production in about 6 s.
 7. The proxy-sync timer redeploys through the Vercel REST API after cloudflared logs "Registered tunnel connection".
 8. Once P7 switches production, the Vercel project holds only `vercel.json`, because static files shadow the rewrite.
 
-## DR-003: OAuth callback contract (FIXED)
+## DR-003: OAuth callback contract (FIXED; host superseded by DR-025)
 The callback is `https://getjoblens.vercel.app/auth/callback/{provider}` for google, github and linkedin. The app builds
 every absolute URL from PUBLIC_BASE_URL, never from the request's Host header. S4 confirmed this is required: the
 origin sees `Host: <tunnel>.trycloudflare.com`.
@@ -458,3 +458,22 @@ Huntr; aperture mark collides with Google Lens; its signature is motion, not evi
 Evidence: `docs/design/DIRECTION-2.md`, `docs/design/RESEARCH-2.md`. Owner (Saumya) approved 2026-10-31. Shipped on
 the landing in Plan D Task D3 (wave 1). Tests: `tests/test_redesign_shell.py::test_landing_is_the_cited_hero_with_an_annotated_fictional_specimen`,
 `::test_landing_counts_come_from_the_stats_context`, `tests/test_redesign_v2_shell.py` (macro contracts).
+
+## DR-025: Public address is https://joblens.club (FIXED, 2026-11-04, owner decision)
+**Context.** Saumya bought `joblens.club` (registrar GoDaddy, DNS at GoDaddy: apex A record and `www` CNAME to Vercel)
+on launch day and attached it to the Vercel project `joblens`. Free launch directories (SaaSHub, Uneed, StartupBase)
+refuse `*.vercel.app` addresses, and one owned address is easier to trust and remember.
+
+**Decision.**
+- `https://joblens.club` is the one public address. `PUBLIC_BASE_URL` is `https://joblens.club` (envsync DEFAULTS,
+  pushed to EC2 by `joblens.ops.envpush`), so canonical, og, sitemap and robots URLs, the OAuth callbacks
+  (`https://joblens.club/auth/callback/{google|github|linkedin}`) and the CSRF origin all use it. DR-003's rule is
+  unchanged: absolute URLs come from PUBLIC_BASE_URL only, never from the Host header.
+- `www.joblens.club`, `getjoblens.vercel.app` and `joblens-azure.vercel.app` answer 308 to the same path and query on
+  `https://joblens.club` (Vercel domain redirects). Links already shared on Product Hunt, LinkedIn and launch
+  directories keep working, and search engines move the old address's standing to the new one.
+- The OAuth apps keep the old callback URLs registered as well, so a rollback to the old address needs no provider
+  change.
+- Browser extension 0.1.1: default URL and host permission move to `https://joblens.club`.
+- Session cookies are host-only, so sessions do not carry over from the old address: signed-in users sign in once
+  more (their data is the same account), and guest sessions started there end.

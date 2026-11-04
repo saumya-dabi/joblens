@@ -327,7 +327,7 @@ def test_runbook_rollback_puts_oracle_read_only_first_and_clears_it_only_after_t
     assert restart < at("joblens-tunnel") < oracle  # read-only API is up before any public traffic
     post_503 = [i for i, c in enumerate(cmds) if "-X POST" in c and "503" in c]
     assert post_503 and joined.index(cmds[post_503[0]]) < oracle  # read-only proven before Vercel points back
-    assert any("-X POST" in c and "getjoblens.vercel.app" in c and "503" in c for c in cmds)
+    assert any("-X POST" in c and "joblens.club" in c and "503" in c for c in cmds)
     applies = [c for c in cmds if "copy_back_users.py" in c and "--apply" in c]
     assert len(applies) == 1 and "--cutover-at" in applies[0]
     apply = joined.index(applies[0])

@@ -15,7 +15,7 @@ Full documentation: [`docs/extension.md`](../docs/extension.md).
 1. On JobLens, go to **Connect**, then **Browser extension**, to get a one-time code (`ABCD-2345`, valid for
    10 minutes).
 2. In the extension popup, enter the code and click **Pair**. To use a different JobLens server, change the URL
-   under **Settings** first. The default is `https://getjoblens.vercel.app`.
+   under **Settings** first. The default is `https://joblens.club`.
 
 ## Sync
 

@@ -16,7 +16,7 @@ PROJECT_ROOT = Path(__file__).resolve().parent.parent.parent  # no joblens.confi
 
 LOG_DIR = Path(os.environ.get("JOBLENS_OPS_LOG_DIR", PROJECT_ROOT / "logs"))
 STATE_DIR = Path(os.environ.get("JOBLENS_OPS_STATE_DIR", PROJECT_ROOT / ".cache" / "ops"))
-PUBLIC_URL = os.environ.get("PUBLIC_BASE_URL", "https://getjoblens.vercel.app").rstrip("/")
+PUBLIC_URL = os.environ.get("PUBLIC_BASE_URL", "https://joblens.club").rstrip("/")
 LOCAL_URL = f"http://127.0.0.1:{os.environ.get('JOBLENS_PORT', '8710')}"
 
 

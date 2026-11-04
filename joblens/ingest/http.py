@@ -27,7 +27,7 @@ import httpx
 
 log = logging.getLogger("joblens.http")
 
-BOT_UA = "JobLensBot/0.1 (+https://getjoblens.vercel.app)"
+BOT_UA = "JobLensBot/0.1 (+https://joblens.club)"
 BROWSER_UA = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0.0.0 Safari/537.36"
 
 # Multi-tenant domains: (host suffix, labels kept in the rate key, seconds between request starts on that key).

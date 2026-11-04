@@ -25,7 +25,7 @@ import urllib.request
 from websockets.sync.client import connect
 
 CHROME = os.path.expanduser("~/.cache/ms-playwright/chromium-1243/chrome-linux-arm64/chrome")
-BASE = "https://getjoblens.vercel.app"
+BASE = "https://joblens.club"
 OUT = sys.argv[1]
 REPORT = len(sys.argv) == 5 and sys.argv[2] == "report"
 if REPORT:

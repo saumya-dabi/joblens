@@ -1,4 +1,4 @@
-"""`joblens ops point-vercel` (Plan B, B11): one command to point https://getjoblens.vercel.app at CloudFront and one to
+"""`joblens ops point-vercel` (Plan B, B11): one command to point https://joblens.club at CloudFront and one to
 roll it back to the Oracle quick tunnel. A thin wrapper around joblens.ops.vercel.deploy_rewrite (mocked here: no
 network). The CloudFront origin carries the gate's path secret (/_o/<secret>), which must never reach stdout, stderr
 or the ops log."""

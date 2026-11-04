@@ -15,7 +15,7 @@ from joblens.config import Settings
 from joblens.main import client_ip, create_app
 
 TEMPLATES = Path(__file__).resolve().parent.parent / "joblens" / "web" / "templates"
-BASE = "https://getjoblens.vercel.app"
+BASE = "https://joblens.club"
 
 
 @pytest.fixture
@@ -87,7 +87,7 @@ def test_csrf_cross_site_form_post_refused(client):
         {"Origin": "null"},
         {"Sec-Fetch-Site": "cross-site"},
         {"Sec-Fetch-Site": "same-site", "Origin": "https://other.vercel.app"},
-        {"Origin": "https://getjoblens.vercel.app.evil.example"},
+        {"Origin": "https://joblens.club.evil.example"},
     ):
         r = client.post("/delete", headers=headers)
         assert r.status_code == 403, headers

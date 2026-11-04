@@ -1,4 +1,4 @@
-"""Keep https://getjoblens.vercel.app pointed at the current Cloudflare quick tunnel (P7, DR-002).
+"""Keep https://joblens.club pointed at the current Cloudflare quick tunnel (P7, DR-002).
 
 Run every 2 minutes by joblens-proxy-sync.timer:
 1. Read the newest trycloudflare URL from logs/tunnel.log (then tunnel.log.1 after a rotation).

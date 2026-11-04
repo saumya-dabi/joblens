@@ -95,9 +95,7 @@ def _ops_env(tmp_path, monkeypatch, restart_ok=True):
 
     monkeypatch.setattr(uptime, "restart", fake_restart)
     env = tmp_path / ".env"
-    env.write_text(
-        "PUBLIC_BASE_URL=https://getjoblens.vercel.app\nJOBLENS_SECRET_KEY=" + "k" * 40 + "\nCUSTOM=1\n"
-    )
+    env.write_text("PUBLIC_BASE_URL=https://joblens.club\nJOBLENS_SECRET_KEY=" + "k" * 40 + "\nCUSTOM=1\n")
     secrets_file = tmp_path / "secrets.env"
     secrets_file.write_text("UNRELATED_TOKEN=zzz\n")
     return env, secrets_file, calls
@@ -193,5 +191,5 @@ def test_sync_env_script_uses_shared_merge(tmp_path):
     secrets_file.write_text(f"OPENROUTER_API_KEY={FAKE_SECRET}\n")
     res = mod.sync(env, secrets_file)
     assert "OPENROUTER_API_KEY" in res["added"] and "JOBLENS_SECRET_KEY" in res["added"]
-    assert mod.parse_env(env)["PUBLIC_BASE_URL"] == "https://getjoblens.vercel.app"
+    assert mod.parse_env(env)["PUBLIC_BASE_URL"] == "https://joblens.club"
     assert len(mod.parse_env(env)["JOBLENS_SECRET_KEY"]) >= 32

@@ -72,7 +72,7 @@ def _no_ambient_origin_key(monkeypatch):
 
 @pytest.fixture
 def settings(tmp_path):
-    return Settings(PUBLIC_BASE_URL="https://getjoblens.vercel.app/", JOBLENS_DB_PATH=tmp_path / "t.db")
+    return Settings(PUBLIC_BASE_URL="https://joblens.club/", JOBLENS_DB_PATH=tmp_path / "t.db")
 
 
 @pytest.fixture

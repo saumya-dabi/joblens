@@ -351,7 +351,7 @@ def test_restore_all_refuses_on_a_canary_mismatch(tmp_path, box: Fernet, other_b
 
 def _settings(tmp_path, key: str, db: str = "w.db") -> Settings:
     return Settings(
-        PUBLIC_BASE_URL="https://getjoblens.vercel.app/",
+        PUBLIC_BASE_URL="https://joblens.club/",
         JOBLENS_DB_PATH=tmp_path / db,
         JOBLENS_SECRET_KEY=key,
     )

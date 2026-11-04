@@ -3,8 +3,8 @@
 **Every job board, one lens.** Upload a resume once. JobLens pulls jobs from public job boards, company career pages
 and your own job alerts, then ranks them by fit, with the resume line behind every point of the score.
 
-- Live: https://getjoblens.vercel.app (one Oracle free-tier VM behind a Cloudflare quick tunnel and a Vercel rewrite,
-  [docs/deploy.md](docs/deploy.md))
+- Live: https://joblens.club (AWS EC2 Mumbai behind CloudFront and a Vercel rewrite; the old joblens.club
+  address 308-redirects here, DR-025, [docs/cutover-runbook.md](docs/cutover-runbook.md))
 - Code: https://github.com/saumya-dabi/joblens (MIT)
 - Docs index: [docs/README.md](docs/README.md)
 
@@ -244,7 +244,7 @@ honest posting dates, so the served 45-day index is the one the product shows.
   Vercel project: vercel.json external rewrite /(.*) -> tunnel; redeployed when the tunnel URL changes
           |
           v
-  Browser at https://getjoblens.vercel.app (polling, no SSE, every request < 120 s)
+  Browser at https://joblens.club (polling, no SSE, every request < 120 s)
 ```
 
 The rules this layout imposes on the app (DR-002, from spike S4): absolute URLs only from `PUBLIC_BASE_URL`,
@@ -285,7 +285,7 @@ Settings (environment or `.env`):
 
 | Variable | Effect |
 |---|---|
-| `PUBLIC_BASE_URL` | Base for every absolute URL (default `https://getjoblens.vercel.app`) |
+| `PUBLIC_BASE_URL` | Base for every absolute URL (default `https://joblens.club`) |
 | `JOBLENS_DB_PATH`, `JOBLENS_PORT` | Database file (default `data/joblens.db`) and port (default 8710) |
 | `JOBLENS_LLM_ENABLED=0` | Turns every LLM call off (rules profile and match scores only) |
 | `JOBLENS_LLM_MODELS`, `GEMINI_API_KEY`, `OPENROUTER_API_KEY`, `OMNIROUTE_API_KEY` | The free model chain (`provider:model`, comma-separated; OpenRouter entries must end in `:free`) and its keys |

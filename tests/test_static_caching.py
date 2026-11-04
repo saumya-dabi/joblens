@@ -23,7 +23,7 @@ STATIC = WEB / "static"
 @pytest.fixture
 def client(tmp_path):
     web_stats.clear()
-    settings = Settings(PUBLIC_BASE_URL="https://getjoblens.vercel.app/", JOBLENS_DB_PATH=tmp_path / "s.db")
+    settings = Settings(PUBLIC_BASE_URL="https://joblens.club/", JOBLENS_DB_PATH=tmp_path / "s.db")
     with TestClient(create_app(settings), base_url="https://testserver") as c:
         yield c
 

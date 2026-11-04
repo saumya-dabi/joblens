@@ -18,7 +18,7 @@ class Settings(BaseSettings):
     model_config = SettingsConfigDict(env_file=".env", env_file_encoding="utf-8", extra="ignore")
 
     public_base_url: str = Field(
-        default="https://getjoblens.vercel.app",
+        default="https://joblens.club",
         validation_alias=AliasChoices("PUBLIC_BASE_URL", "JOBLENS_PUBLIC_BASE_URL"),
     )
     db_path: Path = Field(default=PROJECT_ROOT / "data" / "joblens.db", validation_alias="JOBLENS_DB_PATH")

@@ -8,7 +8,7 @@ same feed on any device, and Gmail job-alert sync.
 
 ## What the operator has to set up
 
-Every absolute URL comes from `PUBLIC_BASE_URL` (DR-003), production `https://getjoblens.vercel.app`. Put each value in the
+Every absolute URL comes from `PUBLIC_BASE_URL` (DR-003), production `https://joblens.club`. Put each value in the
 server environment (the operator's secrets file, copied into the project `.env` by `scripts/sync_env.py`; never paste
 keys in chat). On the deployed VM the proxy-sync timer notices a new or changed key within ~2 minutes, copies it
 into `.env` and restarts the API ([deploy.md](deploy.md)). A provider switches on once both its id and secret
@@ -26,26 +26,26 @@ The API reads these from its process environment (or a `.env` file in the workin
 
 ### Google (sign-in + Gmail)
 1. console.cloud.google.com, new project "JobLens". APIs & Services, Library: enable **Gmail API**.
-2. OAuth consent screen: External, app name JobLens, support email, authorized domain `getjoblens.vercel.app`.
+2. OAuth consent screen: External, app name JobLens, support email, authorized domain `joblens.club` (DR-025).
    Scopes: `openid`, `.../auth/userinfo.email`, `.../auth/userinfo.profile`, `.../auth/gmail.readonly`.
    Publishing status **Testing**; add each tester's Google address under Test users (gmail.readonly is a
    restricted scope; testing mode allows up to 100 test users without Google's security review; refresh tokens
    issued in testing mode expire after 7 days, after which the user clicks "Connect Gmail" again).
 3. Credentials, Create credentials, OAuth client ID, type **Web application**.
-   Authorized redirect URI: `https://getjoblens.vercel.app/auth/callback/google`.
+   Authorized redirect URI: `https://joblens.club/auth/callback/google`.
 4. Save the client id and secret as `JOBLENS_GOOGLE_CLIENT_ID` / `JOBLENS_GOOGLE_CLIENT_SECRET`.
 
 ### GitHub
 1. github.com/settings/developers, OAuth Apps, New OAuth App.
-2. Homepage URL `https://getjoblens.vercel.app`; Authorization callback URL
-   `https://getjoblens.vercel.app/auth/callback/github`.
+2. Homepage URL `https://joblens.club`; Authorization callback URL
+   `https://joblens.club/auth/callback/github`.
 3. Generate a client secret; save `JOBLENS_GITHUB_CLIENT_ID` / `JOBLENS_GITHUB_CLIENT_SECRET`.
    Scopes requested: `read:user user:email`.
 
 ### LinkedIn
 1. linkedin.com/developers/apps, Create app (needs a LinkedIn company page; any page you admin works).
 2. Products: add **Sign In with LinkedIn using OpenID Connect** (self-serve).
-3. Auth tab: Authorized redirect URL `https://getjoblens.vercel.app/auth/callback/linkedin`.
+3. Auth tab: Authorized redirect URL `https://joblens.club/auth/callback/linkedin`.
 4. Save `JOBLENS_LINKEDIN_CLIENT_ID` / `JOBLENS_LINKEDIN_CLIENT_SECRET`. Scopes requested: `openid profile email`.
    Identity only: LinkedIn offers no API for job recommendations (DR-001).
 

@@ -187,7 +187,7 @@ def test_url_helpers():
 @pytest.fixture
 def api(tmp_path):
     settings = Settings(
-        PUBLIC_BASE_URL="https://getjoblens.vercel.app",
+        PUBLIC_BASE_URL="https://joblens.club",
         JOBLENS_DB_PATH=tmp_path / "alerts.db",
         JOBLENS_LLM_ENABLED=False,
     )

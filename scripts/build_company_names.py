@@ -34,7 +34,7 @@ sys.path.insert(0, str(ROOT))
 
 from joblens.ingest.seeds import NAMES_FILE, SEED_DIR, load_seeds  # noqa: E402
 
-UA = "JobLensBot/0.1 (+https://getjoblens.vercel.app)"
+UA = "JobLensBot/0.1 (+https://joblens.club)"
 HEADER = (
     "# ats\tslug\tname - company display names from each board's own hosted page "
     "(jobs.lever.co/<slug> <title>, jobs.ashbyhq.com/<slug> organization.name), built by "

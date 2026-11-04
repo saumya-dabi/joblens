@@ -8,7 +8,7 @@ from __future__ import annotations
 import httpx
 
 TIMEOUT_S = 10.0
-USER_AGENT = "JobLens/0.1 (+https://getjoblens.vercel.app)"
+USER_AGENT = "JobLens/0.1 (+https://joblens.club)"
 
 _transport: httpx.BaseTransport | None = None
 

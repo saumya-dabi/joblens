@@ -64,7 +64,7 @@ Limits: at most 100 jobs per request (the extension splits bigger pages into bat
 cards already shown: title, company, location, link and job id, posted-date text, salary text, workplace, the
 card's short snippet, and the full description of the job that is open in the side panel, if one is open.
 
-**Sent:** only to the JobLens URL set in the popup (default `https://getjoblens.vercel.app`):
+**Sent:** only to the JobLens URL set in the popup (default `https://joblens.club`):
 - `POST /api/ext/pair` with the pairing code and the browser name you chose;
 - `POST /api/ext/jobs` with the bearer token, the platform name, the page URL and the parsed job fields above;
 - `DELETE /api/ext/pair` with the bearer token when you unpair.
@@ -90,7 +90,7 @@ The synced jobs are kept as private rows, and each sync is recorded in `sync_run
 | `scripting` | Inject the platform parser into that tab when you press Sync |
 | `storage` | Keep the JobLens URL and the token |
 | Host permissions: `https://www.linkedin.com/jobs/*`, `https://www.naukri.com/*`, `https://*.indeed.com/*`, `https://wellfound.com/*`, `https://www.instahyre.com/*` | The five platforms' job pages |
-| Host permission: `https://getjoblens.vercel.app/*` | The JobLens API |
+| Host permission: `https://joblens.club/*` | The JobLens API |
 
 A custom JobLens URL (for example `http://localhost:8710` in development) works through CORS. The API sends
 `Access-Control-Allow-Origin` only to `chrome-extension://` origins, and only on `/api/ext/*`.

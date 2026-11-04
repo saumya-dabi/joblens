@@ -37,7 +37,7 @@ RESUME = (
 def env(tmp_path, monkeypatch):
     db_path = tmp_path / "detail.db"
     monkeypatch.setenv("JOBLENS_DB_PATH", str(db_path))
-    monkeypatch.setenv("PUBLIC_BASE_URL", "https://getjoblens.vercel.app")
+    monkeypatch.setenv("PUBLIC_BASE_URL", "https://joblens.club")
     get_settings.cache_clear()
     conn = make_db(db_path)
     fake = FakeEmbedder()

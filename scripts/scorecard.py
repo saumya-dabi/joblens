@@ -2,7 +2,7 @@
 
     .venv/bin/python scripts/scorecard.py                       # all rows S1-S13
     .venv/bin/python scripts/scorecard.py --rows S1,S12         # re-measure some rows, keep the others
-    .venv/bin/python scripts/scorecard.py --base-url https://getjoblens.vercel.app
+    .venv/bin/python scripts/scorecard.py --base-url https://joblens.club
 
 Writes evals/scorecard.json (one object per row: id, metric, value, target, pass, command, details, measured_at,
 data), evals/SCORECARD.md (table + timestamp + git HEAD) and appends one summary line to
@@ -42,7 +42,7 @@ JSON_OUT = EVALS / "scorecard.json"
 MD_OUT = EVALS / "SCORECARD.md"
 HISTORY = EVALS / "scorecard_history.jsonl"
 WORK = ROOT / ".cache" / "scorecard"
-DEFAULT_BASE = "https://getjoblens.vercel.app"
+DEFAULT_BASE = "https://joblens.club"
 MARK = "@@SCORECARD@@"
 S1_BASELINE_TESTS = 612  # pytest count measured at the start of run 6, before the scorecard existed
 

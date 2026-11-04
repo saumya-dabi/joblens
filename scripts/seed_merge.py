@@ -24,7 +24,7 @@ from pathlib import Path
 
 CSV_URL = "https://kalebconfer-sys.github.io/job-board-directory/job-board-directory.csv"
 SEED_DIR = Path(__file__).resolve().parent.parent / "data" / "seeds"
-UA = "JobLensBot/0.1 (+https://getjoblens.vercel.app)"
+UA = "JobLensBot/0.1 (+https://joblens.club)"
 HEADER = (
     "# Seeds: spike S1 (Common Crawl + open lists) merged with the open job board directory "
     "https://kalebconfer-sys.github.io/job-board-directory/ (CC0 1.0 per its dataset metadata) "

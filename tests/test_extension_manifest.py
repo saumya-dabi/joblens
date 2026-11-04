@@ -50,7 +50,7 @@ def test_host_permissions_are_only_the_five_platforms_and_joblens():
         "https://*.indeed.com/*",
         "https://wellfound.com/*",
         "https://www.instahyre.com/*",
-        "https://getjoblens.vercel.app/*",
+        "https://joblens.club/*",
     }
     m = manifest()
     for key in (

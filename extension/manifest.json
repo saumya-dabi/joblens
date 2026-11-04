@@ -2,7 +2,7 @@
   "manifest_version": 3,
   "name": "JobLens Sync",
   "short_name": "JobLens",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Send the job cards you are looking at on LinkedIn, Naukri, Indeed, Wellfound or Instahyre to your JobLens feed.",
   "minimum_chrome_version": "110",
   "permissions": ["storage", "activeTab", "scripting"],
@@ -12,7 +12,7 @@
     "https://*.indeed.com/*",
     "https://wellfound.com/*",
     "https://www.instahyre.com/*",
-    "https://getjoblens.vercel.app/*"
+    "https://joblens.club/*"
   ],
   "background": {
     "service_worker": "background.js"

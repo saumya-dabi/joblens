@@ -4,7 +4,7 @@ The steps of Task B11 in `docs/superpowers/plans/2026-10-31-plan-b-aws-productio
 Run by the operator only. **Nothing here has been run yet.** Target: done by 4 Nov 2026 08:00Z.
 
 The run below is from the Oracle VM (`opc`), in `/home/opc/projects/joblens` (the live checkout) unless a step says
-`ssh joblens-prod` (the EC2 host, `~/.ssh/config`). Public URL: https://getjoblens.vercel.app.
+`ssh joblens-prod` (the EC2 host, `~/.ssh/config`). Public URL: https://joblens.club.
 
 Supabase stays OFF at cutover: `joblens-supa` is not enabled or started on EC2 (ruling RB9). It is turned on later,
 after its own review, followed by `joblens supa backfill` and `joblens supa verify` (see "After the cutover").
@@ -46,8 +46,8 @@ sudo systemctl stop  'joblens-ingest@*.timer' joblens-embed.timer
 systemctl list-units 'joblens-ingest@*.service' 'joblens-embed.service' --state=active   # wait until empty
 grep -q '^JOBLENS_READ_ONLY=' .env && sed -i 's/^JOBLENS_READ_ONLY=.*/JOBLENS_READ_ONLY=1/' .env || echo 'JOBLENS_READ_ONLY=1' >> .env
 sudo systemctl restart joblens-api
-curl -s -o /dev/null -w '%{http_code}\n' -X POST https://getjoblens.vercel.app/start   # 503 (read-only)
-curl -s -o /dev/null -w '%{http_code}\n' https://getjoblens.vercel.app/jobs/sample     # 200 (browsing works)
+curl -s -o /dev/null -w '%{http_code}\n' -X POST https://joblens.club/start   # 503 (read-only)
+curl -s -o /dev/null -w '%{http_code}\n' https://joblens.club/jobs/sample     # 200 (browsing works)
 date -u +%Y-%m-%dT%H:%M:%SZ > logs/cutover-at; cat logs/cutover-at   # Oracle read-only from here (copy-back --cutover-at)
 ```
 
@@ -106,10 +106,10 @@ systemctl list-timers "joblens-*" --no-pager'
 # {"event":"deployed","target":"cloudfront","origin":"https://<dist>.cloudfront.net/_o/***","deployment":{"state":"READY",...}}
 ```
 
-## Verify (public, https://getjoblens.vercel.app)
+## Verify (public, https://joblens.club)
 
 ```bash
-B=https://getjoblens.vercel.app
+B=https://joblens.club
 for p in / /jobs/sample /check /privacy /connect /terms /healthz; do            # each 200; retried (B11-R1)
   for i in $(seq 1 10); do c=$(curl -s -m 60 -o /dev/null -w '%{http_code}' "$B$p"); [ "$c" = 200 ] && break; sleep 15; done
   printf '%-13s %s (try %s)\n' "$p" "$c" "$i"
@@ -156,7 +156,7 @@ sudo systemctl start joblens-tunnel                    # wait ~20 s for the quic
 TUN=$(grep -o 'https://[a-z0-9-]*\.trycloudflare\.com' logs/tunnel.log | tail -1); echo "$TUN"
 for i in $(seq 1 10); do c=$(curl -s -m 60 -o /dev/null -w '%{http_code}' -X POST "$TUN/start"); [ "$c" = 503 ] && break; sleep 15; done; [ "$c" = 503 ] && echo "public POST $c: read-only" || echo "public POST $c: NOT read-only, STOP (do not point Vercel)"   # 503
 .venv/bin/python -m joblens.cli ops point-vercel --oracle             # {"event":"deployed","target":"oracle","origin":"https://<x>.trycloudflare.com"}
-curl -s -o /dev/null -w '%{http_code}\n' -X POST https://getjoblens.vercel.app/start   # 503 (users now on a read-only Oracle)
+curl -s -o /dev/null -w '%{http_code}\n' -X POST https://joblens.club/start   # 503 (users now on a read-only Oracle)
 # EC2: stop writers, then a consistent snapshot of its DB (sqlite3 .backup via Python; no sqlite3 CLI needed)
 ssh joblens-prod 'sudo systemctl disable --now joblens-api "joblens-ingest@*.timer" joblens-embed.timer joblens-purge.timer joblens-uptime.timer; systemctl is-active joblens-api || true'
 ssh joblens-prod "/srv/joblens/current/.venv/bin/python -c \"import sqlite3; s = sqlite3.connect('file:$SH/data/joblens.db?mode=ro', uri=True); d = sqlite3.connect('$SH/data/rollback-ec2.db'); s.backup(d); d.close(); print('ec2 .backup ok')\""
@@ -173,7 +173,7 @@ sudo systemctl enable joblens-api joblens-tunnel        # back to starting on bo
 sudo systemctl enable --now joblens-proxy-sync.timer joblens-uptime.timer \
   joblens-ingest@feeds.timer joblens-ingest@ats.timer joblens-ingest@workday.timer joblens-embed.timer joblens-purge.timer
 for p in / /healthz; do
-  for i in $(seq 1 10); do c=$(curl -s -m 60 -o /dev/null -w '%{http_code}' "https://getjoblens.vercel.app$p"); [ "$c" = 200 ] && break; sleep 15; done
+  for i in $(seq 1 10); do c=$(curl -s -m 60 -o /dev/null -w '%{http_code}' "https://joblens.club$p"); [ "$c" = 200 ] && break; sleep 15; done
   echo "$p $c (try $i)"                                                      # 200
 done
 python3 ~/.hermes/scripts/tg_send.py "JobLens cutover rolled back: serving from the Oracle VM again."

@@ -275,7 +275,7 @@ class LLMClient:
         base = OPENROUTER_BASE if spec.provider == "openrouter" else self.omniroute_base.rstrip("/")
         headers = {"Authorization": f"Bearer {key}"}
         if spec.provider == "openrouter":
-            headers |= {"HTTP-Referer": "https://getjoblens.vercel.app", "X-Title": "JobLens"}
+            headers |= {"HTTP-Referer": "https://joblens.club", "X-Title": "JobLens"}
         r = client.post(
             f"{base}/chat/completions",
             headers=headers,

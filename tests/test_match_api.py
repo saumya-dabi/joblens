@@ -40,7 +40,7 @@ def app_env(tmp_path, monkeypatch):
     R.clear_meta_cache()
     F.VEC_CACHE.clear()
     A.clear_cache()
-    settings = Settings(PUBLIC_BASE_URL="https://getjoblens.vercel.app/", JOBLENS_DB_PATH=db)
+    settings = Settings(PUBLIC_BASE_URL="https://joblens.club/", JOBLENS_DB_PATH=db)
     with TestClient(create_app(settings)) as client:
         conn = client.app.state.db
         token, sid = store.new_guest_session(conn)
