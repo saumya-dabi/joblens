@@ -69,4 +69,6 @@ LinkedIn sign-in (no PKCE); 8e13519 44 px touch targets + phone card <= 240 px +
 - 06:50Z: closed the open items. Scorecard S9/S10 now judge the production host over ssh (`JOBLENS_PROD_SSH`,
   default `joblens-prod`; "" or "local" = this machine): S9 100% (249/249), S10 12 live sources, 1.11% failed
   targets -> scorecard 13/13. Footer gains "Check a JD"; the landing count reads "countries and territories".
-  Shipped as a5fd3a7 via make deploy.
+  Shipped as 8e63817 at 07:15Z: a5fd3a7 and 1d4e70d each rolled back on /jobs/sample 000, because the health gate's
+  60 s per-request cap is shorter than a fresh release's first snapshot load under embed CPU (40-65 s); 8e63817 raises
+  it to 180 s. Post-deploy: every public route 200 (/demo 303, unknown 404), sweep 221/221, no failed units.
