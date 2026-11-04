@@ -301,3 +301,10 @@
   .rail .panel { padding: 16px 18px; }
 }
 /* ===== end layout pass: job page ===== */
+
+/* ===== layout pass: fit start page (T4, F2) ===== */
+/* the "Full fit report" start page is one column like /check: crumbs, head and form share one centred 760 px column
+   (its head used to span the 1200 px wrap while the form sat left-aligned in 760 px) */
+.fit-page-start { max-width: calc(760px + 2 * var(--gutter)); }
+.fit-page-start .fit-narrow { max-width: none; }
+/* ===== end layout pass: fit start page ===== */

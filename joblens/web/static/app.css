@@ -1567,3 +1567,15 @@ html:not(.js) .js-only, .fbar [hidden] { display: none !important; }
   .job .action { margin: 0 0 -8px; }  /* Save sits inside the card's top padding, not on its rule (F4) */
 }
 /* ===== end layout pass: feed ===== */
+
+/* ===== layout pass: /start (T4, F7) ===== */
+/* the aside's heading starts on the upload panel's first line (it sat 25 px above it) */
+.start-aside { padding-top: clamp(var(--s4), 3vw, var(--s6)); }
+@media (max-width: 960px) { .start-aside { padding-top: 0; } }
+/* 320 px: one inset around the upload button so its label stays on one line */
+@media (max-width: 400px) {
+  .upload.panel { padding: var(--s4) var(--s3); }
+  .upload-drop { padding: var(--s5) var(--s3); }
+  .upload-drop .upload-btn { padding-inline: 14px; white-space: nowrap; }
+}
+/* ===== end layout pass: /start ===== */

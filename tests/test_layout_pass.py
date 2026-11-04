@@ -136,3 +136,30 @@ def test_tablet_job_page_keeps_the_rail_beside_the_posting(client, chrome, tmp_p
     m = chrome.eval("""(() => { const a = document.querySelector('.report-main').getBoundingClientRect(),
       b = document.querySelector('.rail').getBoundingClientRect(); return { mainR: a.right, railL: b.left, railT: b.top, mainT: a.top }; })()""")
     assert m["railL"] > m["mainR"] and abs(m["railT"] - m["mainT"]) < 1, m
+
+
+def test_start_aside_lines_up_with_the_upload_panel_and_the_button_never_wraps(client, chrome, tmp_path):  # noqa: F811
+    """F7: at 1440 the aside's heading starts on the upload panel's first line; at 320 "Upload your resume" stays one
+    line (52 px, the btn-lg height)."""
+    html = client.get("/start").text
+    f = page_file(html, tmp_path, "start.html")
+    show(chrome, f, 1440, 900, mobile=False)
+    js = """(() => { const a = document.querySelector('.start-aside').firstElementChild.getBoundingClientRect().top,
+      u = document.querySelector('.upload').firstElementChild.getBoundingClientRect().top,
+      b = document.querySelector('.upload-btn').getBoundingClientRect(); return { a, u, h: b.height }; })()"""
+    m = chrome.eval(js)
+    assert abs(m["a"] - m["u"]) <= 4, m
+    show(chrome, f, 320, 640, mobile=True, touch=True)
+    m = chrome.eval(js)
+    assert m["h"] <= 53, m
+
+
+def test_fit_start_page_is_one_centred_column(client, chrome, tmp_path):  # noqa: F811
+    """F2: crumbs, head and form of the "Full fit report" start page share one centred column."""
+    path, _, q = _job_url(client).partition("?")
+    f = page_file(client.get(f"{path}/fit?{q}").text, tmp_path, "fit-start.html")
+    show(chrome, f, 1440, 900, mobile=False)
+    m = chrome.eval("""(() => [...document.querySelectorAll('.fit-page .crumbs, .fit-head, .fit-start')].map(e => {
+      const b = e.getBoundingClientRect(); return [Math.round(b.left), Math.round(innerWidth - b.right)]; }))()""")
+    assert len(m) == 3 and len({tuple(x) for x in m}) == 1, m
+    assert abs(m[0][0] - m[0][1]) <= 16, m  # centred (the scrollbar may take a few px)

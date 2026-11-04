@@ -6,7 +6,7 @@
 {% block main %}
 {#- RA-8: "Back to the job" keeps the profile the page reads (?p=); RA-12: the arrow is mirrored to point left. -#}
 {%- set p_q = ("?p=" ~ profile_id) if profile_id is defined and profile_id else "" -%}
-<div class="wrap fit-page">
+<div class="wrap fit-page{% if start %} fit-page-start{% endif %}">
   {% if start %}
   <p class="crumbs"><a href="/jobs/{{ job.id }}{{ p_q }}">{{ icon("arrow", cls="icon-xs flip") }} Back to the job</a></p>
   <header class="page-head fit-head">
