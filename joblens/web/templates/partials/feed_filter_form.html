@@ -12,7 +12,7 @@
 {%- set lvl_v = (view.SENIORITY_LABELS[lv[0]] ~ (" +" ~ (lv|length - 1) if lv|length > 1 else "")) if lv else "" -%}
 {%- set any_on = filters.age or filters.remote or filters.seniority or filters.source or filters.min_fit != "0" -%}
 {%- macro chevron() %}<span class="fp-chev" aria-hidden="true"></span>{% endmacro -%}
-{%- macro apply() %}<div class="fp-foot js-hide"><button class="btn btn-secondary btn-sm" type="submit">Apply</button></div>{% endmacro -%}
+{%- macro apply() %}<div class="fp-foot"><button class="btn btn-secondary btn-sm js-hide" type="submit">Apply</button><button class="btn btn-primary btn-sm js-only" type="button" data-fp-done>Done</button></div>{% endmacro -%}
 <form class="fbar" id="filters" method="get" action="/p/{{ profile_id }}/feed" aria-label="Filters"
       hx-get="/p/{{ profile_id }}/feed" hx-target="#results" hx-swap="outerHTML" hx-trigger="change, submit"
       hx-push-url="true" hx-indicator="#results">
@@ -48,7 +48,7 @@
           <p class="hint">None ticked: <a href="/p/{{ profile_id }}">your preferences</a>.</p>
           {% for s in SENIORITIES %}<label class="fopt"><input type="checkbox" name="seniority" value="{{ s }}" data-label="{{ view.SENIORITY_LABELS[s] }}"{% if s in filters.seniority %} checked{% endif %}><span>{{ view.SENIORITY_LABELS[s] }}</span></label>{% endfor %}
         </fieldset>
-        <div class="fp-foot"><button class="btn btn-secondary btn-sm js-hide" type="submit">Apply</button><button class="btn btn-primary btn-sm js-only" type="button" data-fp-done>Done</button></div>
+        {{ apply() }}
       </div>
     </details>
     <details class="fp" data-fp="source"{% if src_v %} data-on{% endif %}>
@@ -64,6 +64,7 @@
         {{ apply() }}
       </div>
     </details>
+    <button class="btn btn-secondary btn-sm fp-apply js-hide" type="submit">Apply</button>
     <a class="fp-clear" href="/p/{{ profile_id }}/feed" data-fp-clear{% if not any_on %} hidden{% endif %}>Clear all</a>
     <div class="fsheet-foot">
       <a class="btn btn-quiet" href="/p/{{ profile_id }}/feed" data-fp-clear{% if not any_on %} hidden{% endif %}>Clear all</a>

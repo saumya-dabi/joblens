@@ -1032,12 +1032,16 @@
     var pills = form.querySelectorAll("details.fp");
     if (open) {
       form.classList.add("is-sheet");
+      var sh = form.querySelector(".fbar-pills");
+      if (sh) { sh.setAttribute("role", "dialog"); sh.setAttribute("aria-modal", "true"); }
       Array.prototype.forEach.call(pills, function (d) { d.open = true; });
       if (btn) btn.setAttribute("aria-expanded", "true");
       var h = form.querySelector(".fsheet-h");
       if (h) h.focus();
     } else {
       form.classList.remove("is-sheet");
+      var sh2 = form.querySelector(".fbar-pills");
+      if (sh2) { sh2.removeAttribute("role"); sh2.removeAttribute("aria-modal"); }
       Array.prototype.forEach.call(pills, function (d) { d.open = false; });
       if (btn) { btn.setAttribute("aria-expanded", "false"); btn.focus(); }
     }
@@ -1066,11 +1070,16 @@
     closeFilterPanels(form, d, false);
     placeFilterPanel(d);
   }, true);
+  var fpPointerPick = false;  // arrow keys in a radio group fire change too: only a click or tap closes the panel
+  document.addEventListener("pointerdown", function (e) {
+    fpPointerPick = !!(e.target && e.target.closest && e.target.closest(".fp .fopt"));
+  }, true);
+  document.addEventListener("keydown", function () { fpPointerPick = false; }, true);
   document.addEventListener("change", function (e) {
     var input = e.target, form = fbarOf(input);
     if (!form) return;
     updateFilterPills(form);
-    if (input.type === "radio" && !form.classList.contains("is-sheet")) {
+    if (input.type === "radio" && fpPointerPick && !form.classList.contains("is-sheet")) {
       var d = input.closest("details.fp");
       if (d) { d.open = false; var s = d.querySelector("summary"); if (s) s.focus(); }
     }
@@ -1104,6 +1113,15 @@
       if (form.querySelector("details.fp[open]")) closeFilterPanels(form, null, true);
     });
   });
+  document.addEventListener("focusout", function (e) {
+    var d = e.target && e.target.closest ? e.target.closest("details.fp[open]") : null;
+    if (!d || (PHONE_MQ && PHONE_MQ.matches)) return;
+    var form = fbarOf(d);
+    if (!form || form.classList.contains("is-sheet")) return;
+    if (e.relatedTarget && d.contains(e.relatedTarget)) return;
+    if (!e.relatedTarget) return;  // a click on the page: the click handler decides
+    d.open = false;
+  });
   function markFilterOverflow(form) {
     var more = form.scrollWidth - form.clientWidth - form.scrollLeft > 4;
     form.classList.toggle("has-more", more);
@@ -1130,6 +1148,9 @@
     enhanceConnect();
     init(document);
     focusRequested();
-    if (window.htmx) window.htmx.onLoad(function (el) { enhanceChips(el); showCopyButtons(el); });
+    if (window.htmx) window.htmx.onLoad(function (el) {
+      enhanceChips(el); showCopyButtons(el);
+      Array.prototype.forEach.call(document.querySelectorAll("form.fbar"), markFilterOverflow);
+    });
   });
 })();

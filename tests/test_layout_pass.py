@@ -30,8 +30,10 @@ def test_pills_name_their_values_and_clear_all_shows_only_when_a_filter_is_on(cl
     assert vals[:3] == [": 7 days", ": 70+", ": Senior +1"], vals
     assert not re.search(r'<a class="fp-clear"[^>]*hidden', on)
     assert re.search(r'id="filter-count"[^>]*>4<span class="visually-hidden"> active</span>', on)
-    # without JS every panel still submits: a visible Apply button the .js class hides
-    assert on.count('type="submit">Apply</button>') == 4
+    # without JS every panel still submits (a visible Apply button the .js class hides), and so does the row itself
+    # for Remote only, which has no panel (T6 review I5); with JS every panel has a Done button instead (I4)
+    assert on.count('type="submit">Apply</button>') == 5
+    assert on.count("data-fp-done>Done</button>") == 4
 
 
 @pytest.mark.parametrize("w,h", [(1440, 900), (1280, 800), (1024, 768), (768, 1024)])
@@ -94,6 +96,7 @@ def test_picking_a_radio_names_the_value_on_the_pill_and_closes_its_panel(client
       d.querySelector('summary').click();
       await new Promise(r => setTimeout(r, 100));
       const input = d.querySelector('input[value="7"]');
+      input.closest('.fopt').dispatchEvent(new PointerEvent('pointerdown', { bubbles: true }));
       input.checked = true;
       input.dispatchEvent(new Event('change', { bubbles: true }));
       await new Promise(r => setTimeout(r, 100));
@@ -192,3 +195,60 @@ def test_phone_page_heads_stay_compact(client, chrome, tmp_path):  # noqa: F811
         show(chrome, f, w, h, mobile=True)
         hh = chrome.eval("document.querySelector('.pagehead').getBoundingClientRect().height")
         assert hh < 200, (w, hh)
+
+
+def test_arrow_keys_move_through_a_radio_panel_without_closing_it(client, chrome, tmp_path):  # noqa: F811
+    """T6 review I1: arrow keys in a radio group fire change; only a pointer pick closes the panel."""
+    html = _demo_feed(client).replace('hx-get="', 'data-hx-off="')
+    f = page_file(html, tmp_path, "keys.html")
+    show(chrome, f, 1280, 800, mobile=False)
+    m = chrome.eval("""(async () => {
+      const d = document.querySelector('details.fp[data-fp="min_fit"]');
+      d.querySelector('summary').click();
+      await new Promise(r => setTimeout(r, 100));
+      const input = d.querySelector('input[value="60"]');
+      input.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowDown', bubbles: true }));
+      input.checked = true;
+      input.dispatchEvent(new Event('change', { bubbles: true }));
+      await new Promise(r => setTimeout(r, 100));
+      return { open: d.open, value: d.querySelector('.fp-v').textContent };
+    })()""")
+    assert m == {"open": True, "value": ": 60+"}, m
+
+
+@pytest.mark.parametrize("w,h", [(1024, 768), (768, 1024)])
+def test_without_js_the_source_panel_opens_inside_the_viewport(client, chrome, tmp_path, w, h):  # noqa: F811
+    """T6 review I6: the wide Source panel opens leftwards from its pill in CSS alone (the JS clamp is a refinement)."""
+    html = re.sub(r"<script[^>]*app\.js[^>]*></script>", "", _demo_feed(client))
+    f = page_file(html, tmp_path, f"nojs-{w}.html")
+    show(chrome, f, w, h, mobile=True, touch=True)
+    m = chrome.eval("""(() => {
+      document.documentElement.classList.remove('js');
+      const d = document.querySelector('details.fp[data-fp="source"]'); d.open = true;
+      const p = d.querySelector('.fp-panel').getBoundingClientRect();
+      return { left: p.left, right: p.right, vw: document.documentElement.clientWidth,
+               apply: getComputedStyle(document.querySelector('.fp-apply')).display };
+    })()""")
+    assert m["left"] >= 0 and m["right"] <= m["vw"], m
+    assert m["apply"] != "none", m
+
+
+@pytest.mark.parametrize("w,h", [(390, 844), (360, 780)])
+def test_a_saved_jobs_actions_do_not_overlap_on_phones(client, chrome, tmp_path, w, h):  # noqa: F811
+    """T6 review I2: "Saved · Interview" is wider than "Save"; sharing a row would squeeze Apply to ~170 px and wrap its
+    label over three lines, so Apply takes its own full row and keeps one line."""
+    html = client.get(_job_url(client)).text
+    html = re.sub(r'<(button|a) class="btn btn-secondary[^"]*"([^>]*)>Save</\1>',
+                  r'<a class="btn btn-secondary btn-saved" href="/tracker">Saved · Interview</a>', html, count=1)
+    assert "btn-saved" in html
+    f = page_file(html, tmp_path, f"saved-job-{w}.html")
+    show(chrome, f, w, h, mobile=True, touch=True)
+    m = chrome.eval("""(() => [...document.querySelectorAll('.jobhead .actions > *')].map(e => {
+      const b = (e.querySelector('.btn') || e).getBoundingClientRect(), c = e.querySelector('.btn') || e;
+      return [Math.round(b.left), Math.round(b.right), Math.round(b.top), c.scrollWidth <= c.clientWidth + 1,
+              Math.round(b.height)]; }))()""")
+    assert len(m) >= 2, m
+    (l1, r1, t1, fit1, h1), (l2, r2, t2, fit2, h2) = m[0], m[1]
+    assert fit1 and fit2, m
+    assert r1 <= l2 or t2 > t1, m  # side by side without overlap, or stacked
+    assert h1 <= 52, m  # Apply's label on one line

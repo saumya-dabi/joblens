@@ -1475,10 +1475,10 @@ html:not(.js) .js-only, .fbar [hidden] { display: none !important; }
   transform: rotate(45deg); transition: transform 150ms var(--ease); flex: none; }
 .fp[open] > summary .fp-chev { transform: translateY(3px) rotate(-135deg); }
 .fbar .fchip { height: 36px; padding: 0 14px; }
-.fp-panel { position: absolute; top: calc(100% + 6px); left: var(--fp-dx, 0px); z-index: 20; width: max-content; min-width: 220px;
+.fp-panel { position: absolute; top: calc(100% + 6px); left: 0; translate: var(--fp-dx, 0px) 0; z-index: 20; width: max-content; min-width: 220px;
   max-width: calc(100vw - 2 * var(--gutter)); padding: 10px; background: var(--paper); border: 1px solid var(--rule);
   border-radius: var(--r-md); box-shadow: var(--shadow-pop); }
-.fp-panel-wide { width: 420px; }
+.fp-panel-wide { width: 420px; left: auto; right: 0; }  /* Source sits late in the row: open leftwards, so it fits without JS */
 /* a closed panel takes no layout (Chrome keeps boxes inside a closed <details>, so a far-right one measured off-screen) */
 .fp:not([open]) > .fp-panel { display: none; }
 .fp-panel fieldset { border: 0; margin: 0; padding: 0; min-width: 0; }
@@ -1514,9 +1514,9 @@ html:not(.js) .js-only, .fbar [hidden] { display: none !important; }
   .fp-all { display: inline-flex; align-items: center; gap: 8px; flex: none; padding: 0 14px; border: 1px solid var(--rule-strong);
     border-radius: var(--r-pill); background: var(--paper); color: var(--ink); font-size: 0.875rem; font-weight: 600; cursor: pointer; }
   .fp-all .count { background: var(--ink); color: var(--paper); }
-  .fbar:has(.fp[open])::after, .fbar.is-sheet::after { content: ""; position: fixed; inset: 0; z-index: 44; background: rgb(20 23 28 / 0.4); }
+  .fbar:has(.fp[open])::after, .fbar.is-sheet::after { content: ""; position: fixed; inset: 0; z-index: 44; background: rgb(15 20 25 / .55); }
   .fp-panel, .fbar.is-sheet .fbar-pills { position: fixed; inset: auto 0 0 0; top: auto; z-index: 45; width: auto; min-width: 0; max-width: none;
-    max-height: min(80vh, 640px); overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin;
+    max-height: min(80vh, 640px); max-height: min(80dvh, 640px); overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin;
     padding: 16px var(--gutter) calc(16px + env(safe-area-inset-bottom)); border: 0; border-radius: var(--r-lg) var(--r-lg) 0 0;
     background: var(--paper); box-shadow: var(--shadow-pop); }
   .fp-panel-wide { width: auto; }
@@ -1600,3 +1600,15 @@ html:not(.js) .js-only, .fbar [hidden] { display: none !important; }
   .topbar .btn-signin { padding: 0 10px; }
 }
 /* ===== end layout pass: T5 ===== */
+
+/* ===== layout pass: review fixes (T6) ===== */
+/* the no-JS Apply at the end of the pill row (Remote only has no panel of its own) */
+.fp-apply { height: 36px; }
+/* the all-filters sheet is a modal dialog: the page behind it does not scroll */
+html:has(.fbar.is-sheet) { overflow: hidden; }
+@media (max-width: 360px) { .fopts-2 { columns: 1; } }
+/* phones, job page: a saved job's "Saved · Interview" button needs its own row, or Apply's label runs into it */
+@media (max-width: 600px) { .jobhead .actions:has(.btn-saved) { grid-template-columns: minmax(0, 1fr); } }
+/* F2: a guest's sign-in note on the feed shares the feed's 1360 px edges */
+@media (min-width: 1061px) { .page-feed .wrap.rnotes { max-width: 1360px; } }
+/* ===== end layout pass: review fixes ===== */
