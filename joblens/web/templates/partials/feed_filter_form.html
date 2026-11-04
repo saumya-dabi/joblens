@@ -1,51 +1,73 @@
-{#- One filter form per placement. is_bar (v3, the >= 1061 px bar above the list): the two chip groups inline, the
-    rest behind a "More filters" disclosure; still one form, the same field names, the same HTMX behaviour. -#}
-{%- set bar = is_bar|default(false) -%}
-<form class="filters-form{% if bar %} filterbar-form{% endif %}" method="get" action="/p/{{ profile_id }}/feed"
+{%- from "_macros.html" import icon -%}
+{#- Layout pass (PLAN R1): ONE filter pattern at every width. A row of pills, each a <details> that names its value
+    when it is on ("Posted: 7 days", "Level: Senior +1"); Remote only is a toggle pill. >= 601 px: the row wraps and a
+    pill opens a panel under itself; <= 600 px: the row scrolls sideways, a pill opens a bottom sheet, and the first
+    pill ("Filters", JS only) opens every filter in one sheet. Live apply stays the HTMX form (hx-trigger change);
+    without JS each panel carries an Apply button and the <details> still open and close. -#}
+{%- set ns = namespace(age="", fit="") -%}
+{%- for v, label in view.AGE_CHOICES %}{% if v and filters.age == v %}{% set ns.age = label %}{% endif %}{% endfor -%}
+{%- for v, label in view.FIT_CHOICES %}{% if v != "0" and filters.min_fit == v %}{% set ns.fit = label %}{% endif %}{% endfor -%}
+{%- set src_v = source_label(filters.source) if filters.source else "" -%}
+{%- set lv = SENIORITIES|select("in", filters.seniority)|list -%}
+{%- set lvl_v = (view.SENIORITY_LABELS[lv[0]] ~ (" +" ~ (lv|length - 1) if lv|length > 1 else "")) if lv else "" -%}
+{%- set any_on = filters.age or filters.remote or filters.seniority or filters.source or filters.min_fit != "0" -%}
+{%- macro chevron() %}<span class="fp-chev" aria-hidden="true"></span>{% endmacro -%}
+{%- macro apply() %}<div class="fp-foot js-hide"><button class="btn btn-secondary btn-sm" type="submit">Apply</button></div>{% endmacro -%}
+<form class="fbar" id="filters" method="get" action="/p/{{ profile_id }}/feed" aria-label="Filters"
       hx-get="/p/{{ profile_id }}/feed" hx-target="#results" hx-swap="outerHTML" hx-trigger="change, submit"
       hx-push-url="true" hx-indicator="#results">
-  <fieldset class="fgroup">
-    <legend>Posted within</legend>
-    <div class="fchips">
-      {% for v, label in view.AGE_CHOICES %}<label class="fchip"><input type="radio" name="age" value="{{ v }}"{% if filters.age == v %} checked{% endif %}><span>{{ label }}</span></label>{% endfor %}
+  <button class="fp-all js-only" type="button" aria-expanded="false" aria-controls="fsheet">{{ icon("filter", cls="icon-sm") }}<span>Filters</span>{% include "partials/filter_count.html" %}</button>
+  <div class="fbar-pills" id="fsheet" aria-labelledby="fsheet-h">
+    <div class="fsheet-head"><h2 class="fsheet-h" id="fsheet-h" tabindex="-1">Filters</h2></div>
+    <details class="fp" data-fp="age"{% if ns.age %} data-on{% endif %}>
+      <summary><span class="fp-k">Posted</span><span class="fp-v">{{ (": " ~ ns.age) if ns.age else "" }}</span>{{ chevron() }}</summary>
+      <div class="fp-panel">
+        <fieldset>
+          <legend>Posted within</legend>
+          {% for v, label in view.AGE_CHOICES %}<label class="fopt"><input type="radio" name="age" value="{{ v }}" data-label="{{ label if v else '' }}"{% if filters.age == v %} checked{% endif %}><span>{{ label }}</span></label>{% endfor %}
+        </fieldset>
+        {{ apply() }}
+      </div>
+    </details>
+    <details class="fp" data-fp="min_fit"{% if ns.fit %} data-on{% endif %}>
+      <summary><span class="fp-k">Match</span><span class="fp-v">{{ (": " ~ ns.fit) if ns.fit else "" }}</span>{{ chevron() }}</summary>
+      <div class="fp-panel">
+        <fieldset>
+          <legend>Minimum match</legend>
+          {% for v, label in view.FIT_CHOICES %}<label class="fopt"><input type="radio" name="min_fit" value="{{ v }}" data-label="{{ label if v != '0' else '' }}"{% if filters.min_fit == v %} checked{% endif %}><span>{{ label }}</span></label>{% endfor %}
+        </fieldset>
+        {{ apply() }}
+      </div>
+    </details>
+    <label class="fchip fp-toggle"><input type="checkbox" name="remote" value="1"{% if filters.remote %} checked{% endif %}><span>Remote only</span></label>
+    <details class="fp" data-fp="seniority"{% if lvl_v %} data-on{% endif %}>
+      <summary><span class="fp-k">Level</span><span class="fp-v">{{ (": " ~ lvl_v) if lvl_v else "" }}</span>{{ chevron() }}</summary>
+      <div class="fp-panel">
+        <fieldset>
+          <legend>Level</legend>
+          <p class="hint">None ticked: <a href="/p/{{ profile_id }}">your preferences</a>.</p>
+          {% for s in SENIORITIES %}<label class="fopt"><input type="checkbox" name="seniority" value="{{ s }}" data-label="{{ view.SENIORITY_LABELS[s] }}"{% if s in filters.seniority %} checked{% endif %}><span>{{ view.SENIORITY_LABELS[s] }}</span></label>{% endfor %}
+        </fieldset>
+        <div class="fp-foot"><button class="btn btn-secondary btn-sm js-hide" type="submit">Apply</button><button class="btn btn-primary btn-sm js-only" type="button" data-fp-done>Done</button></div>
+      </div>
+    </details>
+    <details class="fp" data-fp="source"{% if src_v %} data-on{% endif %}>
+      <summary><span class="fp-k">Source</span><span class="fp-v">{{ (": " ~ src_v) if src_v else "" }}</span>{{ chevron() }}</summary>
+      <div class="fp-panel fp-panel-wide">
+        <fieldset>
+          <legend>Source</legend>
+          <label class="fopt fopt-all"><input type="radio" name="source" value="" data-label=""{% if not filters.source %} checked{% endif %}><span>All sources</span></label>
+          <div class="fopts-2">
+            {%- for s in sources %}<label class="fopt"><input type="radio" name="source" value="{{ s }}" data-label="{{ source_label(s) }}"{% if filters.source == s %} checked{% endif %}><span>{{ source_label(s) }}</span></label>{% endfor %}
+          </div>
+        </fieldset>
+        {{ apply() }}
+      </div>
+    </details>
+    <a class="fp-clear" href="/p/{{ profile_id }}/feed" data-fp-clear{% if not any_on %} hidden{% endif %}>Clear all</a>
+    <div class="fsheet-foot">
+      <a class="btn btn-quiet" href="/p/{{ profile_id }}/feed" data-fp-clear{% if not any_on %} hidden{% endif %}>Clear all</a>
+      <button class="btn btn-primary" type="button" data-fsheet-close>Show jobs</button>
     </div>
-  </fieldset>
-  <fieldset class="fgroup">
-    <legend>Minimum match</legend>
-    <div class="fchips">
-      {% for v, label in view.FIT_CHOICES %}<label class="fchip"><input type="radio" name="min_fit" value="{{ v }}"{% if filters.min_fit == v %} checked{% endif %}><span>{{ label }}</span></label>{% endfor %}
-    </div>
-  </fieldset>
-  {% if bar %}
-  {%- set n_more = (1 if filters.remote else 0) + (filters.seniority|length) + (1 if filters.source else 0) -%}
-  <details class="more-filters">
-    <summary>More filters{% if n_more %} <span class="more-n">· {{ n_more }} on</span>{% endif %}</summary>
-    <div class="more-body">
-  {% endif %}
-  <fieldset class="fgroup">
-    <legend>Where</legend>
-    <label class="fcheck check"><input type="checkbox" name="remote" value="1"{% if filters.remote %} checked{% endif %}> <span>Remote only</span></label>
-    <p class="hint">Places come from <a href="/p/{{ profile_id }}">your preferences</a>.</p>
-  </fieldset>
-  <fieldset class="fgroup">
-    <legend>Level</legend>
-    <p class="hint">None ticked: your preferences.</p>
-    {% for s in SENIORITIES %}<label class="fcheck check"><input type="checkbox" name="seniority" value="{{ s }}"{% if s in filters.seniority %} checked{% endif %}> <span>{{ view.SENIORITY_LABELS[s] }}</span></label>{% endfor %}
-  </fieldset>
-  <div class="fgroup">
-    <label class="flabel" for="f-source-{{ 'm' if is_mobile_filters|default(false) else 'd' }}">Source</label>
-    <select id="f-source-{{ 'm' if is_mobile_filters|default(false) else 'd' }}" name="source">
-      <option value="">All sources</option>
-      {% for s in sources %}<option value="{{ s }}"{% if filters.source == s %} selected{% endif %}>{{ source_label(s) }}</option>{% endfor %}
-    </select>
-  </div>
-  {% if bar %}
-    </div>
-  </details>
-  {% endif %}
-  {%- set any_on = filters.age or filters.remote or filters.seniority or filters.source or filters.min_fit != '0' -%}
-  <div class="filter-actions">
-    <button class="btn btn-secondary btn-sm js-hide" type="submit">Apply filters</button>
-    {% if any_on or not bar %}<a class="btn btn-quiet btn-sm" href="/p/{{ profile_id }}/feed">Clear filters</a>{% endif %}
   </div>
 </form>

@@ -81,7 +81,9 @@ def test_sticky_panels_and_anchor_targets_clear_the_top_bar():
     html = [body for sels, body in _rules(app) if sels == ["html"]]
     assert any(_decl(b, "scroll-padding-top") == "calc(var(--bar-h) + 8px)" for b in html)
     offset = "calc(var(--bar-h) + var(--s4))"
-    for css, selector in ((app, ".filters"), (fit, ".side"), (app, ".detail-desc")):
+    # the sticky .filters sidebar is gone (layout pass R1: one filter row above the results, not sticky)
+    assert ".filters {" not in app
+    for css, selector in ((fit, ".side"), (app, ".detail-desc")):
         sticky = [b for sels, b in _rules(css) if selector in sels and _decl(b, "position") == "sticky"]
         assert sticky and all(_decl(b, "top") == offset for b in sticky), selector
     desc = next(b for sels, b in _rules(app) if ".detail-desc" in sels and _decl(b, "position") == "sticky")

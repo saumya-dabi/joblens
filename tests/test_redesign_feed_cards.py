@@ -206,10 +206,11 @@ def test_feed_page_structure_pagehead_filters_results_header(env):  # noqa: F811
     assert "<h1>Your ranked jobs</h1>" in html
     assert "Edit profile and preferences" in html
 
-    # Filters: the >= 1061 px filter bar (v3: chips inline + "More filters") and the phone/tablet disclosure
-    assert '<aside class="filters filters-side filterbar"' in html
-    assert '<details class="filters filters-m"' in html
-    assert "Filters" in html and "More filters" in html
+    # Filters (layout pass R1): ONE pill row at every width, rendered once; no "More filters" overflow
+    assert html.count('<form class="fbar"') == 1
+    assert "filters-m" not in html and "filters-side" not in html and "More filters" not in html
+    for key in ("age", "min_fit", "seniority", "source"):
+        assert f'data-fp="{key}"' in html, key
 
     # Results header: the count, then the estimate-vs-checked explanation once, behind "How scores work" (v3)
     assert 'class="results-head"' in html
@@ -345,11 +346,14 @@ def test_phone_cap_line_clamps_the_requirement_to_two_lines_not_a_few_characters
             assert c["lines"] >= 1.95, c
 
 
-def test_filter_chips_draw_one_pill_each_and_no_group_box(client, chrome, tmp_path):  # noqa: F811
-    """RA-7: each filter chip is one 32 px pill (one border; selected = ink) and its group draws no box."""
+def test_filter_pills_draw_one_pill_each_and_active_is_ink(client, chrome, tmp_path):  # noqa: F811
+    """RA-7 (retargeted by the layout pass): each filter pill is one bordered pill (no second box inside it), all
+    the same height, and an active one is ink like a selected filter chip."""
     client.cookies.clear()
-    html = client.get("/demo", follow_redirects=True).text
-    assert 'class="seg' not in html and 'class="seg chips"' not in html
+    r = client.get("/demo", follow_redirects=False)
+    pid = int(re.search(r"/p/(\d+)/feed", r.headers["location"]).group(1))
+    html = client.get(f"/p/{pid}/feed?age=7&remote=1").text
+    assert 'class="seg' not in html
     f = page_file(html, tmp_path, "feed-1440.html")
     show(chrome, f, 1440, 900, mobile=False)
     m = chrome.eval("""(() => {
@@ -357,50 +361,45 @@ def test_filter_chips_draw_one_pill_each_and_no_group_box(client, chrome, tmp_pa
         const cs = getComputedStyle(el);
         return parseFloat(cs['border' + s + 'Width']) > 0 && cs['border' + s + 'Style'] !== 'none';
       });
-      const chips = [...document.querySelectorAll('.filters-side .fchips .fchip')];
-      const groups = [...document.querySelectorAll('.filters-side .fchips')];
+      const pills = [...document.querySelectorAll('.fp > summary, .fbar .fchip')];
       return {
-        n: chips.length,
-        borders: chips.map(c => [c, ...c.querySelectorAll('*')].filter(bordered).length),
-        heights: chips.map(c => c.getBoundingClientRect().height),
-        selected: chips.filter(c => c.querySelector('input:checked')).map(c => getComputedStyle(c).backgroundColor),
-        groups: groups.map(g => ({ border: bordered(g), bg: getComputedStyle(g).backgroundColor,
-                                    pad: getComputedStyle(g).padding })),
+        n: pills.length,
+        borders: pills.map(c => [c, ...c.querySelectorAll('*:not(.fp-chev)')].filter(bordered).length),
+        heights: pills.map(c => c.getBoundingClientRect().height),
+        active: [...document.querySelectorAll('.fp[data-on] > summary, .fbar .fchip:has(input:checked)')]
+          .map(c => getComputedStyle(c).backgroundColor),
       };
     })()""")
-    assert m["n"] >= 6
+    assert m["n"] == 5
     assert m["borders"] == [1] * m["n"], m["borders"]
-    assert all(abs(h - 32) < 0.5 for h in m["heights"]), m["heights"]
-    assert m["selected"] and all(c == "rgb(20, 23, 28)" for c in m["selected"])  # --ink
-    assert m["groups"] and all(
-        not g["border"] and g["bg"] == "rgba(0, 0, 0, 0)" and g["pad"] == "0px" for g in m["groups"]
-    ), m["groups"]
+    assert len({round(h) for h in m["heights"]}) == 1, m["heights"]
+    assert len(m["active"]) == 2 and all(c == "rgb(20, 23, 28)" for c in m["active"]), m["active"]  # --ink
 
 
-def test_phone_feed_head_stacks_and_filters_summary_groups_icon_and_label(client, chrome, tmp_path):  # noqa: F811
-    """RA-11: at 390 the title sits above "Edit profile and preferences"; RA-26: the Filters disclosure keeps its
-    icon next to its label on the left and the active count on the right."""
+def test_phone_feed_head_stacks_and_filters_pill_groups_icon_label_and_count(client, chrome, tmp_path):  # noqa: F811
+    """RA-11: at 390 the title sits above "Edit profile and preferences"; RA-26 (retargeted by the layout pass): the
+    phone "Filters" pill keeps its icon next to its label and the active count inside the pill, after the label."""
     r = client.get("/demo", follow_redirects=False)
     pid = int(re.search(r"/p/(\d+)/feed", r.headers["location"]).group(1))
     f = page_file(client.get(f"/p/{pid}/feed?age=7").text, tmp_path, "head-390.html")
     show(chrome, f, 390, 844, mobile=True)
     m = chrome.eval("""(() => {
       const r = s => { const e = document.querySelector(s); return e && e.getBoundingClientRect().toJSON(); };
-      return { h1: r('.page-head h1'), edit: r('.page-head .edit'), box: r('.filters-m'), summary: r('.filters-m summary'),
-               icon: r('.filters-m summary svg'), label: r('.filters-m summary .filters-label'),
-               count: r('.filters-m summary .count') };
+      return { h1: r('.page-head h1'), edit: r('.page-head .edit'), pill: r('.fp-all'), icon: r('.fp-all svg'),
+               label: r('.fp-all > span:not(.count)'), count: r('.fp-all .count'),
+               text: document.querySelector('.fp-all .count').textContent };
     })()""")
     assert m["edit"]["top"] >= m["h1"]["bottom"] - 0.5, m
-    assert m["label"] and m["count"], m
+    assert m["label"] and m["count"] and m["text"].startswith("1"), m
     assert 0 <= m["label"]["left"] - m["icon"]["right"] <= 12, m
-    assert m["icon"]["left"] - m["box"]["left"] <= 20, m
-    assert m["box"]["right"] - m["count"]["right"] <= 20, m
-    assert m["count"]["left"] - m["label"]["right"] > 100, m
+    assert m["icon"]["left"] - m["pill"]["left"] <= 20, m
+    assert m["label"]["right"] <= m["count"]["left"] <= m["label"]["right"] + 12, m
+    assert m["count"]["right"] <= m["pill"]["right"], m
 
 
 def test_phone_feed_targets_are_comfortable_on_touch(client, chrome, tmp_path):  # noqa: F811
     """RA-19: at 390 with touch, every token has a hit area >= 24 px tall (card tokens >= 44 px) without growing
-    visually, Save is 44 x 44 and the filter chips are >= 40 px tall."""
+    visually, Save is 44 x 44 and the filter pills and their options are >= 44 px tall (layout pass)."""
     f = page_file(worst_case_demo(client), tmp_path, "touch-390.html")
     show(chrome, f, 390, 844, mobile=True, touch=True)
     m = chrome.eval("""(() => {
@@ -413,23 +412,24 @@ def test_phone_feed_targets_are_comfortable_on_touch(client, chrome, tmp_path): 
       };
       document.querySelector('.how-scores').open = true;  /* v3: the example token sits in "How scores work" */
       const toks = [...document.querySelectorAll('.tok')];
-      document.querySelector('#filters-m').open = true;
-      return {
+      const out = {
         coarse,
         tokVisual: toks.map(t => t.getBoundingClientRect().height),
         tok24: toks.map(t => hits(t, 11.5)),
         card44: [...document.querySelectorAll('.job .tok')].map(t => hits(t, 21.5)),
         save: [...document.querySelectorAll('.job .action .icon-btn')].map(b => {
           const r = b.getBoundingClientRect(); return [r.width, r.height]; }),
-        chips: [...document.querySelectorAll('.filters-m .fchip')].map(c => c.getBoundingClientRect().height),
       };
+      document.querySelector('.fp-all').click();  /* the all-filters sheet (its scrim covers the page, so last) */
+      out.chips = [...document.querySelectorAll('.fbar .fchip, .fp-all, .fopt')].map(c => c.getBoundingClientRect().height);
+      return out;
     })()""")
     assert m["coarse"], "touch emulation did not switch to a coarse pointer"
     assert m["tok24"] and all(m["tok24"]), m["tok24"]
     assert m["card44"] and all(m["card44"]), m["card44"]
     assert all(h < 24 for h in m["tokVisual"]), m["tokVisual"]  # the token itself keeps its size
     assert m["save"] and all(w >= 44 and h >= 44 for w, h in m["save"]), m["save"]
-    assert m["chips"] and all(h >= 40 for h in m["chips"]), m["chips"]
+    assert m["chips"] and all(h >= 44 for h in m["chips"]), m["chips"]
 
 
 def test_desktop_card_grid_layout_title_width_at_1440x900(env, chrome, tmp_path):  # noqa: F811

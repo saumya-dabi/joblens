@@ -1,2 +1,2 @@
 {%- set n_active = (1 if filters.age else 0) + (1 if filters.remote else 0) + (1 if filters.seniority else 0) + (1 if filters.source else 0) + (1 if filters.min_fit != '0' else 0) -%}
-<span id="filter-count"{% if oob_count is defined and oob_count %} hx-swap-oob="true"{% endif %} class="count">{% if n_active %}{{ n_active }} active{% endif %}</span>
+<span id="filter-count"{% if oob_count is defined and oob_count %} hx-swap-oob="true"{% endif %} class="count">{% if n_active %}{{ n_active }}<span class="visually-hidden"> active</span>{% endif %}</span>

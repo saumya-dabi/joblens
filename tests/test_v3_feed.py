@@ -5,6 +5,7 @@ Fictional data only (the synthetic index from test_match_retrieve)."""
 from __future__ import annotations
 
 import re
+from pathlib import Path
 
 from joblens.profile import store
 from joblens.userjobs.store import Owner, add_user_job
@@ -224,12 +225,18 @@ def _feed_css() -> str:
 
 def test_wide_touch_screens_get_44px_targets_in_the_split_view():
     """Review Important 1: on touch screens >= 1061 px (iPad landscape) the split view keeps every control >= 44 px:
-    More filters, the filter-bar buttons, the pane links and a 44 px action column for the 44 px coarse Save."""
+    the pane links and a 44 px action column for the 44 px coarse Save; the filter pills (layout pass) are 44 px on
+    every coarse pointer."""
     block = _feed_css().split("@media (pointer: coarse) and (min-width: 1061px) {", 1)[1]
     rules = block.split("\n}\n", 1)[0]
+    css = Path(__file__).resolve().parents[1].joinpath("joblens", "web", "static", "app.css").read_text()
+    lp = (
+        css.split("/* ===== layout pass: filters", 1)[1]
+        .split("@media (pointer: coarse) {", 1)[1]
+        .split("}", 1)[0]
+    )
+    assert ".fp > summary" in lp and ".fbar .fchip" in lp and "min-height: 44px" in lp
     for sel in (
-        ".filterbar-form .more-filters > summary",
-        ".filterbar-form .filter-actions .btn",
         ".pane-foot a",
         ".pane .hint a",
     ):

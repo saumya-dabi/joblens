@@ -992,6 +992,130 @@
   /* ===== v3 pages (lane D; only this lane edits between these markers; self-register with your own DOMContentLoaded / htmx.onLoad listeners here) ===== */
   /* ===== end v3 pages ===== */
 
+  /* ===== layout pass: filter pills (feed_filter_form.html; PLAN R1) =====
+     Without this file each pill is a <details> with an Apply button. Here: one panel open at a time, Esc and a click
+     outside close it (focus back on its pill), a panel stays inside the viewport, picking a radio closes its panel,
+     each pill names its value as soon as it changes (the results swap by HTMX), and on phones "Filters" opens every
+     filter in one bottom sheet with a sticky "Show jobs". */
+  var PHONE_MQ = window.matchMedia ? window.matchMedia("(max-width: 600px)") : null;
+  function fbarOf(el) { return el && el.closest ? el.closest("form.fbar") : null; }
+  function placeFilterPanel(d) {
+    var panel = d.querySelector(".fp-panel");
+    if (!panel) return;
+    panel.style.removeProperty("--fp-dx");
+    if (PHONE_MQ && PHONE_MQ.matches) return;
+    var r = panel.getBoundingClientRect(), margin = 12;
+    var vw = document.documentElement.clientWidth || window.innerWidth, dx = 0;
+    if (r.right > vw - margin) dx = vw - margin - r.right;
+    if (r.left + dx < margin) dx = margin - r.left;
+    if (dx) panel.style.setProperty("--fp-dx", Math.round(dx) + "px");
+  }
+  function closeFilterPanels(form, except, refocus) {
+    if (!form || form.classList.contains("is-sheet")) return;
+    Array.prototype.forEach.call(form.querySelectorAll("details.fp[open]"), function (d) {
+      if (d === except) return;
+      var hadFocus = d.contains(document.activeElement);
+      d.open = false;
+      if (hadFocus || refocus) { var s = d.querySelector("summary"); if (s) s.focus(); }
+    });
+  }
+  function filterSheet(form, open) {
+    if (!form) return;
+    var btn = form.querySelector(".fp-all");
+    var pills = form.querySelectorAll("details.fp");
+    if (open) {
+      form.classList.add("is-sheet");
+      Array.prototype.forEach.call(pills, function (d) { d.open = true; });
+      if (btn) btn.setAttribute("aria-expanded", "true");
+      var h = form.querySelector(".fsheet-h");
+      if (h) h.focus();
+    } else {
+      form.classList.remove("is-sheet");
+      Array.prototype.forEach.call(pills, function (d) { d.open = false; });
+      if (btn) { btn.setAttribute("aria-expanded", "false"); btn.focus(); }
+    }
+  }
+  function updateFilterPills(form) {
+    if (!form) return;
+    var on = 0;
+    Array.prototype.forEach.call(form.querySelectorAll("details.fp"), function (d) {
+      var labels = Array.prototype.map.call(d.querySelectorAll("input:checked"), function (i) {
+        return i.getAttribute("data-label") || "";
+      }).filter(Boolean);
+      var v = labels.length ? labels[0] + (labels.length > 1 ? " +" + (labels.length - 1) : "") : "";
+      var span = d.querySelector(".fp-v");
+      if (span) span.textContent = v ? ": " + v : "";
+      if (v) { d.setAttribute("data-on", ""); on += 1; } else d.removeAttribute("data-on");
+    });
+    var remote = form.querySelector('input[name="remote"]');
+    if (remote && remote.checked) on += 1;
+    Array.prototype.forEach.call(form.querySelectorAll("[data-fp-clear]"), function (a) { a.hidden = !on; });
+  }
+  document.addEventListener("toggle", function (e) {
+    var d = e.target;
+    if (!d || !d.matches || !d.matches("details.fp")) return;
+    var form = fbarOf(d);
+    if (!d.open || !form || form.classList.contains("is-sheet")) return;
+    closeFilterPanels(form, d, false);
+    placeFilterPanel(d);
+  }, true);
+  document.addEventListener("change", function (e) {
+    var input = e.target, form = fbarOf(input);
+    if (!form) return;
+    updateFilterPills(form);
+    if (input.type === "radio" && !form.classList.contains("is-sheet")) {
+      var d = input.closest("details.fp");
+      if (d) { d.open = false; var s = d.querySelector("summary"); if (s) s.focus(); }
+    }
+  });
+  document.addEventListener("click", function (e) {
+    var t = e.target;
+    var all = t.closest ? t.closest(".fp-all") : null;
+    if (all) { filterSheet(fbarOf(all), true); return; }
+    var close = t.closest ? t.closest("[data-fsheet-close]") : null;
+    if (close) { filterSheet(fbarOf(close), false); return; }
+    var done = t.closest ? t.closest("[data-fp-done]") : null;
+    if (done) {
+      var dd = done.closest("details.fp");
+      if (dd) { dd.open = false; var ds = dd.querySelector("summary"); if (ds) ds.focus(); }
+      return;
+    }
+    Array.prototype.forEach.call(document.querySelectorAll("form.fbar"), function (form) {
+      if (form.classList.contains("is-sheet")) {
+        var sheet = form.querySelector(".fbar-pills");
+        if (sheet && !sheet.contains(t)) filterSheet(form, false);
+        return;
+      }
+      var inside = t.closest ? t.closest("details.fp") : null;
+      closeFilterPanels(form, inside && form.contains(inside) ? inside : null, false);
+    });
+  });
+  document.addEventListener("keydown", function (e) {
+    if (e.key !== "Escape") return;
+    Array.prototype.forEach.call(document.querySelectorAll("form.fbar"), function (form) {
+      if (form.classList.contains("is-sheet")) { filterSheet(form, false); return; }
+      if (form.querySelector("details.fp[open]")) closeFilterPanels(form, null, true);
+    });
+  });
+  function markFilterOverflow(form) {
+    var more = form.scrollWidth - form.clientWidth - form.scrollLeft > 4;
+    form.classList.toggle("has-more", more);
+  }
+  document.addEventListener("scroll", function (e) {
+    if (e.target && e.target.matches && e.target.matches("form.fbar")) markFilterOverflow(e.target);
+  }, true);
+  document.addEventListener("DOMContentLoaded", function () {
+    Array.prototype.forEach.call(document.querySelectorAll("form.fbar"), markFilterOverflow);
+  });
+  window.addEventListener("resize", function () {
+    Array.prototype.forEach.call(document.querySelectorAll("form.fbar"), function (form) {
+      markFilterOverflow(form);
+      if (form.classList.contains("is-sheet") && PHONE_MQ && !PHONE_MQ.matches) filterSheet(form, false);
+      Array.prototype.forEach.call(form.querySelectorAll("details.fp[open]"), placeFilterPanel);
+    });
+  });
+  /* ===== end layout pass ===== */
+
   function init(root) { enhanceChips(root); openWideDetails(root); showCopyButtons(root); enhanceSourceTabs(root); }
   document.addEventListener("DOMContentLoaded", function () {
     enhanceUpload();

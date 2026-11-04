@@ -350,25 +350,11 @@ q { quotes: "\201C" "\201D"; }
 .pagehead { padding: var(--s6) 0 var(--s5); display: flex; flex-wrap: wrap; gap: var(--s3) var(--s5); align-items: end; }
 .pagehead .h1 { margin-bottom: 4px; }
 .pagehead .lede { margin: 0; font-size: 1rem; }
-.feed-grid { display: grid; grid-template-columns: 236px minmax(0, 1fr); gap: 32px; align-items: start; padding-bottom: var(--s8); }
+.feed-grid { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; align-items: start; padding-bottom: var(--s8); }
 .feed-main { min-width: 0; }
-.filters { position: sticky; top: calc(var(--bar-h) + var(--s4)); display: grid; gap: 22px; font-size: 0.9375rem; background: var(--paper); border: 1px solid var(--rule); border-radius: var(--r-md); padding: var(--s3) var(--s4); }
-.filters-m { display: none; }
-.filters-side { display: grid; }
-.fbody { display: grid; gap: 22px; }
-.filters summary { display: flex; align-items: center; gap: 8px; font-weight: 600; font-size: 1.125rem; min-height: 44px; cursor: pointer; list-style: none; }
-.filters summary::-webkit-details-marker { display: none; }
-.filters summary .count { margin-left: auto; color: var(--ink-3); font-weight: 400; font-size: 0.9375rem; }
 .count:empty { display: none; }
-.fgroup { border: 0; border-top: 1px solid var(--rule); margin: 0; padding: var(--s3) 0; min-width: 0; display: grid; gap: 8px; }
-.fgroup:first-child { border-top: 0; padding-top: 0; }
-.fgroup legend, .fgroup .flabel { display: block; font-size: 0.9375rem; font-weight: 700; margin-bottom: 8px; padding: 0; float: left; width: 100%; }
-.fgroup legend + *, .fgroup .flabel + * { clear: both; }
-.fgroup .hint { margin: 0 0 6px; font-size: 0.8125rem; }
-.fgroup select { min-height: 40px; }
-/* Filter chips (DESIGN.md "Filter chip", RA-7): one 32 px pill per option, selected = ink; the group draws no box.
-   Their own classes, so neither the profile's tag-input .chips/.chip nor anything else adds a second pill. */
-.fchips { display: flex; flex-wrap: wrap; gap: 6px; margin: 0; padding: 0; border: 0; background: none; }
+/* Filter chip (DESIGN.md "Filter chip", RA-7): one pill, selected = ink (the feed's "Remote only" toggle). Its own
+   class, so the profile's tag-input .chips/.chip never adds a second pill. */
 .fchip { position: relative; display: inline-flex; align-items: center; height: 32px; padding: 0 12px; border: 1px solid var(--rule);
   border-radius: var(--r-pill); background: var(--paper); color: var(--ink-2); font-size: 0.875rem; font-weight: 500; cursor: pointer;
   transition: background-color 150ms var(--ease), border-color 150ms var(--ease); }
@@ -376,10 +362,6 @@ q { quotes: "\201C" "\201D"; }
 .fchip:where(:hover) { border-color: var(--rule-strong); }
 .fchip:has(input:checked) { background: var(--ink); border-color: var(--ink); color: var(--paper); }
 .fchip:has(input:focus-visible) { outline: 2px solid var(--lens); outline-offset: 2px; }
-@media (pointer: coarse) { .fchip { height: 40px; padding: 0 14px; } }
-.fcheck, .check { display: flex; gap: 10px; align-items: center; min-height: 36px; font-size: 0.9375rem; font-weight: 400; cursor: pointer; }
-.fcheck input, .check input { width: 18px; height: 18px; margin: 0; accent-color: var(--ink); flex: none; }
-.filter-actions { display: flex; gap: var(--s2); flex-wrap: wrap; padding: var(--s3) 0 var(--s2); border-top: 1px solid var(--rule); }
 
 .results { min-width: 0; transition: opacity 150ms var(--ease); }
 .results.htmx-request { opacity: 0.4; }
@@ -546,7 +528,7 @@ input:focus-visible, select:focus-visible, textarea:focus-visible { border-color
 .form-error a { color: var(--gap-ink); }
 /* success uses ink, never verdict green (DESIGN: the verdict rule) */
 .form-ok { display: flex; align-items: center; gap: var(--s2); background: var(--paper); color: var(--ink); border: 1px solid var(--rule-strong); border-radius: var(--r-sm); padding: var(--s3) var(--s4); font-weight: 700; margin-bottom: var(--s5); }
-.check { display: inline-flex; align-items: center; gap: 10px; min-height: 40px; font-weight: 400; cursor: pointer; }
+.check { display: inline-flex; align-items: center; gap: 10px; min-height: 40px; font-size: 0.9375rem; font-weight: 400; cursor: pointer; }
 .check input { width: 18px; height: 18px; accent-color: var(--ink); flex: none; margin: 0; }
 .checks { display: flex; flex-wrap: wrap; gap: 0 var(--s4); }
 .check-field { margin-bottom: var(--s3); }
@@ -887,7 +869,7 @@ progress::-moz-progress-bar { background: var(--ink); border-radius: 999px; }
   .savebar .btn { flex: 1 1 100%; }
 }
 @media print {
-  .topbar, .footer, .filters, .deepbar, .savebar, .banner-demo, .demo-strip { display: none; }
+  .topbar, .footer, .fbar, .deepbar, .savebar, .banner-demo, .demo-strip { display: none; }
   body { background: #fff; }
 }
 [tabindex="-1"]:focus:not(:focus-visible), h1[tabindex="-1"]:focus, .form-error[tabindex="-1"]:focus, .form-ok[tabindex="-1"]:focus { outline: none; }
@@ -907,14 +889,6 @@ progress::-moz-progress-bar { background: var(--ink); border-radius: 999px; }
 @media (max-width: 860px) {
   .topnav { display: none; }
   .menu-m { display: block; }
-  .feed-grid { grid-template-columns: minmax(0, 1fr); gap: 12px; }
-  .filters { position: static; }
-  .filters-side { display: none; }
-  .filters-m { position: static; display: block; padding: 0; background: var(--paper); border: 1px solid var(--rule); border-radius: var(--r-md); }
-  .filters-m summary { display: flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 14px; font-weight: 600; cursor: pointer; list-style: none; }
-  .filters-m summary .count { margin-left: auto; }
-  .filters-m summary::-webkit-details-marker { display: none; }
-  .filters-m .fbody { padding: 4px 14px 16px; }
   .promises { grid-template-columns: 1fr; }
   .page-home .compare { grid-template-columns: minmax(0, 1fr); }
   .page-home .counts { grid-template-columns: repeat(2, minmax(0, 1fr)); }
@@ -1063,8 +1037,7 @@ progress::-moz-progress-bar { background: var(--ink); border-radius: 999px; }
   .btn-quiet, .btn-sm, .btn-link { min-height: 44px; }
   .icon-btn { width: 44px; height: 44px; }
   .fchip { height: 44px; }
-  .fcheck, .check { min-height: 44px; }
-  .fgroup select { min-height: 44px; }
+  .check { min-height: 44px; }
   .demo-strip .wrap, .banner-demo .wrap { padding-block: 0; min-height: 44px; }
   .footer-links { gap: 0 16px; }
   .connect-file label { display: flex; align-items: center; min-height: 44px; }
@@ -1295,42 +1268,11 @@ html:has(.signin-dialog[open]) { overflow: hidden; }
 }
 .job .meta .pay { color: var(--ink); font-weight: 600; }
 
-/* Desktop split view (R3/R5): the feed container widens to 1360 px; filters become a bar above the list; the list
-   (480 px) sits beside the sticky detail pane. Below 1061 px: one column, the filters a disclosure, no pane. */
+/* Desktop split view (R3/R5): the feed container widens to 1360 px; the list (480 px) sits beside the sticky detail
+   pane. Below 1061 px: one column, no pane. The filter row is the layout pass block at the end of this file. */
 .job-pane { display: none; }
-@media (max-width: 1060px) {
-  .feed-wrap .feed-grid { grid-template-columns: minmax(0, 1fr); gap: 12px; }
-  .feed-wrap .filters { position: static; }
-  .feed-wrap .filters-side { display: none; }
-  .feed-wrap .filters-m { display: block; padding: 0; }
-  .feed-wrap .filters-m summary { display: flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 14px; font-weight: 600; cursor: pointer; list-style: none; }
-  .feed-wrap .filters-m summary .count { margin-left: auto; }
-  .feed-wrap .filters-m .fbody { padding: 4px 14px 16px; }
-}
 @media (min-width: 1061px) {
   .feed-wrap { max-width: 1360px; }
-  .feed-wrap .feed-grid { grid-template-columns: minmax(0, 1fr); gap: 16px; }
-  .filterbar.filters { position: relative; top: auto; padding: 10px 16px; display: block; z-index: 3; }
-  .filterbar .fbody { display: block; }
-  .filterbar-form { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 20px; }
-  .filterbar-form > .fgroup { display: flex; align-items: center; gap: 8px; padding: 0; border: 0; }
-  .filterbar-form > .fgroup legend { float: left; width: auto; margin: 0 10px 0 0; font-size: 0.875rem; font-weight: 600; color: var(--ink-2); }
-  .filterbar-form > .fgroup legend + * { clear: none; }
-  .filterbar-form .more-filters { position: relative; }
-  .filterbar-form .more-filters > summary { display: inline-flex; align-items: center; gap: 6px; min-height: 32px; padding: 0 12px;
-    border: 1px solid var(--rule); border-radius: var(--r-pill); font-size: 0.875rem; font-weight: 500; color: var(--ink-2); cursor: pointer; list-style: none; }
-  .filterbar-form .more-filters > summary::-webkit-details-marker { display: none; }
-  .filterbar-form .more-filters > summary:where(:hover), .filterbar-form .more-filters[open] > summary { border-color: var(--rule-strong); color: var(--ink); }
-  .filterbar-form .more-n { color: var(--lens); font-weight: 600; }
-  .filterbar-form .more-body { position: absolute; top: calc(100% + 8px); left: 0; z-index: 5; width: min(560px, 80vw); display: grid;
-    grid-template-columns: 1fr 1fr; gap: 0 24px; padding: 16px 18px; background: var(--paper); border: 1px solid var(--rule);
-    border-radius: var(--r-md); box-shadow: var(--shadow-pop); }
-  .filterbar-form .more-body .fgroup { border-top: 0; padding: 0 0 12px; }
-  .filterbar-form .more-body .fgroup:last-child { grid-column: 1 / -1; }
-  .filterbar-form .filter-actions { margin-left: auto; padding: 0; border: 0; flex-wrap: nowrap; }
-  .filterbar-form .filter-actions .btn { min-height: 32px; border-radius: var(--r-pill); }
-  .filterbar-form .fchip { padding: 0 10px; }
-  .filterbar-form .fchips { flex-wrap: nowrap; }
 
   /* the split grid and the pane only with JS (app.js puts .js on <html>): a no-JS desktop gets the single list */
   .js .feed-split { display: grid; grid-template-columns: minmax(0, 480px) minmax(0, 1fr); gap: 24px; align-items: start; }
@@ -1399,7 +1341,7 @@ html:has(.signin-dialog[open]) { overflow: hidden; }
 }
 /* touch screens 1061 px and wider (iPad landscape, touch laptops) get the split view: every control >= 44 px */
 @media (pointer: coarse) and (min-width: 1061px) {
-  .filterbar-form .more-filters > summary, .filterbar-form .filter-actions .btn, .pane-foot a, .pane .hint a,
+  .pane-foot a, .pane .hint a,
   .pane-desc .hint a, .pane .state-actions .btn { min-height: 44px; }
   .feed-split .job { grid-template-columns: 64px minmax(0, 1fr) 44px; }
 }
@@ -1508,3 +1450,93 @@ html:has(.signin-dialog[open]) { overflow: hidden; }
 .upload.panel { padding: clamp(var(--s4), 3vw, var(--s6)); }
 .upload .toggle-field .hint, .upload .dz-hint { max-width: 62ch; }
 /* ===== end v3 pages ===== */
+
+/* ===== layout pass: filters (PLAN R1; one pill row at every width, feed_filter_form.html) ===== */
+/* The row: Posted, Match, Remote only, Level, Source, then "Clear all" once anything is on. Each pill names its value
+   ("Posted: 7 days"), an active pill is ink like a selected filter chip, the chevron shows open/closed. >= 601 px the
+   row wraps and a pill opens a panel under itself (app.js keeps it inside the viewport); <= 600 px the row scrolls
+   sideways and a panel is a bottom sheet; "Filters" (JS only) opens every filter in one sheet. */
+html:not(.js) .js-only, .fbar [hidden] { display: none !important; }
+.fbar { display: flex; align-items: center; gap: 8px; min-width: 0; margin: 0; }
+.fbar-pills { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; min-width: 0; }
+.fsheet-head, .fsheet-foot { display: none; }
+.fp { position: relative; }
+.fp > summary { display: inline-flex; align-items: center; gap: 6px; height: 36px; padding: 0 12px 0 14px; border: 1px solid var(--rule);
+  border-radius: var(--r-pill); background: var(--paper); color: var(--ink-2); font-size: 0.875rem; font-weight: 500;
+  white-space: nowrap; cursor: pointer; list-style: none; user-select: none;
+  transition: background-color 150ms var(--ease), border-color 150ms var(--ease); }
+.fp > summary::-webkit-details-marker { display: none; }
+.fp > summary:where(:hover), .fp[open] > summary { border-color: var(--rule-strong); color: var(--ink); }
+.fp[data-on] > summary { background: var(--ink); border-color: var(--ink); color: var(--paper); }
+.fp-v { font-weight: 600; }
+.fp-chev { width: 7px; height: 7px; margin: -3px 0 0 4px; border-right: 1.5px solid currentColor; border-bottom: 1.5px solid currentColor;
+  transform: rotate(45deg); transition: transform 150ms var(--ease); flex: none; }
+.fp[open] > summary .fp-chev { transform: translateY(3px) rotate(-135deg); }
+.fbar .fchip { height: 36px; padding: 0 14px; }
+.fp-panel { position: absolute; top: calc(100% + 6px); left: var(--fp-dx, 0px); z-index: 20; width: max-content; min-width: 220px;
+  max-width: calc(100vw - 2 * var(--gutter)); padding: 10px; background: var(--paper); border: 1px solid var(--rule);
+  border-radius: var(--r-md); box-shadow: var(--shadow-pop); }
+.fp-panel-wide { width: 420px; }
+.fp-panel fieldset { border: 0; margin: 0; padding: 0; min-width: 0; }
+.fp-panel legend { padding: 2px 8px 6px; font-size: 0.8125rem; font-weight: 700; color: var(--ink); }
+.fp-panel .hint { margin: 0 8px 6px; font-size: 0.8125rem; max-width: 34ch; }
+.fopt { display: flex; align-items: center; gap: 10px; min-height: 36px; padding: 0 8px; border-radius: var(--r-sm);
+  font-size: 0.9375rem; color: var(--ink); cursor: pointer; }
+.fopt:where(:hover) { background: var(--ground); }
+.fopt input { width: 18px; height: 18px; margin: 0; accent-color: var(--ink); flex: none; }
+.fopt:has(input:checked) { font-weight: 600; }
+/* Source: "All sources" on its own row, then the boards in two columns read top to bottom */
+.fopt-all { margin-bottom: 4px; padding-bottom: 4px; border-bottom: 1px solid var(--rule); border-radius: var(--r-sm) var(--r-sm) 0 0; }
+.fopts-2 { columns: 2; column-gap: 4px; }
+.fopts-2 .fopt { break-inside: avoid; }
+.fp-foot { display: flex; justify-content: flex-end; gap: 8px; margin-top: 8px; padding-top: 10px; border-top: 1px solid var(--rule); }
+.fp-clear { display: inline-flex; align-items: center; min-height: 36px; padding: 0 6px; font-size: 0.875rem; font-weight: 600; }
+.fp-all { display: none; }
+.fp-all .count, .fsheet-foot .count { background: var(--paper); color: var(--ink); }
+@media (pointer: coarse) {
+  .fp > summary, .fbar .fchip, .fp-clear, .fopt { min-height: 44px; height: auto; }
+}
+/* phones: one sideways row (the last pill cut at the edge says "more"); panels are bottom sheets over a scrim */
+@media (max-width: 600px) {
+  .fbar { flex-wrap: nowrap; overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: none;
+    margin-inline: calc(-1 * var(--gutter)); padding: 2px var(--gutter); }
+  .fbar::-webkit-scrollbar { display: none; }
+  /* the row fades at the right edge while more pills sit off-screen (app.js drops .has-more at the end); a mask
+     paints over every descendant, so it is off while a sheet is open */
+  .fbar.has-more:not(.is-sheet):not(:has(.fp[open])) { -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 56px), transparent);
+    mask-image: linear-gradient(to right, #000 calc(100% - 56px), transparent); }
+  .fbar-pills { flex-wrap: nowrap; flex: none; }
+  .fp > summary, .fbar .fchip, .fp-all, .fp-clear { height: 44px; min-height: 44px; }
+  .fp-all { display: inline-flex; align-items: center; gap: 8px; flex: none; padding: 0 14px; border: 1px solid var(--rule-strong);
+    border-radius: var(--r-pill); background: var(--paper); color: var(--ink); font-size: 0.875rem; font-weight: 600; cursor: pointer; }
+  .fp-all .count { background: var(--ink); color: var(--paper); }
+  .fbar:has(.fp[open])::after, .fbar.is-sheet::after { content: ""; position: fixed; inset: 0; z-index: 44; background: rgb(20 23 28 / 0.4); }
+  .fp-panel, .fbar.is-sheet .fbar-pills { position: fixed; inset: auto 0 0 0; top: auto; z-index: 45; width: auto; min-width: 0; max-width: none;
+    max-height: min(80vh, 640px); overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin;
+    padding: 16px var(--gutter) calc(16px + env(safe-area-inset-bottom)); border: 0; border-radius: var(--r-lg) var(--r-lg) 0 0;
+    background: var(--paper); box-shadow: var(--shadow-pop); }
+  .fp-panel-wide { width: auto; }
+  .fp-panel legend { padding: 0 8px 8px; font-size: 1.0625rem; }
+  .fopt { min-height: 44px; }
+  .fp-panel .hint { max-width: none; }
+  .fp-foot .btn { flex: 1 1 0; min-height: 44px; }
+  /* the all-filters sheet: every pill's panel in one column, a sticky footer with Clear all + Show jobs */
+  .fbar.is-sheet .fbar-pills { display: block; padding-bottom: 0; }
+  .fbar.is-sheet .fsheet-head { display: block; padding: 0 8px 8px; }
+  .fsheet-h { margin: 0; font-size: 1.25rem; }
+  .fbar.is-sheet .fp > summary, .fbar.is-sheet .fbar-pills > .fp-clear { display: none; }
+  .fbar.is-sheet .fp-panel { position: static; display: block; max-height: none; overflow: visible; padding: 12px 0; border-top: 1px solid var(--rule);
+    border-radius: 0; box-shadow: none; }
+  .fbar.is-sheet .fp-foot { display: none; }
+  .fbar.is-sheet .fp-toggle { margin: 12px 8px; }
+  .fbar.is-sheet .fsheet-foot { position: sticky; bottom: 0; display: flex; gap: 8px; margin: 0 calc(-1 * var(--gutter));
+    padding: 12px var(--gutter) calc(12px + env(safe-area-inset-bottom)); background: var(--paper); border-top: 1px solid var(--rule);
+    box-shadow: 0 -8px 16px -12px rgb(20 23 28 / 0.25); }
+  .fsheet-foot .btn { flex: 1 1 0; }
+}
+@keyframes fsheet-in { from { transform: translateY(24px); opacity: 0.6; } }
+@media (prefers-reduced-motion: no-preference) and (max-width: 600px) {
+  .fp[open] > .fp-panel, .fbar.is-sheet .fbar-pills { animation: fsheet-in 220ms var(--ease); }
+  .fbar.is-sheet .fp[open] > .fp-panel { animation: none; }
+}
+/* ===== end layout pass: filters ===== */
