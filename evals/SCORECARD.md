@@ -1,7 +1,7 @@
 # JobLens scorecard (P9)
 
-Generated 2026-11-04T06:45:59Z by `scripts/scorecard.py` against https://getjoblens.vercel.app, git HEAD `c54ac6d (+uncommitted changes)`.
-**13/13 rows pass.** Targets are fixed by docs/PLAN.md P9; `evals/scorecard.json` has the raw measurements.
+Generated 2026-11-04T11:18:02Z by `scripts/scorecard.py` against https://joblens.club, git HEAD `e601301`.
+**12/13 rows pass.** Targets are fixed by docs/PLAN.md P9; `evals/scorecard.json` has the raw measurements.
 
 | # | Metric | Target | Value | Pass | Measured at |
 |---|---|---|---|---|---|
@@ -10,10 +10,10 @@ Generated 2026-11-04T06:45:59Z by `scripts/scorecard.py` against https://getjobl
 | S3 | JD Fit eval (`--fresh`) | >= 9/10 band accuracy, 0 credit without evidence, fallbacks 0 | band 10/10, credit w/o evidence 0, fallbacks 0 | PASS | 2026-11-04T06:12:50Z |
 | S4 | Dedupe production spot-check (fresh 50-job sample) | <= 1 false merge in 50 | 0 false merges in 50 (50 judged) | PASS | 2026-11-04T06:13:04Z |
 | S5 | Feed latency via the public URL | p95 < 1.0 s; first feed after resume upload < 10 s | p95 0.252 s (n=20), first feed 7.53 s | PASS | 2026-11-04T06:13:13Z |
-| S6 | Lighthouse on the public URL (mobile: landing, public sample feed, private feed) | Perf >= 90, A11y >= 95, Best Practices >= 95, SEO >= 95 (private feed SEO: noindex-only waiver, DR-017) | landing: P 100 A11y 100 BP 100 SEO 100; sample_feed: P 100 A11y 100 BP 100 SEO 100; feed: P 100 A11y 100 BP 100 SEO 66 (noindex by design, waived) | PASS | 2026-11-04T06:13:53Z |
-| S7 | Browser QA (desktop + mobile, guest flow upload/feed/detail/save/track) | 0 console errors, 0 open high/medium findings in `evals/QA.md` | desktop: flow ok, 0 console errors; mobile: flow ok, 0 console errors; QA.md 0 open high/medium of 33 | PASS | 2026-11-04T06:14:11Z |
+| S6 | Lighthouse on the public URL (mobile: landing, public sample feed, private feed) | Perf >= 90, A11y >= 95, Best Practices >= 95, SEO >= 95 (private feed SEO: noindex-only waiver, DR-017) | landing: P 100 A11y 100 BP 100 SEO 100; sample_feed: P 100 A11y 100 BP 100 SEO 100; feed: P 100 A11y 100 BP 100 SEO 66 (noindex by design, waived) | PASS | 2026-11-04T11:17:43Z |
+| S7 | Browser QA (desktop + mobile, guest flow upload/feed/detail/save/track) | 0 console errors, 0 open high/medium findings in `evals/QA.md` | desktop: flow ok, 0 console errors; mobile: flow ok, 0 console errors; QA.md 0 open high/medium of 33 | PASS | 2026-11-04T11:18:00Z |
 | S8 | Security review (`pip-audit`, `bandit -ll`, `evals/SECURITY.md`) | 0 open high/medium findings in `evals/SECURITY.md` | SECURITY.md 0 open high/medium of 72; bandit -ll 76 issues (B608; unlisted: none); pip-audit 0 vulns, 0 fixable (unlisted: none) | PASS | 2026-11-04T06:14:16Z |
-| S9 | Uptime from `joblens-uptime` logs, trailing 24 h | >= 99.5% | 100.00% (249/249 ok, 0 missed slots) (log covers 21.1 h of 24) | PASS | 2026-11-04T06:45:53Z |
+| S9 | Uptime from `joblens-uptime` logs, trailing 24 h | >= 99.5% | 98.94% (281/284 ok, 0 missed slots) | **FAIL** | 2026-11-04T11:18:02Z |
 | S10 | Ingest health | every live source fetched in its last scheduled run; failed targets < 5% | 12 live sources, failed targets 174/15721 = 1.11% | PASS | 2026-11-04T06:45:59Z |
 | S11 | Alert-parser hold-out accuracy (new hand-labelled holdouts) | >= 90% of fields | 100.0% fields (154/154) over 10 holdouts | PASS | 2026-11-04T06:14:21Z |
 | S12 | Launch readiness | OG/Twitter meta + 1200x630 image, demo with no upload, privacy, terms, favicon, 404, robots.txt, sitemap.xml | 10/10 ok | PASS | 2026-11-04T06:14:27Z |
@@ -29,7 +29,7 @@ Generated 2026-11-04T06:45:59Z by `scripts/scorecard.py` against https://getjobl
 - **S6** `npx -y lighthouse {url} --form-factor=mobile (landing; /jobs/sample; feed with a fresh guest cookie)`: one mobile run per page; feed: failing audits ['is-crawlable']
 - **S7** `scripts/scorecard_cdp.py walkthrough (1440x900, 375x812) + parse evals/QA.md`: steps desktop ['landing', 'upload', 'feed', 'job_detail', 'save', 'tracker'], mobile ['landing', 'upload', 'feed', 'job_detail', 'save', 'tracker']; console errors: none
 - **S8** `.venv/bin/pip-audit -f json; .venv/bin/bandit -ll -r joblens -f json; parse evals/SECURITY.md`: bandit -ll by test id {'B608': 76}; pip-audit audited 93 packages, vulns []
-- **S9** `parse logs/uptime.jsonl (public.ok, trailing 24 h)`: host joblens-prod; window 2026-11-03T09:43:00+00:00 .. 2026-11-04T06:41:08+00:00 (21.05 h covered); failed checks at []
+- **S9** `parse logs/uptime.jsonl (public.ok, trailing 24 h)`: host joblens-prod; window 2026-11-03T11:20:26+00:00 .. 2026-11-04T11:14:11+00:00 (23.96 h covered); failed checks at ['2026-11-04T10:07:36+00:00', '2026-11-04T10:12:46+00:00', '2026-11-04T10:17:47+00:00']
 - **S10** `joblens sources --json; journalctl -u joblens-ingest@{feeds,ats,workday} -o json`: host joblens-prod; failed/total targets per source: himalayas 0/1, themuse 0/1, arbeitnow 0/1, jobicy 0/1, remoteok 0/1, greenhouse 4/4393, lever 0/341, ashby 1/2589, workable 2/4189, recruitee 1/983, smartrecruiters 0/34, workday 166/3187; live but unscheduled (on-demand, not judged): none; runs: feeds 2026-11-04T06:15 (success), ats 2026-11-04T01:24 (success), workday 2026-11-04T00:31 (success)
 - **S11** `parse_alert_email over tests/fixtures/alerts/holdout_p9_*.eml vs .json`: holdout_p9_cutshort_at_company_b64.eml 17/17, holdout_p9_foundit_tracked_qp.eml 17/17, holdout_p9_glassdoor_single_qp.eml 9/9, holdout_p9_hirist_multipart_qp.eml 17/17, holdout_p9_indeed_outlook_fwd.eml 17/17, holdout_p9_instahyre_labels_8bit.eml 17/17, holdout_p9_linkedin_newtemplate_b64.eml 25/25, holdout_p9_naukri_nonalert_profileviews.eml 1/1, holdout_p9_naukri_plaintext_qp.eml 17/17, holdout_p9_wellfound_tagline_qp.eml 17/17
 - **S12** `HTTP checks against https://getjoblens.vercel.app`: og_meta: ok; demo_link: ok; og_image_1200x630_png: ok; privacy: ok; terms: ok; favicon: ok; not_found_page: ok; robots_sitemap_line: ok; sitemap_xml: ok; demo_feed: ok

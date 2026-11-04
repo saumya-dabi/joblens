@@ -436,7 +436,7 @@
   "pass": true,
   "command": "npx -y lighthouse {url} --form-factor=mobile (landing; /jobs/sample; feed with a fresh guest cookie)",
   "details": "one mobile run per page; feed: failing audits ['is-crawlable']",
-  "measured_at": "2026-11-04T06:13:53Z",
+  "measured_at": "2026-11-04T11:17:43Z",
   "data": {
    "pages": {
     "landing": {
@@ -444,7 +444,7 @@
      "accessibility": 100,
      "best-practices": 100,
      "seo": 100,
-     "final_url": "https://getjoblens.vercel.app/",
+     "final_url": "https://joblens.club/",
      "failing_audits": [],
      "failing_seo_audits": []
     },
@@ -453,7 +453,7 @@
      "accessibility": 100,
      "best-practices": 100,
      "seo": 100,
-     "final_url": "https://getjoblens.vercel.app/jobs/sample",
+     "final_url": "https://joblens.club/jobs/sample",
      "failing_audits": [],
      "failing_seo_audits": []
     },
@@ -462,7 +462,7 @@
      "accessibility": 100,
      "best-practices": 100,
      "seo": 66,
-     "final_url": "https://getjoblens.vercel.app/p/123/feed",
+     "final_url": "https://joblens.club/p/135/feed",
      "failing_audits": [
       "is-crawlable"
      ],
@@ -482,7 +482,7 @@
   "pass": true,
   "command": "scripts/scorecard_cdp.py walkthrough (1440x900, 375x812) + parse evals/QA.md",
   "details": "steps desktop ['landing', 'upload', 'feed', 'job_detail', 'save', 'tracker'], mobile ['landing', 'upload', 'feed', 'job_detail', 'save', 'tracker']; console errors: none",
-  "measured_at": "2026-11-04T06:14:11Z",
+  "measured_at": "2026-11-04T11:18:00Z",
   "data": {
    "desktop": {
     "viewport": "1440x900",
@@ -496,7 +496,7 @@
     ],
     "completed": true,
     "failed_step": null,
-    "profile_id": 124,
+    "profile_id": 135,
     "job_cards": 20,
     "pane": true,
     "job_path": "/jobs/201226",
@@ -528,7 +528,7 @@
     ],
     "completed": true,
     "failed_step": null,
-    "profile_id": 125,
+    "profile_id": 138,
     "job_cards": 20,
     "job_path": "/jobs/201226",
     "tracker_cards": 1,
@@ -1045,23 +1045,27 @@
  {
   "id": "S9",
   "metric": "Uptime from `joblens-uptime` logs, trailing 24 h",
-  "value": "100.00% (249/249 ok, 0 missed slots) (log covers 21.1 h of 24)",
+  "value": "98.94% (281/284 ok, 0 missed slots)",
   "target": ">= 99.5%",
-  "pass": true,
+  "pass": false,
   "command": "parse logs/uptime.jsonl (public.ok, trailing 24 h)",
-  "details": "host joblens-prod; window 2026-11-03T09:43:00+00:00 .. 2026-11-04T06:41:08+00:00 (21.05 h covered); failed checks at []",
-  "measured_at": "2026-11-04T06:45:53Z",
+  "details": "host joblens-prod; window 2026-11-03T11:20:26+00:00 .. 2026-11-04T11:14:11+00:00 (23.96 h covered); failed checks at ['2026-11-04T10:07:36+00:00', '2026-11-04T10:12:46+00:00', '2026-11-04T10:17:47+00:00']",
+  "measured_at": "2026-11-04T11:18:02Z",
   "data": {
-   "checks": 249,
-   "ok": 249,
+   "checks": 284,
+   "ok": 281,
    "missed_slots": 0,
-   "covered_h": 21.05,
-   "first_ts": "2026-11-03T09:43:00+00:00",
-   "last_ts": "2026-11-04T06:41:08+00:00",
-   "last_age_min": 4.8,
-   "failed_at": [],
+   "covered_h": 23.96,
+   "first_ts": "2026-11-03T11:20:26+00:00",
+   "last_ts": "2026-11-04T11:14:11+00:00",
+   "last_age_min": 3.9,
+   "failed_at": [
+    "2026-11-04T10:07:36+00:00",
+    "2026-11-04T10:12:46+00:00",
+    "2026-11-04T10:17:47+00:00"
+   ],
    "host": "joblens-prod",
-   "notes": "host joblens-prod; window 2026-11-03T09:43:00+00:00 .. 2026-11-04T06:41:08+00:00 (21.05 h covered); failed checks at []"
+   "notes": "host joblens-prod; window 2026-11-03T11:20:26+00:00 .. 2026-11-04T11:14:11+00:00 (23.96 h covered); failed checks at ['2026-11-04T10:07:36+00:00', '2026-11-04T10:12:46+00:00', '2026-11-04T10:17:47+00:00']"
   }
  },
  {
