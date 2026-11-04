@@ -1524,6 +1524,9 @@ html:not(.js) .js-only, .fbar [hidden] { display: none !important; }
   .fopt { min-height: 44px; }
   .fp-panel .hint { max-width: none; }
   .fp-foot .btn { flex: 1 1 0; min-height: 44px; }
+  /* a long list (Source at 320) scrolls under its footer: Done stays on screen */
+  .fp-foot { position: sticky; bottom: calc(-16px - env(safe-area-inset-bottom)); margin: 8px calc(-1 * var(--gutter)) calc(-16px - env(safe-area-inset-bottom));
+    padding: 10px var(--gutter) calc(10px + env(safe-area-inset-bottom)); background: var(--paper); }
   /* the all-filters sheet: every pill's panel in one column, a sticky footer with Clear all + Show jobs */
   .fbar.is-sheet .fbar-pills { display: block; padding-bottom: 0; }
   .fbar.is-sheet .fsheet-head { display: block; padding: 0 8px 8px; }

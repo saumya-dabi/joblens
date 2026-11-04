@@ -273,3 +273,24 @@ def test_tab_stays_inside_the_open_filters_sheet(client, chrome, tmp_path):  # n
                role: sheet.getAttribute('role'), modal: sheet.getAttribute('aria-modal') };
     })()""")
     assert m == {"prevented": True, "inside": True, "role": "dialog", "modal": "true"}, m
+
+
+@pytest.mark.parametrize("w,h", [(320, 640), (390, 844)])
+def test_each_phone_filter_sheet_keeps_its_done_button_on_screen(client, chrome, tmp_path, w, h):  # noqa: F811
+    """T6 review I4: every single-filter sheet has a close control, and a long list (Source at 320) scrolls under it."""
+    f = page_file(_demo_feed(client), tmp_path, f"done-{w}.html")
+    show(chrome, f, w, h, mobile=True, touch=True)
+    m = chrome.eval("""(async () => {
+      const out = {};
+      for (const key of ['age', 'min_fit', 'seniority', 'source']) {
+        const d = document.querySelector(`details.fp[data-fp="${key}"]`);
+        d.querySelector('summary').click();
+        await new Promise(r => setTimeout(r, 150));
+        const b = d.querySelector('[data-fp-done]').getBoundingClientRect();
+        out[key] = [Math.round(b.top), Math.round(b.bottom), Math.round(b.width)];
+        d.open = false;
+      }
+      return { out, vh: innerHeight, vw: document.documentElement.clientWidth };
+    })()""")
+    for key, (top, bottom, width) in m["out"].items():
+        assert 0 < top < bottom <= m["vh"] and width >= m["vw"] - 48, (key, m)
