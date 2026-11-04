@@ -60,5 +60,9 @@ LinkedIn sign-in (no PKCE); 8e13519 44 px touch targets + phone card <= 240 px +
   shared/data/vectors/.lock, owned by `ubuntu` from the manual copy). chown'd every ubuntu-owned file under
   shared/ (except joblens.db, group-writable) to joblens; embed restarted, backlog 71,318 jobs / 35,842 new titles.
   Those jobs still ranked via BM25 meanwhile.
-- Polish noted, not blocking: footer has no "Check a JD" link; "235 countries" counts territories; LinkedIn tagline
-  still v1 copy (owner decision pending).
+- Polish noted, not blocking: footer has no "Check a JD" link; "235 countries" counts territories.
+- 06:40Z: LinkedIn page tagline changed to "Every job board, ranked by the lines in your resume. Every score cites the
+  line that earned it." (member view verified; share-edits post declined). PH maker comment drafted in
+  .builder/ph_maker_comment.txt; PH allows comments only after launch, so one-shot cron 15d0b94e5582 (08:06Z) posts it
+  and confirms the post is live. Cloudflare challenged the cloud browser on PH at 06:41Z; if it still does, the cron
+  sends the text for a manual paste.
