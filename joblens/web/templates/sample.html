@@ -24,7 +24,11 @@
     <h2 id="results-h" class="visually-hidden">Ranked jobs</h2>
     <div class="results-head">
       <p class="count"><strong class="num">{{ "{:,}".format(total) }}</strong> <span>{{ "job matches" if total == 1 else "jobs match" }} this sample resume{% if items %}. The top {{ items|length }}, best first{% endif %}.</span></p>
+      {#- layout pass T2: the explanation once, behind "How scores work" like the private feed (F5) -#}
+      <details class="how-scores">
+      <summary>How scores work</summary>
       <p class="explain">Each job has one score. An <b>estimate</b> adds up seven signals from the posting and your profile. <b>Checked</b> means the deep check read the posting requirement by requirement: every credited line is cited, like <span class="nw"><span class="tok-wrap"><a class="tok" href="#L4" aria-describedby="pop-feed-L4">[L4]</a><span class="pop" role="tooltip" id="pop-feed-L4"><span class="pop-src">Line 4 of the sample resume · Brightline Health, 2021–2025</span><q>Wrote the SQL behind the weekly self-serve funnel dashboard used by 6 teams.</q></span></span>,</span> and a missing must-have caps the score on the same bar.</p>
+      </details>
     </div>
     {% include "partials/deep_check.html" %}
     {% if items %}

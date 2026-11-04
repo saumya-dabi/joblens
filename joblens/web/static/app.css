@@ -1540,3 +1540,28 @@ html:not(.js) .js-only, .fbar [hidden] { display: none !important; }
   .fbar.is-sheet .fp[open] > .fp-panel { animation: none; }
 }
 /* ===== end layout pass: filters ===== */
+
+/* ===== layout pass: feed density + symmetry (T2) ===== */
+/* F2: on the feed (1360 px container at >= 1061 px) the top bar, demo strip and footer share its edges, so every
+   left edge on the page lines up. */
+@media (min-width: 1061px) {
+  .page-feed .topbar > .wrap, .page-feed .demo-strip > .wrap, .page-feed .footer > .wrap { max-width: 1360px; }
+}
+/* F5: the public sample list (no pane) keeps a reading measure on wide screens instead of 1120 px cards */
+.sample-results { max-width: 880px; }
+/* F4/R4 phones: compact head, a one-line deep-check summary that never breaks inside a unit, Save inside the card */
+@media (max-width: 600px) {
+  .feed-wrap .page-head { padding: var(--s4) 0 var(--s3); margin-bottom: var(--s3); gap: 2px; }
+  .page-feed .feed-grid { gap: 12px; }
+  /* the sample banner repeats the head's "fictional" disclosure and its upload button (F5): phones keep the head */
+  .page-sample .sample-banner { display: none; }
+  .readhead.sample-head { padding-top: var(--s5) !important; margin-bottom: var(--s4); }
+  .sample-head .lede { font-size: 1rem; }
+  .deepbar.deep-row { padding: 12px 14px; gap: 8px; }
+  .deep-row .tally { font-size: 0.875rem; }
+  .deep-row .tally > span { white-space: nowrap; }
+  .deep-row .act { flex-wrap: wrap; row-gap: 8px; }
+  .deep-row .deep-action .btn { white-space: nowrap; }
+  .job .action { margin: 0 0 -8px; }  /* Save sits inside the card's top padding, not on its rule (F4) */
+}
+/* ===== end layout pass: feed ===== */
