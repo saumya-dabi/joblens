@@ -1387,7 +1387,9 @@ html:has(.signin-dialog[open]) { overflow: hidden; }
 /* J3: the meta row reads as one sentence of facts: a dot between items, the title never breaks before its hyphen */
 .jobhead h1 { text-wrap: balance; }
 /* the dot sits in each item's leading pad; the row is shifted left by one pad and that strip is clipped, so a wrapped
-   line never starts (or ends) with a dangling dot */
+   line never starts (or ends) with a dangling dot. Layout pass T3 (F6): the head's text column clips on x, so that
+   strip never paints or catches a pointer outside the column (it reached x=-6 on phones). */
+.jobhead > div:first-child { overflow-x: clip; min-width: 0; }
 .jobhead .meta { gap: 4px 0; margin-left: -22px; clip-path: inset(-4px -4px -4px 22px); }
 .jobhead .meta > span { position: relative; padding-left: 22px; }
 .jobhead .meta > span::before { content: "\00b7"; position: absolute; left: 8px; color: var(--ink-3); }

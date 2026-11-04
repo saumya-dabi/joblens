@@ -281,3 +281,23 @@
   .bullets li { grid-template-columns: minmax(0, 1fr); }
   .bullets .guard { grid-column: 1; }
 }
+
+/* ===== layout pass: job page + fit report (T3, F6) ===== */
+/* phones: one inset (the panel's own 16-20 px), not 32 px inside the page gutter; Apply and Save share one row */
+@media (max-width: 600px) {
+  .fit-report .panel, .job-page .panel { padding: var(--s5) var(--s4); }
+  .jobhead .actions { display: grid; grid-template-columns: minmax(0, 1fr) auto; width: 100%; }
+  .jobhead .actions > .btn { min-width: 0; }
+  .jobhead .actions .save-form > .btn { white-space: nowrap; }
+}
+@media (max-width: 359px) {
+  .jobhead .actions { grid-template-columns: minmax(0, 1fr); }
+}
+/* tablets 861-1060: the rail stays beside the posting (narrower) instead of dropping below 4,000 px of text */
+@media (min-width: 861px) and (max-width: 1060px) {
+  .report-grid { grid-template-columns: minmax(0, 1fr) 248px; gap: 24px; }
+  .report-grid-solo { grid-template-columns: minmax(0, 1fr); }
+  .rail { position: static; grid-template-columns: minmax(0, 1fr); }
+  .rail .panel { padding: 16px 18px; }
+}
+/* ===== end layout pass: job page ===== */

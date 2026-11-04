@@ -102,3 +102,37 @@ def test_picking_a_radio_names_the_value_on_the_pill_and_closes_its_panel(client
                focus: document.activeElement === d.querySelector('summary') };
     })()""")
     assert m == {"open": False, "value": ": 7 days", "on": True, "clear": True, "focus": True}, m
+
+
+def _job_url(client) -> str:  # noqa: F811 - a TestClient, not the fixture
+    html = _demo_feed(client)
+    return re.search(r'href="(/jobs/\d+\?p=\d+)"', html).group(1)
+
+
+@pytest.mark.parametrize("w,h", [(390, 844), (320, 640)])
+def test_phone_job_page_meta_starts_in_its_column_and_panels_use_one_inset(client, chrome, tmp_path, w, h):  # noqa: F811
+    """F6: the meta row's dot strip no longer paints left of the page (x=-6 at <= 412); panels keep one 16 px inset on
+    phones; Apply and Save share one row at 390."""
+    f = page_file(client.get(_job_url(client)).text, tmp_path, f"job-{w}.html")
+    show(chrome, f, w, h, mobile=True, touch=True)
+    m = chrome.eval("""(() => {
+      const col = document.querySelector('.jobhead > div:first-child');
+      const acts = [...document.querySelectorAll('.jobhead .actions > .btn, .jobhead .actions .save-form > *')]
+        .filter(e => e.offsetParent).map(e => e.getBoundingClientRect().top);
+      return { clip: getComputedStyle(col).overflowX, colLeft: col.getBoundingClientRect().left,
+               pads: [...document.querySelectorAll('.job-page .report-main > .panel')].map(p => getComputedStyle(p).paddingLeft),
+               acts, scrollW: document.documentElement.scrollWidth };
+    })()""")
+    assert m["clip"] == "clip" and m["colLeft"] >= 0, m
+    assert m["pads"] and all(p == "16px" for p in m["pads"]), m
+    assert m["scrollW"] <= w, m
+    if w >= 360:
+        assert len(m["acts"]) == 2 and abs(m["acts"][0] - m["acts"][1]) < 1, m
+
+
+def test_tablet_job_page_keeps_the_rail_beside_the_posting(client, chrome, tmp_path):  # noqa: F811
+    f = page_file(client.get(_job_url(client)).text, tmp_path, "job-1024.html")
+    show(chrome, f, 1024, 768, mobile=False)
+    m = chrome.eval("""(() => { const a = document.querySelector('.report-main').getBoundingClientRect(),
+      b = document.querySelector('.rail').getBoundingClientRect(); return { mainR: a.right, railL: b.left, railT: b.top, mainT: a.top }; })()""")
+    assert m["railL"] > m["mainR"] and abs(m["railT"] - m["mainT"]) < 1, m
