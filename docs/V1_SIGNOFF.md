@@ -66,3 +66,7 @@ LinkedIn sign-in (no PKCE); 8e13519 44 px touch targets + phone card <= 240 px +
   .builder/ph_maker_comment.txt; PH allows comments only after launch, so one-shot cron 15d0b94e5582 (08:06Z) posts it
   and confirms the post is live. Cloudflare challenged the cloud browser on PH at 06:41Z; if it still does, the cron
   sends the text for a manual paste.
+- 06:50Z: closed the open items. Scorecard S9/S10 now judge the production host over ssh (`JOBLENS_PROD_SSH`,
+  default `joblens-prod`; "" or "local" = this machine): S9 100% (249/249), S10 12 live sources, 1.11% failed
+  targets -> scorecard 13/13. Footer gains "Check a JD"; the landing count reads "countries and territories".
+  Shipped as a5fd3a7 via make deploy.
