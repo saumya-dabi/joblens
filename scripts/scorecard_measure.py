@@ -12,6 +12,7 @@ import json
 import os
 import random
 import re
+import shlex
 import shutil
 import sqlite3
 import subprocess
@@ -656,13 +657,45 @@ def uptime_stats(lines: list[str], now: datetime, slot_min: float = 5.0, gap_min
     }
 
 
+# Production moved to AWS EC2 on 2026-11-03: S9/S10 judge the host that serves traffic. JOBLENS_PROD_SSH names the
+# ssh alias (default joblens-prod); set it to "" (or "local") to judge this machine's own logs and journal.
+PROD_SSH = os.environ.get("JOBLENS_PROD_SSH", "joblens-prod")
+PROD_APP = "/srv/joblens/current"
+PROD_SHARED = "/srv/joblens/shared"
+
+
+def _prod_host() -> str | None:
+    return None if PROD_SSH in ("", "local") else PROD_SSH
+
+
+def _host_run(cmd: list[str] | str, timeout: int = 120) -> subprocess.CompletedProcess:
+    """Run `cmd` locally, or over ssh on the production host (a str is passed to the remote shell as-is)."""
+    host = _prod_host()
+    if host is None:
+        return subprocess.run(cmd, cwd=ROOT, env=_env(), capture_output=True, text=True, timeout=timeout,
+                              shell=isinstance(cmd, str))  # fmt: skip
+    remote = cmd if isinstance(cmd, str) else " ".join(shlex.quote(c) for c in cmd)
+    return subprocess.run(["ssh", "-o", "BatchMode=yes", "-o", "ConnectTimeout=15", host, remote],
+                          capture_output=True, text=True, timeout=timeout)  # fmt: skip
+
+
 def measure_s9(base: str, prev: dict) -> dict:
-    path = ROOT / "logs" / "uptime.jsonl"
-    if not path.exists():
-        return {"error": "logs/uptime.jsonl missing"}
-    st = uptime_stats(path.read_text(encoding="utf-8").splitlines(), datetime.now(UTC))
+    host = _prod_host()
+    if host is None:
+        path = ROOT / "logs" / "uptime.jsonl"
+        if not path.exists():
+            return {"error": "logs/uptime.jsonl missing"}
+        lines = path.read_text(encoding="utf-8").splitlines()
+    else:
+        p = _host_run(["cat", f"{PROD_SHARED}/logs/uptime.jsonl"], timeout=60)
+        if p.returncode != 0:
+            return {"error": f"{host}: cannot read uptime.jsonl (exit {p.returncode}): {p.stderr[-200:]}"}
+        lines = p.stdout.splitlines()
+    st = uptime_stats(lines, datetime.now(UTC))
+    st["host"] = host or "local"
     st["notes"] = (
-        f"window {st['first_ts']} .. {st['last_ts']} ({st['covered_h']} h covered); failed checks at {st['failed_at']}"
+        f"host {st['host']}; window {st['first_ts']} .. {st['last_ts']} ({st['covered_h']} h covered);"
+        f" failed checks at {st['failed_at']}"
     )
     return st
 
@@ -717,10 +750,14 @@ def group_summaries(lines: list[str]) -> dict[str, dict]:
 def measure_s10(base: str, prev: dict) -> dict:
     from joblens.cli import GROUPS
 
-    p = subprocess.run(
-        [str(ROOT / ".venv" / "bin" / "joblens"), "sources", "--json"],
-        cwd=ROOT, env=_env(), capture_output=True, text=True, timeout=120,
-    )  # fmt: skip
+    host = _prod_host()
+    if host is None:
+        p = _host_run([str(ROOT / ".venv" / "bin" / "joblens"), "sources", "--json"])
+    else:  # run as the service user with the service env, exactly as the ingest units do
+        p = _host_run(
+            f"cd {PROD_APP} && sudo -n -u joblens bash -c 'set -a; . {PROD_SHARED}/.env; set +a;"
+            f" exec .venv/bin/joblens sources --json'"
+        )
     if p.returncode != 0:
         return {"error": f"joblens sources exit {p.returncode}: {p.stderr[-200:]}"}
     srcs = json.loads(p.stdout)
@@ -731,10 +768,7 @@ def measure_s10(base: str, prev: dict) -> dict:
     groups: dict[str, dict] = {}
     for g, members in GROUPS.items():
         unit = f"joblens-ingest@{g}.service"
-        j = subprocess.run(
-            ["journalctl", "-u", unit, "--since", "-4d", "-o", "json", "--no-pager"],
-            capture_output=True, text=True, timeout=90,
-        )  # fmt: skip
+        j = _host_run(["journalctl", "-u", unit, "--since", "-4d", "-o", "json", "--no-pager"], timeout=120)
         entries = []
         for ln in j.stdout.splitlines():
             with contextlib.suppress(ValueError):
@@ -769,9 +803,10 @@ def measure_s10(base: str, prev: dict) -> dict:
         if sid in live
     ]
     return {
+        "host": host or "local",
         "live_sources": live,
         "groups": groups,
-        "notes": f"failed/total targets per source: {', '.join(per)}; live but unscheduled (on-demand, not judged):"
+        "notes": f"host {host or 'local'}; failed/total targets per source: {', '.join(per)}; live but unscheduled (on-demand, not judged):"
         f" {', '.join(not_scheduled) or 'none'}; runs: "
         + ", ".join(f"{g} {gr.get('start', '?')[:16]} ({gr.get('result')})" for g, gr in groups.items()),
     }

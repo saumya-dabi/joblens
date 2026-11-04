@@ -152,7 +152,7 @@
     {%- if stats.open_jobs is number %}<div><span class="big">{{ "{:,}".format(stats.open_jobs) }}</span><span class="lbl">open jobs, last 45 days</span></div>{% endif %}
     {%- if stats.week_jobs is number %}<div><span class="big">{{ "{:,}".format(stats.week_jobs) }}</span><span class="lbl">posted in the last 7 days</span></div>{% endif %}
     {%- if n_src is not none %}<div><span class="big">{{ n_src }}</span><span class="lbl">live source{{ "" if n_src == 1 else "s" }}</span></div>{% endif %}
-    {%- if stats.countries is number %}<div><span class="big">{{ "{:,}".format(stats.countries) }}</span><span class="lbl">countries</span></div>{% endif %}
+    {%- if stats.countries is number %}<div><span class="big">{{ "{:,}".format(stats.countries) }}</span><span class="lbl">countries and territories</span></div>{% endif %}
   </div>
   <p class="sync">{% if stats.updated_at %}<span>Synced {{ age_label(stats.updated_at) }}</span>{% endif %}<span>Live from the JobLens index.</span></p>
   {%- if stats.sources %}

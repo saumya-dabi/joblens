@@ -1045,36 +1045,36 @@
  {
   "id": "S9",
   "metric": "Uptime from `joblens-uptime` logs, trailing 24 h",
-  "value": "14.69% (42/43 ok, 243 missed slots); last check 1222 min ago (stale)",
+  "value": "100.00% (249/249 ok, 0 missed slots) (log covers 21.1 h of 24)",
   "target": ">= 99.5%",
-  "pass": false,
+  "pass": true,
   "command": "parse logs/uptime.jsonl (public.ok, trailing 24 h)",
-  "details": "window 2026-11-03T06:18:55+00:00 .. 2026-11-03T09:51:45+00:00 (23.92 h covered); failed checks at ['2026-11-03T08:55:22+00:00']",
-  "measured_at": "2026-11-04T06:14:16Z",
+  "details": "host joblens-prod; window 2026-11-03T09:43:00+00:00 .. 2026-11-04T06:41:08+00:00 (21.05 h covered); failed checks at []",
+  "measured_at": "2026-11-04T06:45:53Z",
   "data": {
-   "checks": 43,
-   "ok": 42,
-   "missed_slots": 243,
-   "covered_h": 23.92,
-   "first_ts": "2026-11-03T06:18:55+00:00",
-   "last_ts": "2026-11-03T09:51:45+00:00",
-   "last_age_min": 1222.5,
-   "failed_at": [
-    "2026-11-03T08:55:22+00:00"
-   ],
-   "notes": "window 2026-11-03T06:18:55+00:00 .. 2026-11-03T09:51:45+00:00 (23.92 h covered); failed checks at ['2026-11-03T08:55:22+00:00']"
+   "checks": 249,
+   "ok": 249,
+   "missed_slots": 0,
+   "covered_h": 21.05,
+   "first_ts": "2026-11-03T09:43:00+00:00",
+   "last_ts": "2026-11-04T06:41:08+00:00",
+   "last_age_min": 4.8,
+   "failed_at": [],
+   "host": "joblens-prod",
+   "notes": "host joblens-prod; window 2026-11-03T09:43:00+00:00 .. 2026-11-04T06:41:08+00:00 (21.05 h covered); failed checks at []"
   }
  },
  {
   "id": "S10",
   "metric": "Ingest health",
-  "value": "11 live sources, failed targets 4/7328 = 0.05%; problems: ats: last run stale (2026-11-03T07:20:46.320935+00:00); ats: unit result failed; workable: not in last ats run; recruitee: not in last ats run; smartrecruiters: not in last ats run; feeds: last run stale (2026-11-03T08:14:13.629163+00:00)",
+  "value": "12 live sources, failed targets 174/15721 = 1.11%",
   "target": "every live source fetched in its last scheduled run; failed targets < 5%",
-  "pass": false,
+  "pass": true,
   "command": "joblens sources --json; journalctl -u joblens-ingest@{feeds,ats,workday} -o json",
-  "details": "failed/total targets per source: himalayas 0/1, themuse 0/1, arbeitnow 0/1, jobicy 0/1, remoteok 0/1, greenhouse 3/4393, lever 0/341, ashby 1/2589; live but unscheduled (on-demand, not judged): none; runs: feeds 2026-11-03T08:14 (success), ats 2026-11-03T07:20 (failed), workday 2026-11-03T00:34 (success)",
-  "measured_at": "2026-11-04T06:14:20Z",
+  "details": "host joblens-prod; failed/total targets per source: himalayas 0/1, themuse 0/1, arbeitnow 0/1, jobicy 0/1, remoteok 0/1, greenhouse 4/4393, lever 0/341, ashby 1/2589, workable 2/4189, recruitee 1/983, smartrecruiters 0/34, workday 166/3187; live but unscheduled (on-demand, not judged): none; runs: feeds 2026-11-04T06:15 (success), ats 2026-11-04T01:24 (success), workday 2026-11-04T00:31 (success)",
+  "measured_at": "2026-11-04T06:45:59Z",
   "data": {
+   "host": "joblens-prod",
    "live_sources": [
     "arbeitnow",
     "ashby",
@@ -1086,16 +1086,17 @@
     "remoteok",
     "smartrecruiters",
     "themuse",
-    "workable"
+    "workable",
+    "workday"
    ],
    "groups": {
     "feeds": {
-     "invocation": "c6bc6ac3d3b34ab49ee0e6c8372e0b1d",
-     "start": "2026-11-03T08:14:13.629163+00:00",
-     "end": "2026-11-03T08:27:55.812022+00:00",
+     "invocation": "8d5052075dc643839792dac85d13ab87",
+     "start": "2026-11-04T06:15:01.168410+00:00",
+     "end": "2026-11-04T06:30:44.879981+00:00",
      "result": "success",
-     "stale": true,
-     "age_h": 22.0,
+     "stale": false,
+     "age_h": 0.5,
      "live": [
       "himalayas",
       "themuse",
@@ -1171,12 +1172,12 @@
      }
     },
     "ats": {
-     "invocation": "7c71e5e61a484c62b8b6b76e431738ea",
-     "start": "2026-11-03T07:20:46.320935+00:00",
-     "end": "2026-11-03T08:55:18.437575+00:00",
-     "result": "failed",
-     "stale": true,
-     "age_h": 22.9,
+     "invocation": "98b9f931932f4e58af549c1a4c374479",
+     "start": "2026-11-04T01:24:35.823536+00:00",
+     "end": "2026-11-04T03:38:12.462071+00:00",
+     "result": "success",
+     "stale": false,
+     "age_h": 5.4,
      "live": [
       "greenhouse",
       "lever",
@@ -1188,12 +1189,12 @@
      "summaries": {
       "greenhouse": {
        "targets": 4393,
-       "ok_targets": 4390,
-       "error_targets": 3,
+       "ok_targets": 4389,
+       "error_targets": 4,
        "blocked": false,
        "error": null,
        "errors": {
-        "http_404": 3
+        "http_404": 4
        }
       },
       "lever": {
@@ -1213,37 +1214,67 @@
        "errors": {
         "http_404": 1
        }
+      },
+      "workable": {
+       "targets": 4189,
+       "ok_targets": 4187,
+       "error_targets": 2,
+       "blocked": false,
+       "error": null,
+       "errors": {
+        "http_404": 2
+       }
+      },
+      "recruitee": {
+       "targets": 983,
+       "ok_targets": 982,
+       "error_targets": 1,
+       "blocked": false,
+       "error": null,
+       "errors": {
+        "http_403": 1
+       }
+      },
+      "smartrecruiters": {
+       "targets": 34,
+       "ok_targets": 34,
+       "error_targets": 0,
+       "blocked": false,
+       "error": null,
+       "errors": {}
       }
      }
     },
     "workday": {
-     "invocation": "6af4dcf9d45349008724795fdc37d264",
-     "start": "2026-11-03T00:34:13.887545+00:00",
-     "end": "2026-11-03T04:14:50.512090+00:00",
+     "invocation": "f7561df2bb4145f7ada518d540faac36",
+     "start": "2026-11-04T00:31:06.522505+00:00",
+     "end": "2026-11-04T04:18:45.813431+00:00",
      "result": "success",
      "stale": false,
-     "age_h": 29.7,
-     "live": [],
+     "age_h": 6.2,
+     "live": [
+      "workday"
+     ],
      "summaries": {
       "workday": {
-       "targets": 3188,
-       "ok_targets": 3020,
-       "error_targets": 168,
+       "targets": 3187,
+       "ok_targets": 2977,
+       "error_targets": 166,
        "blocked": false,
        "error": null,
        "errors": {
-        "http_422": 114,
+        "http_422": 112,
         "http_403": 46,
         "http_401": 3,
-        "JSONDecodeError": 1,
         "http_404": 1,
+        "JSONDecodeError": 1,
         "http_502": 3
        }
       }
      }
     }
    },
-   "notes": "failed/total targets per source: himalayas 0/1, themuse 0/1, arbeitnow 0/1, jobicy 0/1, remoteok 0/1, greenhouse 3/4393, lever 0/341, ashby 1/2589; live but unscheduled (on-demand, not judged): none; runs: feeds 2026-11-03T08:14 (success), ats 2026-11-03T07:20 (failed), workday 2026-11-03T00:34 (success)"
+   "notes": "host joblens-prod; failed/total targets per source: himalayas 0/1, themuse 0/1, arbeitnow 0/1, jobicy 0/1, remoteok 0/1, greenhouse 4/4393, lever 0/341, ashby 1/2589, workable 2/4189, recruitee 1/983, smartrecruiters 0/34, workday 166/3187; live but unscheduled (on-demand, not judged): none; runs: feeds 2026-11-04T06:15 (success), ats 2026-11-04T01:24 (success), workday 2026-11-04T00:31 (success)"
   }
  },
  {

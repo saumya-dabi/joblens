@@ -518,3 +518,36 @@ def test_linkedin_handshake_judges_the_first_hop():
         303, "https://www.linkedin.com/uas/login?session_redirect=%2Ffeed"
     )  # no app_id
     assert not linkedin_hop_ok(302, "https://evil.example/uas/login?app_id=1")
+
+
+def test_s9_reads_uptime_from_the_production_host(monkeypatch):
+    """Since the AWS cutover S9 judges the EC2 uptime log over ssh, never the frozen Oracle copy."""
+    import subprocess as sp
+
+    now = datetime.now(UTC)
+    lines = "\n".join(
+        json.dumps({"ts": (now - timedelta(minutes=m)).isoformat(), "event": "check", "public": {"ok": True}})
+        for m in range(5, 60, 5)
+    )
+    calls = []
+
+    def fake_run(cmd, **kw):
+        calls.append(cmd)
+        return sp.CompletedProcess(cmd, 0, stdout=lines, stderr="")
+
+    monkeypatch.setattr(scm, "PROD_SSH", "prod-alias")
+    monkeypatch.setattr(scm.subprocess, "run", fake_run)
+    st = scm.measure_s9("https://x", {})
+    assert calls and calls[0][0] == "ssh" and "prod-alias" in calls[0]
+    assert "/srv/joblens/shared/logs/uptime.jsonl" in calls[0][-1]
+    assert st["host"] == "prod-alias" and st["checks"] == 11 and st["ok"] == 11
+
+
+def test_s9_reports_an_unreachable_production_host(monkeypatch):
+    import subprocess as sp
+
+    monkeypatch.setattr(scm, "PROD_SSH", "prod-alias")
+    monkeypatch.setattr(
+        scm.subprocess, "run", lambda cmd, **kw: sp.CompletedProcess(cmd, 255, "", "timed out")
+    )
+    assert "cannot read uptime.jsonl" in scm.measure_s9("https://x", {})["error"]
