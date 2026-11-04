@@ -88,4 +88,11 @@ LinkedIn sign-in (no PKCE); 8e13519 44 px touch targets + phone card <= 240 px +
   CSRF, sign-in starts send redirect_uri=https://joblens.club/auth/callback/*, sweep 221/221, uptime public ok.
   Listings moved: Product Hunt website + maker comment, LinkedIn page website/overview + launch post, Indie Hackers,
   TinyLaunch. Launching Next (#174445, in the free review queue) has no edit form; its old link 308s here.
+- 11:40-11:55Z (Saumya asked for the optional items; he set up Google Search Console himself): Uneed listing created at
+  joblens.club (description corrected to fit-first ranking, Free pricing, not open source) and booked in the free
+  waiting line for 2027-06-13 (no paid upgrade). StartupBase listing complete (100% checklist: tagline, description,
+  5 job/AI tags, India, J-loupe logo, 3 launch screenshots, Free pricing, first comment) as a Draft; its standard free
+  queue unlocks only after the account upvotes 3 launches and leaves 1 comment, which is community participation left
+  to Saumya. SaaSHub not submitted: its submit page asks AI agents to have the human submit (guidance kept in
+  .builder/directory_submissions.md). Portfolio Amplify mirror: /jdfit and /creditlens fallback pages (eaba37f).
 
