@@ -72,3 +72,10 @@ LinkedIn sign-in (no PKCE); 8e13519 44 px touch targets + phone card <= 240 px +
   Shipped as 8e63817 at 07:15Z: a5fd3a7 and 1d4e70d each rolled back on /jobs/sample 000, because the health gate's
   60 s per-request cap is shorter than a fresh release's first snapshot load under embed CPU (40-65 s); 8e63817 raises
   it to 180 s. Post-deploy: every public route 200 (/demo 303, unknown 404), sweep 221/221, no failed units.
+- 08:01Z Product Hunt launch LIVE ("Launching today", producthunt.com/products/joblens-3); maker comment posted 08:05Z
+  (present once after reload). LinkedIn page post published 08:10Z as JobLens (urn:li:activity:7523656946692837376,
+  "Post to Anyone"; share-to-profile prompt declined). Free directories (Saumya OK'd Google sign-in with his name):
+  Launching Next submitted (#174445, free queue ~4 months); TinyLaunch listed (startup 32974, free launch Dec 7 2026,
+  awaiting approval); Indie Hackers product page indiehackers.com/product/joblens (published). Refused for the
+  vercel.app domain: SaaSHub, Uneed, BetaList (also paid-only), StartupBase. Skipped: Fazier free tier (needs badge on
+  our homepage), Future Tools + PeerPush (human-verification check; not bypassed), Microlaunch (paid).
