@@ -79,3 +79,13 @@ LinkedIn sign-in (no PKCE); 8e13519 44 px touch targets + phone card <= 240 px +
   awaiting approval); Indie Hackers product page indiehackers.com/product/joblens (published). Refused for the
   vercel.app domain: SaaSHub, Uneed, BetaList (also paid-only), StartupBase. Skipped: Fazier free tier (needs badge on
   our homepage), Future Tools + PeerPush (human-verification check; not bypassed), Microlaunch (paid).
+- 10:43Z: public address moved to https://joblens.club (DR-025). Deployed e7a062e (PUBLIC_BASE_URL default, UAs,
+  extension 0.1.1), envpush PUBLIC_BASE_URL=https://joblens.club to EC2 (api + supa restarted), Vercel domains:
+  joblens.club serves; getjoblens.vercel.app, www.joblens.club and joblens-azure.vercel.app 308 with path and query.
+  OAuth: joblens.club callbacks added beside the old ones (Google client + branding homepage/privacy + authorised
+  domain, GitHub app + homepage, LinkedIn app); all three accept the new redirect_uri. Verified: 13 public routes on
+  joblens.club (200, /demo 303, unknown 404), canonical/og/sitemap/robots on joblens.club, same-origin POST passes
+  CSRF, sign-in starts send redirect_uri=https://joblens.club/auth/callback/*, sweep 221/221, uptime public ok.
+  Listings moved: Product Hunt website + maker comment, LinkedIn page website/overview + launch post, Indie Hackers,
+  TinyLaunch. Launching Next (#174445, in the free review queue) has no edit form; its old link 308s here.
+
