@@ -6,11 +6,13 @@ Fictional data only (the /demo persona and the test slice).
 from __future__ import annotations
 
 import re
+from pathlib import Path
 
 import pytest
 
 from tests.test_redesign_feed_cards import chrome, page_file, show  # noqa: F401 - pytest fixture
 from tests.test_sample_feed import client  # noqa: F401 - pytest fixture
+from tests.test_web_pages import env  # noqa: F401 - pytest fixture
 
 
 def _demo_feed(client, query: str = "") -> str:  # noqa: F811 - a TestClient, not the fixture
@@ -294,3 +296,41 @@ def test_each_phone_filter_sheet_keeps_its_done_button_on_screen(client, chrome,
     })()""")
     for key, (top, bottom, width) in m["out"].items():
         assert 0 < top < bottom <= m["vh"] and width >= m["vw"] - 48, (key, m)
+
+
+def test_capped_count_never_wraps_alone_on_phones():
+    """Follow-up: "· 5 capped" wrapped onto its own line at 390 px. "weak" and "capped" now share one no-wrap group."""
+    import re as _re
+
+    from joblens.web.router import templates as _t
+
+    html = _t.env.get_template("partials/deep_check.html").render(
+        deep={
+            "status": "done",
+            "fits": {1: {}, 2: {}},
+            "n_done": 2,
+            "n_total": 2,
+            "counts": {"r80": 0, "r60": 1, "r_low": 1, "capped": 5, "fallback": 0},
+            "trial": {"is_guest": False, "allowed": True, "remaining": None},
+        },
+        profile_id=7,
+        ids="1,2",
+        use_llm=True,
+    )
+    tail = _re.search(r'<span class="tally-tail">(.*?)</span></p>', html, _re.S).group(1)
+    assert "weak" in tail and "capped" in tail and 'class="sep"' in tail
+    css = (Path(__file__).resolve().parents[1] / "joblens" / "web" / "static" / "app.css").read_text()
+    assert (
+        ".deep-row .tally > span { white-space: nowrap; }" in css
+    )  # the group is a direct child, so it never splits
+
+
+def test_feed_shows_the_free_check_meter_once(env):  # noqa: F811
+    """Follow-up: the guest feed read "3 left" twice (top bar + deep-check box). The box keeps the live meter; the top
+    bar drops it on the feed only (other pages still show it)."""
+    web, pid = env
+    feed = web.get(f"/p/{pid}/feed").text
+    assert feed.count('<p class="meter">') == 1
+    header = feed.split('<header class="topbar">', 1)[1].split("</header>", 1)[0]
+    assert 'class="meter"' not in header
+    assert 'class="meter"' in feed.split('id="deep-check"', 1)[1]

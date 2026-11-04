@@ -63,7 +63,9 @@
     <a class="lockup" href="/" aria-label="JobLens home">{{ brand_mark() }}<span class="lockup-word" aria-hidden="true">JobLens</span></a>
     <nav class="topnav" aria-label="Main"><ul>{{ nav_links() }}</ul></nav>
     <div class="topbar-right">
-      {%- if guest and quota and quota.is_guest and quota.remaining is not none %}
+      {#- The feed's deep-check box carries the live meter (it updates as checks run); a second, static copy up here
+          read "3 left" twice on one screen, so the top bar shows it everywhere except the feed. -#}
+      {%- if guest and quota and quota.is_guest and quota.remaining is not none and page != "feed" %}
       {{ meter_mark(quota.remaining, GUEST_DAILY_LIMIT) }}
       {%- endif %}
       {%- if guest and not signin_page|default(false) %}

@@ -1566,7 +1566,7 @@ html:not(.js) .js-only, .fbar [hidden] { display: none !important; }
   .sample-head .lede { font-size: 1rem; }
   .deepbar.deep-row { padding: 12px 14px; gap: 8px; }
   .deep-row .tally { font-size: 0.875rem; }
-  .deep-row .tally > span { white-space: nowrap; }
+  .deep-row .tally > span { white-space: nowrap; }  /* .tally-tail keeps "weak · capped" together */
   .deep-row .act { flex-wrap: wrap; row-gap: 8px; }
   .deep-row .deep-action .btn { white-space: nowrap; }
   .job .action { margin: 0 0 -8px; }  /* Save sits inside the card's top padding, not on its rule (F4) */

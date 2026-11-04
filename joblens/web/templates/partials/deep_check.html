@@ -14,10 +14,12 @@
 {%- set s60 = counts.r60 if counts.r60 is defined else (fits.values() | selectattr("score", "defined") | selectattr("score", "ge", 60) | rejectattr("score", "ge", 80) | list | length) -%}
 {%- set slow = counts.r_low if counts.r_low is defined else (fits.values() | selectattr("score", "defined") | selectattr("score", "lt", 60) | list | length) -%}
 {%- set scapped = counts.capped if counts.capped is defined else (fits.values() | selectattr("capped", "defined") | selectattr("capped") | list | length) -%}
-{#- v3: the tally in words, on the bar's one row ("1 strong fit (80+), 2 good (60-79), 7 weak (<60) · 6 capped"); the
+{#- layout follow-up: "weak" and "capped" sit in one no-wrap group, so a phone breaks before "7 weak" and never leaves
+    "· 6 capped" alone on a line.
+    v3: the tally in words, on the bar's one row ("1 strong fit (80+), 2 good (60-79), 7 weak (<60) · 6 capped"); the
     counts are exactly the cards' fits (RA-4). -#}
 {%- macro tally_words() -%}
-<p class="tally"><span class="tally-80"><b>{{ s80 }}</b> strong {{ "fit" if s80 == 1 else "fits" }} (80+)</span>, <span class="tally-60"><b>{{ s60 }}</b> good (60-79)</span>, <span class="tally-low"><b>{{ slow }}</b> weak (&lt;60)</span>{% if scapped %} <span class="sep" aria-hidden="true">·</span> <span class="tally-capped"><b>{{ scapped }}</b> capped</span>{% endif %}</p>
+<p class="tally"><span class="tally-80"><b>{{ s80 }}</b> strong {{ "fit" if s80 == 1 else "fits" }} (80+)</span>, <span class="tally-60"><b>{{ s60 }}</b> good (60-79)</span>, <span class="tally-tail"><span class="tally-low"><b>{{ slow }}</b> weak (&lt;60)</span>{% if scapped %} <span class="sep" aria-hidden="true">·</span> <span class="tally-capped"><b>{{ scapped }}</b> capped</span>{% endif %}</span></p>
 {%- endmacro -%}
 <section id="deep-check" class="deepbar deep deep-{{ st }} deep-row{% if limited %} deep-limit{% endif %}" aria-labelledby="deep-h"
   {% if active and profile_id %}hx-get="/p/{{ profile_id }}/deep-check?ids={{ ids }}{% if fq %}&amp;{{ fq }}{% endif %}" hx-trigger="every 2s" hx-swap="outerHTML"{% endif %}>
