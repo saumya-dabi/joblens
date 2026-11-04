@@ -39,4 +39,26 @@ LinkedIn sign-in (no PKCE); 8e13519 44 px touch targets + phone card <= 240 px +
 - Check a JD form redesign: moved to the redesign session (hand-off in `joblens-wt/redesign/.superpowers/jdcheck-handoff/`).
 - LinkedIn company page logo is still the old magnifier mark (operator task in the cloud browser).
 - Oracle rollback copy (read-only, services disabled) deleted by one-shot cron `abff90ccee8a` on 2026-11-10 10:00Z if AWS is healthy.
-- Product Hunt launch 2026-11-07 08:01Z; launch gate cron 2aa67f50afc3 (Nov 6 18:00Z).
+- Product Hunt launch moved to 2026-11-04 08:01Z (12:01 AM PST); see "Launch day" below.
+- LinkedIn company page logo = J-loupe and cover = v3 banner since 2026-11-03.
+
+## Launch day (2026-11-04, verified 06:00-06:30Z, before the 08:01Z Product Hunt launch)
+- Production: EC2 release 165600c (v3 redesign + one-score pane fix), CloudFront + getjoblens.vercel.app. joblens-api,
+  joblens-supa, s3backup timer active; disk 48%, 5.9 GB RAM free; ingest/embed/purge/uptime timers scheduled.
+- Public routes: / /signin /jobs/sample /check /privacy /terms /connect /robots.txt /sitemap.xml /healthz = 200,
+  /demo = 303, unknown path = 404. No "open source", repo link or owner name on any public page; /healthz not linked.
+- Layout and fitness: v1_signoff sweep 221/221 PASS (11 pages x 1440/768/390/375); integration renders 15 screens,
+  0 horizontal overflow, 0 targets under 44 px, 0 fonts under 12 px; vision review of landing + demo feed at 1440/390:
+  no blocking defects. Card-vs-pane probe on /demo: 20 cards, 0 mismatches (10 checked). Sign-in popup check ALL PASS.
+- Product Hunt (joblens-3): "Scheduled November 4th, 2026 12:01 AM PST" re-verified; added categories (Resume tools,
+  Job boards, Hiring software) and pricing Free (were empty); logo J-loupe and 3 v3 gallery frames unchanged.
+- Portfolio: headline JobLens card links getjoblens.vercel.app, /check and /work/joblens (all 200); /jdfit 307 -> /check.
+- Scorecard 06:14Z: 11/13. S1-S8, S11-S13 PASS (S1 2008 tests). S9/S10 FAIL only because the judges still read Oracle's
+  logs/uptime.jsonl and journal, frozen at the 2026-11-03 cutover. Same checks on EC2: uptime 242/243 ok in 24 h
+  (99.6%), ingest feeds/ats/workday last runs Result=success. Follow-up: point S9/S10 at EC2 (ssh joblens-prod).
+- Fixed on EC2 06:20Z: joblens-embed.service failed every run since the cutover (PermissionError on
+  shared/data/vectors/.lock, owned by `ubuntu` from the manual copy). chown'd every ubuntu-owned file under
+  shared/ (except joblens.db, group-writable) to joblens; embed restarted, backlog 71,318 jobs / 35,842 new titles.
+  Those jobs still ranked via BM25 meanwhile.
+- Polish noted, not blocking: footer has no "Check a JD" link; "235 countries" counts territories; LinkedIn tagline
+  still v1 copy (owner decision pending).
