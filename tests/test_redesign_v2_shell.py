@@ -230,14 +230,15 @@ def test_demo_strip_is_one_line_with_long_and_short_copy(plain):  # noqa: F811
     assert '<p class="footer-sample">Sample: every person, job and number here is fictional.</p>' in foot
 
 
-def test_footer_is_the_paper_footer_with_the_22px_lockup_and_four_links(plain):  # noqa: F811
+def test_footer_is_the_paper_footer_with_the_22px_lockup_and_five_links(plain):  # noqa: F811
     foot = _footer(plain.get("/privacy").text)
     assert re.search(
         r'<a class="lockup" href="/" aria-label="JobLens home"><svg class="brand-mark"[^>]*width="22"', foot
     )
     links = re.findall(r'<a href="([^"]+)">([^<]+)</a>', foot.split('<nav aria-label="Footer">', 1)[1])
-    assert links[:4] == [
+    assert links[:5] == [
         ("/#how", "How the score works"),
+        ("/check", "Check a JD"),
         ("/privacy", "Privacy"),
         ("/terms", "Terms"),
         ("/delete", "Delete my data"),
