@@ -200,21 +200,22 @@ q { quotes: "\201C" "\201D"; }
 /* RA-19: a hit area of at least 24 px around the token without changing its visual size (44 px on phone cards) */
 .tok::after { content: ""; position: absolute; inset: -4px -2px; }
 .tok:hover, .tok:focus-visible { color: var(--lens-deep); background: var(--lens-tint-hover); }
-.pop { position: absolute; z-index: 35; left: 50%; bottom: calc(100% + 10px); transform: translateX(calc(-50% + var(--pop-dx, 0px)));
+/* S8 (2026-11-05): the popover sits flush on its token's line box. A fixed 10 px gap put its near edge inside the
+   neighbouring text line (lines are 19.5-22.5 px apart), cutting that line in half and reading as a detached card.
+   Flush on the line box, the edge can only fall between lines: it covers the line above whole or leaves it whole.
+   No gap means no hover bridge is needed, and nothing lies over the token's own click area. */
+.pop { position: absolute; z-index: 35; left: 50%; bottom: 100%; transform: translateX(calc(-50% + var(--pop-dx, 0px)));
   width: min(340px, 80vw); padding: 12px 14px; background: var(--paper); color: var(--ink); border: 1px solid var(--rule);
   border-radius: var(--r-md); box-shadow: var(--shadow-pop); font: 400 0.875rem/1.5 var(--font-text); text-align: left;
   white-space: normal; display: none; }
-/* a transparent bridge over the 10 px gap keeps the popover hoverable (WCAG 1.4.13) */
-.pop::before { content: ""; position: absolute; left: 0; right: 0; top: 100%; height: 12px; }
 .pop-src { display: block; font-size: 0.8125rem; color: var(--ink-3); margin-bottom: 4px; }
 .tok-wrap:hover .pop, .tok-wrap:focus-within .pop { display: block; }
 .tok-wrap.is-dismissed .pop { display: none; }
-.tok-wrap.pop-below .pop { bottom: auto; top: calc(100% + 10px); }
-.tok-wrap.pop-below .pop::before { top: auto; bottom: 100%; }
+.tok-wrap.pop-below .pop { bottom: auto; top: 100%; }
 @media (prefers-reduced-motion: no-preference) {
   .tok-wrap:hover .pop, .tok-wrap:focus-within .pop { animation: pop-in 120ms var(--ease) both; }
 }
-@keyframes pop-in { from { opacity: 0; margin-bottom: -4px; } to { opacity: 1; margin-bottom: 0; } }
+@keyframes pop-in { from { opacity: 0; margin-bottom: 4px; } to { opacity: 1; margin-bottom: 0; } }
 
 /* ---------- one score per job: number, state word, 6 px bar with the cap tick (DR-022) ---------- */
 .onescore { display: grid; gap: 6px; align-content: start; }

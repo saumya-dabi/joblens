@@ -498,3 +498,55 @@ def test_citation_popover_stays_attached_to_its_token(client, chrome, tmp_path, 
         assert pl <= tl + 1 and pr >= tr - 1, (sel, w, "popover does not cover its token horizontally", m)
         gap = (tt - pb) if pb <= tt + 1 else (pt - tb)  # above the token, or below it
         assert 0 <= gap <= 14, (sel, w, "popover is not on the token's line", gap, m)
+
+
+# S8 (2026-11-05 sweep; open-state sweep + vision): the popover's edge facing its token sat 10 px off the token's line
+# box, inside a 19.6-22.5 px line grid, so it cut through the glyphs of the text line beside the token (9-11 px of a
+# 15-17 px line). A half-hidden line then sat between the card and [L4], which reads as a detached card. The near edge
+# must cover that line whole or leave it whole: no text beside the token is cut by it. (The far edge may cover text:
+# the popover is an opaque layer.)
+SLICE_JS = """(async (sel, nearTop) => {
+  const d = document.querySelector('.how-scores'); if (d) d.open = true;
+  const tok = document.querySelector(sel);
+  tok.scrollIntoView({ block: 'center' });
+  if (nearTop) {  // no room above under the top bar: the popover flips below its token
+    const bar = document.querySelector('.topbar'), bb = bar ? Math.max(bar.getBoundingClientRect().bottom, 0) : 0;
+    window.scrollBy(0, tok.getBoundingClientRect().top - bb - 24);
+  }
+  await new Promise(r => setTimeout(r, 50));
+  tok.dispatchEvent(new MouseEvent('mouseover', { bubbles: true }));
+  tok.focus();
+  await new Promise(r => setTimeout(r, 250));
+  const wrap = tok.closest('.tok-wrap'), pop = wrap.querySelector('.pop'), p = pop.getBoundingClientRect();
+  const below = wrap.classList.contains('pop-below'), edge = below ? p.top : p.bottom;
+  const host = tok.closest('#job-list > li, .how-scores, p') || document.body;
+  const cut = [];
+  const tw = document.createTreeWalker(host, NodeFilter.SHOW_TEXT);
+  for (let n = tw.nextNode(); n; n = tw.nextNode()) {
+    if (!n.textContent.trim() || wrap.contains(n)) continue;
+    const rg = document.createRange();
+    rg.selectNodeContents(n);
+    for (const r of rg.getClientRects()) {
+      if (r.width < 1 || r.right <= p.left || r.left >= p.right) continue;
+      if (r.top < edge - 1 && r.bottom > edge + 1)
+        cut.push([n.textContent.trim().slice(0, 24), Math.round(r.top), Math.round(r.bottom), Math.round(edge)]);
+    }
+  }
+  return { below, edge: Math.round(edge), cut };
+})"""
+
+
+@pytest.mark.parametrize("w,h", [(1440, 900), (768, 1024), (390, 844), (320, 640)])
+def test_citation_popover_edge_never_cuts_the_line_beside_its_token(client, chrome, tmp_path, w, h):  # noqa: F811
+    import json
+
+    from tests.test_redesign_feed_cards import worst_case_demo
+
+    f = page_file(worst_case_demo(client), tmp_path, f"popcut-{w}.html")
+    show(chrome, f, w, h, mobile=w < 1061, touch=w < 1061)
+    for sel in (".how-scores .tok", "#job-list .line .tok"):
+        for near_top in (False, True):
+            show(chrome, f, w, h, mobile=w < 1061, touch=w < 1061)
+            m = chrome.eval(SLICE_JS + "(" + json.dumps(sel) + ", " + json.dumps(near_top) + ")")
+            assert m["below"] == near_top, (sel, w, near_top, "placement not exercised", m)
+            assert not m["cut"], (sel, w, near_top, m)
