@@ -29,7 +29,9 @@ from tests.test_redesign_feed_cards import chrome, page_file, show  # noqa: F401
 from tests.test_redesign_feed_truth import fit_payload
 from tests.test_sample_feed import _sample_top_ids, client  # noqa: F401 - pytest fixture
 
-STATIC_CAPTION = "Example: the ranked feed for Alex Rivera, product manager. Fictional resume, fictional jobs."
+STATIC_CAPTION = (
+    "Example: the ranked feed for Alex Rivera, product manager. Fictional resume, fictional jobs."
+)
 LIVE_LABEL = 'aria-label="Live example: real jobs ranked for a fictional sample resume"'
 WIDTHS = [(320, 640), (360, 780), (390, 844), (412, 915), (768, 1024), (1024, 768), (1440, 900)]
 
@@ -113,9 +115,14 @@ def test_landing_shows_three_live_checked_rows_when_the_sample_is_checked(client
             pop = re.search(r'<span class="pop" role="tooltip" id="([^"]+)">(.*?)</span></span>', row, re.S)
             assert pop, row
             assert f"<q>{escape(lines[lid])}</q>" in pop.group(2), row
-            assert f'<a class="tok" href="/jobs/{jid}#{lid}" aria-describedby="{pop.group(1)}">[{lid}]</a>' in row
+            assert (
+                f'<a class="tok" href="/jobs/{jid}#{lid}" aria-describedby="{pop.group(1)}">[{lid}]</a>'
+                in row
+            )
             assert "is-checked" in row and "is-estimate" not in row
-        assert 'class="hw-co"' in row and 'class="hw-meta"' in row and "<span>via Greenhouse</span>" in row, row
+        assert 'class="hw-co"' in row and 'class="hw-meta"' in row and "<span>via Greenhouse</span>" in row, (
+            row
+        )
     assert shown == eligible
     cap = win.split('<p class="hw-caption">', 1)[1].split("</p>", 1)[0]
     assert cap == (
@@ -158,7 +165,7 @@ def test_landing_keeps_the_fictional_window_on_a_cold_cache(client, monkeypatch)
     S.clear_cache()
 
 
-def test_cached_sample_feed_returns_none_cold_and_primes_one_background_refresh(client, monkeypatch, tmp_path):  # noqa: F811
+def test_cached_sample_feed_is_none_cold_and_primes_one_background_refresh(client, monkeypatch):  # noqa: F811
     """cached_sample_feed never ranks in the caller's thread: cold -> None and ONE background refresh (shared by
     concurrent callers); later calls get the cached entry; `:memory:` skips the refresh."""
     started, release = threading.Event(), threading.Event()
@@ -185,8 +192,24 @@ def test_cached_sample_feed_returns_none_cold_and_primes_one_background_refresh(
     assert S.cached_sample_feed(req) is fake
     assert calls == ["sample-feed-refresh"]
 
-    mem = SimpleNamespace(app=SimpleNamespace(state=SimpleNamespace(settings=SimpleNamespace(db_path=":memory:"))))
-    assert S.cached_sample_feed(mem) is None and calls == ["sample-feed-refresh"]
+    # stale: served as is, plus one background refresh
+    key = next(iter(S._cache))
+    S._cache[key] = dataclasses.replace(fake, monotonic=time.monotonic() - S.TTL_S - 1)
+    started.clear()
+    stale = S.cached_sample_feed(req)
+    assert stale is not None and stale.total == 7
+    assert started.wait(5)
+    for _ in range(100):
+        if S.cached_sample_feed(req) is fake:
+            break
+        time.sleep(0.05)
+    assert S.cached_sample_feed(req) is fake
+    assert calls == ["sample-feed-refresh", "sample-feed-refresh"]
+
+    mem = SimpleNamespace(
+        app=SimpleNamespace(state=SimpleNamespace(settings=SimpleNamespace(db_path=":memory:")))
+    )
+    assert S.cached_sample_feed(mem) is None and len(calls) == 2
     S.clear_cache()
 
 
@@ -260,7 +283,9 @@ LONG_TITLE = (
     "(Contract to Hire, APAC, EMEA)"
 )
 LONG_CO = "Semtech_Semiconductor_(Malaysia)_Sdn_Bhd_International_Holdings_Group"
-LONG_REQ = "Experience taking machine-learning products to market at enterprise scale across regulated markets."
+LONG_REQ = (
+    "Experience taking machine-learning products to market at enterprise scale across regulated markets."
+)
 
 FIT_JS = """(async () => {
   const vw = document.documentElement.clientWidth, win = document.querySelector('.hero-window');

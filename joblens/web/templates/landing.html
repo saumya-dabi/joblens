@@ -33,7 +33,7 @@
   {%- if live_rows %}
   {#- DR-026 R1: the live window. Three real jobs from the sample feed's CACHED ranking (sample.py), each deep-checked
       against the fictional sample resume, with its cited line or its cap line; same structure and classes as the
-      fictional window below. Job text is autoescaped (never |safe). -#}
+      fictional window below. Job text is autoescaped, never marked safe. -#}
   <div class="hero-window" role="group" aria-label="Live example: real jobs ranked for a fictional sample resume">
     <p class="hw-head"><span class="hw-dot" aria-hidden="true"></span><b>Ranked for a sample resume</b><span>Live · {{ "{:,}".format(live_total) }} jobs match, best fit first</span></p>
     <ol class="hw-list">
