@@ -9,6 +9,7 @@ Resumes are the fictional spike files. One test drives real Chromium against a l
 
 from __future__ import annotations
 
+import json
 import logging
 import re
 import threading
@@ -283,6 +284,166 @@ def test_an_auto_start_failure_still_renders_the_feed(act, caplog, monkeypatch):
     assert r.status_code == 200 and BUTTON in r.text
     assert rerank_row(client, pid) is None and checks_used(client) == 0
     assert any(rec.getMessage() == "deep check auto-start failed" for rec in caplog.records)
+
+
+LLM_PROFILE = {
+    "titles": ["Senior Backend Engineer"],
+    "total_years_experience": 10,
+    "seniority": "senior",
+    "skills": ["SQL"],
+    "industries": [],
+    "education": [],
+    "locations": ["Austin, Texas, US"],
+    "links": [],
+    "email": None,
+    "summary": "Backend-leaning analytics lead.",
+}
+
+
+class ProfileGatedGemini(FakeGemini):
+    """FakeGemini whose resume read (the profile prompt) waits for `profile_gate` and answers a profile that ranks the
+    feed differently from the rules profile; every other prompt answers at once."""
+
+    def __init__(self) -> None:
+        super().__init__()
+        self.profile_asked = threading.Event()
+        self.profile_gate = threading.Event()
+
+    def __call__(self, request: httpx.Request) -> httpx.Response:
+        prompt = json.loads(request.content)["contents"][0]["parts"][0]["text"]
+        if "structured candidate profile" not in prompt:
+            return super().__call__(request)
+        self.profile_asked.set()
+        self.profile_gate.wait(20)
+        return httpx.Response(
+            200, json={"candidates": [{"content": {"parts": [{"text": json.dumps(LLM_PROFILE)}]}}]}
+        )
+
+
+def top_ids(client: TestClient, pid: int, n: int = 10) -> list[int]:
+    return [it["job_id"] for it in client.get(f"/api/feed/{pid}", params={"limit": n}).json()["items"]]
+
+
+def test_auto_started_check_waits_for_the_ai_profile_read(act):
+    """Finding 1: the first feed GET arrives while the AI resume read is still pending. The auto-started check waits
+    for the merge (polling llm_status) and ranks the top 10 with the merged profile, so the checked set is the top 10
+    the feed shows after the merge."""
+    fake = ProfileGatedGemini()
+    client = act(fake)
+    token, _sid = store.new_guest_session(client.app.state.db)
+    client.cookies.set("jl_sid", token)  # the upload response (and its cookie) only returns after the merge
+    got: list[int] = []
+    th = threading.Thread(target=lambda: got.append(upload(client, use_llm="1")))
+    th.start()
+    try:
+        assert fake.profile_asked.wait(20)
+        pid = client.app.state.db.execute("SELECT max(id) FROM profiles").fetchone()[0]
+        assert (
+            client.app.state.db.execute("SELECT llm_status FROM profiles WHERE id = ?", (pid,)).fetchone()[0]
+            == "pending"
+        )
+        assert client.get(f"/p/{pid}/feed").status_code == 200  # auto-starts the check
+        assert rerank_row(client, pid) is not None
+        rules_top = top_ids(client, pid)
+        time.sleep(1.5)
+        row = rerank_row(client, pid)
+        assert row["status"] == "queued" and json.loads(row["job_ids_json"]) == [], row  # waiting, not ranked
+    finally:
+        fake.profile_gate.set()
+        th.join(30)
+    assert got == [pid]
+    assert rerank_jobs.wait_idle(40)
+    assert (
+        client.app.state.db.execute("SELECT llm_status FROM profiles WHERE id = ?", (pid,)).fetchone()[0]
+        == "done"
+    )
+    merged_top = top_ids(client, pid)
+    assert merged_top != rules_top  # the merge does change the top 10, so the check below means something
+    row = rerank_row(client, pid)
+    assert row["status"] in ("done", "partial"), row
+    assert json.loads(row["job_ids_json"]) == merged_top
+
+
+def test_auto_started_check_stops_waiting_for_a_stuck_profile_read(act, monkeypatch):
+    """Finding 1, the bound: an AI resume read that never finishes holds the auto-started check for at most
+    PROFILE_WAIT_S; then the check ranks with the profile as it stands (rules only) and runs."""
+    monkeypatch.setattr(rerank_jobs, "PROFILE_WAIT_S", 0.6)
+    monkeypatch.setattr(rerank_jobs, "PROFILE_POLL_S", 0.05)
+    fake = ProfileGatedGemini()
+    client = act(fake)
+    token, _sid = store.new_guest_session(client.app.state.db)
+    client.cookies.set("jl_sid", token)
+    th = threading.Thread(target=lambda: upload(client, use_llm="1"))
+    th.start()
+    try:
+        assert fake.profile_asked.wait(20)
+        pid = client.app.state.db.execute("SELECT max(id) FROM profiles").fetchone()[0]
+        t0 = time.monotonic()
+        assert client.get(f"/p/{pid}/feed").status_code == 200
+        rules_top = top_ids(client, pid)
+        assert rerank_jobs.wait_idle(10)
+        assert time.monotonic() - t0 < 8
+        row = rerank_row(client, pid)
+        assert row["status"] in ("done", "partial"), row
+        assert json.loads(row["job_ids_json"]) == rules_top
+        assert (
+            client.app.state.db.execute("SELECT llm_status FROM profiles WHERE id = ?", (pid,)).fetchone()[0]
+            == "pending"
+        )
+    finally:
+        fake.profile_gate.set()
+        th.join(30)
+
+
+def test_two_concurrent_first_renders_start_one_check(act, caplog, monkeypatch):
+    """Finding 2: two full GETs of a fresh feed at once. Request B passes the "no rerank_jobs row" check before A
+    inserts the row and reaches start only after A's job has finished; the auto-start lock makes B wait and see the
+    row instead, so there is one check, one guest trial and one "deep check auto-started" record."""
+    client = act(FakeGemini())
+    pid = upload(client, use_llm="1")
+    original = A._ai_step_runs
+    arrivals: list[int] = []
+    both = threading.Event()
+    mu = threading.Lock()
+    seen = threading.local()
+
+    def racing(db, profile_id, llm):
+        # Only a request's first call is the auto-start helper's; start_rerank asks again (charge_trial) and passes.
+        if getattr(seen, "called", False):
+            return original(db, profile_id, llm)
+        seen.called = True
+        with mu:
+            arrivals.append(1)
+            n = len(arrivals)
+        if n == 2:
+            both.set()
+        both.wait(1.0)  # without the lock both requests are here at once
+        if n == 2:  # B: go on only after A's check has finished (the window the review describes)
+            end = time.time() + 20
+            while time.time() < end:
+                r = rerank_row(client, pid)
+                if r and r["status"] not in rerank_jobs.ACTIVE and not rerank_jobs.is_active(pid):
+                    break
+                time.sleep(0.05)
+        return original(db, profile_id, llm)
+
+    monkeypatch.setattr(A, "_ai_step_runs", racing)
+    codes: list[int] = []
+    with web_logs(caplog):
+        threads = [threading.Thread(target=lambda: codes.append(client.get(f"/p/{pid}/feed").status_code))
+                   for _ in range(2)]  # fmt: skip
+        for t in threads:
+            t.start()
+        for t in threads:
+            t.join(40)
+        assert rerank_jobs.wait_idle(30)
+    assert codes == [200, 200]
+    n_rows = client.app.state.db.execute(
+        "SELECT count(*) FROM rerank_jobs WHERE profile_id = ?", (pid,)
+    ).fetchone()[0]
+    assert n_rows == 1
+    assert checks_used(client) == 1
+    assert len(started_lines(caplog)) == 1
 
 
 # ------------------------------------------------------------------------------------------------ invitation (R3)

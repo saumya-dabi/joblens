@@ -14,6 +14,7 @@ import logging
 import os
 import re
 import sqlite3
+import threading
 from collections.abc import Callable
 from contextvars import ContextVar
 from pathlib import Path
@@ -934,6 +935,11 @@ def _deep_state(
     }
 
 
+# Serializes the auto-start from its "no rerank_jobs row yet" check through start_rerank, so two first renders at once
+# start (and charge) one check: the second waits, then sees the row. One worker process, so a process lock suffices.
+_auto_start_lock = threading.Lock()
+
+
 def _auto_start_deep_check(request: Request, profile_id: int, sid: str, f: dict[str, Any]) -> None:
     """DR-026 rule R2: the first full render of a profile's feed starts the deep check of its top 10 by itself, through
     the "Deep check top 10" button's own path (match_api.start_rerank: one guest trial, charged only when the job
@@ -944,29 +950,30 @@ def _auto_start_deep_check(request: Request, profile_id: int, sid: str, f: dict[
         db = _db(request)
         if request.app.state.settings.read_only:
             return  # maintenance mode lets this GET through but refuses every write (auth.security)
-        if rerank_jobs.status_row(db, profile_id) is not None or _is_demo_profile(request, profile_id):
-            return
-        llm = profile_api.get_llm_client(request)
-        if not match_api._ai_step_runs(db, profile_id, llm):
-            return
-        from joblens.trial import check_global_budget, check_guest_trial
-
-        if not check_global_budget(db, request.app.state.settings.llm_daily_calls) or llm.all_cooling():
-            return
-        if _session_user_id(request, sid) is None:
-            allowed, _ = check_guest_trial(db, "deep_check", sid, _client_ip(request))
-            if not allowed:
+        with _auto_start_lock:
+            if rerank_jobs.status_row(db, profile_id) is not None or _is_demo_profile(request, profile_id):
                 return
-        resp = match_api.start_rerank(
-            profile_id,
-            request,
-            llm,
-            min_fit=float(f["min_fit"]),
-            max_age_days=int(f["age"]) if f["age"] else None,
-            remote=f["remote"],
-            seniority=",".join(f["seniority"]) or None,
-            source=f["source"] or None,
-        )
+            llm = profile_api.get_llm_client(request)
+            if not match_api._ai_step_runs(db, profile_id, llm):
+                return
+            from joblens.trial import check_global_budget, check_guest_trial
+
+            if not check_global_budget(db, request.app.state.settings.llm_daily_calls) or llm.all_cooling():
+                return
+            if _session_user_id(request, sid) is None:
+                allowed, _ = check_guest_trial(db, "deep_check", sid, _client_ip(request))
+                if not allowed:
+                    return
+            resp = match_api.start_rerank(
+                profile_id,
+                request,
+                llm,
+                min_fit=float(f["min_fit"]),
+                max_age_days=int(f["age"]) if f["age"] else None,
+                remote=f["remote"],
+                seniority=",".join(f["seniority"]) or None,
+                source=f["source"] or None,
+            )
         if resp.status_code == 202 and json.loads(bytes(resp.body)).get("started"):
             log.info("deep check auto-started", extra={"profile_id": profile_id})
     except Exception:

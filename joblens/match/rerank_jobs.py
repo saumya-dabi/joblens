@@ -23,6 +23,7 @@ import logging
 import os
 import sqlite3
 import threading
+import time
 from collections.abc import Callable
 from concurrent.futures import Future, ThreadPoolExecutor
 from concurrent.futures import wait as futures_wait
@@ -45,6 +46,11 @@ STALE_S = (
     180.0  # a queued/running row this old with no worker in this process is dead (restart) and restartable
 )
 ACTIVE = ("queued", "running")
+# The first check after an upload is auto-started while the background AI resume read (profiles.llm_status =
+# 'pending') may still be merging into the profile; the job waits for it (up to PROFILE_WAIT_S, re-reading every
+# PROFILE_POLL_S) so it ranks with the merged profile and checks the top N the feed shows after the merge.
+PROFILE_WAIT_S = 30.0
+PROFILE_POLL_S = 0.5
 TS = "%Y-%m-%dT%H:%M:%SZ"
 
 OpenConn = Callable[[], tuple[sqlite3.Connection, bool]]
@@ -196,6 +202,19 @@ def _release(profile_id: int, fut: Future) -> None:
 # ---------------------------------------------------------------------------------------------- run
 
 
+def _wait_for_profile_read(conn: sqlite3.Connection, profile_id: int) -> bool:
+    """Wait while the profile's AI resume read is pending (a fresh plain read each poll, no transaction held), up to
+    PROFILE_WAIT_S. True when the wait saw the read pending at least once (the profile may have changed)."""
+    deadline = time.monotonic() + PROFILE_WAIT_S
+    waited = False
+    while True:
+        row = conn.execute("SELECT llm_status FROM profiles WHERE id = ?", (profile_id,)).fetchone()
+        if row is None or row[0] != "pending" or time.monotonic() >= deadline:
+            return waited
+        waited = True
+        time.sleep(PROFILE_POLL_S)
+
+
 def _summary(fr: FitResult) -> dict[str, Any]:
     return {"source": fr.source, "score": fr.score, "band": fr.band, "note": fr.note, "cached": fr.cached}
 
@@ -213,7 +232,13 @@ def _run(
     recorder = _KeyRecorder(work)
     text_sha = None
     try:
-        inp = store.get_rerank_inputs(status_conn, profile_id)
+        if _wait_for_profile_read(status_conn, profile_id):
+            # rank_fn's ranking-cache key is built from the profile row the request read (pre-merge), so a cached
+            # rules-only ranking would answer it; drop the profile's cached rankings so it ranks the merged profile.
+            from joblens.match.api import invalidate_profile
+
+            invalidate_profile(profile_id)
+        inp = store.get_rerank_inputs(status_conn, profile_id)  # read after the wait: the merged profile_json
         if inp is None:
             return
         text = inp["resume_text"] if inp["use_llm"] else None
