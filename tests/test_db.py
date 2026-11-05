@@ -102,3 +102,73 @@ def test_readonly_connection_survives_concurrent_request_threads(tmp_path):
     for t in threads:
         t.join()
     assert not errors, (len(errors), errors[:3])
+
+
+def test_concurrent_transactions_on_the_shared_connection_never_interleave(tmp_path):
+    """Review F1 (2026-11-05): the API's request threads also WRITE through the one shared connection
+    (tracker.save_job, profile and auth stores all use `with transaction(conn)`). Two threads interleaved BEGIN /
+    COMMIT on it: "cannot start a transaction within a transaction", "cannot commit - no transaction is active", and
+    one thread's ROLLBACK undoing another's write. Every transaction on one connection must run alone, and each
+    thread's row must be the one it wrote."""
+    import threading
+
+    from joblens.db import transaction
+
+    conn = connect(tmp_path / "w.db")
+    conn.execute("CREATE TABLE t(id INTEGER PRIMARY KEY, who TEXT NOT NULL)")
+    errors: list[str] = []
+    mine: dict[int, list[int]] = {k: [] for k in range(8)}
+
+    def worker(k: int) -> None:
+        for i in range(150):
+            try:
+                with transaction(conn):
+                    conn.execute("INSERT INTO t(who) VALUES (?)", (f"w{k}-{i}",))
+                    rid = conn.execute("SELECT id FROM t WHERE who = ?", (f"w{k}-{i}",)).fetchone()[0]
+                mine[k].append(rid)
+            except Exception as e:  # noqa: BLE001 - every failure kind is the finding
+                errors.append(f"{type(e).__name__}: {e}")
+
+    threads = [threading.Thread(target=worker, args=(k,)) for k in range(8)]
+    for t in threads:
+        t.start()
+    for t in threads:
+        t.join()
+    assert not errors, (len(errors), sorted(set(errors))[:4])
+    assert conn.execute("SELECT count(*) FROM t").fetchone()[0] == 8 * 150
+    assert not conn.in_transaction
+
+
+def test_a_failed_transaction_rolls_back_only_its_own_write(tmp_path):
+    """One request's failure (its ROLLBACK) must not undo a write another request made at the same time."""
+    import threading
+
+    from joblens.db import transaction
+
+    conn = connect(tmp_path / "r.db")
+    conn.execute("CREATE TABLE t(id INTEGER PRIMARY KEY, who TEXT NOT NULL)")
+    barrier = threading.Barrier(2)
+
+    def good() -> None:
+        barrier.wait()
+        for i in range(200):
+            with transaction(conn):
+                conn.execute("INSERT INTO t(who) VALUES (?)", (f"good-{i}",))
+
+    def bad() -> None:
+        barrier.wait()
+        for i in range(200):
+            try:
+                with transaction(conn):
+                    conn.execute("INSERT INTO t(who) VALUES (?)", (f"bad-{i}",))
+                    raise ValueError("this request fails")
+            except Exception:  # noqa: BLE001,S110 - the failure is the point
+                pass
+
+    a, b = threading.Thread(target=good), threading.Thread(target=bad)
+    a.start()
+    b.start()
+    a.join()
+    b.join()
+    assert conn.execute("SELECT count(*) FROM t WHERE who LIKE 'good-%'").fetchone()[0] == 200
+    assert conn.execute("SELECT count(*) FROM t WHERE who LIKE 'bad-%'").fetchone()[0] == 0

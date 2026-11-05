@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import sqlite3
+import threading
 from collections.abc import Iterator
 from contextlib import contextmanager
 from pathlib import Path
@@ -15,9 +16,29 @@ MIGRATIONS_DIR = Path(__file__).resolve().parent / "migrations"
 # Starlette's request threads (check_same_thread=False): two threads running the same SQL got the same cached
 # statement, and one re-bound or reset it while the other was stepping it -> `InterfaceError: bad parameter or other
 # API misuse` (5 job pages 500'd during the 2026-11-04 launch burst), IndexError, or a row meant for the other request.
-# With the cache off every execute() prepares its own statement; SQLite's serialized mode (threadsafety 3) makes the
-# rest of the shared use safe. Cost: one prepare per query, a few microseconds (2.3 s vs 1.8 s for 36k reads).
+# With the cache off every execute() prepares its own statement, so concurrent single statements are safe (SQLite's
+# serialized mode, threadsafety 3). Cost: one prepare per query, a few microseconds (2.3 s vs 1.8 s for 36k reads).
+# A multi-statement TRANSACTION is per connection, not per thread: see transaction() below.
 NO_STATEMENT_CACHE = 0
+
+# One lock per connection object for transaction(): BEGIN ... COMMIT is connection state, so two request threads that
+# both open a transaction on the shared connection interleaved ("cannot start a transaction within a transaction",
+# "cannot commit - no transaction is active") and one thread's ROLLBACK undid the other's writes (review F1,
+# 2026-11-05). RLock: a transaction that calls a helper which opens one on the same thread waits for nothing.
+# Keyed by id(): sqlite3.Connection supports neither weak references nor new attributes. The entry keeps the
+# connection itself alive next to its lock, so an id is never reused while its entry exists; the registry only ever
+# holds the few long-lived connections that open transactions (app.state.db, CLI and timer connections), and a
+# closed one costs a few bytes until the process ends (closing it makes transaction() fail on BEGIN as before).
+_TX_LOCKS: dict[int, tuple[sqlite3.Connection, threading.RLock]] = {}
+_TX_LOCKS_GUARD = threading.Lock()
+
+
+def _tx_lock(conn: sqlite3.Connection) -> threading.RLock:
+    with _TX_LOCKS_GUARD:
+        entry = _TX_LOCKS.get(id(conn))
+        if entry is None or entry[0] is not conn:
+            entry = _TX_LOCKS[id(conn)] = (conn, threading.RLock())
+        return entry[1]
 
 
 def connect(db_path: Path | str) -> sqlite3.Connection:
@@ -64,14 +85,18 @@ def connect_readonly(db_path: Path | str, busy_timeout_ms: int = READ_BUSY_TIMEO
 
 @contextmanager
 def transaction(conn: sqlite3.Connection) -> Iterator[sqlite3.Connection]:
-    conn.execute("BEGIN IMMEDIATE")
-    try:
-        yield conn
-    except BaseException:
-        conn.execute("ROLLBACK")
-        raise
-    else:
-        conn.execute("COMMIT")
+    """BEGIN IMMEDIATE ... COMMIT (ROLLBACK on any exception), one at a time per connection object: request threads
+    sharing app.state.db queue here instead of interleaving their transactions. Different connections (another process,
+    a connection of its own) still coordinate through SQLite's file lock and busy timeout, as before."""
+    with _tx_lock(conn):
+        conn.execute("BEGIN IMMEDIATE")
+        try:
+            yield conn
+        except BaseException:
+            conn.execute("ROLLBACK")
+            raise
+        else:
+            conn.execute("COMMIT")
 
 
 def available_migrations() -> list[tuple[int, str, Path]]:
