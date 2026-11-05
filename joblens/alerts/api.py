@@ -27,6 +27,7 @@ from fastapi.responses import JSONResponse
 from starlette.datastructures import UploadFile
 from starlette.formparsers import MultiPartException, MultiPartParser
 
+from joblens import analytics
 from joblens.alerts.parse import parse_alert_email
 from joblens.userjobs.store import add_user_job, finish_sync_run, owner_from_request, start_sync_run
 from joblens.web.view import location_label
@@ -150,4 +151,9 @@ async def import_alert(request: Request) -> JSONResponse:
         log.exception("alert import failed", extra={"platform": parsed.platform})
         return _err(500, "import_failed", "Could not store the jobs; try again.")
     finish_sync_run(conn, run_id, len(parsed.jobs), added)
+    analytics.track(
+        "alerts_imported",
+        request=request,
+        props={"platform": parsed.platform, "seen": len(parsed.jobs), "added": added},
+    )
     return JSONResponse({"platform": parsed.platform, "seen": len(parsed.jobs), "added": added, "jobs": out})

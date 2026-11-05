@@ -35,6 +35,8 @@ import logging
 import re
 import secrets
 import sqlite3
+import uuid
+from datetime import UTC, datetime
 from typing import Any
 from urllib.parse import urlsplit
 
@@ -43,6 +45,8 @@ from fastapi.responses import HTMLResponse, JSONResponse, RedirectResponse, Resp
 from starlette.concurrency import run_in_threadpool
 from starlette.datastructures import MutableHeaders
 
+from joblens import analytics
+from joblens.analytics import deletions, identity
 from joblens.auth import crypto, gmail, store, tokens
 from joblens.auth.providers import (
     GMAIL_SCOPE,
@@ -57,7 +61,7 @@ from joblens.auth.providers import (
 )
 from joblens.config import Settings
 from joblens.db import connect
-from joblens.profile.store import latest_profile_id, owned_where, token_hash
+from joblens.profile.store import latest_profile_id, owned_where, session_for_token, token_hash
 
 log = logging.getLogger("joblens.auth")
 
@@ -185,6 +189,75 @@ def _db_opener(request: Request):
     return open_conn
 
 
+# ------------------------------------------------------------------------------------------------ analytics
+
+
+def _user_analytics_id(conn: sqlite3.Connection, uid: int) -> str | None:
+    """`u_<users.uid>` (spec 5): the only analytics id with a PostHog person. Never raises."""
+    try:
+        row = conn.execute("SELECT uid FROM users WHERE id = ?", (uid,)).fetchone()
+    except Exception:  # noqa: BLE001 - analytics never breaks a handler
+        log.debug("analytics user id failed", exc_info=True)
+        return None
+    return identity.user_id(row[0]) if row and row[0] else None
+
+
+def _guest_before_sign_in(conn: sqlite3.Connection, token: str | None) -> str | None:
+    """The `g_` id of the browser's guest session, read before sign_in replaces it (`prev_guest`, spec 5.1).
+    Never raises."""
+    try:
+        sid = session_for_token(conn, token)
+        if sid is None:
+            return None
+        row = conn.execute("SELECT user_id FROM sessions WHERE id = ?", (sid,)).fetchone()
+    except Exception:  # noqa: BLE001 - analytics never breaks a sign-in
+        log.debug("prev_guest lookup failed", exc_info=True)
+        return None
+    return identity.guest_id(sid) if row and row[0] is None else None
+
+
+def _track_signed_in(
+    request: Request,
+    provider: str,
+    uid: int,
+    ident: Identity,
+    info: dict[str, Any],
+    gmail_granted: bool,
+    prev_guest: str | None,
+) -> None:
+    """`signed_in` under the account's `u_` id. No $identify / alias is ever sent: the guest session is followed
+    only through `prev_guest`. The email decides the internal flag and is never sent itself."""
+    try:
+        conn = request.app.state.db
+        did = _user_analytics_id(conn, uid)
+        if did is None:
+            return
+        info_now = store.user_info(conn, uid) or {}
+        props: dict[str, Any] = {
+            "provider": provider,
+            "new_user": bool(info["created"]),
+            "moved_guest_data": any(info.get("moved", {}).values()),
+            "gmail_granted": gmail_granted,
+        }
+        if prev_guest:
+            props["prev_guest"] = prev_guest
+        person: dict[str, Any] = {
+            "last_provider": provider,
+            "gmail_connected": bool(info_now.get("google_gmail")),
+            "providers_linked": sorted(set(info_now.get("providers") or [])),
+        }
+        if analytics.internal_email(info_now.get("email")) or analytics.internal_email(ident.email):
+            person["$internal_or_test_user"] = True
+        set_once = None
+        if info["created"]:
+            set_once = {"signup_provider": provider, "signup_date": datetime.now(UTC).date().isoformat()}
+        analytics.track(
+            "signed_in", request=request, distinct_id=did, props=props, set_props=person, set_once=set_once
+        )
+    except Exception:  # noqa: BLE001 - analytics never breaks a sign-in
+        log.debug("signed_in event failed", exc_info=True)
+
+
 # ------------------------------------------------------------------------------------------------ sign-in
 
 
@@ -254,6 +327,11 @@ def login(
         httponly=True,
         samesite="lax",
     )
+    analytics.track(
+        "signin_started",
+        request=request,
+        props={"provider": p.id, "gmail": want_gmail, "link_mode": link_uid is not None},
+    )
     return response
 
 
@@ -273,6 +351,9 @@ def _finish_link(request: Request, provider_id: str, uid: int, ident: Identity, 
         result = store.link_identity(conn, uid, ident)
     except store.IdentityTaken:
         log.info("identity link refused", extra={"provider": p.id, "user_id": uid, "reason": "taken"})
+        analytics.track(
+            "signin_failed", request=request, props={"provider": p.id, "reason": "identity_taken"}
+        )
         resp = _error(
             request,
             409,
@@ -348,6 +429,7 @@ async def callback(
         return _coming_soon(request, f"Sign in with {p.name}")
 
     def fail(code_: str, message: str, nxt: str = "/") -> Response:
+        analytics.track("signin_failed", request=request, props={"provider": p.id, "reason": code_})
         resp = _error(request, 400, code_, "Sign-in didn't complete", message, (nxt, "Back to JobLens"))
         _clear_state(resp)
         return resp
@@ -395,11 +477,16 @@ async def callback(
     if settings.supa_restore:
         await run_in_threadpool(_restore_before_sign_in, request.app.state, settings, p.id, ident.subject)
 
+    old_token = request.cookies.get(COOKIE)
+    prev_guest = _guest_before_sign_in(conn, old_token)
     try:
-        uid, sid_token, info = store.sign_in(conn, ident, request.cookies.get(COOKIE))
+        uid, sid_token, info = store.sign_in(conn, ident, old_token)
     except store.UnlinkedIdentity:  # its owner removed it (RA4-I1): no email linking, no user, no session
         del token_resp
         log.info("sign-in refused", extra={"provider": p.id, "reason": "unlinked"})
+        analytics.track(
+            "signin_failed", request=request, props={"provider": p.id, "reason": "identity_unlinked"}
+        )
         resp = _error(
             request,
             409,
@@ -425,6 +512,7 @@ async def callback(
             "gmail": gmail_stored,
         },
     )
+    _track_signed_in(request, p.id, uid, ident, info, gmail_stored, prev_guest)
     response = RedirectResponse(_landing(conn, nxt, token_hash(sid_token)), status_code=303)
     _set_session_cookie(response, sid_token)
     _clear_state(response)
@@ -433,7 +521,11 @@ async def callback(
 
 @router.post("/auth/logout")
 def logout(request: Request, next: str | None = None) -> Response:
-    ended = store.sign_out(request.app.state.db, request.cookies.get(COOKIE))
+    conn = request.app.state.db
+    uid = store.session_user(conn, request.cookies.get(COOKIE))
+    ended = store.sign_out(conn, request.cookies.get(COOKIE))
+    if ended and uid is not None:
+        analytics.track("signed_out", request=request, distinct_id=_user_analytics_id(conn, uid))
     if _wants_json(request):
         response: Response = JSONResponse({"signed_out": ended})
     else:
@@ -542,11 +634,27 @@ async def gmail_disconnect(request: Request) -> Response:
 
 async def delete_signed_in_user(request: Request, uid: int) -> dict[str, int]:
     """Delete-my-data for a signed-in user (called from DELETE /api/me): revoke the Google grant (best effort),
-    then delete everything."""
+    queue the PostHog deletion of the account's analytics id (spec 5.1; before the users row and its uid go), then
+    delete everything. `data_deleted` is sent under a fresh random id, never the account's."""
     conn = request.app.state.db
     token = tokens.grant_token_for_revoke(conn, _settings(request), uid)
     revoked = await run_in_threadpool(tokens.revoke_google_token, token) if token else False
+    did = _user_analytics_id(conn, uid)
+    if did is not None:
+        deletions.queue(conn, did)
     deleted = store.delete_user_data(conn, uid)
     deleted["google_revoked"] = int(revoked)
     log.info("user deleted", extra={"user_id": uid, "google_revoked": revoked})
+    track_data_deleted(request, "account")
     return deleted
+
+
+def track_data_deleted(request: Request, scope: str) -> None:
+    """`data_deleted` (spec 6.1) under a one-off `d_` id: personless, and never tied to the deleted account or
+    guest session."""
+    analytics.track(
+        "data_deleted",
+        request=request,
+        distinct_id="d_" + uuid.uuid4().hex[:16],
+        props={"scope": scope},
+    )

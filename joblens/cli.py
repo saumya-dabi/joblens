@@ -578,15 +578,18 @@ def cmd_ingest_group(args: argparse.Namespace) -> int:
 
 
 def cmd_purge(_: argparse.Namespace) -> int:
-    """Delete guest data older than 24 h (DR-008). Run hourly from a timer."""
+    """Delete guest data older than 24 h (DR-008), then send the queued PostHog deletions (spec 5.1). Run hourly
+    from a timer. The CLI never sends analytics events; the deletions need only JOBLENS_POSTHOG_DELETE_KEY."""
     import json
 
+    from joblens.analytics import deletions
     from joblens.profile.retention import purge_expired
 
     settings = get_settings()
     conn = connect(settings.db_path)
     migrate(conn)
-    print(json.dumps({"purged": purge_expired(conn)}))
+    purged = purge_expired(conn)
+    print(json.dumps({"purged": purged, "analytics_deletions": deletions.process(conn, settings)}))
     return 0
 
 

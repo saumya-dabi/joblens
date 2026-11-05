@@ -321,6 +321,13 @@ async def delete_me(request: Request) -> JSONResponse:
         token = request.cookies.get(COOKIE)
         sid = store.token_hash(token) if token and len(token) <= 200 else None
     deleted = store.delete_session_data(conn, sid) if sid else dict(store.EMPTY_DELETE)
+    if sid:
+        from joblens import analytics
+        from joblens.analytics import identity
+        from joblens.auth.api import track_data_deleted
+
+        analytics.forget(identity.guest_id(sid))  # no later (background) event for the deleted guest session
+        track_data_deleted(request, "guest")
     response = JSONResponse({"deleted": deleted})
     response.delete_cookie(COOKIE, path="/", secure=True, httponly=True, samesite="lax")
     return response
