@@ -136,7 +136,9 @@ def save_job(
                 " VALUES (?, ?, ?, ?, ?, strftime('%Y-%m-%dT%H:%M:%fZ','now'))",
                 (sid, uid, job_id, status, note),
             )
-    item = _get(conn, owner, job_id)
+        # read back inside the transaction: after it, an unsave from another request could delete the row first
+        # (sweep 2026-11-05: `assert item is not None` -> 500 in 328 of 3,000 concurrent save/unsave pairs)
+        item = _get(conn, owner, job_id)
     assert item is not None
     return item
 
@@ -174,8 +176,8 @@ def update_saved(
                 " WHERE id = ?",
                 (*params, row[0]),
             )
-    item = _get(conn, owner, job_id)
-    if item is None:  # deleted in between
+        item = _get(conn, owner, job_id)  # inside the transaction, as save_job
+    if item is None:
         raise LookupError(f"job {job_id} is not saved")
     return item
 

@@ -257,3 +257,34 @@ def test_delete_me_removes_saved_jobs(client):
     )
     client.cookies.set("jl_sid", token)  # the old cookie no longer maps to a session
     assert client.get("/api/saved").status_code == 401
+
+
+def test_save_never_500s_while_another_request_unsaves(tmp_path):
+    """Sweep 2026-11-05: save_job read its row back after its transaction, so an unsave from another request in
+    between hit `assert item is not None` (a 500) in 328 of 3,000 concurrent save/unsave pairs."""
+    import threading
+
+    conn = connect(tmp_path / "s.db")
+    migrate(conn)
+    _add_job(conn, 1)
+    _token, sid = pstore.new_guest_session(conn)
+    owner = Owner(session_id=sid, user_id=None)
+    errors: list[str] = []
+    stop = threading.Event()
+
+    def unsaver() -> None:
+        while not stop.is_set():
+            T.unsave(conn, owner, 1)
+
+    t = threading.Thread(target=unsaver)
+    t.start()
+    try:
+        for _ in range(3000):
+            try:
+                T.save_job(conn, owner, 1)
+            except AssertionError:
+                errors.append("assert")
+    finally:
+        stop.set()
+        t.join()
+    assert not errors, len(errors)
