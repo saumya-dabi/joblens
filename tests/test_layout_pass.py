@@ -334,3 +334,51 @@ def test_feed_shows_the_free_check_meter_once(env):  # noqa: F811
     header = feed.split('<header class="topbar">', 1)[1].split("</header>", 1)[0]
     assert 'class="meter"' not in header
     assert 'class="meter"' in feed.split('id="deep-check"', 1)[1]
+
+
+# ----------------------------------------------------------------------------------------------- final sweep (S1)
+# Saumya 2026-11-05: "the save button in feed is overlapping with the title in case of long title". The 2026-11-04
+# pass measured viewport overflow, clipped text and target sizes only; nothing compared one element's box with
+# another's, and the demo titles were short. These tests put the longest real-world shapes into the cards (a title
+# that fills every line to the right edge, an unbroken 60+ character token) and require that no glyph of the title
+# sits under the Save control and nothing leaves the card.
+
+LONG_TITLES = [
+    "Senior Product Manager, Payments Platform and Merchant Experience (Cross-Border, APAC) - Bengaluru",
+    "Principal Software Development Engineer in Test II - Distributed Storage Infrastructure Reliability",
+    "Supercalifragilisticexpialidociousmanagerofeverythingimportantandmore",
+    "Staff Machine Learning Engineer, Recommendations & Ranking (Ads Quality, Marketplace Integrity) - Remote India",
+]
+
+COLLIDE_JS = """(async () => {
+  const t = %s;
+  [...document.querySelectorAll('#job-list > li .title a')].slice(0, t.length).forEach((a, i) => { a.textContent = t[i]; });
+  await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)));
+  const hit = (a, b) => !(a.right <= b.left + 0.5 || b.right <= a.left + 0.5 || a.bottom <= b.top + 0.5 || b.bottom <= a.top + 0.5);
+  return [...document.querySelectorAll('#job-list > li')].slice(0, t.length).map(li => {
+    const a = li.querySelector('.title a'), save = li.querySelector('.action .icon-btn, .action a, .action button');
+    const rng = document.createRange(); rng.selectNodeContents(a);
+    const lines = [...rng.getClientRects()].filter(r => r.width > 1 && r.height > 1);
+    const card = li.getBoundingClientRect(), sb = save.getBoundingClientRect();
+    return { title: a.textContent.slice(0, 30), lines: lines.length,
+             underSave: lines.filter(r => hit(r, sb)).length,
+             outside: lines.filter(r => r.right > card.right + 0.5 || r.left < card.left - 0.5).length,
+             saveInCard: sb.left >= card.left && sb.right <= card.right && sb.top >= card.top - 0.5 };
+  });
+})()"""
+
+
+@pytest.mark.parametrize(
+    "w,h", [(320, 640), (360, 780), (390, 844), (412, 915), (600, 900), (768, 1024), (834, 1194), (1440, 900)]
+)
+def test_save_never_overlaps_a_long_title_and_titles_stay_in_their_card(client, chrome, tmp_path, w, h):  # noqa: F811
+    import json
+
+    f = page_file(_demo_feed(client), tmp_path, f"long-{w}.html")
+    show(chrome, f, w, h, mobile=w < 1061, touch=w < 1061)
+    cards = chrome.eval(COLLIDE_JS % json.dumps(LONG_TITLES))
+    assert len(cards) == len(LONG_TITLES), cards
+    for c in cards:
+        assert c["underSave"] == 0, (w, c)
+        assert c["outside"] == 0, (w, c)
+        assert c["saveInCard"], (w, c)
