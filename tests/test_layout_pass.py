@@ -583,3 +583,36 @@ def test_workplace_tag_is_never_cut_off_the_company_line(client, chrome, tmp_pat
     assert not hidden, (w, hidden[:3])
     if w <= 600:
         assert all(r["oneLine"] for r in rows), (w, [r["text"] for r in rows if not r["oneLine"]][:3])
+
+
+@pytest.mark.parametrize("w,h", [(320, 640), (390, 844), (1440, 900)])
+def test_saved_card_company_line_stays_inside_its_card(env, chrome, tmp_path, w, h):  # noqa: F811
+    """S11 regression caught by the 144-check sweep: saved cards reuse .job, and the phone company-line rule became a
+    flex row that no longer clipped its text, so a long company on /saved ran up to ~570 px past its card (3 cards at
+    320/360/390/412). Saved cards keep one row, clipped inside the card."""
+    from tests.test_redesign_pages import _first_job_id
+
+    tc, pid = env
+    job_id = _first_job_id(tc, pid)
+    tc.post(f"/saved/{job_id}", data={"next": "/saved"})
+    long_co = (
+        "Semtech_Semiconductor_(Malaysia)_Sdn_Bhd_International_Holdings · Kuala Lumpur, Federal Territory"
+    )
+    page, n = re.subn(
+        r'(<p class="job-co">)[^<]*', lambda mm: mm.group(1) + long_co, tc.get("/saved").text, count=1
+    )
+    assert n == 1, "no saved card company line"
+    f = page_file(page, tmp_path, f"saved-co-{w}.html")
+    show(chrome, f, w, h, mobile=w < 1061, touch=w < 1061)
+    m = chrome.eval(
+        """(() => [...document.querySelectorAll('.scard')].map(c => {
+          const co = c.querySelector('.job-co'), cb = c.getBoundingClientRect(), xb = co.getBoundingClientRect();
+          const clips = getComputedStyle(co).overflowX !== 'visible';
+          const rg = document.createRange(); rg.selectNodeContents(co);
+          let right = 0; for (const r of rg.getClientRects()) right = Math.max(right, r.right);
+          const painted = clips ? Math.min(right, xb.right) : right;
+          return { text: co.textContent.slice(0, 24), over: Math.round(painted - cb.right), lines: Math.round(xb.height) };
+        }))()"""
+    )
+    assert any(x["text"].startswith("Semtech") for x in m), m
+    assert all(x["over"] <= 1 for x in m), (w, m)

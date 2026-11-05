@@ -940,7 +940,10 @@ progress::-moz-progress-bar { background: var(--ink); border-radius: 999px; }
   .job .title { font-size: 1.0625rem; line-height: 1.25; }
   .job .title a { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow: hidden; }
   .job .co, .job .job-co { font-size: 0.9375rem; line-height: 1.3; }
-  .job .job-co { display: flex; flex-wrap: nowrap; gap: 0; white-space: nowrap; }  /* S11: one row, tag kept */
+  .job .job-co { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  /* S11: feed cards split the line so the workplace tag is never the part cut off; saved cards (.scard > .job, no
+     tag, no spans) keep the plain clipped line above */
+  .job .job-co:has(> .wp) { display: flex; flex-wrap: nowrap; gap: 0; overflow: visible; }
   .job .job-co .co-loc { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
   .job .job-co .wp { flex: none; white-space: pre; }
   .job .meta { gap: 0 8px; margin-top: 2px; font-size: 0.8125rem; line-height: 1.3; }
@@ -1289,7 +1292,7 @@ html:has(.signin-dialog[open]) { overflow: hidden; }
   .feed-split .job .onescore-num { font-size: 1.5rem; }
   .feed-split .job .title { font-size: 1rem; line-height: 1.3; }
   .feed-split .job .co, .feed-split .job .job-co { font-size: 0.875rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; display: block; }
-  .feed-split .job .job-co { display: flex; flex-wrap: nowrap; gap: 0; overflow: visible; }  /* S11: as phones */
+  .feed-split .job .job-co:has(> .wp) { display: flex; flex-wrap: nowrap; gap: 0; overflow: visible; }  /* S11: as phones */
   .feed-split .job .job-co .co-loc { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
   .feed-split .job .job-co .wp { flex: none; white-space: pre; }
   .feed-split .job .meta { font-size: 0.8125rem; }
