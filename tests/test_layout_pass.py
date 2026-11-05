@@ -616,3 +616,32 @@ def test_saved_card_company_line_stays_inside_its_card(env, chrome, tmp_path, w,
     )
     assert any(x["text"].startswith("Semtech") for x in m), m
     assert all(x["over"] <= 1 for x in m), (w, m)
+
+
+# S13 (2026-11-05): tablets (601-1060 px) keep the base .job-co rule, a wrapping flex row with a 10 px column gap.
+# S11's two spans became two flex items there: "United States  · Remote" gained a 10 px hole, and a long line pushed
+# " · Remote" onto a line of its own. At these widths the line reads as one run of text again.
+@pytest.mark.parametrize("w,h", [(601, 900), (768, 1024), (1024, 768)])
+def test_tablet_company_line_reads_as_one_run(client, chrome, tmp_path, w, h):  # noqa: F811
+    html = _demo_feed(client)
+    html = re.sub(
+        r'(<p class="job-co"><span class="co-loc">)([^<]*?)( · )',
+        r"\1Fictional Legal Tech Holdings International\3San Francisco Bay Area, California, United States · ",
+        html,
+        count=4,
+    )
+    f = page_file(html, tmp_path, f"tabco-{w}.html")
+    show(chrome, f, w, h, mobile=True, touch=True)
+    m = chrome.eval(
+        """(() => [...document.querySelectorAll('#job-list > li .job-co')].map(co => {
+          const a = co.querySelector('.co-loc'), t = co.querySelector('.wp'); if (!a || !t) return null;
+          const rg = document.createRange(); rg.selectNodeContents(a); const rs = [...rg.getClientRects()];
+          const last = rs[rs.length - 1], tr = t.getBoundingClientRect();
+          const sameLine = Math.abs(tr.top - last.top) < 4;
+          return { text: co.textContent.trim().slice(0, 40), sameLine, gap: Math.round(tr.left - last.right),
+                   startsLine: !sameLine && Math.round(tr.left) <= Math.round(co.getBoundingClientRect().left) + 1 };
+        }).filter(Boolean))()"""
+    )
+    assert len(m) >= 10, m[:2]
+    bad = [x for x in m if (x["sameLine"] and x["gap"] > 2) or x["startsLine"]]
+    assert not bad, (w, bad[:3])

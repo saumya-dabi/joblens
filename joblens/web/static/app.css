@@ -436,6 +436,9 @@ q { quotes: "\201C" "\201D"; }
 .job-title a:hover { text-decoration: underline; text-decoration-color: var(--ink); }
 .job-title a:visited { color: var(--ink-3); }
 .job-co { grid-area: co; margin: 0; color: var(--ink-2); display: flex; flex-wrap: wrap; gap: 4px 10px; align-items: center; min-width: 0; overflow-wrap: anywhere; }
+/* S13: the card's company line is two spans (S11) that must read as one run of text wherever the phone/split rules
+   don't make it a one-row ellipsis: no flex gap between them, and the tag wraps like words, never alone */
+.job .job-co:has(> .co-loc) { display: block; }
 .job-co .co { font-weight: 700; color: var(--ink); }
 .job-co .sep { margin-inline: 0.15rem; }
 .job-card .tag { margin-left: 0; }
