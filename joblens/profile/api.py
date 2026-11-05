@@ -26,6 +26,7 @@ from __future__ import annotations
 import contextlib
 import logging
 import sqlite3
+import time
 from collections.abc import AsyncIterator, Callable
 from datetime import date
 from typing import Annotated, Any
@@ -37,10 +38,19 @@ from starlette.concurrency import run_in_threadpool
 from starlette.datastructures import UploadFile
 from starlette.formparsers import MultiPartException, MultiPartParser
 
+from joblens import analytics
+from joblens.analytics import identity
 from joblens.db import connect
 from joblens.llm import LLMClient
 from joblens.profile import store
-from joblens.profile.extract import ExtractionError, extract_text
+from joblens.profile.extract import (
+    EmptyDocument,
+    ExtractionError,
+    FileTooLarge,
+    UnsupportedScan,
+    UnsupportedType,
+    extract_text,
+)
 from joblens.profile.llm_parse import parse_with_llm
 from joblens.profile.merge import merge
 from joblens.profile.models import Preferences, Profile, default_preferences
@@ -53,6 +63,43 @@ router = APIRouter(prefix="/api", tags=["profile"])
 
 COOKIE = "jl_sid"
 MULTIPART_OVERHEAD = 64 * 1024
+
+# Analytics (spec 2026-11-05 section 6.1): the existing fallback reasons as `ai` / `ai_step` values, and the limit
+# each one names in `limit_reached`. Shared by the upload, the deep check (match.api) and fit checks (web.fit).
+AI_STEP = {
+    "guest limit reached": "guest_limit",
+    "daily budget reached": "daily_budget",
+    "all models in cooldown": "models_cooling",
+    "llm disabled": "llm_disabled",
+    "llm opted out": "off_by_user",
+}
+LIMIT_FOR = {
+    "guest limit reached": "guest_deep_checks",
+    "daily budget reached": "daily_ai_budget",
+    "all models in cooldown": "models_cooling",
+}
+_UPLOAD_FAILURE = {413: "too_large", 415: "not_multipart", 400: "malformed"}
+
+
+def ai_step(reason: str | None) -> str:
+    """`on` when the AI step runs, else the analytics name of the fallback reason."""
+    return "on" if not reason else AI_STEP.get(reason, "other")
+
+
+def _extraction_reason(exc: ExtractionError) -> str:
+    if isinstance(exc, FileTooLarge):
+        return "too_large"
+    if isinstance(exc, UnsupportedType):
+        return "unsupported_type"
+    if isinstance(exc, UnsupportedScan):
+        return "scanned"
+    if isinstance(exc, EmptyDocument):
+        return "no_text"
+    return "unreadable"
+
+
+def _upload_failed(request: Request, status: int, reason: str) -> None:
+    analytics.track("resume_upload_failed", request=request, props={"status": status, "reason": reason})
 
 
 def get_llm_client(request: Request) -> LLMClient:
@@ -136,19 +183,31 @@ def run_llm_merge(
 ) -> None:
     """Background step: LLM parse, DR-011 merge, update the row to parser='hybrid' (or llm_status='failed')."""
     conn, close = open_conn()
+    t0 = time.monotonic()
+    outcome = "failed"
     try:
-        llm_profile, meta = parse_with_llm(text, client, conn=conn, as_of=as_of)
-        merged = merge(rules_profile, llm_profile, text) if llm_profile is not None else None
-        prefs = default_preferences(merged) if merged is not None else None
-        store.finish_llm_merge(conn, profile_id, merged, prefs, meta)
-        log.info(
-            "profile llm merge",
-            extra={"profile_id": profile_id, "ok": merged is not None, "model": meta.get("model")},
-        )
-    except Exception:
-        log.exception("profile llm merge failed", extra={"profile_id": profile_id})
-        with contextlib.suppress(Exception):  # best effort
-            store.finish_llm_merge(conn, profile_id, None, None, {"error": "exception"})
+        owner = identity.for_profile(conn, profile_id)
+    except Exception:  # noqa: BLE001 - analytics must never stop the merge
+        owner = None
+    try:
+        with analytics.bind(owner):
+            try:
+                llm_profile, meta = parse_with_llm(text, client, conn=conn, as_of=as_of)
+                merged = merge(rules_profile, llm_profile, text) if llm_profile is not None else None
+                prefs = default_preferences(merged) if merged is not None else None
+                store.finish_llm_merge(conn, profile_id, merged, prefs, meta)
+                outcome = "hybrid" if merged is not None else "failed"
+                log.info(
+                    "profile llm merge",
+                    extra={"profile_id": profile_id, "ok": merged is not None, "model": meta.get("model")},
+                )
+            except Exception:
+                log.exception("profile llm merge failed", extra={"profile_id": profile_id})
+                with contextlib.suppress(Exception):  # best effort
+                    store.finish_llm_merge(conn, profile_id, None, None, {"error": "exception"})
+            analytics.track(
+                "resume_parsed", props={"outcome": outcome, "seconds": round(time.monotonic() - t0, 1)}
+            )
     finally:
         if close:
             conn.close()
@@ -183,10 +242,15 @@ async def upload_profile(
     settings = request.app.state.settings
     conn: sqlite3.Connection = request.app.state.db
     max_bytes = int(settings.max_upload_mb) * 1024 * 1024
-    data, fields = await _read_upload(request, max_bytes)
+    try:
+        data, fields = await _read_upload(request, max_bytes)
+    except HTTPException as exc:
+        _upload_failed(request, exc.status_code, _UPLOAD_FAILURE.get(exc.status_code, "malformed"))
+        raise
     try:
         extracted = await run_in_threadpool(extract_text, data, max_bytes)
     except ExtractionError as exc:
+        _upload_failed(request, exc.status_code, _extraction_reason(exc))
         raise HTTPException(exc.status_code, str(exc)) from exc
     del data
     as_of = _as_of()
@@ -222,6 +286,18 @@ async def upload_profile(
     )
     if llm_on and not is_signed_in:
         record_guest_trial(conn, "resume_read", sid, ip)
+    if not (settings.llm_enabled and llm.enabled):
+        ai_reason = "llm disabled"
+    elif not use_llm:
+        ai_reason = "llm opted out"
+    elif not trial_allowed:
+        ai_reason = "guest limit reached"
+    elif not global_ok:
+        ai_reason = "daily budget reached"
+    elif cooling:
+        ai_reason = "all models in cooldown"
+    else:
+        ai_reason = None
 
     profile_id = store.insert_profile(
         conn,
@@ -249,6 +325,27 @@ async def upload_profile(
     if new_token:
         _set_cookie(response, new_token)
     log.info("profile uploaded", extra={"profile_id": profile_id, "kind": extracted.kind, "llm": llm_on})
+    did = identity.for_session(conn, sid)
+    analytics.track(
+        "resume_uploaded",
+        request=request,
+        distinct_id=did,
+        props={
+            "file_kind": extracted.kind,
+            "ai_step": ai_step(ai_reason),
+            "via": "no_js" if request.url.path == "/start" else "js",
+            "new_session": bool(new_token),
+            "visitor_id": identity.visitor_id(ip, request.headers.get("user-agent", "")),
+        },
+    )
+    if ai_reason in LIMIT_FOR:
+        limit = "guest_resume_reads" if ai_reason == "guest limit reached" else LIMIT_FOR[ai_reason]
+        analytics.track(
+            "limit_reached",
+            request=request,
+            distinct_id=did,
+            props={"limit": limit, "where": "resume_upload"},
+        )
     return response
 
 
