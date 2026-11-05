@@ -382,3 +382,80 @@ def test_save_never_overlaps_a_long_title_and_titles_stay_in_their_card(client, 
         assert c["underSave"] == 0, (w, c)
         assert c["outside"] == 0, (w, c)
         assert c["saveInCard"], (w, c)
+
+
+# S3 (2026-11-05 sweep): user text with an unbroken token (real catalog shapes: "Semtech_Semiconductor_(Malaysia)_Sdn
+# Bhd", a 69-character title token, a German compound list) ran past the 320 px job-page head and the fit-report
+# head, clipping "_Sdn" and "at". Every surface that prints a job's title, company, location or a user's note must
+# wrap such a token inside its column.
+LONG_TOKEN_CO = "Semtech_Semiconductor_(Malaysia)_Sdn_Bhd_International_Holdings"
+LONG_TOKEN_TITLE = "Supercalifragilisticexpialidociousmanagerofeverythingimportantandmore"
+
+WRAP_JS = """(() => {
+  const vw = document.documentElement.clientWidth, bad = [];
+  const tw = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+  let n;
+  while ((n = tw.nextNode())) {
+    if (!/Semtech_Semiconductor|Supercalifragilistic/.test(n.textContent)) continue;
+    const p = n.parentElement;
+    if (!p || p.closest('.visually-hidden, title, script')) continue;
+    const cs = getComputedStyle(p);
+    if (cs.display === 'none' || cs.visibility === 'hidden') continue;
+    const rg = document.createRange(); rg.selectNodeContents(n);
+    for (const r of rg.getClientRects()) {
+      if (r.width < 1) continue;
+      // the nearest ancestor that clips (ellipsis rows clip on purpose) bounds what is painted
+      let clip = null;
+      for (let a = p; a && a !== document.body; a = a.parentElement) {
+        const s = getComputedStyle(a);
+        if (/(hidden|clip)/.test(s.overflowX)) { clip = a.getBoundingClientRect(); break; }
+      }
+      const right = clip ? Math.min(r.right, clip.right) : r.right;
+      if (right > vw + 0.5) bad.push(p.tagName + '.' + p.className + ' R=' + Math.round(r.right) + ' vw=' + vw);
+      if (clip && cs.textOverflow !== 'ellipsis' && !p.closest('[style*="line-clamp"]') && r.right > clip.right + 0.5
+          && getComputedStyle(p).webkitLineClamp === 'none')
+        bad.push('CLIPPED ' + p.tagName + '.' + p.className + ' text R=' + Math.round(r.right) + ' clip R=' + Math.round(clip.right));
+    }
+  }
+  return bad;
+})()"""
+
+
+def _stress_job_html(client, path: str) -> str:  # noqa: F811 - a TestClient, not the fixture
+    conn = client.app.state.db
+    jid = int(re.search(r"/jobs/(\d+)", path).group(1))
+    conn.execute(
+        "UPDATE jobs SET title = ?, company_name = ?, location_raw = ? WHERE id = ?",
+        (
+            f"Senior Product Manager {LONG_TOKEN_TITLE} Payments",
+            LONG_TOKEN_CO,
+            "Bengaluru, Karnataka, India",
+            jid,
+        ),
+    )
+    return client.get(path).text
+
+
+@pytest.mark.parametrize("w,h", [(320, 640), (390, 844), (768, 1024)])
+def test_job_page_and_fit_start_wrap_an_unbroken_title_or_company_token(client, chrome, tmp_path, w, h):  # noqa: F811
+    path, _, q = _job_url(client).partition("?")
+    for name, url in (("job", f"{path}?{q}"), ("fit", f"{path}/fit?{q}")):
+        f = page_file(_stress_job_html(client, url), tmp_path, f"{name}-wrap-{w}.html")
+        show(chrome, f, w, h, mobile=True, touch=True)
+        bad = chrome.eval(WRAP_JS)
+        assert bad == [], (name, w, bad)
+        assert chrome.eval("document.documentElement.scrollWidth") <= w, (name, w)
+
+
+def test_phone_cards_keep_the_240px_budget_with_save_inside_the_score_row(client, chrome, tmp_path):  # noqa: F811
+    """S1 put the 44 px Save wholly inside the score row (it used to hang 8 px into the title row). The worst-case
+    capped card with a two-line title and a wrapped meta row must still fit DR-022's 240 px phone budget."""
+    from tests.test_redesign_feed_cards import worst_case_demo
+
+    f = page_file(worst_case_demo(client), tmp_path, "budget-390.html")
+    show(chrome, f, 390, 844, mobile=True)
+    m = chrome.eval("""(() => [...document.querySelectorAll('.job')].map(c => {
+      const s = c.querySelector('.action .icon-btn').getBoundingClientRect(), b = c.getBoundingClientRect();
+      return { h: b.height, saveTop: s.top - b.top }; }))()""")
+    assert m and max(c["h"] for c in m) <= 240, m
+    assert all(c["saveTop"] >= 6 for c in m), m  # Save never sits on the card's top rule

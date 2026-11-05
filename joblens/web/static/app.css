@@ -925,7 +925,9 @@ progress::-moz-progress-bar { background: var(--ink); border-radius: 999px; }
   .pagehead-side { margin-left: 0; }
   .pagehead .h1, .page-head h1 { margin: 0; }
   .pagehead .lede { display: none; }
-  .job { grid-template-columns: minmax(0, 1fr) 44px; gap: 2px 12px; padding: 10px 16px; }
+  /* 9/6 px insets: Save (44 px) sits wholly inside the score row since S1 (2026-11-05); the worst-case capped card
+     stays inside DR-022's 240 px and its last text line clears the rule by 8 px */
+  .job { grid-template-columns: minmax(0, 1fr) 44px; gap: 2px 12px; padding: 9px 16px 6px; }
   .job .onescore, .job .score { grid-column: 1; grid-row: 1; display: flex; align-items: center; gap: 10px; align-self: center; }
   .job .onescore-num, .job .score .num { font-size: 1.375rem; }
   .job .sbar, .job .bar { width: 72px; }
@@ -1617,3 +1619,12 @@ html:has(.fbar.is-sheet) { overflow: hidden; }
 /* F2: a guest's sign-in note on the feed shares the feed's 1360 px edges */
 @media (min-width: 1061px) { .page-feed .wrap.rnotes { max-width: 1360px; } }
 /* ===== end layout pass: review fixes ===== */
+
+/* ===== final sweep (2026-11-05) ===== */
+/* S3: user text (job titles, companies, locations, crumbs, notes, cited lines) wraps an unbroken token inside its
+   column. Real catalog shapes: "Semtech_Semiconductor_(Malaysia)_Sdn Bhd", 60+ character title tokens, German compound
+   lists; without this the 320 px job page clipped "_Sdn" and the fit-report head lost "at". Ellipsis rows (the
+   desktop split-view card lines) keep their one-line clip: overflow-wrap does not apply inside nowrap. */
+.jobhead h1, .jobhead .co, .job-page .crumbs, .fit-page .crumbs, .fit-head .lead, .pane-h, .pane-co, .erow .ask .r,
+.erow .has, .bullets .text, .rnote p, .scard .job-co { overflow-wrap: anywhere; }
+/* ===== end final sweep ===== */
