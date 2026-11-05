@@ -637,9 +637,10 @@
     var bar = document.querySelector(".topbar"), barBottom = bar ? Math.max(bar.getBoundingClientRect().bottom, 0) : 0;
     if (r.top < barBottom + margin) { wrap.classList.add("pop-below"); r = pop.getBoundingClientRect(); }
     // S5 (2026-11-05): r was measured with the stylesheet's own offset (the phone rule anchors the box at the token's
-    // left edge, so a token near the right edge pushed it 170+ px past the viewport and the old one-step clamp was
-    // computed from a stale box). Shift by the full overflow, then cap the shift so the box still covers its token:
-    // never more than the token's own left edge allows on the right side, never past it on the left side.
+    // left edge, so a token near the right edge pushed it 170+ px past the viewport). Shift by the full overflow:
+    // first back inside the right edge, then (if that went too far) back inside the left edge. The box (<= 340 px,
+    // 264 px on phones) is always wider than a token near either edge, so it still covers the token; the layout test
+    // test_citation_popover_stays_attached_to_its_token checks that at 1440/768/390/320.
     var dx = 0;
     if (r.right > vw - margin) dx = vw - margin - r.right;
     if (r.left + dx < margin) dx = margin - r.left;

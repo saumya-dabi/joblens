@@ -240,32 +240,33 @@ LOCATION_MAX = 90  # characters a location prints before the rest is counted (S4
 def location_label(raw: str | None, limit: int = LOCATION_MAX) -> str:
     """A job's location as people read it: unchanged up to `limit` characters; a longer list of places keeps the first
     ones that fit and counts the rest ("Afghanistan, Albania, Algeria + 84 more places"). Places are split on ";"
-    when the list uses it (each place keeps its own "City, ST, Country" commas), else on ",". One long place without
-    separators is cut on a word with an ellipsis. About 2,500 open jobs list every country an employer hires in
-    (up to ~2,500 characters), which pushed the job page's Apply button a thousand pixels down on phones."""
+    when the list uses it (each place keeps its own "City, ST, Country" commas), else on ",". A first place that is
+    too long on its own is cut on a word, with an ellipsis, before the count. Never returns a bare ellipsis.
+    About 2,500 open jobs list every country an employer hires in (up to ~2,500 characters), which pushed the job
+    page's Apply button a thousand pixels down on phones (S4, 2026-11-05)."""
     text = " ".join((raw or "").split())
     if len(text) <= limit:
         return text
     sep = "; " if ";" in text else ", "
-    places = [p.strip() for p in text.replace(";", "; ").split(sep.strip()) if p.strip()]
-    if len(places) > 1:
-        shown: list[str] = []
-        for place in places:
-            rest = len(places) - len(shown) - 1
-            candidate = sep.join([*shown, place]) + (f" + {rest} more places" if rest else "")
-            if len(candidate) > limit and shown:
-                break
-            shown.append(place)
-            if len(candidate) > limit:  # the first place alone is too long: cut it below
-                break
-        rest = len(places) - len(shown)
-        head = sep.join(shown)
-        tail = f" + {rest} more places" if rest else ""
-        if len(head) + len(tail) <= limit:
-            return head + tail
-        text = head
-    cut = text[: limit - 1].rsplit(" ", 1)[0].rstrip(" ,;")
-    return cut + "…"
+    places = [p.strip() for p in text.split(sep.strip()) if p.strip()] or [text]
+
+    def tail(n: int) -> str:
+        return f" + {n} more place{'s' if n != 1 else ''}" if n else ""
+
+    shown: list[str] = []
+    for place in places:
+        if len(sep.join([*shown, place]) + tail(len(places) - len(shown) - 1)) > limit:
+            break
+        shown.append(place)
+    if shown:
+        return sep.join(shown) + tail(len(places) - len(shown))
+    # the first place alone does not fit beside the count: cut it on a word
+    rest = tail(len(places) - 1)
+    room = max(limit - len(rest) - 1, 12)
+    first = places[0]
+    cut = first[:room].rsplit(" ", 1)[0] if " " in first[:room] else first[:room]
+    cut = cut.rstrip(" ,;") or first[:room]
+    return cut + "…" + rest
 
 
 def workplace_label(workplace: str | None) -> str:

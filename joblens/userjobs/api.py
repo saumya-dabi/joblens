@@ -15,6 +15,7 @@ from typing import Any
 from fastapi import APIRouter, HTTPException, Request
 
 from joblens.userjobs.store import list_user_jobs, owner_from_request
+from joblens.web.view import location_label
 
 router = APIRouter(prefix="/api", tags=["userjobs"])
 
@@ -42,7 +43,7 @@ def my_jobs(conn: Any, owner: Any, limit: int = 500) -> list[dict[str, Any]]:
                 "job_id": int(ln["job_id"]),
                 "title": r[1],
                 "company": r[2],
-                "location": r[3],
+                "location": location_label(r[3]),
                 "via": ln["via"],
                 "platform": ln["platform"],
                 "added_at": ln["added_at"],

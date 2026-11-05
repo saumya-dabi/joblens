@@ -90,3 +90,41 @@ def test_every_surface_prints_the_short_location(client):  # noqa: F811
 
 
 from tests.test_sample_feed import client  # noqa: E402, F401 - pytest fixture
+
+
+# Review F3/F4 (2026-11-05): plural, the count kept when the first place alone is long, never a bare ellipsis.
+def test_one_more_place_is_singular():
+    out = location_label("Bengaluru, Karnataka, India; " + "Z" * 80)
+    assert out == "Bengaluru, Karnataka, India + 1 more place", out
+
+
+def test_a_long_first_place_keeps_the_count_of_the_rest():
+    out = location_label("X" * 100 + "; Berlin, DE")
+    assert out.endswith("+ 1 more place"), out
+    assert len(out) <= 90 and "…" in out, out
+
+
+def test_never_just_an_ellipsis():
+    for raw in (", , , " + "w" * 95, "w" * 200, ";;;" + "x" * 120):
+        out = location_label(raw)
+        assert len(out) <= 90 and out.strip("…").strip(), (raw[:20], out)
+
+
+# Review F2: the JSON the /connect page renders client-side (my-jobs list, paste result, alert import) carries the
+# same short label, so a pasted job that matches an every-country catalog job doesn't print 2,500 characters.
+def test_my_jobs_api_returns_the_short_location(tmp_path, monkeypatch):
+    from tests import test_feed_userjobs as T
+
+    gen = T.two_guests.__wrapped__(tmp_path, monkeypatch)
+    tc, conn, (g1, _g2) = next(gen)
+    try:
+        raw = T._raw(4)
+        raw.location_raw = COUNTRIES
+        jid = T.add_user_job(conn, T.Owner(session_id=g1["sid"]), raw, via="paste", platform="web").job_id
+        conn.execute("UPDATE jobs SET location_raw = ? WHERE id = ?", (COUNTRIES, jid))
+        tc.cookies.set("jl_sid", g1["token"])
+        jobs = tc.get("/api/my-jobs").json()["jobs"]
+        loc = next(j["location"] for j in jobs if j["job_id"] == jid)
+        assert loc == location_label(COUNTRIES) and "Bosnia" not in loc, loc
+    finally:
+        next(gen, None)

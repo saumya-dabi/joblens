@@ -36,6 +36,7 @@ from joblens.ingest.normalize import canonical_url
 from joblens.paste.extract import Route, classify, fetch_ats, from_page
 from joblens.paste.fetch import PasteError, SafeFetcher, check_url
 from joblens.userjobs.store import add_user_job, owner_from_request
+from joblens.web.view import location_label
 
 log = logging.getLogger("joblens.paste")
 
@@ -229,7 +230,7 @@ def _paste_sync(request: Request, owner, body: PasteBody, fetcher: SafeFetcher) 
             "public": res.public,
             "title": title,
             "company": company,
-            "location": location,
+            "location": location_label(location),
             "url": row[3] if row is not None else raw.apply_url,
             "method": method,
             "match": match,

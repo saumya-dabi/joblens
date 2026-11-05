@@ -29,6 +29,7 @@ from starlette.formparsers import MultiPartException, MultiPartParser
 
 from joblens.alerts.parse import parse_alert_email
 from joblens.userjobs.store import add_user_job, finish_sync_run, owner_from_request, start_sync_run
+from joblens.web.view import location_label
 
 log = logging.getLogger("joblens.alerts")
 
@@ -139,7 +140,7 @@ async def import_alert(request: Request) -> JSONResponse:
                     "job_id": res.job_id,
                     "title": title,
                     "company": company,
-                    "location": loc,
+                    "location": location_label(loc),
                     "url": url,
                     "public": res.public,
                 }
