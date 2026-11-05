@@ -115,8 +115,12 @@ def test_landing_shows_three_live_checked_rows_when_the_sample_is_checked(client
             pop = re.search(r'<span class="pop" role="tooltip" id="([^"]+)">(.*?)</span></span>', row, re.S)
             assert pop, row
             assert f"<q>{escape(lines[lid])}</q>" in pop.group(2), row
+            # the popover says whose resume the line is from: the fictional sample's, never the visitor's
+            assert f'<span class="pop-src">Line {lid[1:]} of the sample resume' in pop.group(2), row
+            assert "your resume" not in row
+            # the token opens the sample feed card with this same checked fit (the title opens the public job page)
             assert (
-                f'<a class="tok" href="/jobs/{jid}#{lid}" aria-describedby="{pop.group(1)}">[{lid}]</a>'
+                f'<a class="tok" href="/jobs/sample#job-{jid}" aria-describedby="{pop.group(1)}">[{lid}]</a>'
                 in row
             )
             assert "is-checked" in row and "is-estimate" not in row
@@ -124,6 +128,13 @@ def test_landing_shows_three_live_checked_rows_when_the_sample_is_checked(client
             row
         )
     assert shown == eligible
+    # every token's anchor exists on the sample feed, on the card for the same job (never a visitor profile's line)
+    sample_page = client.get(S.PATH).text
+    for jid in shown:
+        if not specs[jid].get("capped"):
+            card = sample_page.split(f'id="job-{jid}"', 1)
+            assert len(card) == 2, jid
+            assert f"<q>{escape(lines[specs[jid]['line']])}</q>" in card[1].split("</li>", 1)[0]
     cap = win.split('<p class="hw-caption">', 1)[1].split("</p>", 1)[0]
     assert cap == (
         "Live: real open jobs, checked against a fictional sample resume (Alex Rivera, product manager). "
@@ -152,16 +163,90 @@ def test_landing_keeps_the_fictional_window_on_a_cold_cache(client, monkeypatch)
     assert STATIC_CAPTION in r.text and LIVE_LABEL not in r.text
     assert 'aria-label="Example ranked feed, fictional"' in r.text
 
-    # Outside pytest (where the landing also warms the demo) a cold landing starts ONE background refresh, so the
-    # first view after a deploy primes the card; it still answers with the fictional window at once.
+    S.clear_cache()
+
+
+def _cold_landings(client, monkeypatch, warm_started: bool, n: int = 3) -> list[tuple]:  # noqa: F811
+    """n cold landings with the background switch as in production (warmup.enabled: not pytest, a file database,
+    JOBLENS_WARMUP unset); D.warm answers `warm_started` and never ranks. The keys of the refreshes they start."""
     primed: list[tuple] = []
     monkeypatch.delenv("PYTEST_CURRENT_TEST", raising=False)
-    monkeypatch.setattr(D, "warm", lambda as_of, db=None: False)
+    monkeypatch.setattr(D, "warm", lambda as_of, db=None: warm_started)
     monkeypatch.setattr(S, "_refresh_in_background", lambda key, db_path: primed.append(key))
-    for _ in range(3):
+    S.clear_cache()
+    for _ in range(n):
         r = client.get("/")
-        assert r.status_code == 200 and STATIC_CAPTION in r.text
+        assert r.status_code == 200 and STATIC_CAPTION in r.text and LIVE_LABEL not in r.text
+    S.clear_cache()
+    return primed
+
+
+def test_cold_landing_primes_one_background_refresh_when_nothing_else_ranks(client, monkeypatch):  # noqa: F811
+    """With the background switch on, no warm-up running and no demo warm thread just started, a cold landing starts
+    ONE background refresh, so the first view after a deploy primes the card; it still answers fictional at once."""
+    assert client.app.state.warmup is None
+    primed = _cold_landings(client, monkeypatch, warm_started=False)
     assert len(primed) == 1 and primed[0][0] == str(client.app.state.settings.db_path)
+
+
+def test_cold_landing_never_primes_next_to_another_ranking(client, monkeypatch):  # noqa: F811
+    """Finding 1: the prime is a full ranking. It never starts next to the startup warm-up (still running) or the
+    demo warm thread this same landing just started: those rank already, and two rankings at once break the memory
+    guard (and a prime racing the pre-check would cache a fit-less feed for TTL_S)."""
+    assert _cold_landings(client, monkeypatch, warm_started=True) == []
+
+    from joblens.match import warmup as W
+
+    wu = W.Warmup(str(client.app.state.settings.db_path))
+    monkeypatch.setattr(client.app.state, "warmup", wu)
+    assert _cold_landings(client, monkeypatch, warm_started=False) == []
+    wu.done.set()  # the warm-up finished: the next cold landing primes
+    assert len(_cold_landings(client, monkeypatch, warm_started=False)) == 1
+
+
+def test_cold_landing_prime_follows_the_warmup_switch(client, monkeypatch):  # noqa: F811
+    """Finding 6: the prime uses the app's one background-work switch (warmup.enabled), not its own test-runner
+    check: off with JOBLENS_WARMUP=0 and under pytest, so neither needs a fork in the view."""
+    monkeypatch.setenv("JOBLENS_WARMUP", "0")
+    assert _cold_landings(client, monkeypatch, warm_started=False) == []
+    monkeypatch.delenv("JOBLENS_WARMUP")
+    assert len(_cold_landings(client, monkeypatch, warm_started=False)) == 1
+    # under pytest (the switch's own rule) nothing primes, whatever D.warm says
+    primed: list[tuple] = []
+    monkeypatch.setenv("PYTEST_CURRENT_TEST", "x")
+    monkeypatch.setattr(S, "_refresh_in_background", lambda key, db_path: primed.append(key))
+    assert client.get("/").status_code == 200 and primed == []
+
+
+def test_landing_survives_a_malformed_cached_fit(client, caplog):  # noqa: F811
+    """Finding 4: a malformed cached fit (or a bug in the live path) never takes / down: it logs a warning and the
+    hero keeps the fictional window, R1's safe default."""
+    _three_checked(client.app.state.db)
+    _prime(client)
+    key, entry = next(iter(S._cache.items()))
+    good = entry
+
+    # a requirement that is not a dict: the row builder fails
+    items = [dict(it) for it in entry.items]
+    first = next(i for i, it in enumerate(items) if it.get("fit"))
+    items[first]["fit"] = {**items[first]["fit"], "capped": False, "requirements": ["not a requirement"]}
+    S._cache[key] = dataclasses.replace(good, items=items)
+    caplog.clear()
+    with caplog.at_level("WARNING", logger="joblens.web"):
+        r = client.get("/")
+    assert r.status_code == 200 and STATIC_CAPTION in r.text and LIVE_LABEL not in r.text
+    assert any(rec.levelname == "WARNING" and rec.exc_info for rec in caplog.records), caplog.records
+
+    # a value the live window cannot render: the template fails, the page still answers with the fictional window
+    S._cache[key] = dataclasses.replace(good, total="many")
+    caplog.clear()
+    with caplog.at_level("WARNING", logger="joblens.web"):
+        r = client.get("/")
+    assert r.status_code == 200 and STATIC_CAPTION in r.text and LIVE_LABEL not in r.text
+    assert any(rec.levelname == "WARNING" and rec.exc_info for rec in caplog.records), caplog.records
+
+    S._cache[key] = good  # and the well-formed cache shows the live window again
+    assert LIVE_LABEL in client.get("/").text
     S.clear_cache()
 
 

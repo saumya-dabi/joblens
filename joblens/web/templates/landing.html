@@ -28,12 +28,11 @@
       <p class="fineprint" id="hero-fine">No account needed. PDF, DOCX or TXT up to 5 MB. Guest data is deleted after 24 hours.</p>
     </form>
   </div>
-  {#- The product window: three compact rows drawn like the feed cards (shown score, best first), fictional. Only the
-      tokens are links (they open on hover and focus); titles are plain text, the example goes nowhere. #}
   {%- if live_rows %}
   {#- DR-026 R1: the live window. Three real jobs from the sample feed's CACHED ranking (sample.py), each deep-checked
       against the fictional sample resume, with its cited line or its cap line; same structure and classes as the
-      fictional window below. Job text is autoescaped, never marked safe. -#}
+      fictional window below. Titles open the public job page; a token opens the sample feed's card for that job,
+      where the same checked fit cites the same sample line. Job text is autoescaped, never marked safe. -#}
   <div class="hero-window" role="group" aria-label="Live example: real jobs ranked for a fictional sample resume">
     <p class="hw-head"><span class="hw-dot" aria-hidden="true"></span><b>Ranked for a sample resume</b><span>Live · {{ "{:,}".format(live_total) }} jobs match, best fit first</span></p>
     <ol class="hw-list">
@@ -52,7 +51,7 @@
           <p class="hw-line hw-cap">{{ verdict("gap") }} Capped at {{ row.cap }}: <span class="req">{{ row.gap or "a must-have" }}</span> has no line in the sample resume{% if row.more_gaps %}, and {{ row.more_gaps }} more{% endif %}.</p>
           {%- else %}
           {%- set best = row.best %}
-          <p class="hw-line">{{ verdict(best.verdict) }} <span class="req">{{ best.text|trim|trim(".")|trim }}</span> <span class="hw-quote"><q>{{ best.evidence_text }}</q>&nbsp;{{ token(row.line_id, best.evidence_text, source=best.source or None, href="/jobs/" ~ it.job_id ~ "#" ~ row.line_id, scope="pop-hero-" ~ it.job_id ~ "-" ~ row.line_id) }}</span></p>
+          <p class="hw-line">{{ verdict(best.verdict) }} <span class="req">{{ best.text|trim|trim(".")|trim }}</span> <span class="hw-quote"><q>{{ best.evidence_text }}</q>&nbsp;{{ token(row.line_id, best.evidence_text, source=best.source or None, href="/jobs/sample#job-" ~ it.job_id, scope="pop-hero-" ~ it.job_id ~ "-" ~ row.line_id, whose="the sample resume") }}</span></p>
           {%- endif %}
         </div>
       </li>
@@ -61,6 +60,8 @@
     <p class="hw-caption">Live: real open jobs, checked against a fictional sample resume ({{ sample_name }}, product manager). <a href="/jobs/sample">See the full sample feed</a></p>
   </div>
   {%- else %}
+  {#- The product window: three compact rows drawn like the feed cards (shown score, best first), fictional. Only the
+      tokens are links (they open on hover and focus); titles are plain text, the example goes nowhere. #}
   <div class="hero-window" role="group" aria-label="Example ranked feed, fictional">
     <p class="hw-head"><span class="hw-dot" aria-hidden="true"></span><b>Your ranked jobs</b><span>Example · 610 jobs match, best fit first</span></p>
     <ol class="hw-list">

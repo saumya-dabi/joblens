@@ -440,22 +440,32 @@ def landing(request: Request):
     away, notes = _returning(request)
     if away is not None:
         return away
+    from joblens.match import warmup
     from joblens.web import sample as web_sample  # sample.py imports this module
 
     settings = request.app.state.settings
     stats = web_stats.index_stats(match_api._read_conn(request), key=str(settings.db_path))
     # Parse the sample and warm the ranking caches in the background, so the first demo click (and the first
     # upload) after a restart is fast. Not under pytest: a warm-up ranking would load the real embedder.
-    under_test = bool(os.environ.get("PYTEST_CURRENT_TEST"))
-    warm_db = None if under_test else str(settings.db_path)
-    web_demo.warm(profile_api._as_of(), warm_db)
-    # DR-026 R1: the hero shows the sample feed's CACHED checked rows when there are 3; never ranks here (a cold
-    # cache starts one background ranking and this view keeps the fictional window).
-    feed = web_sample.cached_sample_feed(request, refresh=not under_test)
+    warm_db = None if os.environ.get("PYTEST_CURRENT_TEST") else str(settings.db_path)
+    warm_started = web_demo.warm(profile_api._as_of(), warm_db)
+    # DR-026 R1: the hero shows the sample feed's CACHED checked rows when there are 3; never ranks here. A cold
+    # cache starts one background ranking, through the app's one background-work switch (warmup.enabled: off under
+    # pytest, for :memory: and with JOBLENS_WARMUP=0), and only when nothing else is ranking: not next to the startup
+    # warm-up (it claims the demo warm-up to keep one ranking inside its memory guard) nor next to the demo warm
+    # thread this request just started. A prime racing their pre-check would also cache a fit-less feed for TTL_S.
+    warming = getattr(request.app.state, "warmup", None)
+    busy = warm_started or (warming is not None and not warming.done.is_set())
     live: dict[str, Any] = {}
-    if feed is not None and (live_rows := _live_hero_rows(feed.items)):
-        live = {"live_rows": live_rows, "live_total": feed.total, "sample_name": web_demo.SAMPLE_NAME}
-    return render(request, "landing.html", stats=stats, page="home", notes=notes, **live)
+    try:
+        feed = web_sample.cached_sample_feed(request, refresh=warmup.enabled(settings.db_path) and not busy)
+        if feed is not None and (live_rows := _live_hero_rows(feed.items)):
+            live = {"live_rows": live_rows, "live_total": feed.total, "sample_name": web_demo.SAMPLE_NAME}
+            # rendered here so a bad cached fit fails inside this guard, not in the response
+            return render(request, "landing.html", stats=stats, page="home", notes=notes, **live)
+    except Exception:  # / must never fail on the live card: R1's safe default is the fictional window
+        log.warning("landing live hero failed, showing the fictional window", exc_info=True)
+    return render(request, "landing.html", stats=stats, page="home", notes=notes)
 
 
 # The browser extension downloads as static/extension/joblens-extension-<version>.zip, built from extension/ by
