@@ -5,7 +5,7 @@ from __future__ import annotations
 import sqlite3
 import threading
 from collections.abc import Iterator
-from contextlib import contextmanager
+from contextlib import contextmanager, nullcontext
 from pathlib import Path
 from urllib.parse import quote
 
@@ -16,29 +16,73 @@ MIGRATIONS_DIR = Path(__file__).resolve().parent / "migrations"
 # Starlette's request threads (check_same_thread=False): two threads running the same SQL got the same cached
 # statement, and one re-bound or reset it while the other was stepping it -> `InterfaceError: bad parameter or other
 # API misuse` (5 job pages 500'd during the 2026-11-04 launch burst), IndexError, or a row meant for the other request.
-# With the cache off every execute() prepares its own statement, so concurrent single statements are safe (SQLite's
-# serialized mode, threadsafety 3). Cost: one prepare per query, a few microseconds (2.3 s vs 1.8 s for 36k reads).
-# A multi-statement TRANSACTION is per connection, not per thread: see transaction() below.
+# With the cache off every execute() prepares its own statement. Cost: one prepare per query, a few microseconds.
 NO_STATEMENT_CACHE = 0
 
-# One lock per connection object for transaction(): BEGIN ... COMMIT is connection state, so two request threads that
-# both open a transaction on the shared connection interleaved ("cannot start a transaction within a transaction",
-# "cannot commit - no transaction is active") and one thread's ROLLBACK undid the other's writes (review F1,
-# 2026-11-05). RLock: a transaction that calls a helper which opens one on the same thread waits for nothing.
-# Keyed by id(): sqlite3.Connection supports neither weak references nor new attributes. The entry keeps the
-# connection itself alive next to its lock, so an id is never reused while its entry exists; the registry only ever
-# holds the few long-lived connections that open transactions (app.state.db, CLI and timer connections), and a
-# closed one costs a few bytes until the process ends (closing it makes transaction() fail on BEGIN as before).
-_TX_LOCKS: dict[int, tuple[sqlite3.Connection, threading.RLock]] = {}
-_TX_LOCKS_GUARD = threading.Lock()
+
+class LockedCursor(sqlite3.Cursor):
+    """Each statement and each row fetch holds the connection's lock (see LockedConnection)."""
+
+    def execute(self, sql, parameters=(), /):  # type: ignore[override]
+        with self.connection.lock:
+            return super().execute(sql, parameters)
+
+    def executemany(self, sql, seq_of_parameters, /):  # type: ignore[override]
+        with self.connection.lock:
+            return super().executemany(sql, seq_of_parameters)
+
+    def executescript(self, sql_script, /):  # type: ignore[override]
+        with self.connection.lock:
+            return super().executescript(sql_script)
+
+    def fetchone(self):  # type: ignore[override]
+        with self.connection.lock:
+            return super().fetchone()
+
+    def fetchmany(self, size=None):  # type: ignore[override]
+        with self.connection.lock:
+            return super().fetchmany() if size is None else super().fetchmany(size)
+
+    def fetchall(self):  # type: ignore[override]
+        with self.connection.lock:
+            return super().fetchall()
+
+    def __next__(self):
+        with self.connection.lock:
+            return super().__next__()
 
 
-def _tx_lock(conn: sqlite3.Connection) -> threading.RLock:
-    with _TX_LOCKS_GUARD:
-        entry = _TX_LOCKS.get(id(conn))
-        if entry is None or entry[0] is not conn:
-            entry = _TX_LOCKS[id(conn)] = (conn, threading.RLock())
-        return entry[1]
+class LockedConnection(sqlite3.Connection):
+    """A connection that request threads can share. The API keeps ONE writable connection (`app.state.db`) for every
+    request thread, and a transaction is connection state, not thread state: one thread's BEGIN ... COMMIT took in
+    any other thread's statements made meanwhile. Two transactions interleaved ("cannot start a transaction within a
+    transaction"), and a plain write by request B (an un-save, a trial counter) joined request A's open transaction
+    and was rolled back with it after B had answered 200 (reviews F1/R1, 2026-11-05).
+
+    One re-entrant lock per connection covers every statement, every row fetch and every transaction() as a whole, so
+    another thread waits for the open transaction to end (and never reads its uncommitted rows). It lives on the
+    connection, so a closed connection is freed with its lock. Every call site is covered with no change: execute(),
+    executemany(), executescript() and cursor() all hand out a LockedCursor. Different connections (another process,
+    a connection of their own) still coordinate through SQLite's file lock and busy timeout, as before. Only connect()
+    uses it: a read-only connection never holds writes another request could join."""
+
+    def __init__(self, *args, **kwargs) -> None:
+        super().__init__(*args, **kwargs)
+        self.lock = threading.RLock()
+
+    def cursor(self, factory=LockedCursor):  # type: ignore[override]
+        return super().cursor(factory)
+
+    # The C Connection.execute*/executescript build a plain cursor internally and bypass cursor() and the cursor
+    # overrides, so the shortcuts run through a LockedCursor explicitly (same result: a new cursor, executed).
+    def execute(self, sql, parameters=(), /):  # type: ignore[override]
+        return self.cursor().execute(sql, parameters)
+
+    def executemany(self, sql, seq_of_parameters, /):  # type: ignore[override]
+        return self.cursor().executemany(sql, seq_of_parameters)
+
+    def executescript(self, sql_script, /):  # type: ignore[override]
+        return self.cursor().executescript(sql_script)
 
 
 def connect(db_path: Path | str) -> sqlite3.Connection:
@@ -51,6 +95,7 @@ def connect(db_path: Path | str) -> sqlite3.Connection:
         isolation_level=None,
         check_same_thread=False,
         cached_statements=NO_STATEMENT_CACHE,
+        factory=LockedConnection,
     )
     conn.row_factory = sqlite3.Row
     conn.execute("PRAGMA journal_mode=WAL")
@@ -85,10 +130,12 @@ def connect_readonly(db_path: Path | str, busy_timeout_ms: int = READ_BUSY_TIMEO
 
 @contextmanager
 def transaction(conn: sqlite3.Connection) -> Iterator[sqlite3.Connection]:
-    """BEGIN IMMEDIATE ... COMMIT (ROLLBACK on any exception), one at a time per connection object: request threads
-    sharing app.state.db queue here instead of interleaving their transactions. Different connections (another process,
-    a connection of its own) still coordinate through SQLite's file lock and busy timeout, as before."""
-    with _tx_lock(conn):
+    """BEGIN IMMEDIATE ... COMMIT (ROLLBACK on any exception). On a LockedConnection (every connect()) the block holds
+    the connection's lock throughout, so no other thread's statement lands inside it; the lock is re-entrant, so the
+    block's own statements and helpers on this thread run freely. Keep network calls and waits on other threads out of
+    the block: everything else on this connection waits for it."""
+    lock = getattr(conn, "lock", None)
+    with lock if lock is not None else nullcontext():
         conn.execute("BEGIN IMMEDIATE")
         try:
             yield conn

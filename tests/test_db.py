@@ -1,3 +1,7 @@
+import sqlite3
+
+import pytest
+
 from joblens.db import available_migrations, connect, current_version, migrate
 
 
@@ -172,3 +176,67 @@ def test_a_failed_transaction_rolls_back_only_its_own_write(tmp_path):
     b.join()
     assert conn.execute("SELECT count(*) FROM t WHERE who LIKE 'good-%'").fetchone()[0] == 200
     assert conn.execute("SELECT count(*) FROM t WHERE who LIKE 'bad-%'").fetchone()[0] == 0
+
+
+@pytest.mark.parametrize("style", ["execute", "cursor", "executemany"])
+def test_a_plain_write_never_joins_another_threads_open_transaction(tmp_path, style):
+    """Review R1 (2026-11-05): a plain autocommit write on the shared connection, made by one request while another
+    request's transaction was open on it, joined that transaction and was rolled back with it (an un-save answered
+    200 and was then lost; a guest's trial counter vanished). A plain write waits for the open transaction to end and
+    then commits on its own."""
+    import threading
+
+    from joblens.db import transaction
+
+    conn = connect(tmp_path / "p.db")
+    conn.execute("CREATE TABLE t(id INTEGER PRIMARY KEY, who TEXT NOT NULL)")
+    opened, wrote = threading.Event(), threading.Event()
+
+    def failing_request() -> None:
+        try:
+            with transaction(conn):
+                conn.execute("INSERT INTO t(who) VALUES ('a')")
+                opened.set()
+                wrote.wait(0.5)  # the bug: b's write lands inside this transaction before it rolls back
+                raise ValueError("this request fails")
+        except ValueError:
+            pass
+
+    def plain_write() -> None:
+        opened.wait(5)
+        if style == "execute":
+            conn.execute("INSERT INTO t(who) VALUES ('b')")
+        elif style == "cursor":
+            conn.cursor().execute("INSERT INTO t(who) VALUES ('b')")
+        else:
+            conn.executemany("INSERT INTO t(who) VALUES (?)", [("b",)])
+        wrote.set()
+
+    a, b = threading.Thread(target=failing_request), threading.Thread(target=plain_write)
+    a.start()
+    b.start()
+    a.join(10)
+    b.join(10)
+    assert [r[0] for r in conn.execute("SELECT who FROM t ORDER BY id")] == ["b"]
+    assert not conn.in_transaction
+
+
+def test_closed_connections_are_freed(tmp_path):
+    """Review R2 (2026-11-05): the transaction lock must not keep closed connections alive (a module-level registry
+    did: one entry per resume upload or Gmail sync connection, never removed)."""
+    import gc
+
+    from joblens.db import transaction
+
+    def live() -> int:
+        gc.collect()
+        return sum(1 for o in gc.get_objects() if isinstance(o, sqlite3.Connection))
+
+    before = live()
+    for i in range(40):
+        c = connect(tmp_path / f"c{i}.db")
+        with transaction(c):
+            c.execute("CREATE TABLE IF NOT EXISTS t(x)")
+        c.close()
+        del c
+    assert live() - before <= 1
