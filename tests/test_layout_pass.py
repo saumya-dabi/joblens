@@ -550,3 +550,36 @@ def test_citation_popover_edge_never_cuts_the_line_beside_its_token(client, chro
             m = chrome.eval(SLICE_JS + "(" + json.dumps(sel) + ", " + json.dumps(near_top) + ")")
             assert m["below"] == near_top, (sel, w, near_top, "placement not exercised", m)
             assert not m["cut"], (sel, w, near_top, m)
+
+
+# S11 (2026-11-05 production check): phone cards print "Company · Location · Remote" on ONE ellipsised line, so a
+# long company or location cut the workplace tag off: 6 of 20 demo cards at 320 px, 4 at 360, 2 at 390 lost "Remote"
+# (e.g. "Actionstep · Denver, Colorado, United States · Remote"). The tag is a filterable fact: it must stay visible;
+# only the location may give way.
+TAG_JS = """(() => [...document.querySelectorAll('#job-list > li .job-co')].map(co => {
+  const tag = co.querySelector('.wp');
+  const cr = co.getBoundingClientRect(), tr = tag ? tag.getBoundingClientRect() : null;
+  return { text: co.textContent.trim().slice(0, 60), hasTag: !!tag,
+           visible: !!tr && tr.width > 0 && tr.left >= cr.left - 1 && tr.right <= cr.right + 1 && tag.scrollWidth <= tag.clientWidth + 1,
+           oneLine: cr.height < 30 };
+}))()"""
+
+
+@pytest.mark.parametrize("w,h", [(320, 640), (360, 780), (390, 844), (600, 900), (768, 1024), (1440, 900)])
+def test_workplace_tag_is_never_cut_off_the_company_line(client, chrome, tmp_path, w, h):  # noqa: F811
+    html = _demo_feed(client)
+    html = re.sub(
+        r'(<p class="job-co">)([^<]*?)( · )',
+        r"\1Fictional Legal Tech Holdings International\3San Francisco Bay Area, California, United States · ",
+        html,
+        count=4,
+    )
+    f = page_file(html, tmp_path, f"tag-{w}.html")
+    show(chrome, f, w, h, mobile=w < 1061, touch=w < 1061)
+    rows = chrome.eval(TAG_JS)
+    tagged = [r for r in rows if r["hasTag"]]
+    assert len(tagged) >= 10, rows[:3]
+    hidden = [r["text"] for r in tagged if not r["visible"]]
+    assert not hidden, (w, hidden[:3])
+    if w <= 600:
+        assert all(r["oneLine"] for r in rows), (w, [r["text"] for r in rows if not r["oneLine"]][:3])
