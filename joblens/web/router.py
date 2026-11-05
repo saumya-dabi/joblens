@@ -653,7 +653,8 @@ def start_page(request: Request):
 
 @router.post("/start")
 async def start_upload(request: Request):
-    """No-JavaScript fallback: the same handler as POST /api/profile, then a redirect to the profile."""
+    """No-JavaScript fallback: the same handler as POST /api/profile, then a redirect to the feed (DR-026: the upload
+    lands on the ranked jobs; the profile form stays at /p/{id}, linked from the feed header)."""
     settings = request.app.state.settings
     try:
         resp = await profile_api.upload_profile(
@@ -669,7 +670,7 @@ async def start_upload(request: Request):
             error=exc.detail,
         )
     body = json.loads(bytes(resp.body))
-    out = _redirect(f"/p/{body['profile_id']}")
+    out = _redirect(f"/p/{body['profile_id']}/feed")
     out.background = resp.background
     for key, value in resp.raw_headers:
         if key.lower() == b"set-cookie":
@@ -933,6 +934,43 @@ def _deep_state(
     }
 
 
+def _auto_start_deep_check(request: Request, profile_id: int, sid: str, f: dict[str, Any]) -> None:
+    """DR-026 rule R2: the first full render of a profile's feed starts the deep check of its top 10 by itself, through
+    the "Deep check top 10" button's own path (match_api.start_rerank: one guest trial, charged only when the job
+    starts), but only when the AI step can actually run, so it never starts a no-AI fallback run. Once per profile:
+    any rerank_jobs row (running, done, partial, fallback, error) means a check was already asked for. A failure here
+    is logged and the feed renders as if nothing was tried (the bar then offers the button)."""
+    try:
+        db = _db(request)
+        if rerank_jobs.status_row(db, profile_id) is not None or _is_demo_profile(request, profile_id):
+            return
+        llm = profile_api.get_llm_client(request)
+        if not match_api._ai_step_runs(db, profile_id, llm):
+            return
+        from joblens.trial import check_global_budget, check_guest_trial
+
+        if not check_global_budget(db, request.app.state.settings.llm_daily_calls) or llm.all_cooling():
+            return
+        if _session_user_id(request, sid) is None:
+            allowed, _ = check_guest_trial(db, "deep_check", sid, _client_ip(request))
+            if not allowed:
+                return
+        resp = match_api.start_rerank(
+            profile_id,
+            request,
+            llm,
+            min_fit=float(f["min_fit"]),
+            max_age_days=int(f["age"]) if f["age"] else None,
+            remote=f["remote"],
+            seniority=",".join(f["seniority"]) or None,
+            source=f["source"] or None,
+        )
+        if resp.status_code == 202 and json.loads(bytes(resp.body)).get("started"):
+            log.info("deep check auto-started", extra={"profile_id": profile_id})
+    except Exception:
+        log.exception("deep check auto-start failed", extra={"profile_id": profile_id})
+
+
 @router.get("/p/{profile_id}/feed", response_class=HTMLResponse)
 def feed_page(
     profile_id: int,
@@ -953,6 +991,8 @@ def feed_page(
         return error_page(request, err)
     f = _feed_filters(age, remote, seniority, source, min_fit)
     offset = max(0, min(offset, 1000))
+    if not is_htmx(request) and offset == 0:
+        _auto_start_deep_check(request, profile_id, sid, f)  # R2: the one ruled GET side effect
     body = match_api.get_feed(
         profile_id,
         request,
@@ -1012,11 +1052,16 @@ def feed_page(
 
 def _feed_notes(request: Request, sid: str, profile_id: int) -> list[dict[str, Any]]:
     """D13 on a full feed render: a signed-in user's "Welcome back" once per visit (Plan A A3 prev_seen), or a
-    guest's sign-in invitation on the first feed (never on the demo: sign-in doesn't keep the demo)."""
+    guest's sign-in invitation (never on the demo: sign-in doesn't keep the demo). DR-026 rule R3: the guest
+    invitation waits until the profile's deep check finished with checked results (done or partial); until then it
+    is neither shown nor remembered, so it shows once, on the first render after the cited scores land."""
     nxt = f"/p/{profile_id}/feed"
     uid = _session_user_id(request, sid)
     if uid is None:
         if _is_demo_profile(request, profile_id):
+            return []
+        st = rerank_jobs.status_row(_db(request), profile_id)
+        if st is None or st["status"] not in ("done", "partial"):
             return []
         return _invite_notes(request, "feed", nxt, signed_in=False)
     from joblens.auth import store as auth_store

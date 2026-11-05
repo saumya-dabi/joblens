@@ -169,7 +169,7 @@ def test_profile_pages_need_the_owning_session(plain, env):
     assert client.get(f"/p/{pid + 999}").status_code == 404
 
 
-def test_no_js_upload_redirects_to_the_profile(env):
+def test_no_js_upload_redirects_to_the_feed(env):
     client, _ = env
     r = client.post(
         "/start",
@@ -178,8 +178,8 @@ def test_no_js_upload_redirects_to_the_profile(env):
         follow_redirects=False,
     )
     assert r.status_code == 303
-    assert re.fullmatch(r"/p/\d+", r.headers["location"])
-    page = client.get(r.headers["location"])
+    assert re.fullmatch(r"/p/\d+/feed", r.headers["location"])  # DR-026: the upload lands on the feed
+    page = client.get(r.headers["location"].removesuffix("/feed"))  # the profile form stays at /p/{id}
     assert (
         page.status_code == 200 and "Senior Backend Engineer" in page.text and "From your resume" in page.text
     )
