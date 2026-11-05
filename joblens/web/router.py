@@ -942,6 +942,8 @@ def _auto_start_deep_check(request: Request, profile_id: int, sid: str, f: dict[
     is logged and the feed renders as if nothing was tried (the bar then offers the button)."""
     try:
         db = _db(request)
+        if request.app.state.settings.read_only:
+            return  # maintenance mode lets this GET through but refuses every write (auth.security)
         if rerank_jobs.status_row(db, profile_id) is not None or _is_demo_profile(request, profile_id):
             return
         llm = profile_api.get_llm_client(request)

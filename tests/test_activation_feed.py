@@ -239,10 +239,19 @@ def _page_two(make):
     return client, upload(client, use_llm="1"), {"params": {"offset": 20}}
 
 
+def _read_only(make):
+    """Maintenance mode lets GETs through but no writes: the auto-start must not write either."""
+    client = make(FakeGemini())
+    pid = upload(client, use_llm="1")
+    ro = make(FakeGemini(), JOBLENS_READ_ONLY=True)
+    ro.cookies.set("jl_sid", client.cookies.get("jl_sid"))
+    return ro, pid, None
+
+
 @pytest.mark.parametrize(
     "setup",
-    [_ai_off_at_upload, _ai_disabled, _out_of_checks, _demo, _htmx, _page_two],
-    ids=["ai-step-off", "ai-disabled", "out-of-checks", "demo", "htmx", "offset-20"],
+    [_ai_off_at_upload, _ai_disabled, _out_of_checks, _demo, _htmx, _page_two, _read_only],
+    ids=["ai-step-off", "ai-disabled", "out-of-checks", "demo", "htmx", "offset-20", "read-only"],
 )
 def test_no_auto_start_when_the_ai_step_cannot_run(act, caplog, setup):
     client, pid, req = setup(act)

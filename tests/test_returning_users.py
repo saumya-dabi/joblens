@@ -165,7 +165,8 @@ def test_feed_invitation_shows_after_the_first_deep_check_only(env):  # noqa: F8
     assert "rnote-invite" not in before.text
     assert "jl_notes=feed" not in ",".join(before.headers.get_list("set-cookie"))
     client.app.state.db.execute(
-        "INSERT INTO rerank_jobs(profile_id, status, top_n, n_done, n_total) VALUES (?, 'done', 10, 0, 0)", (pid,)
+        "INSERT INTO rerank_jobs(profile_id, status, top_n, n_done, n_total) VALUES (?, 'done', 10, 0, 0)",
+        (pid,),
     )
     first = client.get(f"/p/{pid}/feed")
     _assert_invitation(_notes(first.text))
