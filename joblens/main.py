@@ -14,7 +14,7 @@ from starlette.datastructures import Headers, MutableHeaders
 from starlette.requests import HTTPConnection
 from starlette.types import ASGIApp, Message, Receive, Scope, Send
 
-from joblens import __version__
+from joblens import __version__, analytics
 from joblens.auth import store as auth_store
 from joblens.auth.api import COOKIE as SESSION_COOKIE
 from joblens.auth.api import renew_session_cookie
@@ -41,6 +41,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             settings.db_path, conn, settings=settings
         )  # QA-05: own read connection + cached count
         log.info("startup", extra={"db": str(settings.db_path), "migrations_applied": applied})
+        analytics.init(settings)
         # S5: load the ranking caches (job snapshot, vector index, query model) in a background thread, read-only,
         # so the first feed after a restart is fast. Returns at once; off under pytest and with JOBLENS_WARMUP=0.
         from joblens.match import warmup
@@ -69,6 +70,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             web_demo.claim_warm(_as_of())
         app.state.warmup = warmup.start_if_enabled(settings.db_path, demo_sample, demo_precheck)
         yield
+        analytics.shutdown()
         app.state.health.close()
         conn.close()
 

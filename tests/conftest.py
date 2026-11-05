@@ -23,6 +23,14 @@ ISOLATED_ENV = (
     "JOBLENS_SUPA_RESTORE",
     # B11: the privacy copy's hosting statement; a shell's aws-mumbai would flip the Oracle default copy in tests.
     "JOBLENS_HOSTING_REGION",
+    # Product analytics: a shell's real token would make tests send to the real PostHog project.
+    "JOBLENS_POSTHOG_TOKEN",
+    "JOBLENS_POSTHOG_HOST",
+    "JOBLENS_ANALYTICS",
+    "JOBLENS_POSTHOG_DELETE_KEY",
+    "JOBLENS_POSTHOG_PROJECT_ID",
+    "JOBLENS_INTERNAL_IPS",
+    "JOBLENS_INTERNAL_EMAILS",
     *(f"JOBLENS_{p}_CLIENT_{part}" for p in ("GOOGLE", "GITHUB", "LINKEDIN") for part in ("ID", "SECRET")),
 )
 
@@ -68,6 +76,18 @@ def _no_ambient_origin_key(monkeypatch):
     # And the EC2 secret guard (JOBLENS_REQUIRE_SECRET): a leaked "1" would make every Settings() without a key fail.
     monkeypatch.setenv("JOBLENS_REQUIRE_SECRET", "")
     monkeypatch.delenv("JOBLENS_REQUIRE_SECRET", raising=False)
+
+
+@pytest.fixture
+def ph_events():
+    """A fake PostHog client (joblens.analytics.testing.Recorder) for the test; analytics is off again afterwards."""
+    from joblens import analytics
+    from joblens.analytics.testing import Recorder
+
+    rec = Recorder()
+    analytics.use(rec)
+    yield rec
+    analytics.use(None)
 
 
 @pytest.fixture

@@ -58,6 +58,18 @@ class Settings(BaseSettings):
     # Cutover maintenance mode: writes (POST/PUT/PATCH/DELETE) and sign-in get 503 + Retry-After, browsing works
     # (joblens.auth.security).
     read_only: bool = Field(default=False, validation_alias="JOBLENS_READ_ONLY")
+    # Product analytics (joblens/analytics, DR-026). The project token is public by design (it can only send events).
+    # No token, or JOBLENS_ANALYTICS=0, = nothing is ever sent. Only the web app's lifespan creates the client.
+    posthog_token: str | None = Field(default=None, validation_alias="JOBLENS_POSTHOG_TOKEN")
+    posthog_host: str = Field(default="https://us.i.posthog.com", validation_alias="JOBLENS_POSTHOG_HOST")
+    analytics_enabled: bool = Field(default=True, validation_alias="JOBLENS_ANALYTICS")
+    # person:write only: "Delete my data" queues a PostHog bulk_delete of the account's events (spec 5.1).
+    posthog_delete_key: SecretStr | None = Field(default=None, validation_alias="JOBLENS_POSTHOG_DELETE_KEY")
+    posthog_project_id: int = Field(default=712125, validation_alias="JOBLENS_POSTHOG_PROJECT_ID")
+    # Requests from these IPs (the VM, local QA) carry internal: true, which the dashboards' test filter hides.
+    internal_ips: str = Field(default="80.225.247.159,127.0.0.1,::1", validation_alias="JOBLENS_INTERNAL_IPS")
+    # Accounts with these emails get the person property $internal_or_test_user (the email itself is never sent).
+    internal_emails: str = Field(default="", validation_alias="JOBLENS_INTERNAL_EMAILS")
     # EC2 secret guard (set by deploy/aws/systemd units): refuse to start without the existing JOBLENS_SECRET_KEY
     # instead of running keyless (stored Gmail grants would be unreadable). Unset or blank = off (Oracle).
     require_secret: bool = Field(default=False, validation_alias="JOBLENS_REQUIRE_SECRET")
@@ -66,6 +78,16 @@ class Settings(BaseSettings):
     hosting_region: Literal["oracle-india", "aws-mumbai"] = Field(
         default="oracle-india", validation_alias="JOBLENS_HOSTING_REGION"
     )
+
+    @field_validator("posthog_token", "posthog_delete_key", mode="before")
+    @classmethod
+    def _blank_is_none(cls, v):
+        return None if isinstance(v, str) and not v.strip() else v
+
+    @field_validator("analytics_enabled", mode="before")
+    @classmethod
+    def _blank_is_on(cls, v):
+        return True if v is None or (isinstance(v, str) and not v.strip()) else v
 
     @field_validator("read_only", "require_secret", "supa_restore", mode="before")
     @classmethod

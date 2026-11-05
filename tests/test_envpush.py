@@ -287,6 +287,9 @@ def test_allow_list_is_pinned_as_one_explicit_set():
         "GOOGLE_API_KEY",
         "OPENROUTER_API_KEY",
         "OMNIROUTE_API_KEY",
+        "JOBLENS_POSTHOG_TOKEN",
+        "JOBLENS_POSTHOG_DELETE_KEY",
+        "JOBLENS_INTERNAL_EMAILS",
         # EC2 only (RB6, RB6b)
         "JOBLENS_SECRET_KEY",
         "JOBLENS_ORIGIN_KEY",

@@ -12,6 +12,7 @@ cryptography>=42  # P6: Fernet-encrypted OAuth tokens (joblens/auth)
 fastembed>=0.4  # bge-small-en-v1.5 ONNX embeddings (DR-005); model cached under models/
 numpy>=2.0
 psycopg[binary]>=3.2  # Plan A: Supabase Postgres (joblens/supa; imported lazily, never by the API process)
+posthog>=7.83,<8  # product analytics, server-side only (joblens/analytics, DR-026)
 botocore>=1.36  # EC2 nightly catalog backup to S3 (joblens/ops/s3backup.py; imported lazily, instance-role creds)
 # Dev
 pytest>=8
