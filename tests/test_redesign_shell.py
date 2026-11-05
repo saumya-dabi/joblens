@@ -204,12 +204,21 @@ def test_landing_is_the_cited_hero_with_an_annotated_fictional_specimen(client):
 
 def test_landing_privacy_line_says_only_what_the_privacy_page_says(client):
     """RD17: the trial counters keep the client IP for 7 days, so the landing may not claim the counts carry no personal
-    data; the promise line restates what /privacy says (no third-party analytics or ad pixels; never sold or shared)."""
+    data; the promise line restates what /privacy says (no ad pixels; never sold or shared). DR-026 dropped the "no
+    third-party analytics" promise: /privacy names PostHog in its own Product analytics section instead."""
     promises = _section(client.get("/").text, 'aria-labelledby="priv-h"')
     assert "carry no personal data" not in promises
-    assert "No third-party analytics or ad pixels, and your data is never sold or shared." in promises
+    assert (
+        "<strong>No ads, no resale</strong> <span>No ad pixels, and your data is never sold or shared.</span>"
+        in promises
+    )
+    assert "third-party analytics" not in promises and "trackers" not in promises
     privacy = client.get("/privacy").text
-    assert "Sell or share your data" in privacy and "third-party analytics, ad pixels" in privacy
+    assert "Sell or share your data" in privacy and "<li>Use ad pixels.</li>" in privacy
+    assert "third-party analytics" not in privacy and "trackers" not in privacy
+    analytics = privacy.split('<h2 id="analytics">Product analytics</h2>', 1)[1].split("<h2", 1)[0]
+    assert "PostHog, in the United States" in analytics and "Delete my data also removes" in analytics
+    assert privacy.index('id="analytics"') < privacy.index("What we never do")
 
 
 def test_landing_counts_come_from_the_stats_context(client, monkeypatch):

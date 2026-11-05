@@ -197,10 +197,8 @@ def test_legal_pages_are_read_mode(plain, chrome, tmp_path):  # noqa: F811
         html = plain.get(path).text
         main = _main(html)
         assert '<article class="wrap prose">' in main and 'class="lede"' in main, path
-        assert (
-            '<p class="last-updated">Last updated <time datetime="2026-11-02">2 November 2026</time></p>'
-            in main
-        )
+        updated = {"/privacy": '"2026-11-05">5 November 2026', "/terms": '"2026-11-02">2 November 2026'}[path]
+        assert f'<p class="last-updated">Last updated <time datetime={updated}</time></p>' in main, path
         assert main.count("<h2") >= 4, path
         show(chrome, page_file(html, tmp_path, path.strip("/") + ".html"), 1440, 900, mobile=False)
         m = chrome.eval("""(() => {

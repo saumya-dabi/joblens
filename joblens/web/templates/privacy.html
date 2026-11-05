@@ -7,7 +7,7 @@
 <article class="wrap prose">
   <h1 class="h1">Privacy</h1>
   <p class="lede">Short version: we keep the minimum needed to rank jobs for you, for 24 hours as a guest, and you can delete it all with one click.</p>
-  <p class="last-updated">Last updated <time datetime="2026-11-02">2 November 2026</time></p>
+  <p class="last-updated">Last updated <time datetime="2026-11-05">5 November 2026</time></p>
   <ul class="promises promises-read">
     <li>{{ icon("shield") }}<p><strong>The file is never stored.</strong> <span>We keep the extracted text only, for the deep check.</span></p></li>
     <li>{{ icon("clock") }}<p><strong>Guest data lasts 24 hours.</strong> <span>Profile, saved jobs and tracker are then deleted.</span></p></li>
@@ -37,6 +37,7 @@
   {%- else %}
   <p>{{ hosting.backup(false) }} Once it is switched on, Supabase will act as our processor: it will hold that copy for us and may not use it for anything else. Guest data will never be copied there.</p>
   {%- endif %}
+  <p>Usage events (which pages and features are used, never your content) are stored by PostHog in the United States; see <a href="#analytics">Product analytics</a>.</p>
 
   <h2 id="encrypted">What is encrypted</h2>
   <ul>
@@ -57,10 +58,13 @@
   <h2>The AI step</h2>
   <p>With the AI step on, your resume text is sent to a free AI provider (Google's Gemini API free tier first, with free models on OpenRouter as a fallback) to refine the parsed profile and to run the deep check. Free tiers may use submitted data to improve their services, so turn the AI step off if that matters to you. With it off, nothing leaves JobLens: you get the rules-based profile and the first-pass scores.</p>
 
+  <h2 id="analytics">Product analytics</h2>
+  <p>To improve JobLens we record which pages and features are used (for example: a resume was uploaded, a deep check ran, a job was saved) and send these usage events to PostHog, in the United States. They never include your resume text, job descriptions, notes, email or name. Your IP address is used once to look up your country and city, then discarded. As a guest you are counted under a random code tied to your session, which can't be traced back to you once your 24 hours end. If you sign in, Delete my data also removes your account's usage events from PostHog; PostHog processes that within about a week.</p>
+
   <h2>What we never do</h2>
   <ul>
     <li>Sell or share your data, or use it for advertising.</li>
-    <li>Use third-party analytics, ad pixels or trackers.</li>
+    <li>Use ad pixels.</li>
     <li>Ask for your password on any job platform.</li>
     <li>Apply to jobs on your behalf.</li>
   </ul>

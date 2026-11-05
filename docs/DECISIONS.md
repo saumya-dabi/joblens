@@ -33,6 +33,7 @@ the spike evidence, or its margin is more than 10 points.
 | DR-022 | One score per job with state (estimate / checked) and cap on the same bar | FROZEN | Task D4 |
 | DR-023 | Type is Public Sans (text) + Atkinson Hyperlegible Mono (line ids only) | FIXED (2026-10-31) | owner approved |
 | DR-024 | Direction "Cited": citation token, verdict by shape + word + colour, lens blue accent | FIXED (2026-10-31) | owner approved |
+| DR-026 | Product analytics with PostHog (supersedes DR-008's "no third-party tracking" line) | FIXED (2026-11-05) | owner decision, PostHog spec |
 
 > Audit note (run 3): run 2 marked every DR FROZEN without spike evidence and deleted the option analyses. They
 > were restored from commit 83773fe and re-scored below with the S1 to S5 evidence.
@@ -477,3 +478,34 @@ refuse `*.vercel.app` addresses, and one owned address is easier to trust and re
 - Browser extension 0.1.1: default URL and host permission move to `https://joblens.club`.
 - Session cookies are host-only, so sessions do not carry over from the old address: signed-in users sign in once
   more (their data is the same account), and guest sessions started there end.
+
+## DR-026: Product analytics with PostHog (FIXED, 2026-11-05, owner decision)
+**Context.** Launch day brought 176 visitors and 1 resume upload, and the funnel had to be rebuilt from server logs by
+IP. Nothing measures the north star (Weekly Activated Seekers) or what blocks activation. Saumya decided to add
+product analytics to improve JobLens from evidence. He dropped the "no third-party analytics" promise and kept every
+other privacy promise. **This supersedes the "no third-party tracking" line of DR-008** (DR-008 stays frozen as
+written; its other points stand).
+
+**Decision.** (Spec: `docs/superpowers/specs/2026-11-05-posthog-analytics-design.md`, sections 2, 5, 5.1 and 6.)
+- **Where events go.** PostHog US cloud, project 712125, which both sites share; every event carries `app`. JobLens
+  sends events server-side from the FastAPI app. A same-origin beacon (`POST /api/ux`) covers the few actions only
+  the browser sees. JobLens is instrumented by hand (its code never goes to the PostHog wizard), with **no PostHog
+  script on its pages**, and the Content-Security-Policy is unchanged.
+- **Opaque ids, no `$identify`.** `v_` for a visitor: an HMAC of IP + user agent under a random daily key kept only in
+  memory. `g_` for a guest session: an HMAC of `sessions.id`. `u_<users.uid>` for an account, which is the only kind
+  with a PostHog person. Sign-in carries `prev_guest` instead of merging the guest into the account.
+- **What events hold.** Events are snake_case `object_verb` with fixed properties (`release`, `signed_in`, `is_demo`,
+  `internal`). They never hold an email or name, resume/JD/note text, a pasted or apply URL, OAuth data, a `/fit/{rid}`
+  token or a raw query string. The IP is used for GeoIP and not stored (Discard client IP data). Bots and
+  internal traffic are kept out of the dashboards.
+- **Deletion and retention.** Guest events have no person and no content. Once the session row is purged (24 h, or
+  Delete my data) and the daily key is gone (48 h), nothing links them to a cookie, an IP or a person. For a
+  signed-in account, Delete my data queues a PostHog `persons/bulk_delete` with `delete_events: true`
+  (`analytics_deletions`, migration 0020). The hourly purge sends it and retries until PostHog confirms. A
+  `person:write`-only key (`JOBLENS_POSTHOG_DELETE_KEY`) is used. PostHog processes it within about a week.
+- **Promises users now see.** Landing: "No ads, no resale" / "No ad pixels, and your data is never sold or shared."
+  /privacy "What we never do": "Use ad pixels." A "Product analytics" section (`id="analytics"`) names PostHog (United
+  States) and what is and isn't sent, and "Where your data is stored" points to it.
+
+Evidence: spec above (owner decisions 2026-11-05, builder-check Q1). Tests:
+`tests/test_redesign_shell.py::test_landing_privacy_line_says_only_what_the_privacy_page_says`.
