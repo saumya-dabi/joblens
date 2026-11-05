@@ -39,3 +39,66 @@ def test_job_sources_cascade(tmp_path):
     conn.execute("INSERT INTO job_sources(job_id, source_id, external_id) VALUES (1, 'greenhouse', '123')")
     conn.execute("DELETE FROM jobs")
     assert conn.execute("SELECT count(*) FROM job_sources").fetchone()[0] == 0
+
+
+def test_shared_connection_survives_concurrent_request_threads(tmp_path):
+    """Prod 2026-11-04 10:01-10:51Z: five /jobs/{id} pages 500'd with `sqlite3.InterfaceError: bad parameter or other
+    API misuse` while the launch traffic ran requests in parallel. Every sync route runs in Starlette's threadpool on
+    the one shared `app.state.db` connection (check_same_thread=False); its prepared-statement cache hands the same
+    cached statement for the same SQL text to two threads at once, so one thread re-binds or resets the other's
+    statement mid-step: InterfaceError, IndexError, or worse, a row that belongs to the other request. The connection
+    must not share prepared statements across threads."""
+    import threading
+
+    conn = connect(tmp_path / "a.db")
+    conn.execute("CREATE TABLE t(id INTEGER PRIMARY KEY, v TEXT)")
+    conn.executemany("INSERT INTO t VALUES (?, ?)", [(i, f"row-{i}") for i in range(2000)])
+    errors: list[str] = []
+
+    def worker(k: int) -> None:
+        for i in range(1500):
+            want = (i * 7 + k) % 2000
+            try:
+                row = conn.execute("SELECT id, v FROM t WHERE id = ?", (want,)).fetchone()
+                if row is None or row[0] != want or row[1] != f"row-{want}":
+                    errors.append(f"wrong row for {want}: {tuple(row) if row else None}")
+            except Exception as e:  # noqa: BLE001 - every failure kind is the finding
+                errors.append(f"{type(e).__name__}: {e}")
+
+    threads = [threading.Thread(target=worker, args=(k,)) for k in range(8)]
+    for t in threads:
+        t.start()
+    for t in threads:
+        t.join()
+    assert not errors, (len(errors), errors[:3])
+
+
+def test_readonly_connection_survives_concurrent_request_threads(tmp_path):
+    """The request-path read connection (connect_readonly, HealthProbe and friends) is shared the same way."""
+    import threading
+
+    from joblens.db import connect_readonly
+
+    w = connect(tmp_path / "b.db")
+    w.execute("CREATE TABLE t(id INTEGER PRIMARY KEY, v TEXT)")
+    w.executemany("INSERT INTO t VALUES (?, ?)", [(i, f"row-{i}") for i in range(2000)])
+    w.close()
+    conn = connect_readonly(tmp_path / "b.db")
+    errors: list[str] = []
+
+    def worker(k: int) -> None:
+        for i in range(1500):
+            want = (i * 11 + k) % 2000
+            try:
+                row = conn.execute("SELECT id, v FROM t WHERE id = ?", (want,)).fetchone()
+                if row is None or row[0] != want:
+                    errors.append(f"wrong row for {want}")
+            except Exception as e:  # noqa: BLE001
+                errors.append(f"{type(e).__name__}: {e}")
+
+    threads = [threading.Thread(target=worker, args=(k,)) for k in range(8)]
+    for t in threads:
+        t.start()
+    for t in threads:
+        t.join()
+    assert not errors, (len(errors), errors[:3])

@@ -11,11 +11,26 @@ from urllib.parse import quote
 MIGRATIONS_DIR = Path(__file__).resolve().parent / "migrations"
 
 
+# Python's sqlite3 caches prepared statements per connection, keyed by SQL text. The API shares ONE connection across
+# Starlette's request threads (check_same_thread=False): two threads running the same SQL got the same cached
+# statement, and one re-bound or reset it while the other was stepping it -> `InterfaceError: bad parameter or other
+# API misuse` (5 job pages 500'd during the 2026-11-04 launch burst), IndexError, or a row meant for the other request.
+# With the cache off every execute() prepares its own statement; SQLite's serialized mode (threadsafety 3) makes the
+# rest of the shared use safe. Cost: one prepare per query, a few microseconds (2.3 s vs 1.8 s for 36k reads).
+NO_STATEMENT_CACHE = 0
+
+
 def connect(db_path: Path | str) -> sqlite3.Connection:
     path = Path(db_path)
     if str(db_path) != ":memory:":
         path.parent.mkdir(parents=True, exist_ok=True)
-    conn = sqlite3.connect(str(db_path), timeout=30, isolation_level=None, check_same_thread=False)
+    conn = sqlite3.connect(
+        str(db_path),
+        timeout=30,
+        isolation_level=None,
+        check_same_thread=False,
+        cached_statements=NO_STATEMENT_CACHE,
+    )
     conn.row_factory = sqlite3.Row
     conn.execute("PRAGMA journal_mode=WAL")
     conn.execute("PRAGMA synchronous=NORMAL")
@@ -40,6 +55,7 @@ def connect_readonly(db_path: Path | str, busy_timeout_ms: int = READ_BUSY_TIMEO
         timeout=busy_timeout_ms / 1000,
         isolation_level=None,
         check_same_thread=False,
+        cached_statements=NO_STATEMENT_CACHE,  # shared across request threads, as connect()
     )
     conn.row_factory = sqlite3.Row
     conn.execute(f"PRAGMA busy_timeout={int(busy_timeout_ms)}")
