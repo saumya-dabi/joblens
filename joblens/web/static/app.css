@@ -1155,11 +1155,14 @@ html:has(.signin-dialog[open]) { overflow: hidden; }
 .hw-row .onescore-num { font-size: 1.625rem; }
 .hw-body { min-width: 0; }
 .hw-body p { margin: 0; }
-.hw-title { font-weight: 700; font-size: 1rem; line-height: 1.3; letter-spacing: -0.01em; }
-.hw-co { font-size: 0.875rem; color: var(--ink-2); }
+.hw-title { font-weight: 700; font-size: 1rem; line-height: 1.3; letter-spacing: -0.01em; overflow-wrap: anywhere; }
+/* DR-026 R1: the live window's titles are links to the public job page, drawn like the feed card titles */
+.hw-title a { color: var(--ink); text-decoration: none; }
+.hw-title a:hover { text-decoration: underline; text-decoration-color: var(--ink); }
+.hw-co { font-size: 0.875rem; color: var(--ink-2); overflow-wrap: anywhere; }
 .hw-meta { display: flex; flex-wrap: wrap; gap: 0 12px; margin-top: 2px; font-size: 0.8125rem; color: var(--ink-3); }
 .hw-meta span:first-child { color: var(--ink-2); }
-.hw-body .hw-line { margin-top: 8px; font-size: 0.875rem; line-height: 1.5; color: var(--ink); }
+.hw-body .hw-line { margin-top: 8px; font-size: 0.875rem; line-height: 1.5; color: var(--ink); overflow-wrap: anywhere; }
 .hw-line .v { font-size: 0.8125rem; }
 .hw-line .req { font-weight: 600; }
 .hw-quote { display: block; margin-top: 2px; }

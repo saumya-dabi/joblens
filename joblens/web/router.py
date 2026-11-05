@@ -383,18 +383,79 @@ def is_crawler_or_landing(request: Request) -> bool:
     return web_notes.is_crawler(request) or request.query_params.get("landing") == "1"
 
 
+LIVE_HERO_ROWS = 3  # DR-026 R1: exactly this many checked sample rows, or the fictional window
+
+
+def _cited_requirement(fit: dict[str, Any]) -> dict[str, Any] | None:
+    """The requirement a card cites, chosen like partials/fit_badge.html (strong must-have, then strong, then any
+    cited), counting only requirements with a quote AND a line id (a token needs both; never a made-up [L4])."""
+    cited = [
+        r
+        for r in fit.get("requirements") or []
+        if r.get("evidence_text")
+        and (r.get("evidence_line_id") or r.get("evidence_line"))
+        and r.get("verdict") != "gap"
+    ]
+    strong = [r for r in cited if r.get("verdict") == "strong"]
+    for group in ([r for r in strong if r.get("must")], strong, cited):
+        if group:
+            return group[0]
+    return None
+
+
+def _live_hero_rows(items: list[dict[str, Any]]) -> list[dict[str, Any]] | None:
+    """The landing's live rows from the cached sample feed: in cached order, the first items whose fit is a real deep
+    check (not a fallback estimate) with a cited line or a cap. Exactly LIVE_HERO_ROWS of them, else None (the
+    template then keeps the fictional window)."""
+    rows: list[dict[str, Any]] = []
+    for it in items:
+        fit = it.get("fit")
+        if not fit or fit.get("source") == "fallback":
+            continue
+        capped = bool(fit.get("capped"))
+        best = None if capped else _cited_requirement(fit)
+        if not capped and best is None:
+            continue
+        gaps = [str(g).strip().rstrip(".").strip() for g in fit.get("must_gaps") or []]
+        sources = it.get("sources") or []
+        rows.append(
+            {
+                "it": it,
+                "fit": fit,
+                "cap": (CAP_ONE_GAP if len(gaps) <= 1 else CAP_MULTI_GAP) if capped else None,
+                "gap": next((g for g in gaps if g), ""),
+                "more_gaps": max(len(gaps) - 1, 0),
+                "best": best,
+                "line_id": str((best.get("evidence_line_id") or best.get("evidence_line")) if best else ""),
+                "source": (sources[0].get("id") or sources[0].get("source_id")) if sources else None,
+            }
+        )
+        if len(rows) == LIVE_HERO_ROWS:
+            return rows
+    return None
+
+
 @router.get("/", response_class=HTMLResponse)
 def landing(request: Request):
     away, notes = _returning(request)
     if away is not None:
         return away
+    from joblens.web import sample as web_sample  # sample.py imports this module
+
     settings = request.app.state.settings
     stats = web_stats.index_stats(match_api._read_conn(request), key=str(settings.db_path))
     # Parse the sample and warm the ranking caches in the background, so the first demo click (and the first
     # upload) after a restart is fast. Not under pytest: a warm-up ranking would load the real embedder.
-    warm_db = None if os.environ.get("PYTEST_CURRENT_TEST") else str(settings.db_path)
+    under_test = bool(os.environ.get("PYTEST_CURRENT_TEST"))
+    warm_db = None if under_test else str(settings.db_path)
     web_demo.warm(profile_api._as_of(), warm_db)
-    return render(request, "landing.html", stats=stats, page="home", notes=notes)
+    # DR-026 R1: the hero shows the sample feed's CACHED checked rows when there are 3; never ranks here (a cold
+    # cache starts one background ranking and this view keeps the fictional window).
+    feed = web_sample.cached_sample_feed(request, refresh=not under_test)
+    live: dict[str, Any] = {}
+    if feed is not None and (live_rows := _live_hero_rows(feed.items)):
+        live = {"live_rows": live_rows, "live_total": feed.total, "sample_name": web_demo.SAMPLE_NAME}
+    return render(request, "landing.html", stats=stats, page="home", notes=notes, **live)
 
 
 # The browser extension downloads as static/extension/joblens-extension-<version>.zip, built from extension/ by
