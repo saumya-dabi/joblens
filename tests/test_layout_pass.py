@@ -638,10 +638,12 @@ def test_tablet_company_line_reads_as_one_run(client, chrome, tmp_path, w, h):  
           const rg = document.createRange(); rg.selectNodeContents(a); const rs = [...rg.getClientRects()];
           const last = rs[rs.length - 1], tr = t.getBoundingClientRect();
           const sameLine = Math.abs(tr.top - last.top) < 4;
+          // a tag that starts a new line is only right when the line above had no room left for it
+          const roomLeft = Math.round(co.getBoundingClientRect().right - last.right);
           return { text: co.textContent.trim().slice(0, 40), sameLine, gap: Math.round(tr.left - last.right),
-                   startsLine: !sameLine && Math.round(tr.left) <= Math.round(co.getBoundingClientRect().left) + 1 };
+                   orphan: !sameLine && roomLeft > Math.round(tr.width) + 2, roomLeft, tagW: Math.round(tr.width) };
         }).filter(Boolean))()"""
     )
     assert len(m) >= 10, m[:2]
-    bad = [x for x in m if (x["sameLine"] and x["gap"] > 2) or x["startsLine"]]
+    bad = [x for x in m if (x["sameLine"] and x["gap"] > 2) or x["orphan"]]
     assert not bad, (w, bad[:3])
