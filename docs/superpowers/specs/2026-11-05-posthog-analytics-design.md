@@ -122,8 +122,8 @@ Saumya: "Delete my data" also erases that person's PostHog events, and guest eve
   - (Revised 2026-11-05 at planning: an earlier draft stored daily keys in a DB table; that table would sit in the
     same backups as the sessions rows, so it added nothing over this design and broke `g_` stability on restart.)
 - **`$identify` at sign-in is dropped** (it would tie a guest's events to an account forever). The sign-in event
-  carries `prev_guest` = the `g_` id instead, so a SQL insight can still follow a guest into an account while the
-  daily key exists, without merging anyone in PostHog.
+  carries `prev_guest` = the `g_` id instead, so a SQL insight can follow a guest session into the account it became,
+  without merging anyone in PostHog.
 - **Signed-in users** are the only ones with a stable id (`u_<users.uid>`) and the only ones with a PostHog person, so
   only they can be deleted in PostHog. On "Delete my data" (signed-in), JobLens queues
   `POST /api/projects/712125/persons/bulk_delete/ {"distinct_ids": ["u_<uid>"], "delete_events": true}` (scope
