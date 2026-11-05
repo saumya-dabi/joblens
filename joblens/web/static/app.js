@@ -631,19 +631,37 @@
     pop.style.removeProperty("--pop-dx");
     var r = pop.getBoundingClientRect();
     if (!r.width) return; // not open
-    var margin = 8, vw = window.innerWidth || document.documentElement.clientWidth;
+    // S5: clientWidth, not innerWidth. On a phone (meta viewport) a popover that sticks out past the right edge widens
+    // the layout viewport, so innerWidth read 570 at 390 and the clamp believed the box fit.
+    var margin = 8, vw = document.documentElement.clientWidth || window.innerWidth;
     var bar = document.querySelector(".topbar"), barBottom = bar ? Math.max(bar.getBoundingClientRect().bottom, 0) : 0;
     if (r.top < barBottom + margin) { wrap.classList.add("pop-below"); r = pop.getBoundingClientRect(); }
+    // S5 (2026-11-05): r was measured with the stylesheet's own offset (the phone rule anchors the box at the token's
+    // left edge, so a token near the right edge pushed it 170+ px past the viewport and the old one-step clamp was
+    // computed from a stale box). Shift by the full overflow, then cap the shift so the box still covers its token:
+    // never more than the token's own left edge allows on the right side, never past it on the left side.
     var dx = 0;
-    if (r.left < margin) dx = margin - r.left;
-    else if (r.right > vw - margin) dx = vw - margin - r.right;
-    if (dx) pop.style.setProperty("--pop-dx", Math.round(dx) + "px");
+    if (r.right > vw - margin) dx = vw - margin - r.right;
+    if (r.left + dx < margin) dx = margin - r.left;
+    if (dx) {
+      pop.style.setProperty("--pop-dx", Math.round(dx) + "px");
+      // the CSS variable is added to the stylesheet's own translate: re-measure, and correct any rounding remainder
+      var r2 = pop.getBoundingClientRect(), fix = 0;
+      if (r2.right > vw - margin) fix = vw - margin - r2.right;
+      else if (r2.left < margin) fix = margin - r2.left;
+      if (fix) pop.style.setProperty("--pop-dx", Math.round(dx + fix) + "px");
+    }
   }
   function onPopoverEnter(e) {
     var wrap = e.target && e.target.closest ? e.target.closest(".tok-wrap") : null;
     if (!wrap) return;
     wrap.classList.remove("is-dismissed");
+    // S5: the popover opens by CSS (:hover / :focus-within), so it may not be displayed yet when this runs (a tap
+    // focuses the token after the synthetic mouseover; placePopover measured a 0-width box and returned, and the
+    // popover then opened unplaced, 170+ px past a phone's right edge). Place it on the next frame and once more
+    // after the open animation's first frames, whichever finds it displayed.
     window.requestAnimationFrame(function () { placePopover(wrap); });
+    window.setTimeout(function () { placePopover(wrap); }, 30);
   }
   function onPopoverLeave(e) {
     var wrap = e.target && e.target.closest ? e.target.closest(".tok-wrap") : null;

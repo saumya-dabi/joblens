@@ -459,3 +459,42 @@ def test_phone_cards_keep_the_240px_budget_with_save_inside_the_score_row(client
       return { h: b.height, saveTop: s.top - b.top }; }))()""")
     assert m and max(c["h"] for c in m) <= 240, m
     assert all(c["saveTop"] >= 6 for c in m), m  # Save never sits on the card's top rule
+
+
+# S5 (2026-11-05 sweep): the [L4] citation popover. Measured live at 1440: the token sits at x=73 in the "How scores
+# work" explainer; the 340 px popover is centred on it (left 50%, translateX(-50%)), runs off the left edge, and the
+# clamp shifts it 84 px right, so it floated beside the token, one line up, covering the two lines of the sentence it
+# explains and cutting the second one in half. The popover must stay attached to its token: horizontally it covers
+# the token, vertically it touches the token's line (no text line between them), and it stays inside the viewport.
+POP_JS = """(async (sel) => {
+  const d = document.querySelector('.how-scores'); if (d) d.open = true;
+  const tok = document.querySelector(sel);
+  tok.scrollIntoView({ block: 'center' });
+  await new Promise(r => setTimeout(r, 50));
+  tok.dispatchEvent(new MouseEvent('mouseover', { bubbles: true }));
+  tok.focus();
+  await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)));
+  await new Promise(r => setTimeout(r, 200));
+  const pop = tok.closest('.tok-wrap').querySelector('.pop');
+  const t = tok.getBoundingClientRect(), p = pop.getBoundingClientRect();
+  return { shown: getComputedStyle(pop).display !== 'none', vw: document.documentElement.clientWidth,
+           tok: [t.left, t.right, t.top, t.bottom], pop: [p.left, p.right, p.top, p.bottom] };
+})"""
+
+
+@pytest.mark.parametrize("w,h", [(1440, 900), (768, 1024), (390, 844), (320, 640)])
+def test_citation_popover_stays_attached_to_its_token(client, chrome, tmp_path, w, h):  # noqa: F811
+    import json
+
+    from tests.test_redesign_feed_cards import worst_case_demo
+
+    f = page_file(worst_case_demo(client), tmp_path, f"pop-{w}.html")
+    show(chrome, f, w, h, mobile=w < 1061, touch=w < 1061)
+    for sel in (".how-scores .tok", "#job-list .line .tok"):
+        m = chrome.eval(POP_JS + "(" + json.dumps(sel) + ")")
+        (tl, tr, tt, tb), (pl, pr, pt, pb) = m["tok"], m["pop"]
+        assert m["shown"], (sel, w, m)
+        assert pl >= 0 and pr <= m["vw"], (sel, w, "popover leaves the viewport", m)
+        assert pl <= tl + 1 and pr >= tr - 1, (sel, w, "popover does not cover its token horizontally", m)
+        gap = (tt - pb) if pb <= tt + 1 else (pt - tb)  # above the token, or below it
+        assert 0 <= gap <= 14, (sel, w, "popover is not on the token's line", gap, m)
