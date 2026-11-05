@@ -35,7 +35,7 @@
       <h1 class="h1">{{ (rep.title or job.title)|replace(" - ", " - ") }}</h1>
       {%- set wp = workplace_label(job.workplace) if job.workplace else none -%}
       {%- set loc_is_tag = wp and (job.location_raw or "")|trim|lower == wp|lower -%}
-      <p class="co">{{ rep.company or job.company_name }}{% if job.location_raw and not loc_is_tag %} · {{ job.location_raw }}{% endif %}{% if wp %} · {{ wp }}{% endif %}</p>
+      <p class="co">{{ rep.company or job.company_name }}{% if job.location_raw and not loc_is_tag %} · {{ location_label(job.location_raw) }}{% endif %}{% if wp %} · {{ wp }}{% endif %}</p>
       <p class="meta">
         {% if job.posted_at or job.first_seen_at %}<span>Posted {{ age_label(job.posted_at or job.first_seen_at) }}</span>{% endif %}
         {% if job.applicant_count is defined and job.applicant_count %}<span>{{ job.applicant_count }} applicants</span>{% else %}<span>Applicants not shared</span>{% endif %}

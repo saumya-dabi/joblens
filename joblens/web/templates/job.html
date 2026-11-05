@@ -1,7 +1,7 @@
 {% extends "base.html" %}
 {% from "_macros.html" import icon, cbar, score, verdict, meter %}
 {% block title %}{{ job.title }} at {{ job.company_name }} · JobLens{% endblock %}
-{% block description %}{{ job.title }} at {{ job.company_name }}{% if job.location_raw %}, {{ job.location_raw }}{% endif %}. Ranked and explained by JobLens.{% endblock %}
+{% block description %}{{ job.title }} at {{ job.company_name }}{% if job.location_raw %}, {{ location_label(job.location_raw) }}{% endif %}. Ranked and explained by JobLens.{% endblock %}
 {% block robots %}{% if profile_id or job.private %}<meta name="robots" content="noindex">{% endif %}{% endblock %}
 {% block head %}<link rel="stylesheet" href="{{ static('fit.css') }}">{% endblock %}
 {% block main %}
@@ -16,7 +16,7 @@
     <div>
       <h1>{{ job.title|replace(" - ", " - ") }}</h1>
       {%- set loc_is_tag = wp and (job.location_raw or "")|trim|lower == wp|lower -%}
-      <p class="co">{{ job.company_name }}{% if job.location_raw and not loc_is_tag %} · {{ job.location_raw }}{% endif %}{% if wp %} · {{ wp }}{% endif %}</p>
+      <p class="co">{{ job.company_name }}{% if job.location_raw and not loc_is_tag %} · {{ location_label(job.location_raw) }}{% endif %}{% if wp %} · {{ wp }}{% endif %}</p>
       <p class="meta">
         {%- set fresh_at = job.posted_at or job.first_seen_at -%}
         {%- set mine = yours_label(job.yours) -%}

@@ -115,7 +115,7 @@
     <p class="hint">Jobs you brought in, newest first. They also appear in {% if connect_profile_id %}<a href="/p/{{ connect_profile_id }}/feed">your ranked feed</a>{% else %}your ranked feed once you <a href="/start">upload a resume</a>{% endif %}, with a badge.</p>
     <ul class="my-jobs" id="my-jobs">
       {% for j in my_jobs %}
-      <li><a class="result-title" href="/jobs/{{ j.job_id }}{{ pq }}">{{ j.title }}</a><span class="meta-item">{{ j.company }}{% if j.location %} · {{ j.location }}{% endif %}</span><span class="badge badge-yours">{{ yours_label(j) }}</span></li>
+      <li><a class="result-title" href="/jobs/{{ j.job_id }}{{ pq }}">{{ j.title }}</a><span class="meta-item">{{ j.company }}{% if j.location %} · {{ location_label(j.location) }}{% endif %}</span><span class="badge badge-yours">{{ yours_label(j) }}</span></li>
       {% endfor %}
     </ul>
     <p class="hint" id="my-jobs-empty"{% if my_jobs %} hidden{% endif %}>Nothing yet. Paste a link or import an alert above.</p>

@@ -12,7 +12,7 @@
       <span class="your-score" aria-hidden="true"><span class="your-score-num">{{ j_score }}</span> estimate</span>
       <div class="your-main">
         <a class="your-title" href="/jobs/{{ j.job_id }}?p={{ profile_id }}">{{ j.title }}<span class="visually-hidden">, Score {{ j_score }} out of 100, estimate</span></a>
-        <p class="your-co"><span class="co">{{ j.company_name }}</span>{% if j.location %} <span aria-hidden="true">·</span> {{ j.location }}{% endif %}</p>
+        <p class="your-co"><span class="co">{{ j.company_name }}</span>{% if j.location %} <span aria-hidden="true">·</span> {{ location_label(j.location) }}{% endif %}</p>
         <span class="tag yours badge-yours"><svg viewBox="0 0 16 16" aria-hidden="true"><rect x="3.5" y="7" width="9" height="6.5" rx="1.5"/><path d="M5.5 7V5.5a2.5 2.5 0 0 1 5 0V7"/></svg>Your job · only you see it</span>
         <span class="your-via">{{ yours_label(j.yours) }}</span>
       </div>

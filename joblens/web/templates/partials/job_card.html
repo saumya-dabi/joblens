@@ -22,7 +22,7 @@
         {% if mine %}<span class="tag yours badge-yours"><svg viewBox="0 0 16 16" aria-hidden="true"><rect x="3.5" y="7" width="9" height="6.5" rx="1.5"/><path d="M5.5 7V5.5a2.5 2.5 0 0 1 5 0V7"/></svg>Your job · only you see it</span>{% endif %}
       </h3>
       {#- "Remote · Remote" collapses: a location that only repeats the workplace is not printed twice. -#}
-      <p class="job-co">{{ it.company_name }}{%- set loc_is_tag = wp and (it.location or "")|trim|lower == wp|lower -%}{% if it.location and not loc_is_tag %} · {{ it.location }}{% endif %}{% if wp %} · {{ wp }}{% endif %}</p>
+      <p class="job-co">{{ it.company_name }}{%- set loc_is_tag = wp and (it.location or "")|trim|lower == wp|lower -%}{% if it.location and not loc_is_tag %} · {{ location_label(it.location) }}{% endif %}{% if wp %} · {{ wp }}{% endif %}</p>
       {#- R6: no absence facts on cards ("Applicants not shared", "Pay not stated"); pay first when stated. The job
           page keeps them as facts. -#}
       <div class="meta">

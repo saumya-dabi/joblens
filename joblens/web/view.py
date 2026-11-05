@@ -234,6 +234,40 @@ def salary_label(job: dict[str, Any]) -> str:
     return f"{text} {per}".strip()
 
 
+LOCATION_MAX = 90  # characters a location prints before the rest is counted (S4, 2026-11-05)
+
+
+def location_label(raw: str | None, limit: int = LOCATION_MAX) -> str:
+    """A job's location as people read it: unchanged up to `limit` characters; a longer list of places keeps the first
+    ones that fit and counts the rest ("Afghanistan, Albania, Algeria + 84 more places"). Places are split on ";"
+    when the list uses it (each place keeps its own "City, ST, Country" commas), else on ",". One long place without
+    separators is cut on a word with an ellipsis. About 2,500 open jobs list every country an employer hires in
+    (up to ~2,500 characters), which pushed the job page's Apply button a thousand pixels down on phones."""
+    text = " ".join((raw or "").split())
+    if len(text) <= limit:
+        return text
+    sep = "; " if ";" in text else ", "
+    places = [p.strip() for p in text.replace(";", "; ").split(sep.strip()) if p.strip()]
+    if len(places) > 1:
+        shown: list[str] = []
+        for place in places:
+            rest = len(places) - len(shown) - 1
+            candidate = sep.join([*shown, place]) + (f" + {rest} more places" if rest else "")
+            if len(candidate) > limit and shown:
+                break
+            shown.append(place)
+            if len(candidate) > limit:  # the first place alone is too long: cut it below
+                break
+        rest = len(places) - len(shown)
+        head = sep.join(shown)
+        tail = f" + {rest} more places" if rest else ""
+        if len(head) + len(tail) <= limit:
+            return head + tail
+        text = head
+    cut = text[: limit - 1].rsplit(" ", 1)[0].rstrip(" ,;")
+    return cut + "…"
+
+
 def workplace_label(workplace: str | None) -> str:
     return {"remote": "Remote", "hybrid": "Hybrid", "onsite": "On-site"}.get(workplace or "", "")
 

@@ -18,7 +18,7 @@
     {% endif %}
     <div class="head">
       <h2 class="title job-title" id="st-title-{{ r.job_id }}"><a href="/jobs/{{ r.job_id }}{{ p_q }}">{{ r.title }}</a></h2>
-      <p class="job-co">{{ r.company_name }}{% if r.location_raw %} · {{ r.location_raw }}{% endif %}</p>
+      <p class="job-co">{{ r.company_name }}{% if r.location_raw %} · {{ location_label(r.location_raw) }}{% endif %}</p>
       <p class="meta">
         {% if closed or r.posted_at %}<span class="age">{{ ("Closed " ~ age_label(r.closed_at)) if closed else ("Posted " ~ age_label(r.posted_at)) }}</span>{% endif %}
         <span>Updated {{ age_label(r.updated_at) }}</span>

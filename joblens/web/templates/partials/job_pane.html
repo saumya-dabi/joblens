@@ -17,7 +17,7 @@
   <header class="pane-head">
     <h2 class="pane-h" id="pane-h" tabindex="-1">{{ job.title }}</h2>
     {%- set loc_is_tag = wp and (job.location_raw or "")|trim|lower == wp|lower -%}
-    <p class="pane-co">{{ job.company_name }}{% if job.location_raw and not loc_is_tag %} · {{ job.location_raw }}{% endif %}{% if wp %} · {{ wp }}{% endif %}</p>
+    <p class="pane-co">{{ job.company_name }}{% if job.location_raw and not loc_is_tag %} · {{ location_label(job.location_raw) }}{% endif %}{% if wp %} · {{ wp }}{% endif %}</p>
     <p class="meta pane-meta">
       {%- set fresh_at = job.posted_at or job.first_seen_at -%}
       {%- set mine = yours_label(job.yours) -%}
