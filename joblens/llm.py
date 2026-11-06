@@ -27,6 +27,7 @@ import re
 import sqlite3
 import threading
 import time
+import uuid
 from collections.abc import Callable, Iterable
 from dataclasses import dataclass, field
 from functools import lru_cache
@@ -258,7 +259,11 @@ class LLMClient:
     def _http(self) -> httpx.Client:
         return httpx.Client(transport=self.transport, timeout=httpx.Timeout(self.timeout_s, connect=10.0))
 
-    def _call(self, client: httpx.Client, spec: ModelSpec, prompt: str, temperature: float) -> str:
+    def _call(
+        self, client: httpx.Client, spec: ModelSpec, prompt: str, temperature: float
+    ) -> tuple[str, dict[str, int]]:
+        """One provider call: (answer text, usage). usage has `http_status` and, when the provider reports them,
+        `input_tokens` / `output_tokens` (Gemini `usageMetadata`, OpenAI-style `usage`)."""
         key = self.keys[spec.provider]
         if spec.provider in GEMINI_PROVIDERS:
             r = client.post(
@@ -270,8 +275,11 @@ class LLMClient:
                 },
             )
             r.raise_for_status()
-            parts = r.json()["candidates"][0]["content"]["parts"]
-            return "".join(p.get("text", "") for p in parts if not p.get("thought"))
+            body = r.json()
+            parts = body["candidates"][0]["content"]["parts"]
+            text = "".join(p.get("text", "") for p in parts if not p.get("thought"))
+            meta = body.get("usageMetadata") if isinstance(body, dict) else None
+            return text, _usage(r.status_code, meta, "promptTokenCount", "candidatesTokenCount")
         base = OPENROUTER_BASE if spec.provider == "openrouter" else self.omniroute_base.rstrip("/")
         headers = {"Authorization": f"Bearer {key}"}
         if spec.provider == "openrouter":
@@ -287,7 +295,10 @@ class LLMClient:
             },
         )
         r.raise_for_status()
-        return r.json()["choices"][0]["message"]["content"] or ""
+        body = r.json()
+        text = body["choices"][0]["message"]["content"] or ""
+        meta = body.get("usage") if isinstance(body, dict) else None
+        return text, _usage(r.status_code, meta, "prompt_tokens", "completion_tokens")
 
     @staticmethod
     def _cooldown_for(exc: Exception) -> tuple[float, str]:
@@ -342,6 +353,7 @@ class LLMClient:
         if hit is not None or self.offline:
             return hit
         errors: list[str] = []
+        trace_id = str(uuid.uuid4())  # one $ai_trace_id per call; each attempt below is one $ai_generation
         start = self.clock()
         with self._http() as client:
             for spec in self.models:
@@ -353,22 +365,31 @@ class LLMClient:
                     continue
                 if _cooling(spec.name, now):
                     errors.append(f"{spec.name}: cooling down")
+                    _track_generation(trace_id, spec, kind, "cooling")
                     continue
                 t0 = time.perf_counter()
                 try:
-                    text = self._call(client, spec, prompt, temperature)
+                    text, usage = self._call(client, spec, prompt, temperature)
                 except (httpx.HTTPError, KeyError, IndexError, TypeError, ValueError) as exc:
                     secs, why = self._cooldown_for(exc)
                     if secs:
                         _cool(spec.name, secs, self.clock())
                     errors.append(f"{spec.name}: {why}")
                     log.info("llm rotate", extra={"model": spec.name, "reason": why})
+                    _track_generation(
+                        trace_id, spec, kind, _outcome_for(exc), time.perf_counter() - t0, _status_of(exc)
+                    )
                     continue
-                ms = round((time.perf_counter() - t0) * 1000)
+                elapsed = time.perf_counter() - t0
+                ms = round(elapsed * 1000)
                 data = parse_json_text(text)
                 if data is None or (validate is not None and not validate(data)):
                     errors.append(f"{spec.name}: invalid JSON answer")
+                    _track_generation(
+                        trace_id, spec, kind, "bad_json", elapsed, usage.get("http_status"), usage
+                    )
                     continue
+                _track_generation(trace_id, spec, kind, "ok", elapsed, usage.get("http_status"), usage)
                 key = cache_key(spec.name, prompt)
                 self._cache_put(conn, key, spec.name, text, kind)
                 if conn is not None:
@@ -382,3 +403,73 @@ class LLMClient:
                 return LLMResult(data, spec.name, False, ms, key, errors)
         log.warning("llm chain exhausted", extra={"errors": errors[-6:]})
         return None
+
+
+# ---------------------------------------------------------------------- analytics ($ai_generation, spec section 6.1)
+
+
+def _usage(status: int, meta: Any, input_key: str, output_key: str) -> dict[str, int]:
+    out = {"http_status": int(status)}
+    if isinstance(meta, dict):
+        for src, dst in ((input_key, "input_tokens"), (output_key, "output_tokens")):
+            value = meta.get(src)
+            if isinstance(value, int) and not isinstance(value, bool):
+                out[dst] = value
+    return out
+
+
+def _status_of(exc: Exception) -> int | None:
+    return exc.response.status_code if isinstance(exc, httpx.HTTPStatusError) else None
+
+
+def _outcome_for(exc: Exception) -> str:
+    """429 / 5xx / timeout for the provider failing, bad_json for an answer of the wrong shape, else `error`
+    (404, 401/403, other 4xx, connection errors)."""
+    if isinstance(exc, httpx.HTTPStatusError):
+        code = exc.response.status_code
+        if code == 429:
+            return "429"
+        if code >= 500:
+            return "5xx"
+        return "error"
+    if isinstance(exc, httpx.TimeoutException):
+        return "timeout"
+    if isinstance(exc, httpx.HTTPError):
+        return "error"
+    return "bad_json"  # KeyError/IndexError/TypeError/ValueError: the response body wasn't the expected JSON
+
+
+def _track_generation(
+    trace_id: str,
+    spec: ModelSpec,
+    kind: str,
+    outcome: str,
+    latency_s: float | None = None,
+    http_status: int | None = None,
+    usage: dict[str, int] | None = None,
+) -> None:
+    """One `$ai_generation` per attempt (PostHog LLM analytics in privacy mode): model, provider, latency in seconds,
+    status, token counts and outcome. Never the prompt or the answer (`$ai_input` / `$ai_output_choices`). A no-op
+    while analytics is off (the CLI, timers and evals never turn it on)."""
+    from joblens import analytics
+
+    if not analytics.enabled():
+        return
+    props: dict[str, Any] = {
+        "$ai_trace_id": trace_id,
+        "$ai_model": spec.model,
+        "$ai_provider": spec.provider,
+        "outcome": outcome,
+        "kind": kind,
+        "cached": False,
+    }
+    if latency_s is not None:
+        props["$ai_latency"] = round(float(latency_s), 3)
+    if http_status is not None:
+        props["$ai_http_status"] = http_status
+    if usage:
+        if "input_tokens" in usage:
+            props["$ai_input_tokens"] = usage["input_tokens"]
+        if "output_tokens" in usage:
+            props["$ai_output_tokens"] = usage["output_tokens"]
+    analytics.track("$ai_generation", props=props)
