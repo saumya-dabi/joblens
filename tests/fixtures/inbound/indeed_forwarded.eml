@@ -1,0 +1,67 @@
+Return-Path: <asha.fictional+caf_=k7x2m9qpa4=alerts.joblens.club@gmail.com>
+Received: from mail-sor-f41.google.com (mail-sor-f41.google.com [203.0.113.41]) by inbound-smtp.ap-south-1.amazonaws.com with SMTP id fictional0inbound0id for k7x2m9qpa4@alerts.joblens.club; Thu, 29 Oct 2026 06:31:02 +0000
+X-SES-Spam-Verdict: PASS
+X-SES-Virus-Verdict: PASS
+Received-SPF: pass (spfCheck: domain of gmail.com designates 203.0.113.41 as permitted sender) client-ip=203.0.113.41; envelope-from=asha.fictional+caf_=k7x2m9qpa4=alerts.joblens.club@gmail.com; helo=mail-sor-f41.google.com;
+Authentication-Results: amazonses.com; spf=pass (spfCheck: domain of gmail.com designates 203.0.113.41 as permitted sender) smtp.mailfrom=asha.fictional+caf_=k7x2m9qpa4=alerts.joblens.club@gmail.com; dkim=pass (signature verified) header.i=@indeed.com; dkim=pass header.i=@gmail.com; dmarc=pass header.from=indeed.com;
+X-SES-RECEIPT: AEFBQUFBQUFBQUFFZmljdGlvbmFsLXJlY2VpcHQtYmxvYg==
+X-Forwarded-To: k7x2m9qpa4@alerts.joblens.club
+X-Forwarded-For: asha.fictional@gmail.com k7x2m9qpa4@alerts.joblens.club
+Delivered-To: asha.fictional@gmail.com
+Received: by 2002:a05:fictional with SMTP id fictional0gmail0id; Thu, 29 Oct 2026 06:31:02 +0000
+DKIM-Signature: v=1; a=rsa-sha256; c=relaxed/relaxed; d=indeed.com; s=fictional2026; h=from:to:subject:date; bh=RklDVElPTkFMLWJvZHktaGFzaA==; b=RklDVElPTkFMLXNpZ25hdHVyZQ==
+From: Indeed <alert@indeed.com>
+To: asha.fictional@gmail.com
+Subject: 2 new python developer jobs in India
+Date: Thu, 29 Oct 2026 06:30:00 +0000
+Message-ID: <indeed_alert@fixtures.joblens.invalid>
+X-Fixture: fictional
+MIME-Version: 1.0
+Content-Type: multipart/alternative;
+ boundary="===============2433687365562921897=="
+
+--===============2433687365562921897==
+Content-Type: text/plain; charset="utf-8"
+Content-Transfer-Encoding: quoted-printable
+
+2 new python developer jobs in India (text part omitted in this fixture)
+
+--===============2433687365562921897==
+Content-Type: text/html; charset="utf-8"
+Content-Transfer-Encoding: quoted-printable
+MIME-Version: 1.0
+
+<!DOCTYPE html><html><head><meta charset=3D'utf-8'><style>td{font-family:Aria=
+l}</style><title>Alert</title></head><body><!-- FICTIONAL fixture --><div sty=
+le=3D'display:none;max-height:0;overflow:hidden'>Preheader text you never see=
+</div><table width=3D'600'><tr><td><h1>2 new python developer jobs in India</=
+h1></td></tr><tr><td><table width=3D"100%" style=3D"margin-bottom:18px"><tr><=
+td>
+ <a href=3D"https://in.indeed.com/rc/clk/dl?jk=3D4f3c2a1b0d9e8f7a&from=3Dja&q=
+d=3DAbCdEf&rd=3DXyZ&tk=3D1hfictional&alid=3D5f00&utm_campaign=3Djob_alerts" s=
+tyle=3D"font-size:18px;font-weight:bold;color:#2557a7">Backend Engineer (Pyth=
+on)</a></td></tr>
+ <tr><td>Cobaltwave Software</td></tr><tr><td>Pune, Maharashtra</td></tr>
+ <tr><td>=E2=82=B970,000 - =E2=82=B91,10,000 a month</td></tr>
+ <tr><td><span>Easily apply</span></td></tr>
+ <tr><td style=3D"color:#595959">Design and build Python services on AWS; wor=
+k with product teams to ship features every week to customers.</td></tr>
+ <tr><td style=3D"color:#767676">Just posted</td></tr></table><table width=3D=
+"100%" style=3D"margin-bottom:18px"><tr><td>
+ <a href=3D"https://in.indeed.com/rc/clk/dl?jk=3Da1b2c3d4e5f60718&from=3Dja&q=
+d=3DAbCdEf&rd=3DXyZ&tk=3D1hfictional&alid=3D5f00&utm_campaign=3Djob_alerts" s=
+tyle=3D"font-size:18px;font-weight:bold;color:#2557a7">Site Reliability Engin=
+eer</a></td></tr>
+ <tr><td>Hollowpine Networks</td></tr><tr><td>Remote</td></tr>
+=20
+ <tr><td><span>Easily apply</span></td></tr>
+ <tr><td style=3D"color:#595959">Own our observability stack and on-call rota=
+tions across three regions with a small and friendly team.</td></tr>
+ <tr><td style=3D"color:#767676">3 days ago</td></tr></table></td></tr><tr><t=
+d><a href=3D"https://in.indeed.com/jobs?q=3Dpython+developer&l=3DIndia&from=
+=3Dja">See more jobs</a></td></tr>
+<tr><td><a href=3D"https://in.indeed.com/alert/unsubscribe?alid=3D5f00">Unsub=
+scribe</a> =C2=B7 <a href=3D"https://in.indeed.com/legal">Terms</a></td></tr>=
+</table></body></html>
+
+--===============2433687365562921897==--

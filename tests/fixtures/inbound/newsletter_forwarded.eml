@@ -1,0 +1,48 @@
+Return-Path: <asha.fictional+caf_=k7x2m9qpa4=alerts.joblens.club@gmail.com>
+Received: from mail-sor-f41.google.com (mail-sor-f41.google.com [203.0.113.41]) by inbound-smtp.ap-south-1.amazonaws.com with SMTP id fictional0inbound0id for k7x2m9qpa4@alerts.joblens.club; Thu, 29 Oct 2026 06:31:02 +0000
+X-SES-Spam-Verdict: PASS
+X-SES-Virus-Verdict: PASS
+Received-SPF: pass (spfCheck: domain of gmail.com designates 203.0.113.41 as permitted sender) client-ip=203.0.113.41; envelope-from=asha.fictional+caf_=k7x2m9qpa4=alerts.joblens.club@gmail.com; helo=mail-sor-f41.google.com;
+Authentication-Results: amazonses.com; spf=pass (spfCheck: domain of gmail.com designates 203.0.113.41 as permitted sender) smtp.mailfrom=asha.fictional+caf_=k7x2m9qpa4=alerts.joblens.club@gmail.com; dkim=pass header.i=@fictional-careers.example; dmarc=pass header.from=fictional-careers.example;
+X-SES-RECEIPT: AEFBQUFBQUFBQUFFZmljdGlvbmFsLXJlY2VpcHQtYmxvYg==
+X-Forwarded-To: k7x2m9qpa4@alerts.joblens.club
+X-Forwarded-For: asha.fictional@gmail.com k7x2m9qpa4@alerts.joblens.club
+Delivered-To: asha.fictional@gmail.com
+Received: by 2002:a05:fictional with SMTP id fictional0gmail0id; Thu, 29 Oct 2026 06:31:02 +0000
+DKIM-Signature: v=1; a=rsa-sha256; c=relaxed/relaxed; d=fictional-careers.example; s=fictional2026; h=from:to:subject:date; bh=RklDVElPTkFMLWJvZHktaGFzaA==; b=RklDVElPTkFMLXNpZ25hdHVyZQ==
+From: Fictional Careers Digest <news@fictional-careers.example>
+To: asha.fictional@gmail.com
+Subject: This week: interview tips and more
+Date: Thu, 29 Oct 2026 06:30:00 +0000
+Message-ID: <non_alert_newsletter@fixtures.joblens.invalid>
+X-Fixture: fictional
+MIME-Version: 1.0
+Content-Type: multipart/alternative;
+ boundary="===============5583074521016393124=="
+
+--===============5583074521016393124==
+Content-Type: text/plain; charset="utf-8"
+Content-Transfer-Encoding: quoted-printable
+
+Five tips for your next interview: https://digest.fictional-careers.example/b=
+log/interview-tips
+
+--===============5583074521016393124==
+Content-Type: text/html; charset="utf-8"
+Content-Transfer-Encoding: quoted-printable
+MIME-Version: 1.0
+
+<!DOCTYPE html><html><head><meta charset=3D'utf-8'><style>td{font-family:Aria=
+l}</style><title>Alert</title></head><body><!-- FICTIONAL fixture --><div sty=
+le=3D'display:none;max-height:0;overflow:hidden'>Preheader text you never see=
+</div><h1>The Fictional Careers Digest</h1>
+<p>Five tips for your next interview. <a href=3D"https://digest.fictional-car=
+eers.example/blog/interview-tips">Read more</a></p>
+<p>We are hiring a Senior Editor! <a href=3D"https://digest.fictional-careers=
+.example/careers/senior-editor">Apply now</a></p>
+<p>Follow us: <a href=3D"https://www.linkedin.com/company/fictional-careers-d=
+igest">LinkedIn</a></p>
+<p><a href=3D"https://digest.fictional-careers.example/unsubscribe">Unsubscri=
+be</a></p></body></html>
+
+--===============5583074521016393124==--

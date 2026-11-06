@@ -1,0 +1,33 @@
+Return-Path: <asha.fictional+caf_=k7x2m9qpa4=alerts.joblens.club@gmail.com>
+Received: from mail-sor-f41.google.com (mail-sor-f41.google.com [203.0.113.41]) by inbound-smtp.ap-south-1.amazonaws.com with SMTP id fictional0inbound0id for k7x2m9qpa4@alerts.joblens.club; Thu, 29 Oct 2026 06:31:02 +0000
+X-SES-Spam-Verdict: PASS
+X-SES-Virus-Verdict: PASS
+Received-SPF: pass (spfCheck: domain of gmail.com designates 203.0.113.41 as permitted sender) client-ip=203.0.113.41; envelope-from=asha.fictional+caf_=k7x2m9qpa4=alerts.joblens.club@gmail.com; helo=mail-sor-f41.google.com;
+Authentication-Results: amazonses.com; spf=pass (spfCheck: domain of gmail.com designates 203.0.113.41 as permitted sender) smtp.mailfrom=asha.fictional+caf_=k7x2m9qpa4=alerts.joblens.club@gmail.com; dkim=pass header.i=@linkedin.com; dmarc=pass header.from=linkedin.com;
+X-SES-RECEIPT: AEFBQUFBQUFBQUFFZmljdGlvbmFsLXJlY2VpcHQtYmxvYg==
+X-Forwarded-To: k7x2m9qpa4@alerts.joblens.club
+X-Forwarded-For: asha.fictional@gmail.com k7x2m9qpa4@alerts.joblens.club
+Delivered-To: asha.fictional@gmail.com
+Received: by 2002:a05:fictional with SMTP id fictional0gmail0id; Thu, 29 Oct 2026 06:31:02 +0000
+DKIM-Signature: v=1; a=rsa-sha256; c=relaxed/relaxed; d=linkedin.com; s=fictional2026; h=from:to:subject:date; bh=RklDVElPTkFMLWJvZHktaGFzaA==; b=RklDVElPTkFMLXNpZ25hdHVyZQ==
+From: LinkedIn <notifications-noreply@linkedin.com>
+To: asha.fictional@gmail.com
+Subject: You appeared in 9 searches this week
+Date: Thu, 29 Oct 2026 06:30:00 +0000
+Message-ID: <non_alert_linkedin_notification@fixtures.joblens.invalid>
+X-Fixture: fictional
+Content-Type: text/html; charset="utf-8"
+Content-Transfer-Encoding: base64
+MIME-Version: 1.0
+
+PCFET0NUWVBFIGh0bWw+PGh0bWw+PGhlYWQ+PG1ldGEgY2hhcnNldD0ndXRmLTgnPjxzdHlsZT50
+ZHtmb250LWZhbWlseTpBcmlhbH08L3N0eWxlPjx0aXRsZT5BbGVydDwvdGl0bGU+PC9oZWFkPjxi
+b2R5PjwhLS0gRklDVElPTkFMIGZpeHR1cmUgLS0+PGRpdiBzdHlsZT0nZGlzcGxheTpub25lO21h
+eC1oZWlnaHQ6MDtvdmVyZmxvdzpoaWRkZW4nPlByZWhlYWRlciB0ZXh0IHlvdSBuZXZlciBzZWU8
+L2Rpdj48cD5Zb3UgYXBwZWFyZWQgaW4gOSBzZWFyY2hlcyB0aGlzIHdlZWs8L3A+DQo8cD48YSBo
+cmVmPSJodHRwczovL3d3dy5saW5rZWRpbi5jb20vY29tbS9tZS9zZWFyY2gtYXBwZWFyYW5jZXM/
+dHJrPXgiPlNlZSB3aG8ncyBsb29raW5nPC9hPjwvcD4NCjxwPjxhIGhyZWY9Imh0dHBzOi8vd3d3
+LmxpbmtlZGluLmNvbS9jb21tL2pvYnMvc2VhcmNoP2tleXdvcmRzPWVuZ2luZWVyIj5Kb2JzIGZv
+ciB5b3U8L2E+PC9wPg0KPHA+PGEgaHJlZj0iaHR0cHM6Ly93d3cubGlua2VkaW4uY29tL2NvbW0v
+cHNldHRpbmdzL2VtYWlsLXVuc3Vic2NyaWJlP3g9MSI+VW5zdWJzY3JpYmU8L2E+PC9wPjwvYm9k
+eT48L2h0bWw+DQo=

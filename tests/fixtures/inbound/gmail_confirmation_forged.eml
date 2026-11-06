@@ -1,0 +1,32 @@
+Return-Path: <3fictional-bounce@accounts.google.com>
+Received: from mail-sor-f41.google.com (mail-sor-f41.google.com [203.0.113.41]) by inbound-smtp.ap-south-1.amazonaws.com with SMTP id fictional0inbound0id for k7x2m9qpa4@alerts.joblens.club; Thu, 29 Oct 2026 06:31:02 +0000
+X-SES-Spam-Verdict: PASS
+X-SES-Virus-Verdict: PASS
+Received-SPF: pass (spfCheck: domain of gmail.com designates 203.0.113.41 as permitted sender) client-ip=203.0.113.41; envelope-from=3fictional-bounce@accounts.google.com; helo=mail-sor-f41.google.com;
+Authentication-Results: amazonses.com; spf=pass (spfCheck: domain of accounts.google.com designates 203.0.113.42 as permitted sender) smtp.mailfrom=3fictional-bounce@accounts.google.com; dkim=fail header.i=@google.com; dmarc=pass header.from=google.com;
+X-SES-RECEIPT: AEFBQUFBQUFBQUFFZmljdGlvbmFsLXJlY2VpcHQtYmxvYg==
+DKIM-Signature: v=1; a=rsa-sha256; c=relaxed/relaxed; d=google.com; s=fictional2026; h=from:to:subject:date; bh=RklDVElPTkFMLWJvZHktaGFzaA==; b=RklDVElPTkFMLXNpZ25hdHVyZQ==
+From: Gmail Team <forwarding-noreply@google.com>
+To: k7x2m9qpa4@alerts.joblens.club
+Subject: (#555555555) Gmail Forwarding Confirmation - Receive Mail from
+ asha.fictional@gmail.com
+Date: Thu, 29 Oct 2026 06:31:02 +0000
+Message-ID: <gmail_confirmation_forged@fixtures.joblens.invalid>
+X-Fixture: fictional
+Content-Type: text/plain; charset="utf-8"
+Content-Transfer-Encoding: quoted-printable
+MIME-Version: 1.0
+
+asha.fictional@gmail.com has requested to automatically forward mail to your =
+email
+address k7x2m9qpa4@alerts.joblens.club.
+Confirmation code: 555555555
+
+To allow asha.fictional@gmail.com to automatically forward mail to your addre=
+ss,
+please click the link below to confirm the request:
+
+https://mail-settings.google.com/mail/vf-%5BANGjdJForged3%5D-fictional
+
+If you click the link and it appears to be broken, please copy and paste it
+into a new browser window. (FICTIONAL fixture)

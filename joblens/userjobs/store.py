@@ -85,6 +85,25 @@ def add_user_job(
     external_ref: str | None = None,
 ) -> AddResult:
     """Add one job for an owner. `raw.source_id` is ignored and replaced by `user_<via>`. Idempotent."""
+    prepared = _prepare(owner, raw, via)
+    with transaction(conn):
+        return _link(conn, owner, prepared, via, platform, external_ref)
+
+
+def add_user_job_in_tx(
+    conn: sqlite3.Connection,
+    owner: Owner,
+    raw: RawJob,
+    via: str,
+    platform: str | None = None,
+    external_ref: str | None = None,
+) -> AddResult:
+    """`add_user_job` for a caller that already holds `transaction(conn)` (the alerts inbox writes a whole message's
+    jobs, its sync_runs row and its counters in one transaction). Same rules, same result."""
+    return _link(conn, owner, _prepare(owner, raw, via), via, platform, external_ref)
+
+
+def _prepare(owner: Owner, raw: RawJob, via: str) -> tuple[Any, str, str]:
     if via not in VIA:
         raise ValueError(f"via must be one of {VIA}")
     if not (raw.title or "").strip() or not (raw.company_name or "").strip():
@@ -95,88 +114,100 @@ def add_user_job(
     job = normalize(raw)
     seen_at = now_iso()
     job.posted_at = sane_posted_at(job.posted_at, seen_at)
+    return job, source_id, seen_at
+
+
+def _link(
+    conn: sqlite3.Connection,
+    owner: Owner,
+    prepared: tuple[Any, str, str],
+    via: str,
+    platform: str | None,
+    external_ref: str | None,
+) -> AddResult:
+    job, source_id, seen_at = prepared
     sess, uid = owner.link_columns()
-    with transaction(conn):
-        ensure_source(conn, source_id, "user")
-        created = public = False
-        row = None
-        if job.canonical_url:
-            row = conn.execute(
-                "SELECT id FROM jobs WHERE canonical_url = ? AND owner_user_id IS NULL AND closed_at IS NULL"
-                " ORDER BY id LIMIT 1",
-                (job.canonical_url,),
-            ).fetchone()
-            public = row is not None
-        fp = fingerprint(job.company_name, job.title, job.city, job.country_code, job.workplace)
-        priv_fp = f"{fp}:{owner.key}"
-        if row is None:
-            where, args = _owner_where(owner)
-            row = conn.execute(
-                f"SELECT j.id FROM jobs j WHERE {where} AND (j.fingerprint = ?"
-                + (" OR j.canonical_url = ?" if job.canonical_url else "")
-                + ") LIMIT 1",
-                (*args, priv_fp, *((job.canonical_url,) if job.canonical_url else ())),
-            ).fetchone()
-        if row is None:
-            owner_uid, owner_sid = owner.job_owner_columns()
-            cid = _company_id(conn, job)
-            cur = conn.execute(
-                "INSERT INTO jobs(fingerprint, canonical_url, title, company_id, company_name, location_raw,"
-                " city, region, country_code, workplace, employment_type, seniority, salary_min, salary_max,"
-                " salary_currency, salary_period, description_text, apply_url, posted_at, first_seen_at,"
-                " last_seen_at, applicant_count, title_key, owner_user_id, owner_session_id)"
-                " VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
-                (
-                    priv_fp,
-                    job.canonical_url,
-                    job.title,
-                    cid,
-                    job.company_name,
-                    job.location_raw,
-                    job.city,
-                    job.region,
-                    job.country_code,
-                    job.workplace,
-                    job.employment_type,
-                    job.seniority,
-                    job.salary_min,
-                    job.salary_max,
-                    job.salary_currency,
-                    job.salary_period,
-                    job.description_text,
-                    job.apply_url,
-                    job.posted_at,
-                    seen_at,
-                    seen_at,
-                    job.applicant_count,
-                    normalize_title(job.title),
-                    owner_uid,
-                    owner_sid,
-                ),
-            )
-            job_id = int(cur.lastrowid)
-            created = True
-            conn.execute(
-                "INSERT INTO job_sources(job_id, source_id, external_id, source_url, first_seen_at, last_seen_at)"
-                " VALUES (?,?,?,?,?,?) ON CONFLICT(source_id, external_id) DO UPDATE SET job_id = excluded.job_id,"
-                " last_seen_at = excluded.last_seen_at",
-                (job_id, source_id, job.external_id, job.source_url or job.apply_url, seen_at, seen_at),
-            )
-        else:
-            job_id = int(row[0])
-            if not public:
-                # A richer description from a later sync wins; the job is seen again.
-                conn.execute(
-                    "UPDATE jobs SET last_seen_at = ?, description_text = CASE WHEN length(COALESCE(?, '')) >"
-                    " length(COALESCE(description_text, '')) THEN ? ELSE description_text END WHERE id = ?",
-                    (seen_at, job.description_text, job.description_text, job_id),
-                )
+    # the caller holds transaction(conn)
+    ensure_source(conn, source_id, "user")
+    created = public = False
+    row = None
+    if job.canonical_url:
+        row = conn.execute(
+            "SELECT id FROM jobs WHERE canonical_url = ? AND owner_user_id IS NULL AND closed_at IS NULL"
+            " ORDER BY id LIMIT 1",
+            (job.canonical_url,),
+        ).fetchone()
+        public = row is not None
+    fp = fingerprint(job.company_name, job.title, job.city, job.country_code, job.workplace)
+    priv_fp = f"{fp}:{owner.key}"
+    if row is None:
+        where, args = _owner_where(owner)
+        row = conn.execute(
+            f"SELECT j.id FROM jobs j WHERE {where} AND (j.fingerprint = ?"
+            + (" OR j.canonical_url = ?" if job.canonical_url else "")
+            + ") LIMIT 1",
+            (*args, priv_fp, *((job.canonical_url,) if job.canonical_url else ())),
+        ).fetchone()
+    if row is None:
+        owner_uid, owner_sid = owner.job_owner_columns()
+        cid = _company_id(conn, job)
         cur = conn.execute(
-            "INSERT OR IGNORE INTO user_jobs(session_id, user_id, job_id, via, platform, external_ref, added_at)"
-            " VALUES (?,?,?,?,?,?,?)",
-            (sess, uid, job_id, via, platform, external_ref, seen_at),
+            "INSERT INTO jobs(fingerprint, canonical_url, title, company_id, company_name, location_raw,"
+            " city, region, country_code, workplace, employment_type, seniority, salary_min, salary_max,"
+            " salary_currency, salary_period, description_text, apply_url, posted_at, first_seen_at,"
+            " last_seen_at, applicant_count, title_key, owner_user_id, owner_session_id)"
+            " VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
+            (
+                priv_fp,
+                job.canonical_url,
+                job.title,
+                cid,
+                job.company_name,
+                job.location_raw,
+                job.city,
+                job.region,
+                job.country_code,
+                job.workplace,
+                job.employment_type,
+                job.seniority,
+                job.salary_min,
+                job.salary_max,
+                job.salary_currency,
+                job.salary_period,
+                job.description_text,
+                job.apply_url,
+                job.posted_at,
+                seen_at,
+                seen_at,
+                job.applicant_count,
+                normalize_title(job.title),
+                owner_uid,
+                owner_sid,
+            ),
         )
-        new_link = cur.rowcount > 0
+        job_id = int(cur.lastrowid)
+        created = True
+        conn.execute(
+            "INSERT INTO job_sources(job_id, source_id, external_id, source_url, first_seen_at, last_seen_at)"
+            " VALUES (?,?,?,?,?,?) ON CONFLICT(source_id, external_id) DO UPDATE SET job_id = excluded.job_id,"
+            " last_seen_at = excluded.last_seen_at",
+            (job_id, source_id, job.external_id, job.source_url or job.apply_url, seen_at, seen_at),
+        )
+    else:
+        job_id = int(row[0])
+        if not public:
+            # A richer description from a later sync wins; the job is seen again.
+            conn.execute(
+                "UPDATE jobs SET last_seen_at = ?, description_text = CASE WHEN length(COALESCE(?, '')) >"
+                " length(COALESCE(description_text, '')) THEN ? ELSE description_text END WHERE id = ?",
+                (seen_at, job.description_text, job.description_text, job_id),
+            )
+    cur = conn.execute(
+        "INSERT OR IGNORE INTO user_jobs(session_id, user_id, job_id, via, platform, external_ref, added_at)"
+        " VALUES (?,?,?,?,?,?,?)",
+        (sess, uid, job_id, via, platform, external_ref, seen_at),
+    )
+    new_link = cur.rowcount > 0
     return AddResult(job_id=job_id, created=created, public=public, new_link=new_link)
 
 
@@ -226,6 +257,20 @@ def finish_sync_run(
             "UPDATE sync_runs SET finished_at = ?, status = ?, items_seen = ?, items_new = ?, error = ? WHERE id = ?",
             (now_iso(), "error" if error else "ok", seen, new, (error or None) and error[:500], run_id),
         )
+
+
+def record_sync_run_in_tx(
+    conn: sqlite3.Connection, owner: Owner, via: str, platform: str | None, seen: int, new: int
+) -> int:
+    """A finished ('ok') sync_runs row in one statement, for a caller that already holds `transaction(conn)` (the
+    alerts inbox records each message with its jobs, so a rollback takes both)."""
+    sess, uid = owner.link_columns()
+    cur = conn.execute(
+        "INSERT INTO sync_runs(session_id, user_id, via, platform, finished_at, status, items_seen, items_new)"
+        " VALUES (?,?,?,?,?,'ok',?,?)",
+        (sess, uid, via, platform, now_iso(), int(seen), int(new)),
+    )
+    return int(cur.lastrowid)
 
 
 def owner_from_request(request) -> Owner | None:
