@@ -179,9 +179,10 @@ def test_my_jobs_api_and_connect_page(two_guests):
     assert "Fictional Pasted Co 5" not in client.get("/connect").text
 
 
-def test_your_jobs_strip_on_feed_page(two_guests):
-    """The "Your jobs" strip above the ranked list: the 10 newest brought-in jobs (unfiltered) with badge, match
-    score and job link, then "See all N on Connect"; the ranked list itself is unchanged (honest score order)."""
+def test_brought_in_jobs_live_in_the_ranked_list_at_their_score(two_guests):
+    """One ranked list (owner decision 2026-11-06, replaces the 2026-10-30 "Your jobs" strip): every brought-in job is
+    an ordinary card in the ranked list, at the place its Stage 2 score earns, never pinned or lifted; the API still
+    reports how many the user brought in (`your_jobs_total`, used by the Source filter's "Your jobs (N)" option)."""
     client, conn, (g1, g2) = two_guests
     owner = Owner(session_id=g1["sid"])
     vias = [("paste", "web"), ("gmail", "naukri"), ("extension", "linkedin")]
@@ -190,59 +191,37 @@ def test_your_jobs_strip_on_feed_page(two_guests):
         via, platform = vias[n % 3]
         title = "Pastry Chef, Fictional Bakery" if n == 11 else "Backend Engineer, Payments Platform"
         ids.append(add_user_job(conn, owner, _raw(100 + n, title=title), via=via, platform=platform).job_id)
-    newest_first = ids[::-1]
 
     body = _feed(client, g1)
     assert body["your_jobs_total"] == 12
-    strip = body["your_jobs"]
-    assert [j["job_id"] for j in strip] == newest_first[:10]
-    assert set(strip[0]) >= {"job_id", "title", "company_name", "location", "score", "yours", "url"}
     by_id = {i["job_id"]: i for i in body["items"]}
-    for j in strip:  # same Stage 2 score as in the ranked list, and still in the ranked list
-        assert j["job_id"] in by_id and j["score"] == by_id[j["job_id"]]["score"]
+    assert set(ids) <= set(by_id)  # all 12 are in the ranked list itself
+    assert all(by_id[j]["yours"] for j in ids)
     # the ranked list stays honest: score order, the poorly matching brought-in job is not lifted to the top
     scores = [i["score"] for i in body["items"]]
     assert scores == sorted(scores, reverse=True)
     chef = ids[11]
-    assert strip[0]["job_id"] == chef and body["items"][0]["job_id"] != chef
+    assert body["items"][0]["job_id"] != chef
 
-    page = client.get(f"/p/{g1['pid']}/feed")
-    assert page.status_code == 200
-    html = page.text
-    assert 'class="your-strip"' in html and "Your jobs" in html
-    start, end = html.index('class="your-strip"'), html.index('id="results"')
-    assert start < end  # above the ranked results
-    section = html[start:end]
-    assert section.count('class="your-item"') == 10
-    assert "See all 12 on Connect" in section and 'href="/connect#your-jobs"' in section
-    assert f'href="/jobs/{chef}?p={g1["pid"]}"' in section
-    assert "Pastry Chef, Fictional Bakery" in section
+    html = client.get(f"/p/{g1['pid']}/feed").text
+    assert "your-strip" not in html and "See all 12 on Connect" not in html
+    results = html.split('id="results"', 1)[1]
+    assert f'id="job-{chef}"' in results and "Pastry Chef, Fictional Bakery" in results
     assert (
-        "From your Naukri alert" in section and "Synced by extension" in section and "Pasted link" in section
+        "From your Naukri alert" in results and "Synced by extension" in results and "Pasted link" in results
     )
-    chef_score = round(by_id[chef]["score"])
-    assert f"Score {chef_score} out of 100, estimate" in section
-    pos = [section.index(f'href="/jobs/{j}?p=') for j in newest_first[:10]]
-    assert pos == sorted(pos)  # newest first
-    assert f'href="/jobs/{ids[0]}?p=' not in section and f'href="/jobs/{ids[1]}?p=' not in section
+    assert "Your jobs (12)" in html  # the Source filter option
 
-    # the strip ignores the on-screen filters (the onsite jobs stay listed) and isn't part of the HTMX results swap
-    filtered = client.get(f"/p/{g1['pid']}/feed", params={"remote": "1"}).text
-    assert filtered.count('class="your-item"') == 10
-    partial = client.get(
-        f"/p/{g1['pid']}/feed", params={"remote": "1"}, headers={**HX, "HX-Target": "results"}
-    )
-    assert "your-strip" not in partial.text
-
-    # a user who brought nothing in sees no strip
+    # a user who brought nothing in: no "Your jobs" anywhere on the feed
     client.cookies.set("jl_sid", g2["token"])
-    assert "your-strip" not in client.get(f"/p/{g2['pid']}/feed").text
-    assert _feed(client, g2)["your_jobs"] == [] and _feed(client, g2)["your_jobs_total"] == 0
+    other = client.get(f"/p/{g2['pid']}/feed").text
+    assert 'value="yours"' not in other and "badge-yours" not in other
+    assert _feed(client, g2)["your_jobs_total"] == 0
 
 
-def test_your_jobs_strip_short_list_links_to_connect(two_guests):
+def test_one_brought_in_job_is_one_card_and_one_filter_option(two_guests):
     client, conn, (g1, _) = two_guests
-    add_user_job(conn, Owner(session_id=g1["sid"]), _raw(200), via="paste", platform="web")
+    jid = add_user_job(conn, Owner(session_id=g1["sid"]), _raw(200), via="paste", platform="web").job_id
     client.cookies.set("jl_sid", g1["token"])
     html = client.get(f"/p/{g1['pid']}/feed").text
-    assert html.count('class="your-item"') == 1 and "See all on Connect" in html
+    assert html.count(f'id="job-{jid}"') == 1 and "Your jobs (1)" in html

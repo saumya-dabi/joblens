@@ -41,7 +41,7 @@ def test_versioned_assets_from_the_page_are_immutable_and_page_is_no_store(clien
     page = client.get("/")
     assert page.status_code == 200
     assert page.headers["cache-control"] == "no-store"  # dynamic HTML is never cached (S4)
-    urls = re.findall(r'(?:href|src)="(/static/[^"]+\?v=\d+)"', page.text)
+    urls = re.findall(r'(?:href|src)="(/static/[^"]+\?v=[0-9a-f]+)"', page.text)  # sha256 prefix (DR-028)
     assert {u.split("?")[0] for u in urls} >= {"/static/app.css", "/static/app.js", "/static/htmx.min.js"}
     for url in urls:
         r = client.get(url)

@@ -59,7 +59,7 @@ def test_save_button_is_icon_toggle_with_aria_pressed_and_object_label():
 
 
 def test_your_jobs_tag_in_feed_and_cards():
-    """your_jobs.html and job_card.html use 'Your job · only you see it'."""
+    """job_card.html marks a brought-in job 'Your job · only you see it' (the strip partial is gone: one list)."""
     card_item = {
         "job_id": 99,
         "title": "Staff Engineer",
@@ -76,12 +76,6 @@ def test_your_jobs_tag_in_feed_and_cards():
     assert "Your job · only you see it" in card_html
     assert 'class="tag yours' in card_html
     assert "From your LinkedIn alert" in card_html
-
-    strip_html = templates.env.get_template("partials/your_jobs.html").render(
-        your_jobs=[card_item], your_jobs_total=1, profile_id=1
-    )
-    assert "Your job · only you see it" in strip_html
-    assert "Score 85 out of 100, estimate" in strip_html
 
 
 def test_job_card_checked_has_verdict_quote_token_and_screen_reader_sentence():

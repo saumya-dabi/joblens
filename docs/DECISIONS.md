@@ -542,3 +542,30 @@ written; its other points stand).
 
 Evidence: spec above (owner decisions 2026-11-05, builder-check Q1). Tests:
 `tests/test_redesign_shell.py::test_landing_privacy_line_says_only_what_the_privacy_page_says`.
+
+## DR-028: One ranked list; icons indexable for Google (FIXED, 2026-11-06, owner decision)
+**Context.** (1) The feed showed a "Your jobs" strip above the ranked list (run 5, 2026-10-30): a second layout for
+the jobs a user brought in (Gmail alerts, the extension, pasted links), which also sit in the list. Saumya: "the jobs
+fetched should be included in feed itself in the same layout no other above view needed". (2) Google Search showed its
+default globe next to joblens.club while the portfolio showed its icon. Measured 2026-11-06: every icon URL went out
+with `X-Robots-Tag: noindex` (the Vercel rule marks everything outside PUBLIC_PATHS noindex), Google's favicon service
+answered 404 for https://joblens.club, /favicon.ico was an SVG (Google lists BMP, GIF, ICO, PNG, JPEG, PPM and TIFF),
+and `static()` versioned files by mtime, so each deploy moved every icon URL (Google asks for a stable one).
+
+**Decision.**
+- One ranked list: brought-in jobs are ordinary cards at the place their Stage 2 score earns (badge "Your job · only
+  you see it" plus how it came in). The strip partial and its CSS are gone. The Source filter gains "Your jobs (N)"
+  (`source=yours`, `match.feed.YOURS_SOURCE`), shown only to someone who brought jobs in; it matches every brought-in
+  job whatever its channel, public boards included. The API keeps `your_jobs`/`your_jobs_total` (N comes from it).
+- Icons: `vercel.ICON_PATHS` (the root icon paths and the four /static icon files) get `X-Robots-Tag: all`; the rest of
+  /static stays noindex. /favicon.ico is a real 16/32/48 px ICO of the J-loupe (`static/favicon.ico`, rendered from
+  favicon.svg) and base.html names it first. `static()` versions are the first 10 hex of the file's sha256, so an
+  unchanged file keeps its URL across releases.
+
+**Consequences.** Every static URL changes once with this release (one cache refill). The Vercel rewrite deployment
+must be regenerated (`joblens.cli ops point-vercel --cloudfront`) for the icon headers to reach the edge. Google
+refreshes favicons on its own schedule (days to weeks); requesting indexing of the homepage speeds it up.
+
+Evidence: tests `tests/test_search_favicon.py`, `tests/test_feed_one_list.py`,
+`tests/test_feed_userjobs.py::test_brought_in_jobs_live_in_the_ranked_list_at_their_score`.
+

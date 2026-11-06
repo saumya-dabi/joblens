@@ -71,6 +71,9 @@ from joblens.profile.models import Preferences, Profile
 
 MAX_PER_COMPANY = 2
 DIVERSITY_WINDOW = 10
+# The Source filter's "Your jobs" option: every job the user brought in (Gmail alert, extension, pasted link). Not a
+# real `sources` id, so it never collides with a board (owner decision 2026-11-06, one ranked list).
+YOURS_SOURCE = "yours"
 
 
 @dataclass
@@ -580,7 +583,8 @@ def pool_seniority(prefs: Preferences, override: list[str] | None) -> list[str] 
 def passes_filters(
     r: RankedJob, prefs: Preferences, options: FeedOptions | None, now: datetime | None = None
 ) -> bool:
-    """The on-screen filters (FeedOptions) for one scored item: the same rules as retrieve.violations."""
+    """The on-screen filters (FeedOptions) for one scored item: the same rules as retrieve.violations. The source
+    `yours` (YOURS_SOURCE) keeps only the jobs this user brought in, however they came (alert, extension, link)."""
     opts = options or FeedOptions()
     if opts.max_age_days:
         fresh = parse_ts(r.fresh_at or r.posted_at)
@@ -596,6 +600,8 @@ def passes_filters(
             return False
         if not wants_internships(prefs, opts) and (js == "intern" or r.employment_type == "internship"):
             return False
+    if opts.source == YOURS_SOURCE:
+        return r.yours is not None
     return not (opts.source and opts.source not in {s.get("id") for s in r.sources})
 
 

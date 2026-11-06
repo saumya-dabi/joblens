@@ -102,10 +102,17 @@ def token(client: httpx.Client, min_valid_s: int = 300) -> tuple[str, str]:
 PUBLIC_PATHS = (
     "/", "/start", "/check", "/connect", "/privacy", "/terms", "/jobs/sample", "/robots.txt", "/sitemap.xml",
 )  # fmt: skip
+# Icon files Google's favicon crawler (Googlebot-Image) must be allowed to index: with `noindex` on them Google kept
+# the default globe next to joblens.club in its results (2026-11-06). Only these exact files; the rest of /static
+# stays noindex. Keep in step with base.html's icon links (tests/test_search_favicon.py checks it).
+ICON_PATHS = (
+    "/favicon.ico", "/apple-touch-icon.png", "/apple-touch-icon-precomposed.png",
+    "/static/favicon.ico", "/static/favicon.svg", "/static/icon-192.png", "/static/apple-touch-icon.png",
+)  # fmt: skip
 
 
 def _robots_headers() -> list[dict]:
-    """X-Robots-Tag per path: `all` on PUBLIC_PATHS, `noindex` everywhere else.
+    """X-Robots-Tag per path: `all` on PUBLIC_PATHS and ICON_PATHS, `noindex` everywhere else.
 
     The Cloudflare quick tunnel adds `x-robots-tag: none` (twice) to every response and Vercel passes it through the
     external rewrite, which made the whole site non-indexable (Lighthouse is-crawlable, scorecard S6). A vercel.json
@@ -113,7 +120,7 @@ def _robots_headers() -> list[dict]:
     project: one `x-robots-tag` value per response). The rules do not overlap, so each path gets exactly one value.
     Private pages also carry <meta name=robots content=noindex> and robots.txt disallows /p/, /api/ and /demo.
     """
-    names = [p.lstrip("/").replace(".", "\\.") for p in PUBLIC_PATHS if p != "/"]
+    names = [p.lstrip("/").replace(".", "\\.") for p in (*PUBLIC_PATHS, *ICON_PATHS) if p != "/"]
     alt = "|".join(names)
     allow, deny = [{"key": "X-Robots-Tag", "value": "all"}], [{"key": "X-Robots-Tag", "value": "noindex"}]
     rules = [{"source": "/", "headers": allow if "/" in PUBLIC_PATHS else deny}]

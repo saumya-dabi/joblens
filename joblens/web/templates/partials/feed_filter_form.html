@@ -57,9 +57,14 @@
         <fieldset>
           <legend>Source</legend>
           <label class="fopt fopt-all"><input type="radio" name="source" value="" data-label=""{% if not filters.source %} checked{% endif %}><span>All sources</span></label>
+          {#- One ranked list (2026-11-06): the jobs this user brought in sit in the list at their score; this option
+              shows only them. Offered only to someone who brought some in. -#}
+          {%- if your_jobs_total %}<label class="fopt fopt-yours"><input type="radio" name="source" value="yours" data-label="Your jobs"{% if filters.source == "yours" %} checked{% endif %}><span>Your jobs ({{ your_jobs_total }})</span></label>{% endif %}
+          {%- if sources %}
           <div class="fopts-2">
             {%- for s in sources %}<label class="fopt"><input type="radio" name="source" value="{{ s }}" data-label="{{ source_label(s) }}"{% if filters.source == s %} checked{% endif %}><span>{{ source_label(s) }}</span></label>{% endfor %}
           </div>
+          {%- endif %}
         </fieldset>
         {{ apply() }}
       </div>

@@ -9,6 +9,7 @@ rendered into the partial instead.
 from __future__ import annotations
 
 import contextlib
+import hashlib
 import json
 import logging
 import os
@@ -79,13 +80,27 @@ ACTIVE = ("queued", "running")
 _SOURCE_RX = re.compile(r"^[a-z0-9_]{1,40}$")
 
 
+_STATIC_VERSIONS: dict[str, tuple[tuple[int, int], str]] = {}
+
+
 def _static_url(path: str) -> str:
+    """`/static/<path>?v=<10 hex of the file's sha256>`. The version follows the bytes, not the mtime: every release
+    writes fresh files, and an mtime version moved every icon URL on every deploy, while Google asks for a stable
+    favicon URL (2026-11-06). Memoised per (mtime_ns, size), so an edited file gets its new URL at once."""
     f = STATIC_DIR / path
     try:
-        v = int(f.stat().st_mtime)
+        st = f.stat()
     except OSError:
-        v = 0
-    return f"/static/{path}?v={v}"
+        return f"/static/{path}?v=0"
+    stamp = (st.st_mtime_ns, st.st_size)
+    hit = _STATIC_VERSIONS.get(path)
+    if hit is None or hit[0] != stamp:
+        try:
+            digest = hashlib.sha256(f.read_bytes()).hexdigest()[:10]
+        except OSError:
+            return f"/static/{path}?v=0"
+        hit = _STATIC_VERSIONS[path] = (stamp, digest)
+    return f"/static/{path}?v={hit[1]}"
 
 
 templates.env.globals["static"] = _static_url
@@ -595,10 +610,11 @@ def terms_page(request: Request):
 
 @router.api_route("/favicon.ico", methods=["GET", "HEAD"])
 def favicon():
-    """Served directly (no redirect): crawlers and link unfurlers ask for /favicon.ico before reading the HTML."""
+    """Served directly (no redirect): crawlers and link unfurlers ask for /favicon.ico before reading the HTML. A real
+    16/32/48 px ICO of the J-loupe (Google Search lists ICO and PNG favicons, not SVG; 2026-11-06)."""
     return FileResponse(
-        STATIC_DIR / "favicon.svg",
-        media_type="image/svg+xml",
+        STATIC_DIR / "favicon.ico",
+        media_type="image/x-icon",
         headers={"Cache-Control": "public, max-age=86400"},
     )
 

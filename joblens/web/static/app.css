@@ -462,19 +462,6 @@ q { quotes: "\201C" "\201D"; }
 .state-actions { display: flex; flex-wrap: wrap; gap: var(--s3); margin-top: var(--s4); }
 
 /* "Your jobs": jobs the user brought in, on paper with rule separators */
-.your-strip { margin-bottom: var(--s5); padding: var(--s4) var(--s5) var(--s2); background: var(--paper); border: 1px solid var(--rule); border-radius: var(--r-md); }
-.your-strip-head .h3 { margin: 0 0 0.2rem; font-size: 1rem; }
-.your-strip-head .hint { margin: 0 0 0.6rem; }
-.your-strip-list { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 19rem), 1fr)); gap: 0 var(--s5); }
-.your-item { display: grid; grid-template-columns: 3.25rem minmax(0, 1fr); gap: var(--s3); align-items: start; padding: var(--s3) 0; border-top: 1px solid var(--rule); min-width: 0; }
-.your-score { display: grid; justify-items: center; font-size: 0.8125rem; color: var(--ink-3); line-height: 1.1; }
-.your-score-num { font-family: var(--font-text); font-size: 1.35rem; color: var(--ink); font-variant-numeric: tabular-nums; }
-.your-main { min-width: 0; }
-.your-title { display: inline-block; font-weight: 700; overflow-wrap: anywhere; padding-block: 0.15rem; }
-.your-co { margin: 0.1rem 0 0.3rem; color: var(--ink-2); font-size: 0.9375rem; overflow-wrap: anywhere; }
-.your-co .co { color: var(--ink); }
-.your-strip-more { margin: 0; }
-.your-strip-more a { display: inline-flex; align-items: center; min-height: 44px; font-weight: 700; }
 .badge-yours { background: var(--ground); border-color: var(--rule-strong); color: var(--ink); }
 
 /* check.html's narrow column (owned by the JD Fit agent) */
@@ -878,12 +865,6 @@ progress::-moz-progress-bar { background: var(--ink); border-radius: 999px; }
 }
 [tabindex="-1"]:focus:not(:focus-visible), h1[tabindex="-1"]:focus, .form-error[tabindex="-1"]:focus, .form-ok[tabindex="-1"]:focus { outline: none; }
 
-/* Phones: "Your jobs" becomes one swipeable row, so the ranked list stays near the top. */
-@media (max-width: 720px) {
-  .your-strip-list { position: relative; align-items: start; grid-template-columns: none; grid-auto-flow: column; grid-auto-columns: minmax(14rem, 80%); overflow-x: auto; overscroll-behavior-x: contain; scroll-snap-type: x mandatory; padding-bottom: 0.5rem; }
-  .your-title { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; line-clamp: 3; overflow: hidden; }
-  .your-item { scroll-snap-align: start; border-top: 0; border: 1px solid var(--rule); border-radius: var(--r-sm); padding: 0.55rem 0.6rem; }
-}
 /* Narrow screens: long button labels wrap instead of overflowing the viewport (run 5 walkthrough). */
 @media (max-width: 480px) { .btn { white-space: normal; text-align: center; max-width: 100%; } }
 /* 320 px (a phone at 200% zoom): with the meter in the bar, the tile stands in for the word. */
@@ -1510,6 +1491,11 @@ html:not(.js) .js-only, .fbar [hidden] { display: none !important; }
 .fopt:has(input:checked) { font-weight: 600; }
 /* Source: "All sources" on its own row, then the boards in two columns read top to bottom */
 .fopt-all { margin-bottom: 4px; padding-bottom: 4px; border-bottom: 1px solid var(--rule); border-radius: var(--r-sm) var(--r-sm) 0 0; }
+/* "Your jobs (N)" (one ranked list, DR-028) sits between "All sources" and the boards: the divider moves under it,
+   and with no boards listed after it (the panel's footer rule follows) it drops its own */
+.fopt-all:has(+ .fopt-yours) { margin-bottom: 0; padding-bottom: 0; border-bottom: 0; }
+.fopt-yours { margin-bottom: 4px; padding-bottom: 4px; border-bottom: 1px solid var(--rule); }
+.fopt-yours:last-child { margin-bottom: 0; padding-bottom: 0; border-bottom: 0; }
 .fopts-2 { columns: 2; column-gap: 4px; }
 .fopts-2 .fopt { break-inside: avoid; }
 .fp-foot { display: flex; justify-content: flex-end; gap: 8px; margin-top: 8px; padding-top: 10px; border-top: 1px solid var(--rule); }

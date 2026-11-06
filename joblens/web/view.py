@@ -28,6 +28,7 @@ SOURCE_LABELS = {
     "user_gmail": "Your alerts",
     "user_extension": "Extension",
     "user_paste": "Pasted link",
+    "yours": "Your jobs",  # the Source filter's "only the jobs I brought in" option (match.feed.YOURS_SOURCE)
 }
 PLATFORM_LABELS = {
     "linkedin": "LinkedIn",

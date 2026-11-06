@@ -2,7 +2,7 @@
 
 Server-rendered Jinja + HTMX (DR-007). Code: `joblens/web/` (`router.py` pages, `view.py` labels and score parts,
 `stats.py` cached index stats, `templates/`, `static/`). Mounted in `joblens/main.py` by `mount_web(app)`, which adds
-the router, `/static` and the HTML error pages (API paths keep JSON errors). Tests: `tests/test_web_pages.py`, `tests/test_feed_userjobs.py` (P6 merge, "Your jobs" strip),
+the router, `/static` and the HTML error pages (API paths keep JSON errors). Tests: `tests/test_web_pages.py`, `tests/test_feed_userjobs.py` (P6 merge), `tests/test_feed_one_list.py` (one ranked list + Source "Your jobs"),
 `tests/test_delete_p6.py` (delete-my-data for P6 data), `tests/test_match_api.py` (filter monotonicity regression).
 
 ## Page map
@@ -76,7 +76,7 @@ feed visit after deleting the session).
 ## Walkthrough (30 Oct 2026, scratch DB with the synthetic jobs, Chromium over CDP)
 
 Desktop 1440x900 and mobile 375x812: a guest with three brought-in jobs (pasted, LinkedIn alert, extension-linked
-public job) sees all three badges in the feed and in "Your jobs"; "Remote only" through HTMX gives 5 results and the
+public job) sees all three badges on their cards in the ranked feed; "Remote only" through HTMX gives 5 results and the
 deep check reranks exactly those 5, each card saying "You turned the AI step off, showing match score"; on /connect
 the pairing code and the alert-import error render, paste (API not merged at the time) showed "This isn't available yet", the
 sign-in buttons show "coming soon". No JS exceptions; the only browser log errors are the deliberate API 404/422
@@ -92,7 +92,7 @@ job page) fixed by letting `.btn` labels wrap under 480 px. Saving a guest's own
 ## Known gaps
 
 - The connect-page tools (paste, alert import, pairing, sign-in, Gmail sync) need JavaScript: they call JSON APIs
-  owned by other modules. Without JS the page explains this in a `<noscript>` banner; "Your jobs" still renders.
+  owned by other modules. Without JS the page explains this in a `<noscript>` banner; the ranked list (with the user's own jobs in it) still renders.
 - On-screen filters narrow the profile's candidate pool (retrieval's capped channels, about 300 to 600 jobs) rather
   than re-running retrieval, so a narrow filter (24 hours, a rare source) shows the matching jobs among the profile's
   best candidates, not every such job in the index. That is what keeps totals consistent (live check, a fictional

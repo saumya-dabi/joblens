@@ -11,11 +11,12 @@
     <a class="edit" href="/p/{{ profile_id }}">Edit profile and preferences</a>
   </div>
   {#- Layout pass R1: one filter row above the results at every width (feed_filter_form.html); at >= 1061 px the
-      results split into the list and the selected job's pane (feed_results.html); below that one column, no pane. -#}
+      results split into the list and the selected job's pane (feed_results.html); below that one column, no pane.
+      One ranked list (owner decision 2026-11-06): the jobs the user brought in are ordinary cards in that list at
+      the place their score earns (badge "Your job"); Source -> "Your jobs" shows only them. No strip above it. -#}
   <div class="feed-grid">
     {% include "partials/feed_filter_form.html" %}
     <div class="feed-main">
-      {% include "partials/your_jobs.html" %}
       {% include "partials/feed_results.html" %}
     </div>
   </div>

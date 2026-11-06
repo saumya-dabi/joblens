@@ -111,11 +111,13 @@ def test_terms_and_privacy_pages(client):
 
 
 def test_favicon_is_served_directly_as_an_image(client):
+    """Served directly (no redirect) as a real ICO since 2026-11-06: Google Search lists ICO/PNG favicons, not SVG
+    (tests/test_search_favicon.py checks the sizes and the edge's robots header)."""
     for method in ("get", "head"):
         r = getattr(client, method)("/favicon.ico", follow_redirects=False)
         assert r.status_code == 200, method
-        assert r.headers["content-type"].startswith("image/svg+xml")
-    assert b"<svg" in client.get("/favicon.ico").content
+        assert r.headers["content-type"] == "image/x-icon"
+    assert client.get("/favicon.ico").content[:4] == b"\x00\x00\x01\x00"
 
 
 def test_unknown_path_is_a_helpful_404_page(client):
