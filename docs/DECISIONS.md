@@ -506,7 +506,10 @@ in the week).
   upload, deleted through /delete afterwards.
 
 **Consequences.** A guest's first deep check (one of their free checks) is spent automatically, and the upload form
-says so before the file is picked. The feed invitation moves later. /saved and /tracker are no longer empty pages
+says so before the file is picked ("it uses 1 of your 3 free deep checks today unless you sign in"). Each new upload
+is a new profile, so a guest who uploads three times spends the day's three checks without pressing the button. A
+guest with the AI step off gets no auto check, so no "Keep this feed" invitation on the feed (the first-save
+invitation still comes). The feed invitation moves later. /saved and /tracker are no longer empty pages
 for visitors without a session. The funnel report is the weekly measure until analytics ships.
 
 ## DR-027: Product analytics with PostHog (FIXED, 2026-11-05, owner decision)
