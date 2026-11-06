@@ -99,7 +99,9 @@ def test_saved_rows_and_empty_states(env, plain):  # noqa: F811
     """v2 contract (DESIGN.md Saved + Empty states, RA-15/RA-22): the DESIGN.md empty state; a saved job is a
     compact card (the shared score() block, title link, company · place, meta, at most one evidence line) with a
     stage select; every control is a real <button>/<select>, never aria-pressed on a link."""
-    assert "Upload a resume to save jobs" in _main(plain.get("/saved").text)
+    assert "Sign in to save jobs" in _main(
+        plain.get("/saved").text
+    )  # activation R4: no session asks to sign in
     client, pid = env
     empty = _main(client.get("/saved").text)
     assert re.search(r'<h2 class="[^"]*" id="saved-empty-h">Nothing saved yet\.</h2>', empty)
