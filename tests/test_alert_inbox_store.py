@@ -159,6 +159,40 @@ def test_record_pending_then_confirm_moves_the_mailbox(tmp_path):
     assert inbox.confirm(conn, uid) is False  # nothing pending any more
 
 
+def test_confirm_with_expected_from_confirms_only_the_mailbox_the_user_saw(tmp_path):
+    # Review minor 3: a later forwarding request (an attacker's mailbox) may replace pending while the user reads the
+    # page; confirming must apply only to the pending mailbox the user was shown.
+    conn = _db(tmp_path)
+    settings = _settings(JOBLENS_SECRET_KEY=KEY)
+    uid = _user(conn)
+    box = inbox.get_or_create(conn, uid)
+    inbox.record_pending(conn, box.id, "123456789", URL, FROM, settings)
+    inbox.record_pending(conn, box.id, "987654321", URL, "mallory.fictional@gmail.com", settings)
+
+    assert (
+        inbox.confirm(conn, uid, expected_from=FROM) is False
+    )  # pending changed under the user: nothing happens
+    row = conn.execute("SELECT * FROM alert_inboxes WHERE id = ?", (box.id,)).fetchone()
+    assert row["confirmed_from"] is None and row["confirmed_at"] is None
+    assert (row["pending_code"], row["pending_from"]) == ("987654321", "mallory.fictional@gmail.com")
+    assert row["pending_url_enc"] and row["pending_at"]
+
+    inbox.record_pending(conn, box.id, "123456789", URL, FROM, settings)
+    assert inbox.confirm(conn, uid, expected_from="  Asha.Fictional@GMAIL.com ") is True  # case-insensitive
+    row = conn.execute("SELECT * FROM alert_inboxes WHERE id = ?", (box.id,)).fetchone()
+    assert row["confirmed_from"] == FROM and row["pending_from"] is None
+    assert inbox.confirm(conn, uid, expected_from=FROM) is False  # nothing pending any more
+
+
+def test_confirm_with_expected_from_and_nothing_pending_returns_false(tmp_path):
+    conn = _db(tmp_path)
+    uid = _user(conn)
+    assert inbox.confirm(conn, uid, expected_from=FROM) is False
+    inbox.get_or_create(conn, uid)
+    assert inbox.confirm(conn, uid, expected_from=FROM) is False
+    assert inbox.confirm(conn, uid, expected_from="") is False  # an empty expectation never matches
+
+
 def test_record_pending_without_a_secret_key_stores_no_url(tmp_path):
     conn = _db(tmp_path)
     box = inbox.get_or_create(conn, _user(conn))

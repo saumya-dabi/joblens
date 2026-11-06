@@ -150,16 +150,28 @@ def pending_url(conn: sqlite3.Connection, settings: Settings, inbox_id: int) -> 
     return crypto.decrypt(settings, row[0]) if row else None
 
 
-def confirm(conn: sqlite3.Connection, user_id: int) -> bool:
+def confirm(conn: sqlite3.Connection, user_id: int, expected_from: str | None = None) -> bool:
     """The user says they confirmed forwarding in Gmail: the mailbox that asked becomes the inbox's confirmed
     mailbox (only its forwarded mail is accepted) and the pending confirmation is cleared. False when the user has no
-    live inbox or nothing is pending."""
-    cur = conn.execute(
+    live inbox or nothing is pending.
+
+    `expected_from` is the pending mailbox the user was shown. A newer forwarding request (anyone who knows the
+    address can send one) replaces pending, so when given, the confirmation applies only if the pending mailbox is
+    still that one (case-insensitive); otherwise nothing changes and the answer is False. None keeps the old
+    behaviour (whatever is pending)."""
+    sql = (
         "UPDATE alert_inboxes SET confirmed_from = pending_from, confirmed_at = ?, pending_code = NULL,"
         " pending_url_enc = NULL, pending_from = NULL, pending_at = NULL"
-        " WHERE user_id = ? AND disabled_at IS NULL AND pending_from IS NOT NULL",
-        (_now(), user_id),
+        " WHERE user_id = ? AND disabled_at IS NULL AND pending_from IS NOT NULL"
     )
+    params: tuple = (_now(), user_id)
+    if expected_from is not None:
+        expected = expected_from.strip().lower()
+        if not expected:
+            return False
+        sql += " AND lower(trim(pending_from)) = ?"
+        params += (expected,)
+    cur = conn.execute(sql, params)
     return cur.rowcount > 0
 
 
