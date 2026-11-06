@@ -19,6 +19,7 @@ from joblens.config import Settings, get_settings
 from joblens.main import create_app
 from tests.test_account_page import sign_in_as
 from tests.test_auth import fake, make_client, make_env  # noqa: F401 (fixture)
+from tests.test_redesign_feed_cards import chrome  # noqa: F401 (fixture)
 
 BASE = "https://joblens.club/"
 KEYS = {
@@ -129,3 +130,21 @@ def test_copy_elsewhere_stops_promising_gmail_sync(tmp_path):
     )
     stored = account.split('id="stored"', 1)[1].split("</section>", 1)[0]
     assert "Gmail job-alert access: none." in _text(stored) and "If you connect it" not in stored
+
+
+def test_off_card_has_no_empty_tool_box_below_the_text(tmp_path, chrome):  # noqa: F811
+    """With Gmail connect off and no stored grant, every control in the card's tool box is hidden, so the box must
+    not add its 16 px top margin (live 2026-11-06: 16 px of empty space under the last line, desktop and phone)."""
+    from tests.test_redesign_feed_cards import page_file, show
+
+    with _client(tmp_path) as c:
+        html = c.get("/connect").text
+    f = page_file(html, tmp_path, "connect.html")
+    for w, h, mobile in ((1440, 1000, False), (390, 844, True)):
+        show(chrome, f, w, h, mobile=mobile)
+        gap = chrome.eval(
+            """(() => { const body = document.querySelector('#signin .connect-body');
+              const last = [...body.children].filter(e => e.tagName === 'P').pop();
+              return Math.round(body.getBoundingClientRect().bottom - last.getBoundingClientRect().bottom); })()"""
+        )
+        assert gap <= 1, (w, gap)

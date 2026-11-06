@@ -553,9 +553,10 @@
         status.appendChild(out);
       } else {
         status.textContent = anyOn ? "" : "Sign-in isn't switched on yet. Guest mode keeps working; your data stays for 24 hours.";
+        if (!anyOn) { var gt = $("gmail-tool"); if (gt) gt.hidden = false; }
       }
-      var gbox = $("gmail-box");
-      if (user && user.google_gmail) { gbox.hidden = false; }
+      var gbox = $("gmail-box"), gtool = $("gmail-tool");
+      if (user && user.google_gmail) { gbox.hidden = false; if (gtool) gtool.hidden = false; }
       else if (user && gmailOn && !list.querySelector("[data-gmail-connect]")) {
         gbox.hidden = true;
         list.appendChild(el("li", { "data-gmail-connect": "1" }, [el("a", { cls: "btn btn-secondary", href: "/auth/login/google?gmail=1&next=/connect", text: "Connect Gmail alerts (read-only)" })]));
@@ -570,6 +571,7 @@
         if (document.body.querySelector(".acct")) { pill("auth", "Live", true); return; }
         pill("auth", "Coming soon");
         $("signin-status").textContent = unavailable(res.status) || res.status === 0 ? "Sign-in isn't available yet. Guest mode keeps working." : "Couldn't load the sign-in options (error " + res.status + ").";
+        var gt = $("gmail-tool"); if (gt) gt.hidden = false;
       });
     }
     var gmailBtn = $("gmail-sync"), pollTimer = null;
