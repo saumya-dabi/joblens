@@ -4,7 +4,21 @@ Code: `joblens/auth/` (api, providers, store, tokens, crypto, gmail, http). Test
 `tests/test_gmail_sync.py` (fake providers over `httpx.MockTransport`, tmp DBs; no real keys needed).
 
 Guest mode always works. Sign-in is optional and adds three things: data that outlives the 24 h guest window, the
-same feed on any device, and Gmail job-alert sync.
+same feed on any device, and a personal forwarding address for job-alert emails.
+
+**Gmail connect is off (DR-029).** `JOBLENS_GMAIL_CONNECT` defaults to off (blank = off). While it is off, nothing
+asks Google for `gmail.readonly`:
+- `/api/auth/providers` reports `gmail: false`.
+- `/auth/login/google?gmail=1` shows the "coming soon" page and never reaches Google.
+- Plain Google sign-in (`openid email profile`) is unchanged.
+
+A grant stored before the switch keeps its Sync and Disconnect buttons, and Delete my data still revokes it.
+Instead, job alerts arrive at a **forwarding address** (DR-030): a signed-in user turns on a private
+`<local_part>@alerts.joblens.club` address on /connect and forwards their alerts to it with one Gmail filter. See
+[user-sync.md section 4](user-sync.md#4-forwarding-address).
+
+The "Gmail alert sync" and "Token storage" sections below describe the old flow. It comes back only when
+`JOBLENS_GMAIL_CONNECT=1` (the rollback path) and is still tested with the flag on.
 
 ## What the operator has to set up
 
@@ -25,6 +39,9 @@ The API reads these from its process environment (or a `.env` file in the workin
 `~/.hermes/.env`: the P7 systemd unit has to pass them in (e.g. `EnvironmentFile=`).
 
 ### Google (sign-in + Gmail)
+While `JOBLENS_GMAIL_CONNECT` is off (the default, DR-029), sign-in needs only steps 1-4 without the Gmail API and the
+`gmail.readonly` scope. The Gmail parts below apply only when the flag is on.
+
 1. console.cloud.google.com, new project "JobLens". APIs & Services, Library: enable **Gmail API**.
 2. OAuth consent screen: External, app name JobLens, support email, authorized domain `joblens.club` (DR-025).
    Scopes: `openid`, `.../auth/userinfo.email`, `.../auth/userinfo.profile`, `.../auth/gmail.readonly`.
@@ -155,6 +172,8 @@ Signed-in user sessions slide forward with user activity so active users stay lo
 
 ## Gmail alert sync
 
+Off unless `JOBLENS_GMAIL_CONNECT=1` (DR-029). New users get the forwarding address instead (DR-030).
+
 `POST /api/gmail/sync` queues a background run (thread pool of 2, one run per user at a time) and returns 202 at
 once; the browser polls the run. The run:
 1. gets an access token (`joblens.auth.tokens.get_google_access_token(conn, user_id)`; refreshes it when it
@@ -190,6 +209,10 @@ exact) rather than left to the FK cascades. Guests get the same P6 deletion from
 The response counts `user_jobs` (jobs brought in), `private_jobs`, `paired_browsers` (unrevoked extension tokens;
 pending codes are deleted but not counted) and `sync_runs`; `/delete` shows these counts before and after.
 Public jobs are untouched. Another account used in the same browser is not affected.
+
+Delete my data also removes the user's `alert_inboxes` rows (DR-030), the live address and any turned-off ones, and the
+response counts them as `alert_inboxes`. Mail sent to those addresses afterwards is deleted unread. The /delete
+confirm page names the live address without a count, and the result page shows the number of rows removed.
 
 ## Dependency
 

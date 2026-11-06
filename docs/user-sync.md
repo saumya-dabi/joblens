@@ -1,7 +1,8 @@
 # User-side sync: job-alert emails and "paste a job URL" (P6)
 
 DR-001 option B: JobLens never logs in to a job platform. Per-user jobs come from what the user already has: the
-job-alert emails the platforms send them (Gmail sync, or a manual import), the browser extension, and pasted links.
+job-alert emails the platforms send them (a personal forwarding address, section 4, or a manual import; the old
+Gmail sync is off, DR-029), the browser extension, and pasted links.
 Every channel ends in `joblens.userjobs.store.add_user_job`, which links the user to the open public job when the
 canonical URL is already indexed and otherwise stores a private job row only that owner can see.
 
@@ -272,3 +273,140 @@ Code: `joblens/paste/{api,extract,fetch}.py`. It needs a `jl_sid` session; guest
 - The alert parsers are tuned on synthetic layouts. Real alert templates change; the hold-out numbers above are the
   honest estimate. A template change shows up as `unrecognized_alert` (422) on import, or as runs with no new
   jobs in `sync_runs`.
+
+## 4. Forwarding address
+
+DR-030. Each signed-in user can turn on a private address, `<local_part>@alerts.joblens.club`, on /connect. One Gmail
+filter forwards the job alerts they already receive to it, and the jobs land in their feed with `via = 'email'`.
+JobLens never asks Google for Gmail access. Spec: `docs/superpowers/specs/2026-11-06-alert-forwarding-inbox-design.md`.
+
+Code:
+- `joblens/alerts/inbox.py`: the `alert_inboxes` store (migration 0021).
+- `joblens/alerts/inbound.py`: `process_message`, which decides what one mail may do.
+- `joblens/alerts/poller.py`: the S3 poller and `joblens alerts poll-inbox`.
+- `joblens/alerts/inbox_api.py`: the web routes and the /connect card.
+- `deploy/aws/inbound.py`: the infrastructure.
+
+The whole feature is behind `JOBLENS_ALERTS_INBOX` (default off, blank = off). While it is off the routes answer
+404, the card shows the DR-029 "Coming soon" copy and `poll-inbox` exits at once.
+
+### How it works, end to end
+
+1. **The user turns it on.** /connect calls `POST /api/alerts/inbox`, which makes a 10-character random local part
+   (`secrets.choice` over `abcdefghijkmnpqrstuvwxyz23456789`, about 50 bits). The card shows the address with a Copy
+   button and three Gmail steps:
+   - add the address as a forwarding address;
+   - confirm Gmail's request;
+   - create a filter with the search in `inbox_api.FILTER_QUERY`, set to "Forward it to" the address.
+2. **SES receives the mail.** The MX of `alerts.joblens.club` is `10 inbound-smtp.ap-south-1.amazonaws.com`. The
+   receipt rule `joblens-alerts`, in the active rule set `joblens-inbound`, runs the spam and virus scan. It then
+   stores the raw message in `s3://joblens-inbound-788575282739/incoming/`. The bucket has a 1-day lifecycle on that
+   prefix, so no mail outlives a stuck poller by more than a day. The domain signs with BYODKIM (selector `jl1`).
+3. **The poller picks it up.** `joblens-alertsinbox.timer` runs `joblens alerts poll-inbox` every minute on EC2
+   (`joblens-alertsinbox.service`, `User=joblens`, 300 MB memory cap). The deploy installs the timer, but only the
+   ship step enables it. One run:
+   - lists `incoming/` oldest first, up to `--max` objects;
+   - deletes any object over 2 MB unread;
+   - reads each other object and takes its recipient from SES's own `Received ... for <addr>` line;
+   - hands the message to `inbound.process_message`;
+   - deletes the object, whether its mail was used or rejected.
+4. **`process_message` decides.** Its checks run in order, and the first that fails names the reason:
+
+   | # | Reason | What fails the check |
+   |---|---|---|
+   | 1 | `too_large` | The message is over 2 MB. |
+   | 2 | `unknown_recipient` | No live inbox matches the recipient (unknown, malformed or turned off). |
+   | 3 | `ses_verdict` | SES's spam or virus verdict is missing, or is not PASS or GRAY. |
+   | 4 | `bad_message` | The mail has no single From address, or no text part. |
+   | 5 | (confirmation step) | Mail from Gmail's confirmation sender. |
+   | 6 | `not_confirmed` | The inbox has no confirmed mailbox yet. |
+   | 7 | `not_confirmed_mailbox` | The forwarding stamp is missing or names a different mailbox. |
+   | 8 | `not_an_alert` | DKIM did not pass for the From domain, or the sender is not a known alert sender. |
+   | 9 | `over_quota` | The inbox has already taken 200 messages today (UTC). |
+   | 10 | `no_jobs` | The parser found no jobs for the signed sender's platform. |
+
+   Step 5 handles mail from `forwarding-noreply@google.com` with a DKIM pass for google.com. Its code, its
+   `https://mail-settings.google.com/mail/vf-...` link (Fernet-encrypted) and the mailbox that asked are stored as
+   pending. A newer request replaces an older one, and a mailbox that is already confirmed is never overwritten.
+5. **The jobs are stored.** If every check passes, one transaction re-reads the inbox (it must still be live and have
+   the same confirmed mailbox). It then adds each job that has a title and a company with
+   `add_user_job(via="email")`, writes one `sync_runs` row (via `email`) and updates the inbox counters
+   (`last_mail_at`, `last_platform`, `last_seen`, `last_new`). The same message processed twice adds nothing the
+   second time.
+6. **The user confirms.** The card polls `GET /api/alerts/inbox` every 10 s for up to 10 minutes while it waits for
+   the confirmation. It then shows:
+   - the code;
+   - "Requested by <mailbox>";
+   - Google's link, only if it is `https://`;
+   - an "I've confirmed it" button.
+
+   The button sends the mailbox the card showed. If a newer request arrived in the meantime, the answer is 409
+   `changed`, and the card shows the newer request instead. JobLens never opens Google's link itself.
+
+### Trust model: who can add jobs to a feed
+
+Only mail that passes all of these checks adds jobs:
+- **SES's own headers.** Only headers in the block SES prepends, above the topmost `X-SES-RECEIPT`, count:
+  `Return-Path`, SES's `Received`, its `Authentication-Results` and the spam and virus verdicts. Anything the sender
+  wrote lower down, including a fake `Authentication-Results` naming amazonses.com, is ignored. SES's
+  `Authentication-Results` is read raw, without RFC 2047 decoding. It echoes the envelope sender the sending server
+  chose, so any encoded word, quote, backslash or unbalanced comment in it means there is no pass at all.
+- **DKIM pass for the From domain.** The From domain (or a parent of it) needs SES's `dkim=pass` and must be a known
+  alert sender (`parse.platform_for_host`). SPF never counts for an alert: forwarding breaks SPF anyway, and SPF says
+  nothing about who wrote the mail.
+- **Gmail's forwarding stamp.** Gmail's auto-forward sets the envelope sender to `<user>+caf_=<...>@<domain>`, and
+  this becomes the stamp `user@domain`. It counts only when SES's own header reports `spf=pass` for that exact sender
+  and it matches SES's `Return-Path`. It must also equal the inbox's confirmed mailbox (case-insensitive; Gmail's dots
+  are not normalised). `X-Forwarded-For` is a plain header and is never used. A replayed genuine LinkedIn alert sent
+  from any other server therefore fails as `not_confirmed_mailbox`.
+- **Confirmation first.** No job mail is accepted before the user confirms a mailbox. The address alone is not
+  enough.
+
+In v1, only Gmail's automatic forwarding works. Outlook or Yahoo rules and a hand-clicked Forward send the mail as the
+user, so the original DKIM signature no longer proves who sent it.
+
+### Quotas and limits
+
+- 200 messages per inbox per UTC day (`inbox.DAILY_LIMIT`). Mail beyond that is deleted, and one warning is logged
+  per inbox per day and run.
+- Objects over 2 MB are deleted unread.
+- An object the poller cannot read stays for the next run. Once it is more than 6 hours old it is dropped and counted
+  as `errors_dropped`. Transient errors such as a locked database also keep the object, so the alert is retried.
+- The web routes allow 30 POST or DELETE requests per hour per client on `/api/alerts/inbox(/confirmed)`
+  (`security.LIMITS`, "alerts_inbox"). Every Turn off followed by Turn on creates a new address row.
+- No bounces. Mail to an unknown or turned-off address is accepted by SES and deleted unread. This is why the card
+  tells a user who turns the address off to remove the Gmail filter too. Turning it on again gives a new address, so
+  a forgotten filter never starts feeding the feed again.
+
+### Privacy
+
+- The address is a secret. It appears only in its owner's JSON and on its owner's /connect page, never in a log
+  line, an analytics property or an exception text. Logs carry the inbox id.
+- Google's confirmation link is encrypted at rest with `JOBLENS_SECRET_KEY`. Without the key, the card shows the code
+  with no link.
+- Raw mail is never stored in the database, never logged and never sent to analytics. Only the parsed job fields
+  and counters are kept. The S3 object is deleted after processing, and the 1-day lifecycle is the backstop.
+- Analytics events carry no address:
+  - `alerts_inbox_created`, `alerts_inbox_confirmed` and `alerts_inbox_disabled` have no properties.
+  - `alerts_forwarded` carries `{platform, seen, added}`.
+  - `alerts_inbox_rejected` carries `{reason}`.
+- `alert_inboxes` is not synced to Supabase. The address is a secret, and an inbox is cheap to recreate. After a
+  restore, the user gets a new address and updates the Gmail filter.
+- Delete my data removes every inbox row, turned-off ones included, and the jobs they brought in. The /delete page
+  names the live address before deletion.
+
+### Operations
+
+- `joblens alerts poll-inbox --dry-run` only lists `incoming/`. It reads, processes and deletes nothing, and prints the
+  count. Without `--dry-run` it does one real run. Either way it prints one JSON line and appends it to
+  `logs/alertsinbox.jsonl`. The line has counts only (listed, processed, jobs, confirmations, rejected_by_reason,
+  errors, errors_dropped), never an S3 key or an address. `ok` is false when the run failed.
+- `python3 deploy/aws/inbound.py --check` prints one line per piece: the bucket and its policy, the lifecycle, the
+  SES identity and its DKIM status, the receipt rule, the active rule set, MX and the `jl1._domainkey` TXT record. It
+  exits 0 only when all of them are ok. Without flags the script applies the setup idempotently (profile `joblens`,
+  ap-south-1). `--dry-run` shows what it would change.
+- The EC2 instance role (`joblens-ec2-role`, inline policy `joblens-alerts-inbox`) may only list, read and delete
+  under `incoming/`. App code never creates AWS resources.
+- Going live: set `JOBLENS_ALERTS_INBOX=1`, then
+  `sudo systemctl enable --now joblens-alertsinbox.timer`. Turning the flag off again stops the poller and hides the
+  card. Mail that arrives meanwhile expires in S3 after a day.

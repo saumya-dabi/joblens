@@ -591,3 +591,69 @@ Google for Gmail access.
   testing it with the flag on).
 - The forwarding inbox (receiving mail on a joblens.club subdomain, per-user addresses, Gmail's forwarding
   confirmation, parsing with `joblens/alerts/parse.py`) is a separate build with its own spec.
+
+## DR-030: Alerts arrive at a per-user forwarding address (SES -> S3 -> poller) (2026-11-06, owner decision)
+**Context.** DR-029 turned off Gmail connect because Gmail read scopes are restricted (warning screen, 100-user cap,
+yearly paid assessment). The owner picked option B: each user forwards the job alerts they already get to a private
+JobLens address. Three ways to receive the mail were weighed (spec section 3): an SES receipt rule into S3 read by a
+poller, SES -> SNS -> an HTTPS webhook, and Cloudflare Email Routing with a Worker. The webhook routes need a public
+inbound endpoint that bypasses the origin lock, and they lose mail while the API is down. Cloudflare would split DNS
+across two providers.
+
+**Decision.** (Spec: `docs/superpowers/specs/2026-11-06-alert-forwarding-inbox-design.md`; how it works:
+[user-sync.md section 4](user-sync.md#4-forwarding-address).)
+- **Pipeline.**
+  - MX `alerts.joblens.club` -> SES inbound in ap-south-1.
+  - Receipt rule `joblens-alerts` (spam and virus scan) -> `s3://joblens-inbound-788575282739/incoming/`, with a
+    1-day lifecycle.
+  - `joblens-alertsinbox.timer` runs `joblens alerts poll-inbox` on EC2 every minute. It reads each object, runs
+    `inbound.process_message`, then deletes the object.
+  - Jobs enter through `add_user_job(via="email")`.
+  - The whole feature is behind `JOBLENS_ALERTS_INBOX` (default off). App code never creates AWS resources;
+    `deploy/aws/inbound.py` does, idempotently.
+- **Address.** `<10 random chars>@alerts.joblens.club` from `secrets.choice` (no l/o/0/1, about 50 bits). The address
+  is a secret: it is never logged, never in analytics and never in an exception text.
+
+Rulings (ledger, 2026-11-06):
+- **DKIM.** The domain uses BYODKIM with selector `jl1` (a 1024-bit key generated locally, private key never printed).
+  This let the owner add DNS before the AWS sign-in. If this is wrong, switch to Easy DKIM with 3 new CNAMEs.
+- **One live inbox per user.** A partial unique index allows one live row per user, not a plain `UNIQUE(user_id)`.
+  The rotation on turn-on needs the old rows kept as turned off.
+- **No Supabase sync.** `alert_inboxes` is not in `TABLE_ORDER` and has no outbox trigger. The address is a secret
+  and cheap to recreate. After a restore, the user gets a new address and updates the Gmail filter.
+- **DKIM pass required.** Job mail needs SES's DKIM pass for the From domain (or a parent of it), and the From domain
+  must be a known alert sender. SPF never counts for an alert. A sender without DKIM is dropped as `not_an_alert`.
+- **SES's own block only.** Only headers in SES's prepended block (above the topmost `X-SES-RECEIPT`) are trusted.
+  SES's `Authentication-Results` is read raw, and any encoded word or quoting in it voids the pass.
+- **Forwarding stamp.** The stamp must come from Gmail's `+caf_=` envelope sender with SES `spf=pass` for that exact
+  sender. It must equal the mailbox the user confirmed. `X-Forwarded-For` is never used. If real SES objects use
+  another header shape, every mail fails closed; that would show in the live check.
+- **Confirmation.** The card shows Gmail's code and Google's confirmation link (https only, decrypted only for the
+  owner), plus an "I've confirmed it" button that names the mailbox the card showed. JobLens never opens the link
+  itself, so the user stays the one who approves forwarding of their own mail.
+- **Turn on after turn off gives a new address.** A forgotten Gmail filter can never feed the feed again.
+- **No bounces.** Mail to an unknown or turned-off address is deleted unread. Nothing is sent from JobLens.
+- **Signed-in users only.** Guests get 401 on every route; guests keep the manual import.
+- **Transient errors keep the mail.** A database lock or an S3 read error leaves the object for the next run. One that
+  is more than 6 hours old is dropped and counted.
+- **Gmail auto-forwarding only in v1.** Outlook or Yahoo rules and a hand-clicked Forward re-send the alert as the user,
+  so its original DKIM no longer proves the sender.
+- **Limits.** 200 messages per inbox per UTC day. On the web routes, 30 POST or DELETE requests per hour per client.
+
+**Consequences.**
+- Users get alert jobs without any Google consent screen. Setup takes three Gmail steps on a computer (add the
+  forwarding address, confirm the code, create the filter); phone users are told so.
+- Forged, replayed or misaddressed mail is deleted unread and counted by reason. Personal mail caught by a broad
+  filter is never stored: only parsed job fields and counters are kept.
+- Up to about a minute of extra latency (the timer). Mail survives API downtime in S3 for a day.
+- The trust checks depend on SES's header shapes. No real SES sample could be captured before go-live (outbound
+  port 25 is blocked from the VM and EC2), so the live check with an SES-shaped object and the owner's first real
+  forwarded alert are the proof. A mismatch fails closed and shows up as `not_confirmed_mailbox` or `not_an_alert`
+  counts in `logs/alertsinbox.jsonl`.
+- New operating pieces:
+  - the bucket, the SES identity and the rule (`deploy/aws/inbound.py --check`);
+  - the timer;
+  - two GoDaddy DNS records (MX and the `jl1._domainkey` TXT).
+
+Evidence: tests `tests/test_alert_inbox_store.py`, `tests/test_alert_inbound.py`, `tests/test_alert_poller.py`,
+`tests/test_alerts_inbox_web.py`, `tests/test_inbound_infra.py`; ledger `.superpowers/alerts-inbox/progress.md`.

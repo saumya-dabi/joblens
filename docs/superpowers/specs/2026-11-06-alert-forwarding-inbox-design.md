@@ -1,6 +1,6 @@
 # Job alerts by forwarding address (replaces Gmail connect)
 
-Status: draft for owner review, 2026-11-06 (builder check done: 4 questions, answered in sections 6 and 8-9). Decision record: DR-029 (Gmail connect off). Owner pick: option B,
+Status: built, 2026-11-06, on branch alerts-inbox behind JOBLENS_ALERTS_INBOX (builder check done: 4 questions, answered in sections 6 and 8-9). Decision records: DR-029 (Gmail connect off) and DR-030 (forwarding address, with the build rulings). Owner pick: option B,
 "Go for the option B then" (2026-11-06).
 
 ## 1. Why
@@ -84,7 +84,7 @@ was).
 `user_jobs.via` gains `'email'` (the table's CHECK is rebuilt in the migration, the way 0013 rebuilt users). Badge:
 "From your <platform> alert", the same as today's Gmail rows.
 `sync_runs` rows per processed message (via `email`, platform, seen/new), as the manual import does today.
-Supabase durable copy: `alert_inboxes` joins `TABLE_ORDER` (signed-in users only, which is every inbox).
+Supabase durable copy: not synced (ruling 2026-11-06). `alert_inboxes` is not in `TABLE_ORDER` and has no outbox trigger: the address is a secret and an inbox is cheap to recreate (after a restore the user gets a new address).
 
 ## 6. Rules the build must keep
 
