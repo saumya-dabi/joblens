@@ -260,8 +260,13 @@ def _create(
     lines = resume_lines(choice.text) if choice.text else []
     stage2 = _stage2(job, title, jd_text, choice, lines, _user_id(request))
     reason = _ai_gate(request, sid, client, choice)
-    did = identity.for_session(conn, sid)
-    request.state.analytics_is_demo = choice.source == "sample" or _is_demo_profile(conn, choice.profile_id)
+    did = analytics.lazy(lambda: identity.for_session(conn, sid))
+    request.state.analytics_is_demo = analytics.lazy(
+        lambda: choice.source == "sample" or _is_demo_profile(conn, choice.profile_id), default=False
+    )
+    visitor = analytics.lazy(
+        lambda: identity.visitor_id(_client_ip(request), request.headers.get("user-agent", ""))
+    )
     analytics.track(
         "fit_check_started",
         request=request,
@@ -273,7 +278,7 @@ def _create(
             "ai": profile_api.ai_step(reason),
             "jd_chars": _jd_bucket(len(jd_text)),
             "new_session": new_session,
-            "visitor_id": identity.visitor_id(_client_ip(request), request.headers.get("user-agent", "")),
+            "visitor_id": visitor,
         },
     )
     if reason in profile_api.LIMIT_FOR:

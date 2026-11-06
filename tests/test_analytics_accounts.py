@@ -6,6 +6,7 @@ httpx.MockTransport (tests/test_auth.py); every account, email and job is fictio
 from __future__ import annotations
 
 import json
+import sqlite3
 from datetime import UTC, datetime
 from pathlib import Path
 
@@ -344,3 +345,28 @@ def test_guest_extension_and_alerts_use_the_guest_id(tmp_path, monkeypatch, prov
         ev = _one(ph_events, "extension_paired")
         assert ev["distinct_id"] == identity.guest_id(sid)
         assert ev["properties"]["$process_person_profile"] is False
+
+
+def test_a_failing_posthog_deletion_queue_never_blocks_delete_my_data(
+    tmp_path, monkeypatch, providers, ph_events
+):
+    """I4: queueing the PostHog deletion is best effort; the user's own deletion always goes ahead."""
+    from joblens.analytics import deletions
+    from joblens.auth import api as auth_api
+
+    def broken(conn, did):
+        raise sqlite3.OperationalError("database is locked")
+
+    errors: list[tuple] = []
+    monkeypatch.setattr(deletions, "queue", broken)
+    monkeypatch.setattr(auth_api.log, "error", lambda msg, *a, **k: errors.append((msg, a, k)))
+    make_env(monkeypatch)
+    with make_client(tmp_path) as c:
+        conn = c.app.state.db
+        sign_in(c, "google")
+        uid = _uid_hex(conn, "google")
+        r = c.delete("/api/me")
+        assert r.status_code == 200 and r.json()["deleted"]["users"] == 1
+        assert conn.execute("SELECT COUNT(*) FROM users WHERE uid = ?", (uid,)).fetchone()[0] == 0
+        assert [e[0] for e in errors] == ["analytics deletion not queued"]
+        assert uid not in repr(errors)

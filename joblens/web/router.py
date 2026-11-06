@@ -713,11 +713,13 @@ def _start_demo(request: Request, *, replace: bool) -> Response:
     analytics.track(
         "demo_started",
         request=request,
-        distinct_id=identity.for_session(conn, sid),
+        distinct_id=analytics.lazy(lambda: identity.for_session(conn, sid)),
         props={
             "new_session": bool(new_token),
             "replaced_profile": current is not None,
-            "visitor_id": identity.visitor_id(_client_ip(request), request.headers.get("user-agent", "")),
+            "visitor_id": analytics.lazy(
+                lambda: identity.visitor_id(_client_ip(request), request.headers.get("user-agent", ""))
+            ),
         },
     )
     return out
@@ -1162,7 +1164,9 @@ def feed_page(
         trigger = "filter"
     else:
         trigger = "page"
-    request.state.analytics_is_demo = _is_demo_profile(request, profile_id)
+    request.state.analytics_is_demo = analytics.lazy(
+        lambda: _is_demo_profile(request, profile_id), default=False
+    )
     analytics.track(
         "feed_viewed",
         request=request,
@@ -1386,7 +1390,9 @@ def _track_job_viewed(request: Request, job: dict[str, Any], via: str) -> None:
     fit, sc = job.get("fit") or {}, job.get("score") or {}
     score = fit.get("score") if _fit_state(job) == "checked" else sc.get("score")
     sources = job.get("sources") or []
-    request.state.analytics_is_demo = _is_demo_profile(request, job.get("profile_id"))
+    request.state.analytics_is_demo = analytics.lazy(
+        lambda: _is_demo_profile(request, job.get("profile_id")), default=False
+    )
     analytics.track(
         "job_viewed",
         request=request,
@@ -1674,7 +1680,8 @@ async def _tracker_update(job_id: int, request: Request):
             kwargs["note"] = str(note)[:2000]
         kwargs_saved = kwargs
         if kwargs:
-            before = t.saved_status_map(conn, owner, [job_id]).get(job_id)
+            # analytics only: tracker_stage_changed's from_stage (I5: no read while analytics is off)
+            before = analytics.lazy(lambda: t.saved_status_map(conn, owner, [job_id]).get(job_id))
             try:
                 t.update_saved(conn, owner, job_id, **kwargs)
             except Exception as exc:

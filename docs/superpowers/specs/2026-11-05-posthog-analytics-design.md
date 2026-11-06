@@ -151,14 +151,15 @@ events splitting every count). Common properties on every JobLens event: `app: "
 running release), `signed_in`, `is_demo` (the session shows the fictional sample resume), `internal` (VM/EC2 IPs in
 `JOBLENS_INTERNAL_IPS`, default the VM's public IP). Request-time events also carry `$ip` (client IP from
 `X-Vercel-Forwarded-For`, for GeoIP) and `$raw_user_agent`; background events carry `$geoip_disable: true` (else
-every event would be placed at the EC2 server in Mumbai).
+every event would be placed at the EC2 server in Mumbai). A request from a crawler or link preview
+(`web.notes.is_crawler`) sends no event at all; headless browsers still count (the live QA drives one).
 
 ### 6.1 JobLens, server-side
 
 Visits
 | Event | When | Key properties |
 |---|---|---|
-| `$pageview` | full-page HTML GET (not HTMX partials, not static/icons/robots/sitemap/healthz, not crawlers, not HEAD) | `$current_url`/`$pathname` = route template (`/p/:id/feed`, `/jobs/:id`, `/fit/:rid` never the token), `$referrer`/`$referring_domain` (external only), `utm_source/medium/campaign`, `status` (200/404), `$session_id` |
+| `$pageview` | full-page HTML GET (not HTMX partials, not static/icons/robots/sitemap/healthz, not crawlers, not HEAD) | `$current_url`/`$pathname` = route template (`/p/:id/feed`, `/jobs/:id`, `/fit/:rid` never the token), `$referrer`/`$referring_domain` (external only), `utm_source/medium/campaign/content/term` (each cut to 80 chars), `status` (200/404), `$session_id` |
 
 `$session_id`: a UUIDv7 per distinct_id, reused while the same id keeps making requests less than 30 minutes apart
 (in-process map, bounded, single uvicorn worker), so PostHog Web Analytics (visitors, bounce, entry paths, referrers,
@@ -169,22 +170,22 @@ Activation
 |---|---|---|
 | `demo_started` | /demo clones the sample profile | `new_session`, `replaced_profile`, `visitor_id` |
 | `resume_uploaded` | profile created (JS upload or no-JS /start) | `file_kind` (pdf/docx/txt), `ai_step` (`on`/`off_by_user`/`guest_limit`/`daily_budget`/`models_cooling`), `via` (js/no_js), `new_session`, `visitor_id` |
-| `resume_upload_failed` | upload rejected | `status`, `reason` (too_large/unsupported_type/password_protected/no_text/malformed/no_file) |
+| `resume_upload_failed` | upload rejected | `status`, `reason` (too_large/unsupported_type/scanned/no_text/unreadable/malformed/not_multipart) |
 | `resume_parsed` | background AI merge finished | `outcome` (hybrid/failed), `seconds` |
 | `profile_edited` | profile/preferences saved | `fields` (names only, e.g. `["target_titles","salary_floor"]`), `errors` (count) |
 | `feed_viewed` | feed page, filter change, "more" | `trigger` (page/filter/more), `offset`, `results`, filter values (`age`, `remote`, `seniority`, `source`, `min_fit`) |
 | `deep_check_requested` | POST deep check (feed bar or API), or the feed's first view (activation auto-start) | `outcome` (started/already_running/busy/profile_gone), `ai` (on or the fallback reason), `top_n`, `trigger` (button/auto) |
-| `deep_check_completed` | rerank job finished (background) | `status` (done/partial/fallback/error), `jobs`, `ai_scored`, `seconds` |
-| `fit_check_started` | /check or /jobs/{id}/fit creates a report | `input` (text/link/job), `resume` (profile/sample), `ai` (on or reason), `jd_chars` (bucket), `new_session`, `visitor_id` |
+| `deep_check_completed` | rerank job finished (background) | `status` (done/partial/fallback/error), `jobs`, `ai_scored`, `seconds`, `is_demo` (the /demo profile) |
+| `fit_check_started` | /check or /jobs/{id}/fit creates a report | `input` (text/link/job), `resume_source` (profile/sample; named `resume_source` because the scrub drops the key `resume`), `ai` (on or reason), `jd_chars` (bucket), `new_session`, `visitor_id` |
 | `fit_check_failed` | /check rejected the input | `reason` (empty/too_short/bad_link/unreadable_link/no_description/no_resume) |
-| `fit_report_completed` | report worker finished (background) | `status` (done/partial/fallback/error), `score`, `tailoring` (llm/rules), `seconds` |
+| `fit_report_completed` | report worker finished (background) | `status` (done/partial/fallback/error), `score`, `tailoring` (llm/rules), `seconds`, `is_demo` (sample resume or the /demo profile) |
 
 Intent
 | Event | When | Key properties |
 |---|---|---|
 | `job_viewed` | job page or desktop pane | `job_id`, `via` (page/pane), `job_source` (ats/board key), `fit_state` (estimate/checked/none), `score` |
 | `apply_clicked` | beacon from the Apply button | `job_id`, `from` (job_page/pane/fit_report), `fit_state`, `score` |
-| `job_saved` / `job_unsaved` | save toggle | `job_id`, `from` (feed/pane/job_page/saved) |
+| `job_saved` / `job_unsaved` | save toggle | `job_id`, `from` (feed/pane/job_page/fit_report/saved/api) |
 | `tracker_stage_changed` | tracker stage set | `from_stage`, `to_stage` (saved/applied/interview/offer/rejected) |
 | `tracker_note_saved` | a note saved | `chars` bucket (never the text) |
 | `bullets_copied` | beacon: "Copy passing bullets" on a fit report | `count` |
@@ -195,7 +196,7 @@ Accounts and data
 | `signin_prompt_opened` | beacon: the sign-in popup opened | `reason` (save/save_signin/limit/keep/none), `page` |
 | `signin_started` | /auth/login/{provider} | `provider`, `gmail`, `link_mode` |
 | `signed_in` | OAuth callback success | `provider`, `new_user`, `moved_guest_data`, `gmail_granted`, `prev_guest` |
-| `signin_failed` | OAuth callback failure | `provider`, `reason` (cancelled/state_expired/state_mismatch/no_code/provider_error/identity_unlinked/link_session_changed) |
+| `signin_failed` | OAuth callback failure | `provider`, `reason` (cancelled/state_expired/state_mismatch/no_code/provider_error/identity_unlinked/identity_taken/link_session_changed) |
 | `signed_out` | logout | |
 | `data_deleted` | /delete or DELETE /api/me | `scope` (guest/account) |
 
@@ -204,16 +205,16 @@ Connect features
 |---|---|---|
 | `gmail_sync_finished` | Gmail alert sync finished (background) | `status`, `items_seen`, `items_new` |
 | `alerts_imported` | pasted alert email parsed | `platform`, `seen`, `added` |
-| `link_pasted` | /api/paste | `outcome`, `public` |
+| `link_pasted` | /api/paste | `outcome` (linked/added/existing, or the PasteError code: unsupported_url/blocked_host/fetch_failed/no_job_found), `public` |
 | `extension_paired` | extension pairing completed | |
-| `extension_jobs_received` | extension batch | `seen`, `added` |
+| `extension_jobs_received` | extension batch | `platform`, `seen`, `added` |
 | `extension_downloaded` | beacon: the extension zip link | |
 
 Capacity and health
 | Event | When | Key properties |
 |---|---|---|
-| `limit_reached` | a guest or global limit changed what the user got | `limit` (guest_deep_checks/guest_resume_reads/daily_ai_budget/models_cooling/rate_limit), `where` |
-| `$ai_generation` | each Gemini call attempt (PostHog LLM analytics) | `$ai_model`, `$ai_provider`, `$ai_latency`, `$ai_http_status`, `$ai_input_tokens`/`$ai_output_tokens` when Gemini reports them, `outcome` (ok/rotated/429/5xx/timeout/bad_json), `kind`. **Never** `$ai_input`/`$ai_output_choices` (privacy mode) |
+| `limit_reached` | a guest or global limit changed what the user got | `limit` (guest_deep_checks/guest_resume_reads/daily_ai_budget/models_cooling/rate_limit), `where`. `rate_limit` is sent once per (limit, client IP) per window: the first 429, not every refused request |
+| `$ai_generation` | each Gemini call attempt (PostHog LLM analytics) | `$ai_model`, `$ai_provider`, `$ai_latency`, `$ai_http_status`, `$ai_input_tokens`/`$ai_output_tokens` when Gemini reports them, `outcome` (ok/rotated/429/5xx/timeout/bad_json/error/cooling), `kind`. **Never** `$ai_input`/`$ai_output_choices` (privacy mode) |
 | `$exception` | every traceback the app already logs (`log.exception`, 26 call sites incl. the 500 handler) | route, logger; PostHog Error Tracking; client-side rate limit 30/min. **Content rule** (builder-check Q3, my call): exception type + stack frames (module, function, line, in-app flag) only. **No source-context lines and no code variables** (they would ship private code and could carry user data). The message is dropped for content-bearing types (pydantic `ValidationError`, `json.JSONDecodeError`, `UnicodeDecodeError`, `httpx` errors carrying URLs) and otherwise redacted: emails, URLs, quoted strings, digit runs of 4+ and anything over 160 chars removed. Tests feed exceptions carrying resume text, emails and `/fit/` tokens and assert none of it reaches the event. |
 
 Beacon endpoint: `POST /api/ux` (neutral path; ad blockers match `/track`, `/collect`, `/beacon`), JSON

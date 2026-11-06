@@ -355,7 +355,7 @@ def ext_jobs(batch: ExtBatch, request: Request) -> dict[str, Any]:
     analytics.track(
         "extension_jobs_received",
         request=request,
-        distinct_id=_analytics_id(request, info),
+        distinct_id=analytics.lazy(lambda: _analytics_id(request, info)),
         props={"platform": batch.platform, "seen": seen, "added": added},
     )
     return {"seen": seen, "added": added, "linked_public": linked, "skipped": skipped}

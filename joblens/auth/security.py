@@ -126,6 +126,8 @@ class RateLimiter:
     def __init__(self, clock: Callable[[], float] = time.monotonic):
         self.clock = clock
         self._hits: dict[tuple[str, str], deque[float]] = {}
+        # (limit name, key) -> the first refusal of the current window (limit_reached is sent once per window)
+        self._refused: dict[tuple[str, str], float] = {}
         self._lock = threading.Lock()
 
     def hit(self, limit: Limit, key: str) -> float | None:
@@ -142,6 +144,20 @@ class RateLimiter:
                 self._prune(now)
             return None
 
+    def first_refusal(self, limit: Limit, key: str) -> bool:
+        """True once per (limit, key) per window: the first refused hit, which is reported (`limit_reached`); the
+        refusals after it in the same window are not, so a client hammering past a limit sends one event."""
+        now = self.clock()
+        with self._lock:
+            at = self._refused.get((limit.name, key))
+            if at is not None and now - at < limit.window_s:
+                return False
+            self._refused[(limit.name, key)] = now
+            if len(self._refused) > self.MAX_KEYS:
+                longest = max(lim.window_s for lim in LIMITS)
+                self._refused = {k: t for k, t in self._refused.items() if t > now - longest}
+            return True
+
     def _prune(self, now: float) -> None:
         longest = max(lim.window_s for lim in LIMITS)
         self._hits = {k: q for k, q in self._hits.items() if q and q[-1] > now - longest}
@@ -149,6 +165,7 @@ class RateLimiter:
     def reset(self) -> None:
         with self._lock:
             self._hits.clear()
+            self._refused.clear()
 
 
 def match_limit(method: str, path: str) -> Limit | None:
@@ -341,9 +358,10 @@ def install(app: FastAPI, client_ip: Callable[[Request], str | None]) -> None:
             if wait is not None:
                 from joblens import analytics  # lazy: keeps this module's imports as they are
 
-                analytics.track(
-                    "limit_reached", request=request, props={"limit": "rate_limit", "where": lim.name}
-                )
+                if analytics.enabled() and limiter.first_refusal(lim, client_ip(request) or "unknown"):
+                    analytics.track(
+                        "limit_reached", request=request, props={"limit": "rate_limit", "where": lim.name}
+                    )
                 return apply_headers(
                     _refuse(
                         request,

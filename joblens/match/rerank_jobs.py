@@ -221,17 +221,21 @@ def _summary(fr: FitResult) -> dict[str, Any]:
     return {"source": fr.source, "score": fr.score, "band": fr.band, "note": fr.note, "cached": fr.cached}
 
 
-def _owner_id(open_conn: OpenConn, profile_id: int) -> str | None:
-    """The profile owner's analytics id, looked up before the job runs (the profile may be deleted meanwhile)."""
-    try:
+def _owner(open_conn: OpenConn, profile_id: int) -> tuple[str | None, bool]:
+    """The profile owner's analytics id and whether the profile is the /demo one (spec 6: `is_demo`), looked up
+    before the job runs (the profile may be deleted meanwhile). (None, False) while analytics is off or on failure."""
+
+    def lookup() -> tuple[str | None, bool]:
+        from joblens.web.demo import is_demo_profile  # lazy: joblens.web imports this module
+
         conn, close = open_conn()
         try:
-            return identity.for_profile(conn, profile_id)
+            return identity.for_profile(conn, profile_id), is_demo_profile(conn, profile_id)
         finally:
             if close:
                 conn.close()
-    except Exception:  # noqa: BLE001 - analytics must never stop the job
-        return None
+
+    return analytics.lazy(lookup) or (None, False)
 
 
 def _run(
@@ -242,7 +246,8 @@ def _run(
     top_n: int,
     fallback_reason: str | None = None,
 ) -> None:
-    with analytics.bind(_owner_id(open_conn, profile_id)):
+    owner, is_demo = _owner(open_conn, profile_id)
+    with analytics.bind(owner):
         t0 = time.monotonic()
         out = _run_job(open_conn, profile_id, rank_fn, client, top_n, fallback_reason)
         if out is not None:
@@ -251,7 +256,7 @@ def _run(
                 "deep_check_completed",
                 props={
                     "status": status, "jobs": jobs, "ai_scored": ai_scored,
-                    "seconds": round(time.monotonic() - t0, 1),
+                    "seconds": round(time.monotonic() - t0, 1), "is_demo": is_demo,
                 },
             )  # fmt: skip
 

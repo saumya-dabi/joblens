@@ -230,6 +230,8 @@ def _track_finished(conn: sqlite3.Connection, user_id: int, status: str, seen: i
     from joblens import analytics
     from joblens.analytics import identity
 
+    if not analytics.enabled():
+        return  # analytics off: no uid read (I5)
     try:
         row = conn.execute("SELECT uid FROM users WHERE id = ?", (user_id,)).fetchone()
         if not row or not row[0]:

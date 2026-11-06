@@ -232,24 +232,29 @@ def _release(rid: str, fut: Future) -> None:
             _active.pop(rid, None)
 
 
-def _owner_id(conn: sqlite3.Connection, rid: str) -> str | None:
-    """The report owner's analytics id: `u_` for an account's report, else the session's `g_` (spec 5)."""
-    from joblens.analytics import identity
+def _owner(conn: sqlite3.Connection, rid: str) -> tuple[str | None, bool]:
+    """The report owner's analytics id (`u_` for an account's report, else the session's `g_`, spec 5) and whether
+    it runs on the fictional sample resume or the /demo profile (`is_demo`, spec 6). (None, False) while analytics is
+    off or on failure."""
 
-    try:
+    def lookup() -> tuple[str | None, bool]:
+        from joblens.analytics import identity
+        from joblens.web.demo import is_demo_profile  # lazy: joblens.web imports this module
+
         row = conn.execute(
-            "SELECT r.session_id, r.user_id, u.uid FROM fit_reports r LEFT JOIN users u ON u.id = r.user_id"
-            " WHERE r.id = ?",
+            "SELECT r.session_id, r.user_id, u.uid, r.resume_source, r.profile_id FROM fit_reports r"
+            " LEFT JOIN users u ON u.id = r.user_id WHERE r.id = ?",
             (rid,),
         ).fetchone()
         if row is None:
-            return None
-        sid, owner, uid = row
+            return None, False
+        sid, owner, uid, resume_source, profile_id = row
+        is_demo = resume_source == "sample" or is_demo_profile(conn, profile_id)
         if owner is not None:
-            return identity.user_id(uid) if uid else None
-        return identity.guest_id(sid) if sid else None
-    except Exception:  # noqa: BLE001 - analytics must never stop the report
-        return None
+            return (identity.user_id(uid) if uid else None), is_demo
+        return (identity.guest_id(sid) if sid else None), is_demo
+
+    return analytics.lazy(lookup) or (None, False)
 
 
 def _run(
@@ -264,7 +269,8 @@ def _run(
 ) -> None:
     conn, close = open_conn()
     try:
-        with analytics.bind(_owner_id(conn, rid)):
+        owner, is_demo = _owner(conn, rid)
+        with analytics.bind(owner):
             t0 = time.monotonic()
             status, score, tailoring = _run_report(
                 conn, rid, client, resume_text, title, jd_text, job_id, candidate_years
@@ -273,7 +279,7 @@ def _run(
                 "fit_report_completed",
                 props={
                     "status": status, "score": score, "tailoring": tailoring,
-                    "seconds": round(time.monotonic() - t0, 1),
+                    "seconds": round(time.monotonic() - t0, 1), "is_demo": is_demo,
                 },
             )  # fmt: skip
     finally:

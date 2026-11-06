@@ -86,7 +86,8 @@ def get_saved(request: Request, status: Annotated[Status | None, Query()] = None
 def patch_saved(job_id: int, body: PatchBody, request: Request) -> dict[str, Any]:
     owner = _owner_or_401(request)
     db = request.app.state.db
-    before = store.saved_status_map(db, owner, [job_id]).get(job_id)
+    # analytics only: tracker_stage_changed's from_stage (I5: no read while analytics is off)
+    before = analytics.lazy(lambda: store.saved_status_map(db, owner, [job_id]).get(job_id))
     try:
         item = store.update_saved(db, owner, job_id, status=body.status, note=body.note)
     except LookupError as exc:

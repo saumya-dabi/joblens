@@ -12,7 +12,7 @@ import logging
 import threading
 import time
 from collections import OrderedDict
-from collections.abc import Iterator, Mapping
+from collections.abc import Callable, Iterator, Mapping
 from contextlib import contextmanager
 from pathlib import Path
 from typing import Any
@@ -146,6 +146,19 @@ def enabled() -> bool:
     return _ph is not None
 
 
+def lazy[T](fn: Callable[[], T], default: T | None = None) -> T | None:
+    """Analytics-only work done outside `track` (id lookups, HMACs, demo checks, owner and status reads): `default`
+    while analytics is off, so it never runs, and `default` when it raises, so it never breaks a handler (spec 3, 8).
+    """
+    if _ph is None:
+        return default
+    try:
+        return fn()
+    except Exception:  # noqa: BLE001 - analytics must never raise into a handler
+        log.debug("analytics_lazy_failed", exc_info=True)
+        return default
+
+
 def use(client: Any) -> None:
     """Tests only: install a client (e.g. `testing.Recorder`), or None to turn analytics off and reset every piece of
     in-memory state (deny set, internal ids, sessions, daily keys)."""
@@ -252,11 +265,18 @@ def track(
     set_props: Mapping | None = None,
     set_once: Mapping | None = None,
 ) -> None:
-    """Queue one event. Never raises and never blocks; a no-op while analytics is off."""
+    """Queue one event. Never raises and never blocks; a no-op while analytics is off. A request from a crawler or link
+    preview (`web.notes.is_crawler`) sends nothing (spec 3: bots are never counted). Headless browsers still count:
+    the live QA drives one."""
     ph = _ph
     if ph is None:
         return None
     try:
+        if request is not None:
+            from joblens.web.notes import is_crawler  # lazy: keeps this package free of web imports
+
+            if is_crawler(request):
+                return None
         did, properties = _properties(event, request, distinct_id, props)
         if _client.is_denied(did):
             return None

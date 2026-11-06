@@ -185,10 +185,7 @@ def run_llm_merge(
     conn, close = open_conn()
     t0 = time.monotonic()
     outcome = "failed"
-    try:
-        owner = identity.for_profile(conn, profile_id)
-    except Exception:  # noqa: BLE001 - analytics must never stop the merge
-        owner = None
+    owner = analytics.lazy(lambda: identity.for_profile(conn, profile_id))  # never stops the merge
     try:
         with analytics.bind(owner):
             try:
@@ -325,7 +322,8 @@ async def upload_profile(
     if new_token:
         _set_cookie(response, new_token)
     log.info("profile uploaded", extra={"profile_id": profile_id, "kind": extracted.kind, "llm": llm_on})
-    did = identity.for_session(conn, sid)
+    did = analytics.lazy(lambda: identity.for_session(conn, sid))
+    visitor = analytics.lazy(lambda: identity.visitor_id(ip, request.headers.get("user-agent", "")))
     analytics.track(
         "resume_uploaded",
         request=request,
@@ -335,7 +333,7 @@ async def upload_profile(
             "ai_step": ai_step(ai_reason),
             "via": "no_js" if request.url.path == "/start" else "js",
             "new_session": bool(new_token),
-            "visitor_id": identity.visitor_id(ip, request.headers.get("user-agent", "")),
+            "visitor_id": visitor,
         },
     )
     if ai_reason in LIMIT_FOR:
@@ -419,11 +417,10 @@ async def delete_me(request: Request) -> JSONResponse:
         sid = store.token_hash(token) if token and len(token) <= 200 else None
     deleted = store.delete_session_data(conn, sid) if sid else dict(store.EMPTY_DELETE)
     if sid:
-        from joblens import analytics
-        from joblens.analytics import identity
         from joblens.auth.api import track_data_deleted
 
-        analytics.forget(identity.guest_id(sid))  # no later (background) event for the deleted guest session
+        # no later (background) event for the deleted guest session; skipped while analytics is off
+        analytics.lazy(lambda: analytics.forget(identity.guest_id(sid)))
         track_data_deleted(request, "guest")
     response = JSONResponse({"deleted": deleted})
     response.delete_cookie(COOKIE, path="/", secure=True, httponly=True, samesite="lax")

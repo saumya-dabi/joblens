@@ -22,7 +22,7 @@ RATE_LIMIT = 30
 RATE_WINDOW_S = 60.0
 MAX_MESSAGE_CHARS = 160
 IGNORED_LOGGERS = ("posthog", "urllib3", "joblens.analytics")
-FRAME_DROP_KEYS = ("pre_context", "context_line", "post_context", "vars")
+FRAME_DROP_KEYS = ("pre_context", "context_line", "post_context", "vars", "code_variables")
 
 _EMAIL = re.compile(r"[\w.+-]+@[\w-]+(?:\.[\w-]+)+")
 _URL = re.compile(r"(?:[a-z][a-z0-9+.-]*://|www\.)\S+", re.IGNORECASE)

@@ -5,6 +5,8 @@ it drops denied keys and any value that looks like content, and every event for 
 from __future__ import annotations
 
 import threading
+import time
+from collections import OrderedDict
 from collections.abc import Mapping
 from typing import Any
 
@@ -38,17 +40,35 @@ SERVER_CONTEXT_KEYS = frozenset({"$os", "$os_version", "$os_distro", "$python_ru
 PERSON_KEYS = ("$set", "$set_once")
 MAX_VALUE_CHARS = 120
 
-_denied: set[str] = set()
+# Forgotten ids -> monotonic time they were denied. Bounded (M5): 48 h covers the events still in flight and the
+# deletion queue's first pass (joblens purge, hourly); after that PostHog deletes the person and its events.
+DENIED_MAX = 100_000
+DENIED_TTL_S = 48 * 3600
+
+_denied: OrderedDict[str, float] = OrderedDict()
 _lock = threading.Lock()
+_clock = time.monotonic
 
 
 def deny(distinct_id: str) -> None:
     with _lock:
-        _denied.add(distinct_id)
+        _denied[distinct_id] = _clock()
+        _denied.move_to_end(distinct_id)
+        while len(_denied) > DENIED_MAX:
+            _denied.popitem(last=False)
 
 
 def is_denied(distinct_id: str | None) -> bool:
-    return distinct_id in _denied
+    if distinct_id is None:
+        return False
+    with _lock:
+        at = _denied.get(distinct_id)
+        if at is None:
+            return False
+        if _clock() - at > DENIED_TTL_S:
+            del _denied[distinct_id]
+            return False
+        return True
 
 
 def reset() -> None:

@@ -60,6 +60,7 @@ from joblens.profile import store
 from joblens.profile.api import COOKIE, _db_opener, get_llm_client
 from joblens.profile.models import SENIORITIES, Preferences, Profile
 from joblens.userjobs.store import Owner, list_user_jobs
+from joblens.web import demo as web_demo
 
 router = APIRouter(prefix="/api", tags=["feed"])
 
@@ -355,14 +356,17 @@ def start_rerank(
         else:
             charge_trial = _ai_step_runs(db, profile_id, llm)
 
-    ai = (
-        profile_api.ai_step(fallback_reason)
-        if fallback_reason
-        else (
-            "on"
-            if _ai_step_runs(db, profile_id, llm)
-            else ("llm_disabled" if not llm.enabled else "off_by_user")
-        )
+    def ai_prop() -> str:
+        if fallback_reason:
+            return profile_api.ai_step(fallback_reason)
+        if _ai_step_runs(db, profile_id, llm):
+            return "on"
+        return "llm_disabled" if not llm.enabled else "off_by_user"
+
+    # analytics only (I5): no reads while analytics is off, and a failing read never breaks the request
+    ai = analytics.lazy(ai_prop)
+    request.state.analytics_is_demo = analytics.lazy(
+        lambda: web_demo.is_demo_profile(db, profile_id), default=False
     )
 
     def requested(outcome: str, top_n: int | None) -> None:

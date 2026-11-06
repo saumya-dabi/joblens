@@ -94,7 +94,7 @@ JobLens never asks for a platform password.
 | Trust | 0 credit without evidence, 0 hard-constraint violations in the top 20, JD Fit band accuracy of 9/10+ | evals/REPORT.md |
 | Speed | First feed under 60 s from upload; feed p95 under 2 s for Stages 1 and 2 | P5 walkthrough, evals |
 | Reliability | The public URL re-syncs within 10 min of a tunnel restart | P7 log |
-| After launch (tracked, no target) | Conversion from guest upload to a saved job; share of saves from the top 10 | App counters (no third-party analytics) |
+| After launch (tracked, no target) | Conversion from guest upload to a saved job; share of saves from the top 10 | App counters and PostHog product analytics (DR-027) |
 
 ## 7. Risks and mitigations
 | Risk | Likelihood / impact | Mitigation |

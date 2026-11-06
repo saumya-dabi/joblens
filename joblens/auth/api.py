@@ -227,6 +227,8 @@ def _track_signed_in(
 ) -> None:
     """`signed_in` under the account's `u_` id. No $identify / alias is ever sent: the guest session is followed
     only through `prev_guest`. The email decides the internal flag and is never sent itself."""
+    if not analytics.enabled():
+        return  # analytics off: no id or user_info reads (I5)
     try:
         conn = request.app.state.db
         did = _user_analytics_id(conn, uid)
@@ -478,7 +480,7 @@ async def callback(
         await run_in_threadpool(_restore_before_sign_in, request.app.state, settings, p.id, ident.subject)
 
     old_token = request.cookies.get(COOKIE)
-    prev_guest = _guest_before_sign_in(conn, old_token)
+    prev_guest = analytics.lazy(lambda: _guest_before_sign_in(conn, old_token))  # analytics only (I5)
     try:
         uid, sid_token, info = store.sign_in(conn, ident, old_token)
     except store.UnlinkedIdentity:  # its owner removed it (RA4-I1): no email linking, no user, no session
@@ -522,7 +524,7 @@ async def callback(
 @router.post("/auth/logout")
 def logout(request: Request, next: str | None = None) -> Response:
     conn = request.app.state.db
-    uid = store.session_user(conn, request.cookies.get(COOKIE))
+    uid = analytics.lazy(lambda: store.session_user(conn, request.cookies.get(COOKIE)))  # analytics only (I5)
     ended = store.sign_out(conn, request.cookies.get(COOKIE))
     if ended and uid is not None:
         analytics.track("signed_out", request=request, distinct_id=_user_analytics_id(conn, uid))
@@ -641,7 +643,10 @@ async def delete_signed_in_user(request: Request, uid: int) -> dict[str, int]:
     revoked = await run_in_threadpool(tokens.revoke_google_token, token) if token else False
     did = _user_analytics_id(conn, uid)
     if did is not None:
-        deletions.queue(conn, did)
+        try:
+            deletions.queue(conn, did)
+        except Exception:  # noqa: BLE001 - analytics never blocks the user's own deletion (spec 3, 5.1)
+            log.error("analytics deletion not queued", exc_info=True)
     deleted = store.delete_user_data(conn, uid)
     deleted["google_revoked"] = int(revoked)
     log.info("user deleted", extra={"user_id": uid, "google_revoked": revoked})
