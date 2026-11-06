@@ -73,3 +73,49 @@ gunzip -c restore-joblens.db.gz > restore-joblens.db && sha256sum restore-joblen
 sqlite3 restore-joblens.db 'PRAGMA quick_check'
 # then move it over shared/data/joblens.db (remove the old -wal/-shm) and untar vectors.tar.gz into shared/data/
 ```
+
+## Alerts inbox
+
+Users forward their job-alert mail to a personal address `<10 random chars>@alerts.joblens.club`. The mail goes
+SES receiving (ap-south-1) -> S3 `joblens-inbound-788575282739/incoming/` -> the poller on EC2, which parses it and
+deletes the object. Raw mail never reaches the DB or the logs; the bucket's 1-day lifecycle is the backstop.
+
+| | |
+|---|---|
+| Script | `deploy/aws/inbound.py` (idempotent, AWS CLI profile `joblens` = user `joblens-deployer`, region `ap-south-1`) |
+| Bucket | `joblens-inbound-788575282739`: public access blocked, ObjectOwnership `BucketOwnerEnforced`, SSE-S3, lifecycle: `incoming/` expires after 1 day. Bucket policy: only `ses.amazonaws.com` may `s3:PutObject` on `incoming/*`, with `aws:SourceAccount` = 788575282739 and `aws:SourceArn` = this account's receipt rule `joblens-alerts` |
+| SES identity | `alerts.joblens.club`, BYODKIM selector `jl1`. Key pair in `~/.hermes/secrets/joblens-inbound/` (`dkim-private-pkcs1.pem` private, 0600; `dkim-txt-value.txt` public DNS value) |
+| Receipt rule | `joblens-alerts`: recipients `alerts.joblens.club`, enabled, spam/virus scan on, TLS optional, action S3 to the bucket, prefix `incoming/`. It goes into the active rule set if there is one (only one can be active per region; another project's rules keep working), else into a new rule set `joblens-inbound` that is then made active |
+| IAM | not touched by the script. Done once with the owner's root session (2026-11-06): inline `joblens-alerts-inbox-setup` on user `joblens-deployer` (SES receipt rules + identities in ap-south-1, `s3:*` on this bucket only) and inline `joblens-alerts-inbox` on role `joblens-ec2-role` (`s3:ListBucket` with `s3:prefix` like `incoming/*`, `s3:GetObject` + `s3:DeleteObject` on `incoming/*`; `ec2_role_policy()` in the script is the reference) |
+| App | `JOBLENS_INBOUND_BUCKET` (default the bucket above), credentials from the instance role. App code never creates AWS resources |
+
+```bash
+python3 deploy/aws/inbound.py --dry-run   # read-only calls; prints every change it would make (key shown as <private key>)
+python3 deploy/aws/inbound.py             # apply: bucket + settings + policy, then identity, then rule (+ activate)
+python3 deploy/aws/inbound.py --check     # one line per piece; exit 0 only when every line is ok
+```
+
+Order matters: the bucket and its policy are written before the receipt rule because SES test-writes to the bucket
+when the rule is saved (the script retries for about a minute while the policy propagates). The DKIM private key goes
+to the CLI through a 0600 temp file (`--cli-input-json`) that is deleted right after; it is never printed and an AWS
+error that echoes it is redacted.
+
+`--check` lines: `bucket`, `public block`, `ownership`, `encryption`, `lifecycle`, `policy`, `identity` (verified +
+DKIM `SUCCESS`, origin `EXTERNAL`), `rule set` (active set + rule matches), `ec2 role policy` (`unknown` when the
+deployer may not read IAM: that is not a failure), `mx`, `dkim txt`. DNS is asked of 8.8.8.8.
+
+### DNS at GoDaddy (by hand; there is no GoDaddy API key)
+
+| Type | Host | Value |
+|---|---|---|
+| MX | `alerts` | `10 inbound-smtp.ap-south-1.amazonaws.com` |
+| TXT | `jl1._domainkey.alerts` | `v=DKIM1; k=rsa; ` + the contents of `dkim-txt-value.txt` (starts `p=`) |
+
+The apex `joblens.club` MX (Google Workspace) is untouched. SES marks the identity verified once it finds the DKIM TXT
+record (can take up to 72 hours, usually minutes). `--check` shows `mx` and `dkim txt` red until the records resolve.
+
+### Turning it off
+
+Disable the rule (`aws --profile joblens --region ap-south-1 ses describe-receipt-rule ...` then `update-receipt-rule`
+with `"Enabled": false`) or turn the app flag `JOBLENS_ALERTS_INBOX` off. Mail already in `incoming/` expires within a
+day.
