@@ -200,15 +200,18 @@ def sync_user(conn: sqlite3.Connection, settings: Settings, user_id: int) -> tup
 def _run(open_conn: OpenConn, settings: Settings, user_id: int, run_id: int) -> None:
     conn, close = open_conn()
     seen = new = 0
+    status = "error"
     try:
         fetched, seen, new = sync_user(conn, settings, user_id)
         finish_sync_run(conn, run_id, seen, new)
+        status = "ok"
         log.info(
             "gmail sync done",
             extra={"user_id": user_id, "run_id": run_id, "messages": fetched, "seen": seen, "new": new},
         )
     except SyncError as exc:
         finish_sync_run(conn, run_id, seen, new, error=str(exc))
+        status = "connect_google" if str(exc) == "connect_google" else "error"
         log.info("gmail sync failed", extra={"user_id": user_id, "run_id": run_id, "error": str(exc)})
     except Exception as exc:
         log.exception("gmail sync crashed", extra={"user_id": user_id, "run_id": run_id})
@@ -217,5 +220,23 @@ def _run(open_conn: OpenConn, settings: Settings, user_id: int, run_id: int) -> 
         except Exception:  # pragma: no cover - best effort
             log.exception("gmail sync could not record its failure")
     finally:
+        _track_finished(conn, user_id, status, seen, new)
         if close:
             conn.close()
+
+
+def _track_finished(conn: sqlite3.Connection, user_id: int, status: str, seen: int, new: int) -> None:
+    """`gmail_sync_finished` (spec 6.1), a background event under the account's `u_` id."""
+    from joblens import analytics
+    from joblens.analytics import identity
+
+    try:
+        row = conn.execute("SELECT uid FROM users WHERE id = ?", (user_id,)).fetchone()
+        if not row or not row[0]:
+            return
+        with analytics.bind(identity.user_id(row[0])):
+            analytics.track(
+                "gmail_sync_finished", props={"status": status, "items_seen": seen, "items_new": new}
+            )
+    except Exception:  # noqa: BLE001 - analytics never breaks a sync
+        log.debug("gmail_sync_finished event failed", exc_info=True)

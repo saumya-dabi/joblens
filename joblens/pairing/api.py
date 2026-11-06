@@ -36,6 +36,7 @@ from fastapi.responses import JSONResponse, Response
 from fastapi.routing import APIRoute
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
+from joblens import analytics
 from joblens.ingest.models import RawJob
 from joblens.pairing import store
 from joblens.profile.store import now_utc
@@ -199,7 +200,30 @@ def ext_pair(body: PairBody, request: Request) -> JSONResponse:
         )
     token, expires_at = result
     log.info("extension paired", extra={"expires_at": expires_at})
+    if analytics.enabled():
+        try:
+            info = store.token_owner(request.app.state.db, token)
+        except Exception:  # noqa: BLE001 - analytics never breaks pairing
+            info = None
+        analytics.track("extension_paired", request=request, distinct_id=_analytics_id(request, info))
     return JSONResponse({"token": token, "expires_at": expires_at}, status_code=201)
+
+
+def _analytics_id(request: Request, info: store.TokenInfo | None) -> str | None:
+    """The extension sends no cookie: its events belong to the pairing token's owner (`u_` or the guest's `g_`)."""
+    if info is None:
+        return None
+    from joblens.analytics import identity
+
+    try:
+        conn = request.app.state.db
+        if info.owner.user_id is not None:
+            row = conn.execute("SELECT uid FROM users WHERE id = ?", (info.owner.user_id,)).fetchone()
+            return identity.user_id(row[0]) if row and row[0] else None
+        return identity.guest_id(info.owner.session_id) if info.owner.session_id else None
+    except Exception:  # noqa: BLE001 - analytics never breaks the extension's calls
+        log.debug("extension analytics id failed", exc_info=True)
+        return None
 
 
 @ext.delete("/pair")
@@ -327,6 +351,12 @@ def ext_jobs(batch: ExtBatch, request: Request) -> dict[str, Any]:
         finish_sync_run(conn, run_id, seen, added, error)
     log.info(
         "extension batch", extra={"platform": batch.platform, "seen": seen, "added": added, "linked": linked}
+    )
+    analytics.track(
+        "extension_jobs_received",
+        request=request,
+        distinct_id=_analytics_id(request, info),
+        props={"platform": batch.platform, "seen": seen, "added": added},
     )
     return {"seen": seen, "added": added, "linked_public": linked, "skipped": skipped}
 

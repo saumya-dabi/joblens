@@ -30,6 +30,7 @@ from fastapi import APIRouter, Depends, Request
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel, Field, ValidationError
 
+from joblens import analytics
 from joblens.alerts.parse import job_ref, platform_for_host, unwrap_url
 from joblens.ingest.models import RawJob
 from joblens.ingest.normalize import canonical_url
@@ -201,8 +202,10 @@ def _paste_sync(request: Request, owner, body: PasteBody, fetcher: SafeFetcher) 
         raw, method, _route = resolve_job(url, fetcher, deadline=t0 + BUDGET_S, conn=request.app.state.db)
     except PasteError as exc:
         log.info("paste refused", extra={"code": exc.code})
+        analytics.track("link_pasted", request=request, props={"outcome": exc.code})
         return _err(422, exc.code, exc.detail)
     if not (raw.title or "").strip() or not (raw.company_name or "").strip():
+        analytics.track("link_pasted", request=request, props={"outcome": "no_job_found"})
         return _err(422, "no_job_found", "The page has no job title or company.")
     platform = method if method not in ("jsonld", "opengraph", "index") else "web"
     if method == "index":
@@ -223,6 +226,8 @@ def _paste_sync(request: Request, owner, body: PasteBody, fetcher: SafeFetcher) 
             match = _match(request, owner, body.profile_id, res.job_id)
         except Exception:
             log.exception("paste match failed")
+    outcome = "linked" if res.public else "added" if res.created else "existing"
+    analytics.track("link_pasted", request=request, props={"outcome": outcome, "public": bool(res.public)})
     return JSONResponse(
         {
             "job_id": res.job_id,
