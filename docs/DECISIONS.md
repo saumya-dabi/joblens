@@ -607,8 +607,9 @@ across two providers.
   - Receipt rule `joblens-alerts` (spam and virus scan) -> `s3://joblens-inbound-788575282739/incoming/`, with a
     1-day lifecycle.
   - `joblens-alertsinbox.timer` runs `joblens alerts poll-inbox` on EC2 every minute. It reads each object, runs
-    `inbound.process_message`, then deletes the object.
-  - Jobs enter through `add_user_job(via="email")`.
+    `inbound.process_message`, then deletes the object (unless the answer is `retry`, see below).
+  - Jobs enter through `add_user_job_in_tx(via="email")`, inside one transaction per message. They carry the Gmail
+    alert badge ("From your <platform> alert"; source `user_email` reads "Your alerts").
   - The whole feature is behind `JOBLENS_ALERTS_INBOX` (default off). App code never creates AWS resources;
     `deploy/aws/inbound.py` does, idempotently.
 - **Address.** `<10 random chars>@alerts.joblens.club` from `secrets.choice` (no l/o/0/1, about 50 bits). The address
@@ -624,21 +625,39 @@ Rulings (ledger, 2026-11-06):
 - **DKIM pass required.** Job mail needs SES's DKIM pass for the From domain (or a parent of it), and the From domain
   must be a known alert sender. SPF never counts for an alert. A sender without DKIM is dropped as `not_an_alert`.
 - **SES's own block only.** Only headers in SES's prepended block (above the topmost `X-SES-RECEIPT`) are trusted.
-  SES's `Authentication-Results` is read raw, and any encoded word or quoting in it voids the pass.
+  The block must use one line ending throughout (all CRLF, or all LF with no CR); otherwise there is none. SES's
+  `Authentication-Results` is read raw. All of its results are void unless it has exactly one `spf=` and one `dkim=`
+  clause and a clean HELO (one hostname or an IP literal), with no encoded word or quoting.
+- **Recipient.** The inbox is picked by SES's own `Received ... for <addr>`, and only the part after
+  `by inbound-smtp...` counts. `X-Forwarded-To`, `Delivered-To`, `To` and `Cc` are a fallback only when SES's block
+  has no such line.
 - **Forwarding stamp.** The stamp must come from Gmail's `+caf_=` envelope sender with SES `spf=pass` for that exact
-  sender. It must equal the mailbox the user confirmed. `X-Forwarded-For` is never used. If real SES objects use
-  another header shape, every mail fails closed; that would show in the live check.
+  sender, equal to SES's `Return-Path`. Two shapes are accepted: `spf=pass ... smtp.mailfrom=<sender>`, or AWS's
+  `spf=pass client-ip=<ip>; envelope-from=<sender>; helo=<host>`. It must equal the mailbox the user confirmed.
+  `X-Forwarded-For` is never used. If real SES objects use another header shape, every mail fails closed; that would
+  show in the live check.
 - **Confirmation.** The card shows Gmail's code and Google's confirmation link (https only, decrypted only for the
   owner), plus an "I've confirmed it" button that names the mailbox the card showed. JobLens never opens the link
   itself, so the user stays the one who approves forwarding of their own mail.
 - **Turn on after turn off gives a new address.** A forgotten Gmail filter can never feed the feed again.
 - **No bounces.** Mail to an unknown or turned-off address is deleted unread. Nothing is sent from JobLens.
 - **Signed-in users only.** Guests get 401 on every route; guests keep the manual import.
-- **Transient errors keep the mail.** A database lock or an S3 read error leaves the object for the next run. One that
-  is more than 6 hours old is dropped and counted.
+- **Database errors keep the mail.** An S3 read error, or a `sqlite3.OperationalError` / `DatabaseError` (not an
+  `IntegrityError`) that `process_message` answers with status `retry`, leaves the object for the next run. It is
+  retried every minute and dropped (counted as `errors_dropped`) once it is more than 6 hours old. Any other
+  exception rejects the mail as `error` and deletes it, so a poison message is not retried. The day's quota is taken
+  inside the jobs transaction, so a retry never uses quota. The poller's JSON line has `ok` false when the run failed
+  or left any object behind.
 - **Gmail auto-forwarding only in v1.** Outlook or Yahoo rules and a hand-clicked Forward re-send the alert as the user,
   so its original DKIM no longer proves the sender.
 - **Limits.** 200 messages per inbox per UTC day. On the web routes, 30 POST or DELETE requests per hour per client.
+- **Going live.** `JOBLENS_ALERTS_INBOX=1` in `~/.hermes/.env`, `python -m joblens.ops.envpush` (the flag is on the
+  EC2 allow-list, pushed only when set; the domain and bucket keep their code defaults), then
+  `sudo systemctl enable --now joblens-alertsinbox.timer` on EC2.
+- **Follow-ups, not built in v1** ([user-sync.md section 4](user-sync.md#follow-ups-not-built-in-v1)): the spec's
+  7-day expiry of the pending link (today cleared on confirm or turn off only; shown only to its owner), the spec 6.4
+  alarm (no mail for 7 days, 3 failed runs), stuck `retry` objects delaying newer mail when more than `--max` (200)
+  are stuck, the duplicated `#gmail-tool` markup and the double `alerts_inbox_created` event.
 
 **Consequences.**
 - Users get alert jobs without any Google consent screen. Setup takes three Gmail steps on a computer (add the

@@ -307,9 +307,14 @@ The whole feature is behind `JOBLENS_ALERTS_INBOX` (default off, blank = off). W
    ship step enables it. One run:
    - lists `incoming/` oldest first, up to `--max` objects;
    - deletes any object over 2 MB unread;
-   - reads each other object and takes its recipient from SES's own `Received ... for <addr>` line;
+   - reads each other object and takes its recipient from SES's own `Received` line, the one in SES's block (see
+     the trust model). Only the `for <addr>` after `by inbound-smtp.<region>.amazonaws.com` counts, so text the
+     sending server put earlier in that line (its HELO name) never picks the inbox. Only when SES's block has no
+     such line does it fall back to `X-Forwarded-To`, `Delivered-To`, `To` and `Cc`, in that order. Only an exact
+     match of the alerts domain counts;
    - hands the message to `inbound.process_message`;
-   - deletes the object, whether its mail was used or rejected.
+   - deletes the object, whether its mail was used or rejected. The exception is a `retry` answer (see step 4):
+     that object stays for the next run.
 4. **`process_message` decides.** Its checks run in order, and the first that fails names the reason:
 
    | # | Reason | What fails the check |
@@ -318,21 +323,29 @@ The whole feature is behind `JOBLENS_ALERTS_INBOX` (default off, blank = off). W
    | 2 | `unknown_recipient` | No live inbox matches the recipient (unknown, malformed or turned off). |
    | 3 | `ses_verdict` | SES's spam or virus verdict is missing, or is not PASS or GRAY. |
    | 4 | `bad_message` | The mail has no single From address, or no text part. |
-   | 5 | (confirmation step) | Mail from Gmail's confirmation sender. |
+   | 5 | (confirmation step) | Mail from Gmail's confirmation sender. It is rejected as `already_confirmed` when the inbox already has a confirmed mailbox, as `bad_confirmation` when the subject is not Gmail's `(#<digits>) Gmail Forwarding Confirmation - Receive Mail from <address>`, and as `not_an_alert` when it lacks SES's DKIM pass for google.com. |
    | 6 | `not_confirmed` | The inbox has no confirmed mailbox yet. |
    | 7 | `not_confirmed_mailbox` | The forwarding stamp is missing or names a different mailbox. |
    | 8 | `not_an_alert` | DKIM did not pass for the From domain, or the sender is not a known alert sender. |
    | 9 | `over_quota` | The inbox has already taken 200 messages today (UTC). |
    | 10 | `no_jobs` | The parser found no jobs for the signed sender's platform. |
+   | - | `error` | Anything unexpected that is not a database failure, such as a value the job normaliser rejects or an `IntegrityError`. The object is deleted and counted, so a poison message is not retried every minute. |
+
+   Besides `jobs`, `confirmation` and `rejected`, `process_message` can answer `retry` (reason `error`). It does so
+   when the database failed rather than the message: a `sqlite3.OperationalError` or `sqlite3.DatabaseError` (such
+   as "database is locked"), but never an `IntegrityError`, before or inside the jobs transaction. The poller keeps
+   that object, as it does after a failed read (see Quotas and limits).
 
    Step 5 handles mail from `forwarding-noreply@google.com` with a DKIM pass for google.com. Its code, its
    `https://mail-settings.google.com/mail/vf-...` link (Fernet-encrypted) and the mailbox that asked are stored as
    pending. A newer request replaces an older one, and a mailbox that is already confirmed is never overwritten.
 5. **The jobs are stored.** If every check passes, one transaction re-reads the inbox (it must still be live and have
-   the same confirmed mailbox). It then adds each job that has a title and a company with
-   `add_user_job(via="email")`, writes one `sync_runs` row (via `email`) and updates the inbox counters
-   (`last_mail_at`, `last_platform`, `last_seen`, `last_new`). The same message processed twice adds nothing the
-   second time.
+   the same confirmed mailbox) and takes one message of the day's quota (`over_quota` if another run took the last
+   one). The quota is taken inside this transaction, so a message that comes back `retry` never uses quota. The
+   transaction then adds each job that has a title and a company with `add_user_job_in_tx(via="email")`, writes one
+   `sync_runs` row (via `email`) and updates the inbox counters (`last_mail_at`, `last_platform`, `last_seen`,
+   `last_new`). The same message processed twice adds nothing the second time. In the feed these jobs carry the same
+   badge as Gmail alerts, "From your <platform> alert", and their source reads "Your alerts".
 6. **The user confirms.** The card polls `GET /api/alerts/inbox` every 10 s for up to 10 minutes while it waits for
    the confirmation. It then shows:
    - the code;
@@ -347,18 +360,27 @@ The whole feature is behind `JOBLENS_ALERTS_INBOX` (default off, blank = off). W
 
 Only mail that passes all of these checks adds jobs:
 - **SES's own headers.** Only headers in the block SES prepends, above the topmost `X-SES-RECEIPT`, count:
-  `Return-Path`, SES's `Received`, its `Authentication-Results` and the spam and virus verdicts. Anything the sender
-  wrote lower down, including a fake `Authentication-Results` naming amazonses.com, is ignored. SES's
-  `Authentication-Results` is read raw, without RFC 2047 decoding. It echoes the envelope sender the sending server
-  chose, so any encoded word, quote, backslash or unbalanced comment in it means there is no pass at all.
+  `Return-Path`, SES's `Received`, its `Authentication-Results` and the spam and virus verdicts. The block must start
+  with `Return-Path`, hold SES's `Received` and use one line ending throughout (all CRLF, or all LF with no CR). A
+  bare CR or LF, or a mix, means there is no block at all. Anything the sender wrote lower down, including a fake
+  `Authentication-Results` naming amazonses.com, is ignored. SES's `Authentication-Results` is read raw, without
+  RFC 2047 decoding. It echoes values the sending server chose (the envelope sender and the HELO name), so all of
+  its results (DKIM pass and stamp) are void unless:
+  - it has exactly one `spf=` clause and exactly one `dkim=` clause;
+  - every `helo=` / `smtp.helo=` value is one clean hostname or an IP literal `[...]`;
+  - it holds no encoded word, quote, backslash or unbalanced comment.
 - **DKIM pass for the From domain.** The From domain (or a parent of it) needs SES's `dkim=pass` and must be a known
   alert sender (`parse.platform_for_host`). SPF never counts for an alert: forwarding breaks SPF anyway, and SPF says
   nothing about who wrote the mail.
 - **Gmail's forwarding stamp.** Gmail's auto-forward sets the envelope sender to `<user>+caf_=<...>@<domain>`, and
   this becomes the stamp `user@domain`. It counts only when SES's own header reports `spf=pass` for that exact sender
-  and it matches SES's `Return-Path`. It must also equal the inbox's confirmed mailbox (case-insensitive; Gmail's dots
-  are not normalised). `X-Forwarded-For` is a plain header and is never used. A replayed genuine LinkedIn alert sent
-  from any other server therefore fails as `not_confirmed_mailbox`.
+  and it matches SES's `Return-Path`. Two shapes of that header are accepted:
+  - `spf=pass ... smtp.mailfrom=<sender>`;
+  - AWS's documented shape, `spf=pass client-ip=<ip>; envelope-from=<sender>; helo=<host>`.
+
+  The stamp must also equal the inbox's confirmed mailbox (case-insensitive; Gmail's dots are not normalised).
+  `X-Forwarded-For` is a plain header and is never used. A replayed genuine LinkedIn alert sent from any other server
+  therefore fails as `not_confirmed_mailbox`.
 - **Confirmation first.** No job mail is accepted before the user confirms a mailbox. The address alone is not
   enough.
 
@@ -370,8 +392,10 @@ user, so the original DKIM signature no longer proves who sent it.
 - 200 messages per inbox per UTC day (`inbox.DAILY_LIMIT`). Mail beyond that is deleted, and one warning is logged
   per inbox per day and run.
 - Objects over 2 MB are deleted unread.
-- An object the poller cannot read stays for the next run. Once it is more than 6 hours old it is dropped and counted
-  as `errors_dropped`. Transient errors such as a locked database also keep the object, so the alert is retried.
+- An object the poller cannot read stays for the next run, and so does one that `process_message` answers `retry`
+  (a database failure, see step 4). Either is retried every minute. Once it is more than 6 hours old (S3's
+  LastModified) and fails again, it is dropped and counted as `errors_dropped`. Any other exception rejects the
+  mail as `error`, and the object is deleted.
 - The web routes allow 30 POST or DELETE requests per hour per client on `/api/alerts/inbox(/confirmed)`
   (`security.LIMITS`, "alerts_inbox"). Every Turn off followed by Turn on creates a new address row.
 - No bounces. Mail to an unknown or turned-off address is accepted by SES and deleted unread. This is why the card
@@ -400,13 +424,32 @@ user, so the original DKIM signature no longer proves who sent it.
 - `joblens alerts poll-inbox --dry-run` only lists `incoming/`. It reads, processes and deletes nothing, and prints the
   count. Without `--dry-run` it does one real run. Either way it prints one JSON line and appends it to
   `logs/alertsinbox.jsonl`. The line has counts only (listed, processed, jobs, confirmations, rejected_by_reason,
-  errors, errors_dropped), never an S3 key or an address. `ok` is false when the run failed.
+  errors, errors_dropped), never an S3 key or an address. `ok` is false when the run failed or left any object
+  behind (`errors` > 0). The exit code is 1 only when the run itself failed; that line's `error` field holds the
+  exception type only.
 - `python3 deploy/aws/inbound.py --check` prints one line per piece: the bucket and its policy, the lifecycle, the
   SES identity and its DKIM status, the receipt rule, the active rule set, MX and the `jl1._domainkey` TXT record. It
   exits 0 only when all of them are ok. Without flags the script applies the setup idempotently (profile `joblens`,
   ap-south-1). `--dry-run` shows what it would change.
 - The EC2 instance role (`joblens-ec2-role`, inline policy `joblens-alerts-inbox`) may only list, read and delete
   under `incoming/`. App code never creates AWS resources.
-- Going live: set `JOBLENS_ALERTS_INBOX=1`, then
-  `sudo systemctl enable --now joblens-alertsinbox.timer`. Turning the flag off again stops the poller and hides the
-  card. Mail that arrives meanwhile expires in S3 after a day.
+- Going live:
+  1. Add `JOBLENS_ALERTS_INBOX=1` to `~/.hermes/.env` on the Oracle VM.
+  2. Run `python -m joblens.ops.envpush`. The flag is on envpush's EC2 allow-list and is pushed only when the secrets
+     file sets it. `JOBLENS_ALERTS_DOMAIN` and `JOBLENS_INBOUND_BUCKET` are not pushed: their code defaults are the
+     production values.
+  3. On EC2, run `sudo systemctl enable --now joblens-alertsinbox.timer`.
+
+  To turn it off again, remove the flag (or set it to 0) and push. That stops the poller and hides the card. Mail
+  that arrives meanwhile expires in S3 after a day.
+
+### Follow-ups (not built in v1)
+
+- **7-day expiry of the pending link.** The spec expires `pending_url_enc` after 7 days. Today it is cleared only on
+  confirm and on turn off. The link is shown only to the address's owner.
+- **The spec 6.4 alarm.** Nothing alerts when no mail arrives for 7 days or after 3 failed runs. The first live mail
+  is watched by hand.
+- **Stuck `retry` objects.** A run takes the oldest `--max` (200) objects. If more than that are stuck as `retry`,
+  newer mail waits until the stuck ones are dropped after 6 hours.
+- **/connect.** The `#gmail-tool` markup is duplicated in the template (once per branch). Two concurrent first
+  Turn on requests can both send `alerts_inbox_created`, so the event can count twice.
