@@ -52,6 +52,8 @@ import html
 import logging
 import re
 import sqlite3
+from collections.abc import Iterator
+from contextlib import contextmanager
 from dataclasses import dataclass
 from datetime import UTC, datetime
 from email.message import EmailMessage
@@ -86,7 +88,7 @@ _quota_warned: set[tuple[str, int, str]] = set()
 
 @dataclass(frozen=True)
 class Outcome:
-    status: str  # "jobs" | "confirmation" | "rejected"
+    status: str  # "jobs" | "confirmation" | "rejected" | "retry"
     reason: str | None
     inbox_id: int | None
     platform: str | None
@@ -98,20 +100,51 @@ def _rejected(reason: str, box: inbox_store.Inbox | None) -> Outcome:
     return Outcome("rejected", reason, box.id if box else None, None, 0, 0)
 
 
+class _Transient(Exception):
+    """An exception raised inside one of our DB transactions: the database's trouble, not the message's."""
+
+    def __init__(self, cause: BaseException) -> None:
+        super().__init__(type(cause).__name__)
+        self.cause = cause
+
+
+@contextmanager
+def _tx(conn: sqlite3.Connection) -> Iterator[sqlite3.Connection]:
+    """db.transaction, with anything raised inside it (rolled back) re-raised as _Transient: "retry", never a
+    rejection the poller would delete the object for."""
+    try:
+        with transaction(conn):
+            yield conn
+    except _Transient:
+        raise
+    except Exception as exc:  # noqa: BLE001 - classified by process_message
+        raise _Transient(exc) from exc
+
+
 # -- public entry point ---------------------------------------------------------------------------------------------
 
 
 def process_message(
     conn: sqlite3.Connection, settings: Settings, raw: bytes, recipients: list[str], now: datetime
 ) -> Outcome:
-    """Process one SES object. Never raises: bad input and unexpected failures come back as status "rejected"."""
+    """Process one SES object. Never raises: bad input and unexpected failures come back as status "rejected"
+    (reason "error"); a failure of the database rather than of the message (sqlite3.OperationalError such as
+    "database is locked" anywhere, or anything raised inside one of our transactions) comes back as status "retry"
+    (reason "error"), which the poller treats like a failed read: the object stays for the next run."""
     state: dict[str, inbox_store.Inbox | None] = {"box": None}
     try:
         out = _process(conn, settings, raw, recipients, now, state)
     except Exception as exc:  # noqa: BLE001 - one bad object must never stop the poller
         box = state["box"]
-        log.warning("alerts_inbound_error inbox_id=%s error=%s", box.id if box else None, type(exc).__name__)
-        out = _rejected("error", box)
+        transient = isinstance(exc, (_Transient, sqlite3.OperationalError))
+        name = type(exc.cause if isinstance(exc, _Transient) else exc).__name__
+        log.warning(
+            "alerts_inbound_error inbox_id=%s error=%s retry=%s", box.id if box else None, name, transient
+        )
+        if transient:
+            out = Outcome("retry", "error", box.id if box else None, None, 0, 0)
+        else:
+            out = _rejected("error", box)
     box = state["box"]
     log.info(
         "alerts_inbound inbox_id=%s status=%s reason=%s platform=%s seen=%s new=%s",
@@ -163,11 +196,14 @@ def _process(
     platform = platform_for_host(sender_domain)
     if platform is None or not dkim_pass(msg, sender_domain):
         return _rejected("not_an_alert", box)
-    if not _take_quota(conn, box, now):
+    day = _day(now)
+    if not _quota_left(conn, box, day):  # a read: the quota is taken in the transaction below, so a retry takes none
+        _warn_quota(conn, box, day)
         return _rejected("over_quota", box)
 
     parsed = parse_alert_email(raw)
     if parsed.platform != platform or not parsed.jobs:
+        inbox_store.take_quota(conn, box.id, day)  # an authenticated message counts against the quota, jobs or not
         return _rejected("no_jobs", box)
     seen = len(parsed.jobs)
     jobs = []
@@ -178,13 +214,16 @@ def _process(
             jobs.append((job, job.external_id.split(":", 1)[-1]))  # before add_user_job rewrites external_id
     owner = Owner(user_id=box.user_id)
     new = 0
-    with transaction(conn):
+    over = False
+    with _tx(conn):
         live = conn.execute(
             "SELECT user_id, confirmed_from FROM alert_inboxes WHERE id = ? AND disabled_at IS NULL",
             (box.id,),
         ).fetchone()
         if live is None or live[0] != box.user_id or live[1] != box.confirmed_from:
             gone = True
+        elif not inbox_store.take_quota(conn, box.id, day):  # another run took the last one meanwhile
+            gone, over = False, True
         else:
             gone = False
             for job, ext in jobs:
@@ -195,6 +234,9 @@ def _process(
     if gone:
         state["box"] = None  # the user and their inbox are gone: nobody to count the drop for
         return _rejected("unknown_recipient", None)
+    if over:
+        _warn_quota(conn, box, day)
+        return _rejected("over_quota", box)
     return Outcome("jobs", None, box.id, platform, seen, new)
 
 
@@ -560,7 +602,7 @@ def _confirmation(
         if found:
             link = found.group(0)
             break
-    with transaction(conn):
+    with _tx(conn):
         still = conn.execute(
             "SELECT confirmed_from FROM alert_inboxes WHERE id = ? AND disabled_at IS NULL", (box.id,)
         ).fetchone()
@@ -580,10 +622,18 @@ def _confirmation(
 # -- quota -----------------------------------------------------------------------------------------------------------
 
 
-def _take_quota(conn: sqlite3.Connection, box: inbox_store.Inbox, now: datetime) -> bool:
-    day = (now if now.tzinfo else now.replace(tzinfo=UTC)).astimezone(UTC).strftime("%Y-%m-%d")
-    if inbox_store.take_quota(conn, box.id, day):
-        return True
+def _day(now: datetime) -> str:
+    return (now if now.tzinfo else now.replace(tzinfo=UTC)).astimezone(UTC).strftime("%Y-%m-%d")
+
+
+def _quota_left(conn: sqlite3.Connection, box: inbox_store.Inbox, day: str) -> bool:
+    """True while the inbox has taken fewer than inbox.DAILY_LIMIT messages on `day` (UTC). Only reads: the count
+    goes up with the jobs (or the no_jobs drop), so a message that comes back "retry" never uses quota."""
+    row = conn.execute("SELECT day, day_count FROM alert_inboxes WHERE id = ?", (box.id,)).fetchone()
+    return row is not None and (row[0] != day or int(row[1] or 0) < inbox_store.DAILY_LIMIT)
+
+
+def _warn_quota(conn: sqlite3.Connection, box: inbox_store.Inbox, day: str) -> None:
     db = str(conn.execute("PRAGMA database_list").fetchone()[2] or "")
     key = (db, box.id, day)
     if key not in _quota_warned:
@@ -593,7 +643,6 @@ def _take_quota(conn: sqlite3.Connection, box: inbox_store.Inbox, now: datetime)
         log.warning(
             "alerts_inbound_over_quota inbox_id=%s day=%s limit=%s", box.id, day, inbox_store.DAILY_LIMIT
         )
-    return False
 
 
 # -- analytics -------------------------------------------------------------------------------------------------------

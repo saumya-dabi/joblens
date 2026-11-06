@@ -454,7 +454,8 @@ def test_failure_while_writing_rolls_the_whole_message_back(conn, settings, monk
 
     monkeypatch.setattr(inbound, "add_user_job_in_tx", flaky)
     out = _process(conn, settings, eml("linkedin_forwarded"))
-    _rejected(out, "error")
+    # fix round 2, ruling 4: a database failure is not the message's fault: "retry", so the poller keeps the object
+    assert (out.status, out.reason, out.new) == ("retry", "error", 0)
     assert _user_jobs(conn, uid) == [] and _sync_runs(conn, uid) == []
     assert conn.execute("SELECT COUNT(*) FROM jobs WHERE owner_user_id = ?", (uid,)).fetchone()[0] == 0
     assert _row(conn, box_id)["last_mail_at"] is None
@@ -462,6 +463,55 @@ def test_failure_while_writing_rolls_the_whole_message_back(conn, settings, monk
     # the poller retries the object later and it goes through
     monkeypatch.setattr(inbound, "add_user_job_in_tx", real)
     assert _process(conn, settings, eml("linkedin_forwarded")).new == 4
+
+
+@pytest.mark.parametrize(
+    "exc",
+    [sqlite3.OperationalError("database is locked"), RuntimeError("anything inside the transaction")],
+    ids=["locked", "unexpected"],
+)
+def test_a_failure_inside_the_transaction_is_retry_not_rejected(conn, settings, monkeypatch, caplog, ph_events, exc):
+    uid, box_id = _inbox(conn, settings)
+
+    def boom(*_a, **_k):
+        raise exc
+
+    monkeypatch.setattr(inbound, "record_sync_run_in_tx", boom)
+    caplog.set_level(logging.DEBUG)
+    out = _process(conn, settings, eml("linkedin_forwarded"))
+    assert out == inbound.Outcome("retry", "error", box_id, None, 0, 0)
+    assert _user_jobs(conn, uid) == []
+    assert type(exc).__name__ in caplog.text and str(exc) not in caplog.text
+    assert ph_events.by("alerts_inbox_rejected") == []  # not a rejection: nothing to count yet
+    # the retry took no quota: the message that finally goes through counts once
+    assert _row(conn, box_id)["day_count"] == 0
+    monkeypatch.undo()
+    assert _process(conn, settings, eml("linkedin_forwarded")).new == 4
+    assert _row(conn, box_id)["day_count"] == 1
+
+
+def test_a_locked_database_anywhere_is_retry(conn, settings, monkeypatch):
+    _, box_id = _inbox(conn, settings)
+
+    def locked(*_a, **_k):
+        raise sqlite3.OperationalError("database is locked")
+
+    monkeypatch.setattr(inbound.inbox_store, "take_quota", locked)
+    assert _process(conn, settings, eml("linkedin_forwarded")) == inbound.Outcome("retry", "error", box_id, None, 0, 0)
+    monkeypatch.setattr(inbound.inbox_store, "by_local_part", locked)
+    assert _process(conn, settings, eml("linkedin_forwarded")) == inbound.Outcome("retry", "error", None, None, 0, 0)
+
+
+def test_a_failure_while_recording_a_confirmation_is_retry(conn, settings, monkeypatch):
+    _, box_id = _inbox(conn, settings, confirmed=None)
+
+    def locked(*_a, **_k):
+        raise sqlite3.OperationalError("database is locked")
+
+    monkeypatch.setattr(inbound.inbox_store, "record_pending", locked)
+    out = _process(conn, settings, eml("gmail_confirmation"))
+    assert (out.status, out.reason) == ("retry", "error")
+    assert _row(conn, box_id)["pending_code"] is None
 
 
 # -- Gmail's forwarding confirmation (review focus 5) --------------------------------------------------------------

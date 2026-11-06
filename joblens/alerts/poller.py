@@ -6,17 +6,21 @@ s3://<JOBLENS_INBOUND_BUCKET>/incoming/. One run (`poll_once`):
   1. lists the prefix (list_objects_v2, following ContinuationToken) up to `max_objects` keys, skipping folder markers,
      and works through them oldest first (LastModified);
   2. an object whose listed Size is over 2 MB is deleted unread (rejected "too_large", no get);
-  3. otherwise reads it (at most 2 MB + 1 bytes), takes its recipients (`recipients_from`) and hands it to
-     inbound.process_message, which never raises and adds the jobs / records a confirmation / rejects it;
+  3. otherwise reads it (at most 2 MB + 1 bytes), takes its recipients (`recipients_from`: SES's own Received `for`
+     inside SES's block when there is one, else the To-like headers) and hands it to inbound.process_message, which
+     never raises and adds the jobs / records a confirmation / rejects it / says "retry";
   4. deletes the object after processing, whether it was used or rejected (a crash between 3 and 4 processes the
      message again next run, which adds nothing twice).
-A get/read that fails leaves the object for the next run; one older than 6 hours (LastModified) that fails again is
-deleted and counted as `errors_dropped`. Failures are kept in memory per run only: no table, and the bucket's 1-day
-lifecycle is the backstop for anything a stuck poller never reaches. A failed delete is counted as an error and the
-object is processed again next run.
+A get/read that fails, or a message process_message returns as "retry" (the database's trouble, e.g. "database is
+locked", never the message's), leaves the object for the next run; one older than 6 hours (LastModified) that fails
+again is deleted and counted as `errors_dropped`. Message-caused rejections (bad_message, too_large, not_an_alert, ...)
+are deleted. Failures are kept in memory per run only: no table, and the bucket's 1-day lifecycle is the backstop for
+anything a stuck poller never reaches. A failed delete is counted as an error and the object is processed again next
+run.
 
 The summary dict has counts only (listed, processed, jobs, confirmations, rejected_by_reason, errors, errors_dropped):
-never an S3 key, an address or anything of the mail. Logs carry the exception type, never the key.
+never an S3 key, an address or anything of the mail. Logs and the CLI's JSON line carry the exception type only, never
+its text or the key; the JSON line's `ok` is false when the run failed or left any object behind (errors > 0).
 
 S3 client: botocore with the default credential chain (EC2 instance role `joblens-ec2-role`, which may read and delete
 under incoming/ only), region ap-south-1. Nothing here creates AWS resources.
@@ -49,8 +53,8 @@ MAX_BYTES = inbound.MAX_BYTES
 DROP_FAILING_AFTER = timedelta(hours=6)
 LIST_PAGE = 1000  # S3's own maximum per list_objects_v2 call
 
-# SES's receiving endpoint stamps `Received: from <client> by inbound-smtp.<region>.amazonaws.com ... for <rcpt>;`.
-_SES_BY = re.compile(r"\bby\s+inbound-smtp\.[a-z0-9-]+\.amazonaws\.com\b", re.I)
+# SES's receiving endpoint stamps `Received: from <client> by inbound-smtp.<region>.amazonaws.com ... for <rcpt>;`
+# (inbound.SES_RECEIVED_BY); only the one inside SES's block (inbound.ses_block) counts.
 _FOR = re.compile(r"\bfor\s+<?([^\s<>;,]+@[^\s<>;,]+?)>?\s*(?:;|$)", re.I)
 _RECIPIENT_HEADERS = ("X-Forwarded-To", "Delivered-To", "To", "Cc")
 
@@ -63,11 +67,13 @@ def _unfold(value: object) -> str:
 
 
 def recipients_from(raw: bytes, domain: str) -> list[str]:
-    """The addresses on `domain` this SES object was delivered to, lowercased, de-duplicated, in this order:
-    the `for <addr>` of SES's own Received header (the topmost one, `by inbound-smtp.<region>.amazonaws.com`: SES
-    prepends it above everything the message arrived with, so a lower one may be the sender's), then X-Forwarded-To,
-    Delivered-To, To and Cc. Only an exact (case-insensitive) domain match counts: no subdomains, no suffix tricks.
-    Never raises; junk gives []."""
+    """The addresses on `domain` this SES object was delivered to, lowercased, de-duplicated.
+
+    When SES's own Received header (`by inbound-smtp.<region>.amazonaws.com ... for <addr>`, inside SES's block: the
+    headers above the topmost X-SES-RECEIPT, see inbound.ses_block) names a recipient, that is the envelope recipient
+    and the ONLY candidate: the message's own To/Cc/... are the sender's to write and must never steer which inbox is
+    tried. Only when it is absent: X-Forwarded-To, Delivered-To, To and Cc, in that order. Only an exact
+    (case-insensitive) domain match counts: no subdomains, no suffix tricks. Never raises; junk gives []."""
     domain = (domain or "").strip().strip(".").lower()
     if not domain or not raw:
         return []
@@ -77,16 +83,17 @@ def recipients_from(raw: bytes, domain: str) -> list[str]:
         return []
     candidates: list[str] = []
     try:
-        received = msg.get_all("Received") or []
-        if received:
-            top = _unfold(received[0])
-            if _SES_BY.search(top):
-                m = _FOR.search(top)
-                if m:
-                    candidates.append(m.group(1))
-        for name in _RECIPIENT_HEADERS:
-            values = [_unfold(v) for v in (msg.get_all(name) or [])]
-            candidates += [addr for _, addr in email.utils.getaddresses(values)]
+        block = inbound.ses_block([(str(k), str(v)) for k, v in msg.raw_items()]) or []
+        ses_received = [
+            _unfold(v) for k, v in block if k.lower() == "received" and inbound.SES_RECEIVED_BY.search(_unfold(v))
+        ]
+        m = _FOR.search(ses_received[0]) if ses_received else None  # SES's own (the first in its block)
+        if m:
+            candidates.append(m.group(1))
+        else:
+            for name in _RECIPIENT_HEADERS:
+                values = [_unfold(v) for v in (msg.get_all(name) or [])]
+                candidates += [addr for _, addr in email.utils.getaddresses(values)]
     except Exception:  # noqa: BLE001 - a malformed header reads as absent
         pass
     out: list[str] = []
@@ -221,6 +228,16 @@ def poll_once(
         out = inbound.process_message(conn, settings, raw, recipients_from(raw, settings.alerts_domain), now)
         del raw
         summary["processed"] += 1
+        if out.status == "retry":
+            # the database's trouble, not the message's (e.g. "database is locked"): keep it exactly like a failed
+            # read, never delete real mail for it; dropped after 6 hours
+            old = now - modified > DROP_FAILING_AFTER
+            log.warning("alerts_poll_process_retry dropped=%s", old)
+            if old and _delete(s3, bucket, key):
+                summary["errors_dropped"] += 1
+            else:
+                summary["errors"] += 1
+            continue
         if out.status == "jobs":
             summary["jobs"] += 1
         elif out.status == "confirmation":
@@ -282,10 +299,10 @@ def cmd_poll_inbox(args: argparse.Namespace) -> int:
                 settings
             )  # inbound's alerts_forwarded / alerts_inbox_rejected; off without a token
         fields.update(poll_once(conn, settings, s3, bucket, DEFAULT_PREFIX, args.max, dry_run=args.dry_run))
-        fields["ok"] = True
+        fields["ok"] = not fields.get("errors")  # an object this run had to leave behind is not ok (exit stays 0)
         code = 0
     except Exception as exc:  # noqa: BLE001 - one JSON line and exit 1; the timer runs again in a minute
-        fields["error"] = f"{type(exc).__name__}: {exc}"[:300]
+        fields["error"] = type(exc).__name__  # the type only: the text could carry a key, an address or a path
     finally:
         if conn is not None:
             analytics.shutdown()

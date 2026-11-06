@@ -171,10 +171,43 @@ EMPTY = {
 # -- recipients_from ----------------------------------------------------------------------------------------------------
 
 
-def test_recipients_come_from_the_ses_received_header_first():
+SES_RECEIPT = "X-SES-RECEIPT: AEFBQUFBQUFBQUFFZmljdGlvbmFsLXJlY2VpcHQtYmxvYg=="
+
+
+def test_recipients_come_from_the_ses_received_header_only():
+    # fix round 2, ruling 6 (M-B1): SES's `for` (inside its block, above X-SES-RECEIPT) is the envelope recipient;
+    # the message's own To/Cc/Delivered-To/X-Forwarded-To are the sender's and never added to it
     raw = headers(
         "Return-Path: <someone@example.com>",
         SES_RECEIVED.format(rcpt="aaaa2222bb@alerts.joblens.club"),
+        SES_RECEIPT,
+        "X-Forwarded-To: cccc3333dd@alerts.joblens.club",
+        "Delivered-To: eeee4444ff@alerts.joblens.club",
+        "To: Asha <gggg5555hh@alerts.joblens.club>",
+        "Cc: jjjj6666kk@alerts.joblens.club",
+        "From: a@example.com",
+    )
+    assert poller.recipients_from(raw, DOMAIN) == ["aaaa2222bb@alerts.joblens.club"]
+
+
+def test_a_forged_to_never_steers_when_ses_names_the_recipient():
+    # the reviewer's probe: SES's `for` names an unknown address, a forged To the victim's
+    raw = headers(
+        "Return-Path: <someone@example.com>",
+        SES_RECEIVED.format(rcpt="zzzzzzzzzz@alerts.joblens.club"),
+        SES_RECEIPT,
+        f"To: {ADDR}",
+        "Cc: other@alerts.joblens.club",
+        "From: a@b.example",
+    )
+    assert poller.recipients_from(raw, DOMAIN) == ["zzzzzzzzzz@alerts.joblens.club"]
+
+
+def test_without_ses_for_the_headers_are_the_fallback_in_order():
+    raw = headers(
+        "Return-Path: <someone@example.com>",
+        SES_RECEIVED.format(rcpt="x").replace(" for x;", ";"),
+        SES_RECEIPT,
         "X-Forwarded-To: cccc3333dd@alerts.joblens.club",
         "Delivered-To: eeee4444ff@alerts.joblens.club",
         "To: Asha <gggg5555hh@alerts.joblens.club>",
@@ -182,7 +215,6 @@ def test_recipients_come_from_the_ses_received_header_first():
         "From: a@example.com",
     )
     assert poller.recipients_from(raw, DOMAIN) == [
-        "aaaa2222bb@alerts.joblens.club",
         "cccc3333dd@alerts.joblens.club",
         "eeee4444ff@alerts.joblens.club",
         "gggg5555hh@alerts.joblens.club",
@@ -190,28 +222,57 @@ def test_recipients_come_from_the_ses_received_header_first():
     ]
 
 
+def test_a_ses_for_below_the_block_is_the_senders():
+    # the same `by inbound-smtp ... for` line, but below X-SES-RECEIPT: written by the sender, not an envelope recipient
+    raw = headers(
+        "Return-Path: <someone@example.com>",
+        SES_RECEIVED.format(rcpt="x").replace(" for x;", ";"),
+        SES_RECEIPT,
+        SES_RECEIVED.format(rcpt="zzzz9999yy@alerts.joblens.club"),
+        f"To: {ADDR}",
+    )
+    assert poller.recipients_from(raw, DOMAIN) == [ADDR]
+
+
 def test_recipients_keep_only_the_alerts_domain_case_insensitively_and_once():
     raw = headers(
-        SES_RECEIVED.format(rcpt="<K7X2M9QPA4@Alerts.JobLens.Club>"),
-        "X-Forwarded-To: k7x2m9qpa4@alerts.joblens.club, other@gmail.com",
+        "X-Forwarded-To: k7x2m9qpa4@alerts.joblens.club, other@gmail.com, K7X2M9QPA4@Alerts.JobLens.Club",
         "Delivered-To: asha.fictional@gmail.com",
         "To: asha.fictional@gmail.com, k7x2m9qpa4@alerts.joblens.club.evil.example",
         "Cc: someone@sub.alerts.joblens.club",
     )
     assert poller.recipients_from(raw, "Alerts.JobLens.Club") == [ADDR]
+    raw = headers(
+        "Return-Path: <someone@example.com>",
+        SES_RECEIVED.format(rcpt="<K7X2M9QPA4@Alerts.JobLens.Club>"),
+        SES_RECEIPT,
+    )
+    assert poller.recipients_from(raw, "Alerts.JobLens.Club") == [ADDR]
+
+
+def test_a_ses_for_on_another_domain_names_nobody():
+    raw = headers(
+        "Return-Path: <someone@example.com>",
+        SES_RECEIVED.format(rcpt="k7x2m9qpa4@alerts.joblens.club.evil.example"),
+        SES_RECEIPT,
+        f"To: {ADDR}",
+    )
+    assert poller.recipients_from(raw, DOMAIN) == []
 
 
 def test_recipients_from_the_fixtures_name_the_inbox():
-    for name in ("linkedin_forwarded", "gmail_confirmation", "newsletter_forwarded"):
+    for name in ("linkedin_forwarded", "linkedin_forwarded_aws", "gmail_confirmation", "newsletter_forwarded"):
         assert poller.recipients_from(eml(name), DOMAIN) == [ADDR], name
 
 
 def test_received_for_is_read_when_the_header_is_folded():
     raw = headers(
+        "Return-Path: <someone@example.com>",
         "Received: from mail-sor-f41.google.com (mail-sor-f41.google.com [203.0.113.41])\r\n"
         " by inbound-smtp.ap-south-1.amazonaws.com with SMTP id fictional0inbound0id\r\n"
         f"\tfor {ADDR}; Thu, 29 Oct 2026 06:31:02 +0000",
-        "To: asha.fictional@gmail.com",
+        SES_RECEIPT,
+        "To: zzzz9999yy@alerts.joblens.club",
     )
     assert poller.recipients_from(raw, DOMAIN) == [ADDR]
 
@@ -220,8 +281,10 @@ def test_only_the_topmost_received_header_counts_as_sess():
     # SES prepends its own Received above every header the message arrived with: a lower "by inbound-smtp...
     # amazonaws.com ... for <x>" line came from the sender and is not an envelope recipient.
     raw = headers(
+        "Return-Path: <someone@example.com>",
         "Received: from mail-sor-f41.google.com by inbound-smtp.ap-south-1.amazonaws.com with SMTP id x;"
         " Thu, 29 Oct 2026 06:31:02 +0000",
+        SES_RECEIPT,
         SES_RECEIVED.format(rcpt="zzzz9999yy@alerts.joblens.club"),
         "To: k7x2m9qpa4@alerts.joblens.club",
     )
@@ -235,6 +298,18 @@ def test_a_received_header_not_added_by_ses_is_ignored():
         "To: k7x2m9qpa4@alerts.joblens.club",
     )
     assert poller.recipients_from(raw, DOMAIN) == [ADDR]
+
+
+def test_without_an_ses_block_its_received_is_not_trusted():
+    # no X-SES-RECEIPT (or no Return-Path first): no block, so even a "by inbound-smtp" line names nobody
+    for top in ([], ["X-Fictional: 1", "Return-Path: <someone@example.com>"]):
+        raw = headers(
+            *top,
+            SES_RECEIVED.format(rcpt="zzzz9999yy@alerts.joblens.club"),
+            *([SES_RECEIPT] if top else []),
+            f"To: {ADDR}",
+        )
+        assert poller.recipients_from(raw, DOMAIN) == [ADDR]
 
 
 @pytest.mark.parametrize("raw", [b"", b"\x00\xff\xfe garbage", b"no headers at all", headers("To: nobody")])
@@ -348,6 +423,55 @@ def test_a_failing_object_older_than_6_hours_is_dropped(conn, settings):
     out = _poll(conn, settings, s3)
     assert out == {**EMPTY, "listed": 2, "errors": 1, "errors_dropped": 1}
     assert set(s3.objects) == {"incoming/young"}
+
+
+def _locked_db(monkeypatch) -> None:
+    """Every message hits a busy database inside process_message's transaction (ingest holding the write lock)."""
+    from joblens.alerts import inbound
+
+    def locked(*_a, **_k):
+        raise sqlite3.OperationalError("database is locked")
+
+    monkeypatch.setattr(inbound, "record_sync_run_in_tx", locked)
+
+
+def test_a_transient_failure_never_deletes_the_mail(conn, settings, monkeypatch):
+    # fix round 2, ruling 4 (I-B1): "database is locked" is not the message's fault; the object stays like a failed get
+    uid, _ = _inbox(conn, settings)
+    s3 = FakeS3()
+    s3.put("msg-1", eml("linkedin_forwarded"))
+    _locked_db(monkeypatch)
+    out = _poll(conn, settings, s3)
+    assert out == {**EMPTY, "listed": 1, "processed": 1, "errors": 1}
+    assert s3.deletes() == [] and set(s3.objects) == {"incoming/msg-1"}
+    # the database is free again: the next run adds the jobs and deletes the object
+    monkeypatch.undo()
+    out = _poll(conn, settings, s3)
+    assert out == {**EMPTY, "listed": 1, "processed": 1, "jobs": 1}
+    assert len(_user_jobs(conn, uid)) == 4 and s3.objects == {}
+
+
+def test_a_transient_failure_older_than_6_hours_is_dropped(conn, settings, monkeypatch):
+    _inbox(conn, settings)
+    s3 = FakeS3()
+    s3.put("old", eml("linkedin_forwarded"), modified=NOW - timedelta(hours=6, minutes=1))
+    s3.put("young", eml("naukri_forwarded"), modified=NOW - timedelta(hours=5, minutes=59))
+    _locked_db(monkeypatch)
+    out = _poll(conn, settings, s3)
+    assert out == {**EMPTY, "listed": 2, "processed": 2, "errors": 1, "errors_dropped": 1}
+    assert set(s3.objects) == {"incoming/young"}
+
+
+def test_message_caused_rejections_are_still_deleted(conn, settings, monkeypatch):
+    _inbox(conn, settings)
+    s3 = FakeS3()
+    s3.put("a", eml("linkedin_forwarded").replace(b"X-SES-RECEIPT:", b"X-Not-Ses-Receipt:", 1))  # no block: ses_verdict
+    s3.put("b", eml("linkedin_forwarded") + b"x" * (3 * 1024 * 1024), size=100)  # listed small, read too_large
+    s3.put("c", eml("newsletter_forwarded"))
+    out = _poll(conn, settings, s3)
+    assert out["errors"] == 0 and out["processed"] == 3
+    assert out["rejected_by_reason"] == {"not_an_alert": 1, "ses_verdict": 1, "too_large": 1}
+    assert s3.objects == {}
 
 
 def test_a_failed_delete_is_an_error_and_the_object_stays(conn, settings):
@@ -529,6 +653,36 @@ def test_cli_listing_failure_exits_1_with_the_error_type(cli_env, capsys, monkey
     assert cli.main(["alerts", "poll-inbox"]) == 1
     out = json.loads(_lines(capsys)[-1])
     assert out["ok"] is False and out["error"].startswith("PermissionError")
+
+
+def test_cli_error_field_carries_the_exception_type_only(cli_env, capsys, monkeypatch):
+    # fix round 2, ruling 5 (M-B2): never the message text (it could carry a key, an address or a path)
+    monkeypatch.setenv("JOBLENS_ALERTS_INBOX", "1")
+
+    def boom(**_kw):
+        raise PermissionError(f"AccessDenied for incoming/0000fictional {ADDR} (fictional)")
+
+    monkeypatch.setattr(cli_env["s3"], "list_objects_v2", boom)
+    assert cli.main(["alerts", "poll-inbox"]) == 1
+    line = _lines(capsys)[-1]
+    assert json.loads(line)["error"] == "PermissionError"
+    assert "AccessDenied" not in line and LOCAL not in line and "incoming/" not in line
+
+
+def test_cli_ok_is_false_when_an_object_failed(cli_env, capsys, monkeypatch):
+    # fix round 2, ruling 5 (M-B3): a run that left an object behind (errors > 0) is not ok, though it exits 0
+    monkeypatch.setenv("JOBLENS_ALERTS_INBOX", "1")
+    s3 = cli_env["s3"]
+    s3.put("m1", eml("newsletter_forwarded"))
+    s3.put("m2", eml("newsletter_forwarded"), modified=datetime.now(UTC))  # young: kept, not dropped
+    s3.get_fails.add("incoming/m2")
+    assert cli.main(["alerts", "poll-inbox"]) == 0
+    out = json.loads(_lines(capsys)[-1])
+    assert out["errors"] == 1 and out["ok"] is False and "error" not in out
+    s3.get_fails.clear()
+    assert cli.main(["alerts", "poll-inbox"]) == 0
+    out = json.loads(_lines(capsys)[-1])
+    assert out["errors"] == 0 and out["ok"] is True
 
 
 # -- systemd -----------------------------------------------------------------------------------------------------------
