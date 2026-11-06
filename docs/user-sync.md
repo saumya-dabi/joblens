@@ -375,6 +375,13 @@ Only mail that passes all of these checks adds jobs:
   - `dmarc=` appears at most once and, if present, is the last clause;
   - every `header.i` is `<local>@<domain>` (local part `[A-Za-z0-9._+=-]`, may be empty) and every `header.d`
     and `header.from` is a plain domain;
+  - every `dkim=` clause is exactly SES's documented shape: `dkim=<result>` and ONE `header.i=@<domain>` or
+    `header.d=<domain>` (or `dkim=none` alone), separated by spaces or a tab, with no comment anywhere in the
+    clause or right after its value, and no fold inside it. A third token (`header.s`, `header.b`, `policy.*`, a
+    second signer), an empty value or a comment voids everything: a sender signing with its own domain and an
+    `i=` with spaces (`@google.com header.s=x.evil.example`) would otherwise read as a pass for google.com. A
+    signer domain may end in one root dot (`google.com.` is google.com); two dots, a leading dot or an empty
+    label is no signer;
   - every `helo=` / `smtp.helo=` value is one clean hostname or an IP literal `[...]`. This is checked on the raw
     text, before comments are dropped: the value must end at `;`, a space or the end of the header, and must
     hold no `(` or `)`;

@@ -488,7 +488,34 @@ def _ses_clauses(value: str) -> list[list[str]] | None:
     head = parts[0].split()
     if not head or head[0].lower() != SES_AUTHSERV_ID:
         return None
+    if not _raw_dkim_clauses_exact(value, parts):
+        return None
     return [tokens for tokens in (p.split() for p in parts[1:]) if tokens]
+
+
+# SES's dkim clause, raw, as AWS documents it: `dkim=<result> header.i=@<domain>` (or `header.d=<domain>`), ONE
+# signer property after one run of spaces / tabs, no comment, no fold inside it (SES folds only between clauses, i.e.
+# right after a `;`). `dkim=none` (no signature, so no signer to name) stands alone.
+_RAW_DKIM_CLAUSE = re.compile(
+    r"(?:\r?\n)?[ \t]+dkim=(?:[A-Za-z]+[ \t]+header\.[id]=[^\s();]+|none)[ \t]*", re.I
+)
+
+
+def _raw_dkim_clauses_exact(value: str, stripped_parts: list[str]) -> bool:
+    """True when every dkim clause of the RAW Authentication-Results `value` is exactly SES's shape
+    (`_RAW_DKIM_CLAUSE`). `stripped_parts` is the same value comment-stripped and split at `;`: `_strip_comments`
+    already refused a comment holding `;`, so the raw value splits into the same clauses. A dkim clause with a third
+    token (a signer's i= with spaces copied raw: `header.i=@google.com header.s=x.evil.example`), two signer
+    properties, an empty value, or a comment anywhere in it (`header.i=@google.com (x.evil.example)`) is not SES's
+    and voids every SES result."""
+    raw_parts = value.split(";")
+    if len(raw_parts) != len(stripped_parts):
+        return False
+    for raw, part in zip(raw_parts[1:], stripped_parts[1:], strict=True):
+        tokens = part.split()
+        if tokens and tokens[0].partition("=")[0].lower() == "dkim" and not _RAW_DKIM_CLAUSE.fullmatch(raw):
+            return False
+    return True
 
 
 # SES's receiving endpoint stamps `Received: from <client> by inbound-smtp.<region>.amazonaws.com ... for <rcpt>;`.
@@ -566,7 +593,7 @@ _HELO = re.compile(r"^(?:[A-Za-z0-9.-]+|\[(?:IPv6:)?[0-9A-Fa-f:.]+\])$")
 _CLAUSE_PROPS: dict[str, tuple[str, ...]] = {
     # head: allowed property key prefixes (exact key or `prefix.`), () = the head stands alone
     "spf": ("smtp.mailfrom", "smtp.helo", "client-ip"),
-    "dkim": ("header.i", "header.d", "header.s", "header.b", "policy."),
+    "dkim": ("header.i", "header.d"),
     "dmarc": ("header.", "policy."),
     "client-ip": (),
     "envelope-from": (),
@@ -585,8 +612,9 @@ def _ses_shaped(clauses: list[list[str]]) -> bool:
     - every clause head one of spf, client-ip, envelope-from, helo, dkim, dmarc; none repeated except dkim;
     - exactly one spf clause; one or more dkim clauses (an ESP double-signs: one per signature), all ADJACENT;
     - dmarc at most once and, if present, the LAST clause (nothing after it: a From header ends there);
-    - inside a clause only that head's properties (spf: smtp.mailfrom / smtp.helo / client-ip; dkim: header.i /
-      header.d / header.s / header.b / policy.*; dmarc: header.* / policy.*), each key once;
+    - inside a clause only that head's properties (spf: smtp.mailfrom / smtp.helo / client-ip; dmarc: header.* /
+      policy.*), each key once; a dkim clause is exactly `dkim=<result>` and ONE header.i or header.d (fix E; or
+      `dkim=none` alone), and its raw text has no comment and no fold (`_raw_dkim_clauses_exact`);
     - every `helo=` / `smtp.helo=` value one clean hostname `[A-Za-z0-9.-]+` or IP literal `[...]` (also checked on
       the raw text, `_raw_helos_clean`); every header.i `[A-Za-z0-9._+=-]*@<domain>`, every header.d and header.from
       a clean domain `[A-Za-z0-9.-]+`.
@@ -609,6 +637,8 @@ def _ses_shaped(clauses: list[list[str]]) -> bool:
         allowed = _CLAUSE_PROPS[head]
         if len(tokens) > 1 and not allowed:
             return False
+        if head == "dkim" and len(tokens) != (1 if tokens[0].lower() == "dkim=none" else 2):
+            return False  # exactly `dkim=<result>` + one header.i / header.d (or `dkim=none` alone)
         keys: set[str] = set()
         for token in tokens[1:]:
             key, eq, value = token.partition("=")
@@ -675,40 +705,43 @@ def ses_results(msg: EmailMessage) -> SesResults | None:
     return SesResults(clauses, sender)
 
 
-_PROPERTY = re.compile(r"^(?:header|policy)\.[a-z0-9_-]+=\S+$", re.I)
 _DOMAIN = re.compile(r"^[a-z0-9](?:[a-z0-9.-]*[a-z0-9])?$", re.I)
 
 
 def _covers(signer: str, domain: str) -> bool:
-    """True when a DKIM signature by `signer` vouches for `domain`: the same domain or a parent of it."""
-    signer, domain = signer.strip().strip(".").lower(), domain.strip().strip(".").lower()
-    if not signer or "." not in signer or not _DOMAIN.match(signer):
+    """True when a DKIM signature by `signer` vouches for `domain`: the same domain or a parent of it. Case does not
+    matter and ONE trailing (root) dot is dropped (`google.com.` is the DNS name google.com, whose key only Google
+    publishes); a leading dot, an empty label (`..`) or a second trailing dot is no signer at all."""
+    signer, domain = signer.strip().lower(), domain.strip().strip(".").lower()
+    if signer.endswith("."):
+        signer = signer[:-1]
+    if not signer or "." not in signer or ".." in signer or not _DOMAIN.match(signer):
         return False
     return domain == signer or domain.endswith("." + signer)
 
 
 def dkim_clauses_pass(clauses: list[list[str]], from_domain: str) -> bool:
-    """True when one of SES's clauses is `dkim=pass` with header.i=@<d> or header.d=<d>, where d is `from_domain` or
-    a parent of it. header.d / header.i are read only from the dkim clause's own properties, and a dkim clause
-    carrying anything but `header.*` / `policy.*` properties (e.g. text from the envelope sender) is ignored."""
+    """True when one of SES's clauses is exactly `dkim=pass header.i=@<d>` or `dkim=pass header.d=<d>`, where d is
+    `from_domain` or a parent of it. header.d / header.i are read only from the dkim clause's own one property; a dkim
+    clause with any other token (a third token, another property, a second signer) is no pass (fix E; `_ses_shaped`
+    already voids the whole header for it)."""
     if not from_domain:
         return False
     for tokens in clauses:
-        if tokens[0].lower() != "dkim=pass" or not all(_PROPERTY.match(t) for t in tokens[1:]):
+        if len(tokens) != 2 or tokens[0].lower() != "dkim=pass":
             continue
-        for token in tokens[1:]:
-            key, _, value = token.partition("=")
-            key = key.lower()
-            if key == "header.i":
-                local, at, signer = value.rpartition("@")
-                if not at or "@" in local:
-                    continue
-            elif key == "header.d":
-                signer = value
-            else:
+        key, _, value = tokens[1].partition("=")
+        key = key.lower()
+        if key == "header.i":
+            local, at, signer = value.rpartition("@")
+            if not at or "@" in local:
                 continue
-            if _covers(signer, from_domain):
-                return True
+        elif key == "header.d":
+            signer = value
+        else:
+            continue
+        if _covers(signer, from_domain):
+            return True
     return False
 
 

@@ -1506,7 +1506,7 @@ def test_ses_results_are_void_unless_every_clause_is_ses_shaped(conn, settings, 
         f"amazonses.com; spf=pass client-ip=203.0.113.41; envelope-from={CAF}; helo=[IPv6:2001:db8::41]; {_GOOD_DKIM}",
         f"amazonses.com; spf=pass smtp.mailfrom={CAF} smtp.helo=mail-sor-f41.google.com; {_GOOD_DKIM}",
         f"amazonses.com; spf=pass client-ip=203.0.113.41; envelope-from={CAF}; helo=MAIL-SOR-F41.Google.COM;"
-        " dkim=pass header.d=linkedin.com header.s=fictional2026 header.b=AbCd; dmarc=pass header.from=linkedin.com"
+        " dkim=pass header.d=linkedin.com; dmarc=pass header.from=linkedin.com"
         " policy.dmarc=none;",
         # fix C, ruling 2: an ESP double-signs (one dkim clause per signature, adjacent), in both shapes
         f"amazonses.com; spf=pass smtp.mailfrom={CAF}; dkim=pass header.i=@linkedin.com;"
@@ -1514,7 +1514,7 @@ def test_ses_results_are_void_unless_every_clause_is_ses_shaped(conn, settings, 
         f"amazonses.com; spf=pass client-ip=203.0.113.41; envelope-from={CAF}; helo=mail-sor-f41.google.com;"
         " dkim=pass header.i=@sendgrid.net; dkim=pass header.i=@linkedin.com; dmarc=pass header.from=linkedin.com;",
         f"amazonses.com; spf=pass client-ip=203.0.113.41; envelope-from={CAF}; helo=mail-sor-f41.google.com;"
-        " dkim=fail header.d=x.example; dkim=pass header.d=linkedin.com header.s=s1; dkim=none;",
+        " dkim=fail header.d=x.example; dkim=pass header.d=linkedin.com; dkim=none;",
         # folded, the helo= value at the end of a line
         f"amazonses.com; spf=pass client-ip=203.0.113.41; envelope-from={CAF}; helo=mail-sor-f41.google.com;\r\n"
         " dkim=pass header.i=@linkedin.com;\r\n\tdkim=pass header.i=jobs+x=y@linkedin.com; dmarc=pass"
@@ -1988,25 +1988,132 @@ def test_the_fixtures_received_line_has_the_real_shape(name):
         assert inbound.ses_results(inbound._message(raw)) is not None
 
 
-# -- fix D, ruling 2: a dkim clause carries only header.i / header.d / header.s / header.b and policy.* -------------
+# -- fix E, ruling 1-3: a dkim clause is exactly `dkim=<result> header.i=@<d>` or `dkim=<result> header.d=<d>` -------
+
+# The reviewer's D1-D4 / C1-C8 (scratch/fixDrev/probe.py, probe2.py): the attacker signs with its own d=evil.example
+# and an i= with SPACES (`@google.com header.s=x.evil.example`), which SES copies raw into its dkim clause, so it reads
+# `dkim=pass header.i=@google.com header.s=x.evil.example`. Real SES writes exactly `dkim=<result> header.i=@<domain>`
+# (AWS docs): one property, no comment. Every case has SES's Received naming the same HELO (`_matching_received`), so
+# it voids for the dkim rule, not for a HELO mismatch.
+_E_AWS = f"amazonses.com; spf=pass (spfCheck: x) client-ip=203.0.113.9; envelope-from={_EVIL}; helo=mx.evil.example;"
+_E_SMTP = f"amazonses.com; spf=fail (spfCheck: x) smtp.mailfrom={_EVIL} smtp.helo=mx.evil.example;"
+_E_DMARC = " dmarc=fail header.from=google.com;"
+_E_DKIM = [
+    pytest.param(" dkim=pass header.i=@google.com header.s=x.evil.example;", id="D1-header.s"),
+    pytest.param(" dkim=pass header.i=@google.com header.b=x.evil.example;", id="D2-header.b"),
+    pytest.param(" dkim=pass header.i=@google.com header.d=x.evil.example;", id="D3-second-signer-header.d"),
+    pytest.param(" dkim=pass header.i=@google.com policy.x=x.evil.example;", id="D4-policy.x"),
+    pytest.param(" dkim=pass header.d=google.com header.d=x.evil.example;", id="two-header.d"),
+    pytest.param(" dkim=pass header.i=@google.com header.i=@google.com;", id="two-header.i"),
+    pytest.param(" dkim=pass header.i=@google.com\tpolicy.a=x.evil.example;", id="C3-tab-before-extra"),
+    pytest.param(" dkim=pass header.i=@google.com\r\n header.s=x.evil.example;", id="C4-fold-before-extra"),
+    pytest.param(" dkim=pass header.i=@Google.COM. header.s=x.evil.example;", id="C6-upper-trailing-dot"),
+    pytest.param(
+        " dkim=pass header.i=@xn--ggle-0nda.com header.b=x.evil.example;", id="C7-punycode-header.b"
+    ),
+    pytest.param(
+        " dkim=fail header.i=@evil.example; dkim=pass header.i=@google.com header.b=x.evil.example;",
+        id="C8-dkim-fail-first",
+    ),
+    # ruling 2: a comment inside a dkim clause, or right after its value before the ';'
+    pytest.param(" dkim=pass header.i=@google.com (x.evil.example);", id="C1-comment-after-value"),
+    pytest.param(" dkim=pass header.i=@google.com(x.evil.example);", id="C5-comment-glued-to-value"),
+    pytest.param(" dkim=pass header.i=@google.com (x) a.evil.example;", id="C2-comment-then-text"),
+    pytest.param(" dkim=pass (x) header.i=@google.com;", id="comment-before-property"),
+    pytest.param(" (x) dkim=pass header.i=@google.com;", id="comment-before-head"),
+    pytest.param(" dkim=pass header.i=@google.com ();", id="empty-comment"),
+    # ruling 1: no fold inside a dkim clause, no empty value, no clause without its one property
+    pytest.param(" dkim=pass\r\n header.i=@google.com;", id="fold-inside-clause"),
+    pytest.param(" dkim=pass header.i=;", id="empty-header.i"),
+    pytest.param(" dkim=pass header.d=;", id="empty-header.d"),
+    pytest.param(" dkim=pass;", id="no-property"),
+    pytest.param(" dkim=pass header.s=google.com;", id="header.s-only"),
+]
+
+
+def _e_attack(ar: str) -> bytes:
+    """Gmail's confirmation (its DKIM failed) from the attacker's server, SES's Received naming its HELO."""
+    return _ses_mail(ar, f"<{_EVIL}>", received=_matching_received(ar), name="gmail_confirmation_forged")
+
+
+@pytest.mark.parametrize("base", [_E_AWS, _E_SMTP], ids=["aws", "smtp"])
+@pytest.mark.parametrize("dkim", _E_DKIM)
+def test_a_dkim_clause_that_is_not_exactly_result_and_one_signer_voids_ses_results(
+    conn, settings, base, dkim
+):
+    _, box_id = _inbox(conn, settings, confirmed=None)
+    ar = base + dkim + _E_DMARC
+    raw = _e_attack(ar)
+    assert _matching_received(ar) == _received("mx.evil.example")  # the HELO agrees: only the dkim rule voids
+    msg = inbound._message(raw)
+    assert inbound.ses_results(msg) is None
+    assert inbound.dkim_pass(msg, "google.com") is False
+    _rejected(_process(conn, settings, raw), "not_an_alert")
+    row = _row(conn, box_id)
+    assert (row["pending_code"], row["pending_from"], row["pending_url_enc"]) == (None, None, None)
+
+
+@pytest.mark.parametrize("dkim", _E_DKIM)
+def test_a_smuggled_dkim_property_e2e_records_no_confirmation(conn, settings, dkim):
+    # the reviewer's e2e: the poller picks the recipient from SES's Received, then the processor
+    from joblens.alerts import poller
+
+    _, box_id = _inbox(conn, settings, confirmed=None)
+    raw = _e_attack(_E_AWS + dkim + _E_DMARC)
+    rcpts = poller.recipients_from(raw, "alerts.joblens.club")
+    assert rcpts == [ADDR]
+    _rejected(inbound.process_message(conn, settings, raw, rcpts, NOW), "not_an_alert")
+    row = _row(conn, box_id)
+    assert (row["pending_code"], row["pending_from"], row["pending_url_enc"]) == (None, None, None)
+
+
+@pytest.mark.parametrize("dkim", _E_DKIM)
+def test_a_smuggled_dkim_property_never_overwrites_a_pending_confirmation(conn, settings, dkim):
+    _, box_id = _inbox(conn, settings, confirmed=None)
+    assert _process(conn, settings, eml("gmail_confirmation")).status == "confirmation"
+    before = dict(_row(conn, box_id))
+    _rejected(_process(conn, settings, _e_attack(_E_SMTP + dkim + _E_DMARC)), "not_an_alert")
+    row = _row(conn, box_id)
+    assert row["pending_code"] == "123456789"
+    assert (row["pending_from"], row["pending_url_enc"]) == (
+        before["pending_from"],
+        before["pending_url_enc"],
+    )
 
 
 @pytest.mark.parametrize(
     "dkim",
     [
+        "dkim=pass header.i=@linkedin.com header.s=fictional2026",
+        "dkim=pass header.d=linkedin.com header.b=AbCd",
+        "dkim=pass header.i=@linkedin.com policy.x=y",
+        "dkim=pass header.i=@linkedin.com header.d=linkedin.com",
         "dkim=pass header.i=@linkedin.com header.from=linkedin.com",
         "dkim=pass header.d=linkedin.com header.a=rsa-sha256",
         "dkim=pass header.i=@linkedin.com header.x=y",
         "dkim=pass header.i=@linkedin.com header.mailfrom=x.example",
+        "dkim=pass (signature verified) header.i=@linkedin.com",
+        "dkim=pass header.i=@linkedin.com (signature verified)",
     ],
-    ids=["header.from", "header.a", "header.x", "header.mailfrom"],
+    ids=[
+        "header.s",
+        "header.b",
+        "policy.x",
+        "i-and-d",
+        "header.from",
+        "header.a",
+        "header.x",
+        "header.mailfrom",
+        "comment-before",
+        "comment-after",
+    ],
 )
-def test_a_dkim_clause_with_another_property_voids_ses_results(conn, settings, monkeypatch, dkim):
+def test_a_dkim_clause_with_anything_but_one_signer_voids_ses_results(conn, settings, monkeypatch, dkim):
+    # fix E reverts fix D's allow-list widening (header.s / header.b / policy.*): only header.i or header.d, once
     uid, _ = _inbox(conn, settings)
     _no_parse(monkeypatch)
-    raw = _ses_mail(
-        f"amazonses.com; spf=pass smtp.mailfrom={CAF}; {dkim}; dmarc=pass header.from=linkedin.com;"
-    )
+    ar = f"amazonses.com; spf=pass smtp.mailfrom={CAF}; {dkim}; dmarc=pass header.from=linkedin.com;"
+    raw = _ses_mail(ar, received=_matching_received(ar))
     msg = inbound._message(raw)
     assert inbound.dkim_pass(msg, "linkedin.com") is False
     assert inbound.forwarding_mailbox(msg) is None
@@ -2014,11 +2121,106 @@ def test_a_dkim_clause_with_another_property_voids_ses_results(conn, settings, m
     assert _user_jobs(conn, uid) == []
 
 
-def test_a_dkim_clause_with_the_allowed_properties_counts():
-    ar = (
-        f"amazonses.com; spf=pass smtp.mailfrom={CAF}; dkim=pass header.i=@linkedin.com header.d=linkedin.com"
-        " header.s=fictional2026 header.b=AbCd policy.x=y; dmarc=pass header.from=linkedin.com policy.dmarc=none;"
-    )
-    msg = inbound._message(_ses_mail(ar))
+# AWS's documented Received (both receiving samples): an amazonses.com HELO, us-east-1
+_DOC_RECEIVED = (
+    "Received: from a9-183.smtp-out.amazonses.com (a9-183.smtp-out.amazonses.com [54.240.9.183]) by"
+    f" inbound-smtp.us-east-1.amazonaws.com with SMTP id d6iitobk75ur44p8kdnnp7g2n800 for {ADDR};"
+    " Fri, 11 Sep 2015 20:32:33 +0000 (UTC)"
+)
+_DOC_AWS = (
+    "amazonses.com; spf=pass (spfCheck: domain of gmail.com designates 54.240.9.183 as permitted sender)"
+    f" client-ip=54.240.9.183; envelope-from={CAF}; helo=a9-183.smtp-out.amazonses.com;"
+    " dkim=pass header.i=@linkedin.com; dmarc=pass header.from=linkedin.com;"
+)
+_DOC_SMTP = (
+    "amazonses.com; spf=pass (spfCheck: domain of gmail.com designates 54.240.9.183 as permitted sender)"
+    f" smtp.mailfrom={CAF} smtp.helo=a9-183.smtp-out.amazonses.com;"
+    " dkim=pass header.i=@linkedin.com; dmarc=pass header.from=linkedin.com;"
+)
+_DOUBLE = "; dkim=pass header.i=@amazonses.com; dmarc"
+
+
+@pytest.mark.parametrize(
+    ("ar", "received"),
+    [
+        (_DOC_AWS, _DOC_RECEIVED),
+        (_DOC_SMTP, _DOC_RECEIVED),
+        (_DOC_AWS.replace("; dmarc", _DOUBLE), _DOC_RECEIVED),
+        (_DOC_SMTP.replace("; dmarc", _DOUBLE), _DOC_RECEIVED),
+        (
+            _DOC_AWS.replace("; dmarc", _DOUBLE).replace("; dkim", ";\r\n dkim", 1),
+            _DOC_RECEIVED.replace(" by inbound", "\r\n by inbound").replace(" for ", "\r\n for "),
+        ),
+        (_DOC_AWS.replace("header.i=@linkedin.com", "header.d=linkedin.com"), _DOC_RECEIVED),
+        (
+            _DOC_AWS.replace("dkim=pass header.i=@linkedin.com", "dkim=pass\theader.i=@linkedin.com"),
+            _DOC_RECEIVED,
+        ),
+        (AR_AWS, SES_RECEIVED),
+        (AR_SMTP, SES_RECEIVED),
+        (AR_SMTP.replace("; dmarc", _DOUBLE), SES_RECEIVED),
+        (AR_AWS.replace("; dmarc", _DOUBLE), SES_RECEIVED),
+        # an unsigned co-signature result stands alone (`dkim=none`), next to the real pass
+        (AR_AWS.replace("; dmarc", "; dkim=none; dmarc"), SES_RECEIVED),
+        # the last clause without its ';'
+        (AR_SMTP.replace("; dmarc=pass header.from=linkedin.com;", ""), SES_RECEIVED),
+    ],
+    ids=[
+        "doc-aws",
+        "doc-smtp",
+        "doc-aws-double",
+        "doc-smtp-double",
+        "doc-aws-double-folded",
+        "doc-aws-header.d",
+        "doc-aws-tab-in-clause",
+        "aws",
+        "smtp",
+        "smtp-double",
+        "aws-double",
+        "aws-dkim-none-cosigner",
+        "smtp-dkim-last-no-semicolon",
+    ],
+)
+@pytest.mark.parametrize("style", ["crlf", "lf"])
+def test_genuine_one_signer_dkim_clauses_still_count(conn, settings, ar, received, style):
+    uid, _ = _inbox(conn, settings)
+    raw = _ses_mail(ar, received=received)
+    if style == "lf":
+        raw = raw.replace(b"\r\n", b"\n")
+    msg = inbound._message(raw)
+    assert inbound.ses_results(msg) is not None
     assert inbound.dkim_pass(msg, "linkedin.com") is True
     assert inbound.forwarding_mailbox(msg) == MAILBOX
+    assert _process(conn, settings, raw).status == "jobs"
+    assert len(_user_jobs(conn, uid)) == 4
+
+
+@pytest.mark.parametrize(
+    ("signer", "ok"),
+    [
+        ("header.i=@linkedin.com.", True),  # the root-anchored name is the same DNS name
+        ("header.i=@LinkedIn.COM.", True),
+        ("header.d=linkedin.com.", True),
+        ("header.i=@linkedin.com..", False),
+        ("header.i=@.linkedin.com", False),
+        ("header.d=.linkedin.com", False),
+        ("header.d=linkedin..com", False),
+        ("header.i=@linkedin.com.evil.example", False),
+    ],
+)
+def test_a_trailing_dot_normalises_only_as_one_root_dot(signer, ok):
+    # fix E, ruling 3: header.i / header.d keep their clean pattern (case and one trailing dot as before); only ONE
+    # trailing dot is dropped before comparing, so `@google.com.` is google.com and nothing else
+    ar = f"amazonses.com; spf=pass smtp.mailfrom={CAF}; dkim=pass {signer}; dmarc=pass header.from=linkedin.com;"
+    msg = inbound._message(_ses_mail(ar))
+    assert inbound.dkim_pass(msg, "linkedin.com") is ok
+
+
+def test_the_fixtures_dkim_clauses_are_exactly_result_and_one_signer():
+    # fix E: every committed fixture's SES dkim clause has SES's real shape, so the genuine fixtures still count
+    shape = re.compile(r"^dkim=[a-z]+ header\.[id]=\S+$|^dkim=none$")
+    for path in sorted(FIX.glob("*.eml")):
+        ar = re.search(rb"^Authentication-Results: amazonses\.com;([^\r\n]*)", path.read_bytes(), re.M)
+        assert ar is not None, path.name
+        dkim = [c.strip() for c in ar.group(1).decode().split(";") if c.strip().startswith("dkim")]
+        assert dkim and all(shape.match(c) for c in dkim), (path.name, dkim)

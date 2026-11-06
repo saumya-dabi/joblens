@@ -632,8 +632,10 @@ Rulings (ledger, 2026-11-06):
   once and last; every `header.i` / `header.d` / `header.from` is clean; every HELO is one hostname or IP literal,
   checked on the raw text (it ends at `;`, a space or the end, no parenthesis) and equal (ignoring case) to the
   token in SES's own `Received: from <helo> (`, which must be one clean host or IP literal followed by one space
-  and `(` (a HELO with spaces passes the first check but never this one); a dkim clause carries only
-  `header.i`, `header.d`, `header.s`, `header.b` and `policy.*`; no comment holds `;` or `=` or
+  and `(` (a HELO with spaces passes the first check but never this one); a dkim clause is exactly SES's
+  documented shape, `dkim=<result>` plus ONE `header.i=@<domain>` or `header.d=<domain>` (or `dkim=none` alone),
+  with no comment anywhere in it and no fold inside it (a signer's `i=` with spaces, copied raw, cannot add a
+  `header.s` / `header.b` / `policy.*` / second signer token: fix E); no comment holds `;` or `=` or
   nests, no `;` is glued to the next text, and there is no encoded word or quoting. Any `dkim=pass` clause for the
   From domain (or a parent) is a DKIM pass.
 - **Recipient.** The inbox is picked by SES's own `Received ... for <addr>`, and only the part after

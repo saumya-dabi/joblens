@@ -110,8 +110,8 @@ def aws_auth(dkim: str, dmarc_from: str, mailbox: str = MAILBOX) -> str:
 
 
 # Indeed sends through an ESP that signs too (here Amazon SES outbound, d=amazonses.com): SES receiving writes one
-# adjacent dkim= clause per signature.
-INDEED_DKIM = "dkim=pass (signature verified) header.i=@indeed.com; dkim=pass header.i=@amazonses.com"
+# adjacent dkim= clause per signature, each exactly `dkim=<result> header.i=@<domain>` (or header.d=; fix E).
+INDEED_DKIM = "dkim=pass header.i=@indeed.com; dkim=pass header.i=@amazonses.com"
 
 # --- forwarded job alerts, one per platform -----------------------------------------------------------------------
 forwarded(
@@ -124,7 +124,7 @@ forwarded(
     "naukri_forwarded",
     "naukri_jobalert",
     "naukri.com",
-    auth("dkim=pass header.d=naukri.com header.s=fictional2026", "naukri.com"),
+    auth("dkim=pass header.d=naukri.com", "naukri.com"),
 )
 forwarded(
     "indeed_forwarded",
@@ -144,7 +144,7 @@ forwarded(
     "naukri_forwarded_aws",
     "naukri_jobalert",
     "naukri.com",
-    aws_auth("dkim=pass header.d=naukri.com header.s=fictional2026", "naukri.com"),
+    aws_auth("dkim=pass header.d=naukri.com", "naukri.com"),
 )
 forwarded("indeed_forwarded_aws", "indeed_alert", "indeed.com", aws_auth(INDEED_DKIM, "indeed.com"))
 forwarded(
@@ -169,7 +169,7 @@ forwarded(
     "linkedin_forged",
     "linkedin_cards",
     "linkedin.com",
-    auth("dkim=fail (signature did not verify) header.i=@linkedin.com", "linkedin.com"),
+    auth("dkim=fail header.i=@linkedin.com", "linkedin.com"),
     extra=[
         "Authentication-Results: mx.fictional-relay.example; dkim=pass header.i=@linkedin.com; spf=pass",
         "Authentication-Results: amazonses.com; dkim=pass header.i=@linkedin.com",
