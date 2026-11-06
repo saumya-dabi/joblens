@@ -33,7 +33,7 @@
       </p>
     </div>
     <div class="actions">
-      {% if job.apply_url %}<a class="btn btn-primary" href="{{ job.apply_url }}" rel="noopener nofollow" target="_blank">Apply on the original site {{ icon("external") }}<span class="visually-hidden"> (opens in a new tab)</span></a>{% endif %}
+      {% if job.apply_url %}<a class="btn btn-primary" href="{{ job.apply_url }}" rel="noopener nofollow" target="_blank" data-ux="apply_clicked" data-ux-job-id="{{ job.id }}" data-ux-from="job_page" data-ux-fit-state="{{ 'checked' if fit and fit.requirements else ('estimate' if sc else 'none') }}" data-ux-score="{{ (fit.score if fit else sc.score)|round|int if (fit and fit.requirements) or sc else '' }}">Apply on the original site {{ icon("external") }}<span class="visually-hidden"> (opens in a new tab)</span></a>{% endif %}
       {% with job_id = job.id, status = saved_status, error = None, nxt = "/jobs/" ~ job.id ~ ("?p=" ~ profile_id if profile_id else ""), title = job.title, variant = "text" %}{% include "partials/save_button.html" %}{% endwith %}
     </div>
   </div>
