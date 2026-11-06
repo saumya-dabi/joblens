@@ -26,6 +26,7 @@ SOURCE_LABELS = {
     "extension": "Extension",
     "paste": "Pasted link",
     "user_gmail": "Your alerts",
+    "user_email": "Your alerts",  # the alerts inbox (forwarding address): same wording as Gmail alerts
     "user_extension": "Extension",
     "user_paste": "Pasted link",
     "yours": "Your jobs",  # the Source filter's "only the jobs I brought in" option (match.feed.YOURS_SOURCE)
@@ -314,7 +315,7 @@ def yours_label(yours: dict[str, Any] | None) -> str:
     if not yours:
         return ""
     via = yours.get("via")
-    if via == "gmail":
+    if via in ("gmail", "email"):  # the alerts inbox reads exactly like a Gmail alert
         p = platform_label(yours.get("platform"))
         return f"From your {p} alert" if p and p != "web" else "From your job alert"
     if via == "extension":

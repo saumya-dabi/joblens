@@ -225,3 +225,34 @@ def test_one_brought_in_job_is_one_card_and_one_filter_option(two_guests):
     client.cookies.set("jl_sid", g1["token"])
     html = client.get(f"/p/{g1['pid']}/feed").text
     assert html.count(f'id="job-{jid}"') == 1 and "Your jobs (1)" in html
+
+
+def test_alerts_inbox_job_wears_the_gmail_alert_badge(two_guests):
+    """A job from the forwarding address (via 'email', source user_email) reads exactly like a Gmail alert job: the
+    card says "From your LinkedIn alert" (in place of its "via <source>" text), the job page "From your LinkedIn alert"
+    and "Seen on Your alerts" (source user_email); never "Added by you" or "User Email"."""
+    client, conn, (g1, _) = two_guests
+    owner = Owner(session_id=g1["sid"])
+    jid = add_user_job(conn, owner, _raw(300), via="email", platform="linkedin").job_id
+    web = add_user_job(conn, owner, _raw(301), via="email", platform="web").job_id
+    client.cookies.set("jl_sid", g1["token"])
+    item = next(i for i in _feed(client, g1)["items"] if i["job_id"] == jid)
+    assert item["yours"]["via"] == "email" and item["yours"]["platform"] == "linkedin"
+    assert {"id": "user_email", "url": "https://careers.example.org/fictional/300"} in item["sources"]
+
+    results = client.get(f"/p/{g1['pid']}/feed").text.split('id="results"', 1)[1]
+    card = results.split(f'id="job-{jid}"', 1)[1].split("</li>", 1)[0]
+    assert (
+        "<span>From your LinkedIn alert</span>" in card
+    )  # the badge replaces the card's "via <source>" text
+    web_card = results.split(f'id="job-{web}"', 1)[1].split("</li>", 1)[0]
+    assert "From your job alert" in web_card
+    for text in (card, web_card):
+        assert "Added by you" not in text and "User Email" not in text
+
+    page = client.get(f"/jobs/{jid}", params={"p": g1["pid"]}).text
+    assert "<span>From your LinkedIn alert</span>" in page and "Seen on Your alerts" in page
+    assert "Added by you" not in page and "User Email" not in page
+
+    connect = client.get("/connect").text
+    assert "From your LinkedIn alert" in connect and "Added by you" not in connect

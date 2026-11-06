@@ -363,7 +363,7 @@
       return null;
     }
     function yoursLabel(j) {
-      if (j.via === "gmail") { var p = PLATFORMS[(j.platform || "").toLowerCase()]; return p ? "From your " + p + " alert" : "From your job alert"; }
+      if (j.via === "gmail" || j.via === "email") { var p = PLATFORMS[(j.platform || "").toLowerCase()]; return p ? "From your " + p + " alert" : "From your job alert"; }
       if (j.via === "extension") return "Synced by extension";
       if (j.via === "paste") return "Pasted link";
       return "Added by you";

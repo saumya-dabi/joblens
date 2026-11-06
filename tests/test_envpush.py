@@ -259,6 +259,7 @@ def test_allow_list_is_defaults_plus_envsync_copy_plus_ec2_keys_minus_vercel_tok
         "SUPABASE_SYNC_PASSWORD",
         "JOBLENS_HOSTING_REGION",
         "JOBLENS_SUPA_RESTORE",
+        "JOBLENS_ALERTS_INBOX",
         *EC2_ONLY,
     }
     expected = set(envsync.DEFAULTS) | (set(envsync.COPY) - {"VERCEL_TOKEN"}) | ec2_keys
@@ -302,6 +303,8 @@ def test_allow_list_is_pinned_as_one_explicit_set():
         "JOBLENS_HOSTING_REGION",
         # Supabase runbook step 7: restore-on-sign-in switch for joblens-api
         "JOBLENS_SUPA_RESTORE",
+        # Alerts inbox going live: the switch for joblens-api and joblens-alertsinbox
+        "JOBLENS_ALERTS_INBOX",
     }
 
 
@@ -732,3 +735,18 @@ def test_supa_restore_switch_reaches_ec2_only_when_the_secrets_file_sets_it():
         out = envpush.render_remote_env({**ALLOWED, "JOBLENS_SUPA_RESTORE": value}, envsync.DEFAULTS)
         assert parse_env_text(out)["JOBLENS_SUPA_RESTORE"] == value
     assert "JOBLENS_SUPA_RESTORE" not in envpush.render_remote_env(ALLOWED, envsync.DEFAULTS)
+
+
+def test_alerts_inbox_switch_reaches_ec2_only_when_the_secrets_file_sets_it():
+    # Alerts inbox going live: JOBLENS_ALERTS_INBOX=1 in ~/.hermes/.env + `joblens.ops.envpush`. The EC2 env file is
+    # fully managed by envpush, so the switch must travel through the allow-list (a hand edit is wiped next push).
+    # JOBLENS_ALERTS_DOMAIN / JOBLENS_INBOUND_BUCKET stay out: their code defaults are the production values.
+    assert "JOBLENS_ALERTS_INBOX" in envpush.allowed_keys()
+    assert "JOBLENS_ALERTS_INBOX" not in envsync.COPY
+    for value in ("0", "1"):
+        out = envpush.render_remote_env({**ALLOWED, "JOBLENS_ALERTS_INBOX": value}, envsync.DEFAULTS)
+        assert parse_env_text(out)["JOBLENS_ALERTS_INBOX"] == value
+    # Absent: byte for byte what EC2 holds today (no rewrite, no restart on the first push after the change).
+    assert "JOBLENS_ALERTS_INBOX" not in envpush.render_remote_env(ALLOWED, envsync.DEFAULTS)
+    for key in ("JOBLENS_ALERTS_DOMAIN", "JOBLENS_INBOUND_BUCKET"):
+        assert key not in envpush.allowed_keys(), key

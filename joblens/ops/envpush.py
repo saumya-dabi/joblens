@@ -9,10 +9,10 @@ in /srv/joblens/shared/.env (joblens:joblens, 0600), pushed over ssh by joblens-
   the keys envsync copies to the Oracle .env (envsync.COPY) and JOBLENS_SECRET_KEY, JOBLENS_ORIGIN_KEY,
   SUPABASE_DB_URL, SUPABASE_SYNC_PASSWORD, plus USAJOBS_API_KEY, USAJOBS_EMAIL and OMNIROUTE_BASE_URL (the app reads
   them from the environment, and the joblens user on EC2 has no ~/.hermes/.env to fall back on) and
-  JOBLENS_HOSTING_REGION (the privacy copy) and JOBLENS_SUPA_RESTORE (the restore switch). Each is pushed only
-  when the secrets file sets it. The never-list wins over all of it: SUPABASE_DB_PASSWORD (admin),
-  VERCEL_TOKEN, JOBLENS_VERCEL_PATH_SECRET, GITHUB_TOKEN, TELEGRAM_*, AWS_*. The EC2 file is fully managed: a key
-  removed from the secrets file is gone from EC2 after the next push.
+  JOBLENS_HOSTING_REGION (the privacy copy), JOBLENS_SUPA_RESTORE (the restore switch) and JOBLENS_ALERTS_INBOX
+  (the alerts inbox switch). Each is pushed only when the secrets file sets it. The never-list wins over all of it:
+  SUPABASE_DB_PASSWORD (admin), VERCEL_TOKEN, JOBLENS_VERCEL_PATH_SECRET, GITHUB_TOKEN, TELEGRAM_*, AWS_*. The EC2
+  file is fully managed: a key removed from the secrets file is gone from EC2 after the next push.
 - JOBLENS_SECRET_KEY must be the key Oracle already uses: from the secrets file, else from the Oracle project .env.
   Both set and different, or neither set, refuses (EC2 never gets a generated key: Gmail grants would be lost).
 - Every remote file step runs as joblens (`sudo -n -u joblens`), the owner of /srv/joblens: root never acts on a path
@@ -66,6 +66,10 @@ EC2_KEYS = (
     # Restore-on-sign-in switch for joblens-api (docs/supabase.md section 8; default off). Pushed only when the secrets
     # file sets it, so runbook step 7 is `JOBLENS_SUPA_RESTORE=1` in ~/.hermes/.env + `joblens.ops.envpush`.
     "JOBLENS_SUPA_RESTORE",
+    # Alerts inbox switch for joblens-api and joblens-alertsinbox (docs/user-sync.md section 4; default off). Pushed only
+    # when the secrets file sets it: going live is `JOBLENS_ALERTS_INBOX=1` in ~/.hermes/.env + `joblens.ops.envpush`.
+    # JOBLENS_ALERTS_DOMAIN / JOBLENS_INBOUND_BUCKET are not pushed: their code defaults are the production values.
+    "JOBLENS_ALERTS_INBOX",
 )
 NEVER = frozenset({"SUPABASE_DB_PASSWORD", "VERCEL_TOKEN", "JOBLENS_VERCEL_PATH_SECRET", "GITHUB_TOKEN"})
 NEVER_PREFIXES = ("TELEGRAM_", "AWS_")
