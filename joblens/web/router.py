@@ -1241,6 +1241,7 @@ def job_page(job_id: int, request: Request, p: int | None = None):
         saved_note=note,
         use_llm=_use_llm(request, profile_id) if profile_id else False,
         trial=_trial_info(request, sid),  # the top bar's free-check meter and the side panel
+        can_save=owner is not None,  # activation R4: no session -> Save is a sign-in trigger, not a POST form
     )
 
 
@@ -1252,14 +1253,28 @@ def _tracker_or_error(request: Request):
     if t is None:
         raise PageError(503, "Tracking is warming up", "Saving jobs isn't available yet. Try again shortly.")
     if owner is None:
-        raise PageError(
-            401,
-            "Upload a resume to save jobs",
-            "Saved jobs and the tracker belong to your guest session, which starts when you upload a resume."
-            " Guest data is kept for 24 hours.",
-            ("/start", "Upload a resume"),
-        )
+        # a GET page (/saved, /tracker) comes back to itself; a POST endpoint is not a page: back to /saved
+        raise _save_signin(_here(request) if request.method == "GET" else "/saved")
     return t, owner
+
+
+def _here(request: Request) -> str:
+    return request.url.path + ("?" + request.url.query if request.url.query else "")
+
+
+def _save_signin(back: str) -> PageError:
+    """Activation R4: no session at a save/keep moment asks to sign in (never an "Upload a resume" wall). `back` is
+    the page the sign-in returns to; app.js opens the popup for any a[href^="/signin"] (error.html's cta link)."""
+    from urllib.parse import quote
+
+    nxt = _signin_next(back)
+    return PageError(
+        401,
+        "Sign in to save jobs",
+        "Saved jobs and the tracker belong to your account, or to a guest session that starts when you upload a"
+        " resume (kept for 24 hours).",
+        (f"/signin?next={quote(nxt, safe='/')}", "Sign in"),
+    )
 
 
 @router.post("/saved/{job_id}", response_class=HTMLResponse)
@@ -1272,6 +1287,15 @@ async def save_toggle(job_id: int, request: Request):
     try:
         t, owner = _tracker_or_error(request)
     except PageError as err:
+        if err.status == 401:
+            # activation R4: no session. No-JS: the 401 "Sign in to save jobs" page back to `next`; HTMX: the button
+            # in its sign-in-trigger form (a click opens the popup), focus kept on it. Nothing is saved.
+            if is_htmx(request):
+                return render(
+                    request, "partials/save_button.html", job_id=job_id, status=None, error=None, nxt=nxt,
+                    variant=variant, can_save=False, focus=True,
+                )  # fmt: skip
+            return error_page(request, _save_signin(nxt))
         if is_htmx(request):
             return render(
                 request, "partials/save_button.html", job_id=job_id, status=None, error=err.title, nxt=nxt,
@@ -1365,6 +1389,8 @@ def _with_scores(request: Request, rows: list[dict[str, Any]]) -> tuple[list[dic
 @router.get("/saved", response_class=HTMLResponse)
 def saved_page(request: Request, status: str = ""):
     t, owner = _tracker(), _owner(request)
+    if t is not None and owner is None:
+        return error_page(request, _save_signin(_here(request)))  # activation R4: 401, asks to sign in
     rows: list[dict[str, Any]] = []
     statuses = list(t.STATUSES) if t else list(view.STATUS_LABELS)
     if t is not None and owner is not None:
@@ -1386,6 +1412,8 @@ def saved_page(request: Request, status: str = ""):
 @router.get("/tracker", response_class=HTMLResponse)
 def tracker_page(request: Request):
     t, owner = _tracker(), _owner(request)
+    if t is not None and owner is None:
+        return error_page(request, _save_signin(_here(request)))  # activation R4: 401, asks to sign in
     if t is None or owner is None:
         return render(
             request, "tracker.html", page="tracker", has_owner=False, columns={}, statuses=[], rows=[]
