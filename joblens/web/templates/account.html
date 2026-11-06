@@ -50,6 +50,9 @@
       <li>{{ icon("bookmark") }} <span>Saved jobs and your tracker ({{ counts.saved or 0 }}), with your notes.</span></li>
       <li>{{ icon("link") }} <span>Jobs you brought in ({{ counts.user_jobs or 0 }}) and the fit reports you made.</span></li>
       <li>{{ icon("mail") }} <span>{% if user.google_gmail %}Your Gmail job-alert access: an encrypted, read-only token.{% else %}Gmail job-alert access: none.{% endif %}</span></li>
+      {%- if inbox_live %}
+      <li>{{ icon("mail") }} <span>Your alert forwarding address. Each forwarded email is read and deleted within minutes; only the jobs in it are kept.</span></li>
+      {%- endif %}
       <li>{{ icon("key") }} <span>Your email, name and the sign-in methods above.</span></li>
     </ul>
     <p>Signed-in data is kept until you delete it. It lives on {{ hosting.server(hosting_region) }}. {{ hosting.backup(supa_backup) }}</p>

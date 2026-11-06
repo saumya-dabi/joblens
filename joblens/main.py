@@ -89,11 +89,12 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.include_router(tracker_router)
     # P6 per-user sync: sign-in, Gmail alerts, extension pairing, pasted links.
     from joblens.alerts.api import router as alerts_router
+    from joblens.alerts.inbox_api import router as alerts_inbox_router  # DR-030 forwarding address
     from joblens.auth.api import router as auth_router
     from joblens.pairing.api import router as pairing_router
     from joblens.paste.api import router as paste_router
 
-    for r in (auth_router, alerts_router, pairing_router, paste_router):
+    for r in (auth_router, alerts_router, alerts_inbox_router, pairing_router, paste_router):
         app.include_router(r)
     # PostHog B6: the same-origin UX beacon (POST /api/ux).
     from joblens.analytics.beacon import router as ux_router

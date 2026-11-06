@@ -24,6 +24,9 @@
     <li><strong>Fit reports you make</strong>, with the job description or link you pasted into Check a JD.</li>
     <li><strong>A guest session cookie</strong> (<code>jl_sid</code>): a random token, stored on our side only as a one-way hash.</li>
     <li><strong>A notes cookie</strong> (<code>jl_notes</code>): which tips and sign-in suggestions you have already seen or dismissed, so they don't repeat. It names nobody.</li>
+    {%- if settings.alerts_inbox %}
+    <li><strong>An alert forwarding address, if you turn one on:</strong> a random address only you see, the Gmail address that confirmed forwarding to it, and the time and job counts of the last alert. Each forwarded email is read and deleted within minutes; only the jobs in it are kept.</li>
+    {%- endif %}
     <li><strong>If you sign in:</strong> the email and name your sign-in provider shares, which providers you use, and when you last visited. With Gmail job alerts connected, a read-only Gmail token.</li>
   </ul>
 

@@ -24,7 +24,9 @@
   {% if not connect_profile_id %}<p class="hint">Tip: <a href="/start">upload your resume</a> first, so the jobs you bring in get an estimate straight away.</p>{% endif %}
   <ul class="connect-list">
     <li class="connect-row" id="signin">
-      <div class="connect-name">{{ icon("mail", cls="icon-lg") }}<h2 class="h3">Gmail job alerts</h2><span class="status-pill" data-pill="auth" hidden></span></div>
+      <div class="connect-name">{{ icon("mail", cls="icon-lg") }}<h2 class="h3">Gmail job alerts</h2>
+        {%- if settings.alerts_inbox and not settings.gmail_connect %}{# DR-030: the inbox's own pill; the sign-in script's "auth" pill would say "Coming soon" #}<span class="status-pill{{ ' status-live' if inbox_card.view }}" data-pill="inbox"{{ '' if inbox_card.view else ' hidden' }}>{{ "On" if inbox_card.view }}</span>
+        {%- else %}<span class="status-pill" data-pill="auth" hidden></span>{% endif %}</div>
       <div class="connect-body">
         {%- if settings.gmail_connect %}
         <p><strong>What it does:</strong> read-only access, limited to the job-alert emails LinkedIn, Naukri, Indeed, Glassdoor, Wellfound and Instahyre already send you. It can't send, delete or change mail; disconnecting or deleting your data removes the tokens immediately.</p>
@@ -35,6 +37,61 @@
           <p class="hint">Gmail alert sync needs a Google sign-in. Saves, tracker, your jobs and uploaded resumes move into your account at sign-in. The demo resume does not.</p>
           {%- endif %}
           {#- the script adds "Connect Gmail alerts (read-only)" here once a Google-signed-in user can grant it #}
+          <ul class="provider-list" id="providers" aria-label="Gmail alerts"></ul>
+          <p class="hint" id="signin-status" role="status" aria-live="polite"></p>
+          <div id="gmail-box" hidden>
+            <div class="connect-actions"><button class="btn btn-primary" type="button" id="gmail-sync">Sync Gmail alerts</button></div>
+          </div>
+          <div class="connect-result" id="gmail-result" role="status" aria-live="polite"></div>
+        </div>
+        {%- elif settings.alerts_inbox %}
+        {#- DR-030: the forwarding address. Server-rendered for its owner only (never cached, never on another page);
+            app.js wires the buttons, Copy and the confirmation poll. JobLens never opens Google's confirmation link. #}
+        {%- set ib = inbox_card.view %}
+        <p><strong>What it does:</strong> your own JobLens forwarding address. One Gmail filter sends the job alerts LinkedIn, Naukri, Indeed and others already email you to it, and those jobs land in your feed. JobLens never opens your inbox.</p>
+        <p><strong>What JobLens keeps:</strong> only the jobs in each alert (title, company, place and link). Each forwarded email is read and deleted within minutes.</p>
+        {%- if not signed_in %}
+        <div class="connect-tool">
+          <div class="connect-actions"><a class="btn btn-primary" href="/signin?next=/connect" data-signin data-next="/connect">Sign in to get your forwarding address</a></div>
+          <p class="hint">The address belongs to your account. No account? <a href="#alerts">Import an alert email</a> by hand.</p>
+        </div>
+        {%- else %}
+        <div class="connect-tool inbox" id="inbox" data-status="{{ ib.status if ib else 'off' }}">
+          <div class="inbox-start" id="inbox-start"{{ ' hidden' if ib }}>
+            <p class="inbox-off-note" id="inbox-off-note"{{ '' if inbox_card.was_on else ' hidden' }}><strong>Your forwarding address is off.</strong> Mail sent to it is deleted unread. Remove the Gmail filter and the forwarding address in Gmail too. Turning it on again gives you a new address.</p>
+            <div class="connect-actions"><button class="btn btn-primary" type="button" id="inbox-on">{{ "Turn on" if inbox_card.was_on else "Get my forwarding address" }}</button></div>
+          </div>
+          <div class="inbox-live" id="inbox-live"{{ '' if ib else ' hidden' }}>
+            <p class="inbox-label" id="inbox-address-label">Your forwarding address</p>
+            <div class="inbox-copy"><code id="inbox-address">{{ ib.address if ib }}</code><button class="btn btn-sm btn-secondary" type="button" data-copy="inbox-address">Copy</button></div>
+            <ol class="inbox-steps">
+              <li><span>In Gmail on a computer, open <a href="https://mail.google.com/mail/u/0/#settings/fwdandpop" target="_blank" rel="noopener noreferrer">Settings, Forwarding and POP/IMAP</a>, choose <strong>Add a forwarding address</strong> and paste the address.</span></li>
+              <li><span>Gmail sends a confirmation to that address. JobLens receives it and shows the code here within about a minute.</span>
+                <div class="inbox-pending" id="inbox-pending"{{ '' if ib and ib.pending_code else ' hidden' }}>
+                  <p class="inbox-code-line">Your Gmail confirmation code: <code id="inbox-code">{{ ib.pending_code if ib and ib.pending_code }}</code></p>
+                  <p class="hint inbox-from">Requested by <span id="inbox-from">{{ ib.pending_from if ib and ib.pending_from }}</span></p>
+                  <p class="inbox-link-line" id="inbox-link-line"{{ '' if ib and ib.pending_url else ' hidden' }}>{% if ib and ib.pending_url %}<a id="inbox-link" href="{{ ib.pending_url }}" target="_blank" rel="noopener noreferrer">Open Google's confirmation page</a>{% endif %}</p>
+                  <p class="hint">Not your Gmail address? Don't confirm it; turn the address off below instead.</p>
+                  <div class="connect-actions"><button class="btn btn-primary" type="button" id="inbox-confirmed" data-from="{{ ib.pending_from if ib and ib.pending_from }}">I've confirmed it</button></div>
+                </div>
+              </li>
+              <li><span>Create the filter: in Gmail's search box paste this search, open the search options, choose <strong>Create filter</strong>, then <strong>Forward it to</strong> your address.</span>
+                <div class="inbox-copy"><code id="inbox-filter">{{ filter_query }}</code><button class="btn btn-sm btn-secondary" type="button" data-copy="inbox-filter">Copy</button></div>
+              </li>
+            </ol>
+            <p class="hint">On a phone? Gmail filters can only be created on a computer. The address works from any device once the filter exists.</p>
+            <p class="inbox-confirmed-from" id="inbox-confirmed-from"{{ '' if ib and ib.confirmed_from else ' hidden' }}>Forwarding confirmed for <span id="inbox-confirmed-addr">{{ ib.confirmed_from if ib and ib.confirmed_from }}</span>.</p>
+            <p class="inbox-status" id="inbox-status">{{ ib.status_line if ib }}</p>
+            <div class="connect-actions"><button class="btn btn-quiet" type="button" id="inbox-off">Turn off</button></div>
+            <div class="inbox-off-confirm" id="inbox-off-confirm" hidden>
+              <p>Turn off this address? Mail sent to it is deleted unread from then on, so remove the Gmail filter too. Turning it on again gives you a new address. The jobs already in your feed stay.</p>
+              <div class="connect-actions"><button class="btn btn-primary" type="button" id="inbox-off-yes">Turn off the address</button><button class="btn btn-quiet" type="button" id="inbox-off-no">Keep it</button></div>
+            </div>
+          </div>
+          <div class="connect-result" id="inbox-result" role="status" aria-live="polite"></div>
+        </div>
+        {%- endif %}
+        <div class="connect-tool" id="gmail-tool" hidden>
           <ul class="provider-list" id="providers" aria-label="Gmail alerts"></ul>
           <p class="hint" id="signin-status" role="status" aria-live="polite"></p>
           <div id="gmail-box" hidden>

@@ -529,6 +529,10 @@ def connect_page(request: Request):
         except Exception:  # pragma: no cover - the page still renders; the browser refreshes the list
             log.exception("my_jobs failed")
     extension_version, extension_zip_url = _extension_download()
+    from joblens.alerts import inbox_api
+
+    # DR-030: the owner's forwarding-address card, server-rendered (no flash); empty for guests or with the flag off
+    inbox_card = inbox_api.card_context(_db(request), request.app.state.settings, _session_user_id(request, sid))
     return render(
         request,
         "connect.html",
@@ -539,6 +543,8 @@ def connect_page(request: Request):
         extension_version=extension_version,
         extension_zip_url=extension_zip_url,
         my_jobs=mine,
+        inbox_card=inbox_card,
+        filter_query=inbox_api.FILTER_QUERY,
     )
 
 
@@ -579,7 +585,22 @@ def account_page(request: Request):
         last_sign_in=row[0] if row else None,
         supa_backup=_supa_backup(request),
         counts=profile_store.session_data_counts(conn, sid) if sid else {},
+        inbox_live=_inbox_live(request, uid),
     )
+
+
+def _inbox_live(request: Request, uid: int | None) -> bool:
+    """DR-030: the signed-in user has a live alert forwarding address (and the feature is on)."""
+    from joblens.alerts import inbox_api
+
+    return inbox_api.has_live_inbox(_db(request), request.app.state.settings, uid)
+
+
+def _alert_inbox_count(request: Request, uid: int | None) -> int:
+    """DR-030: the forwarding addresses (live and turned off) Delete my data removes; never the addresses."""
+    if uid is None:
+        return 0
+    return int(_db(request).execute("SELECT COUNT(*) FROM alert_inboxes WHERE user_id = ?", (uid,)).fetchone()[0])
 
 
 @router.get("/signin", response_class=HTMLResponse)
@@ -1764,6 +1785,7 @@ def delete_page(request: Request):
     counts: dict[str, Any] = {"signed_in": False, "profiles": 0, "saved": 0}
     if sid:
         counts = profile_store.session_data_counts(_db(request), sid)
+        counts["alert_inboxes"] = _alert_inbox_count(request, _session_user_id(request, sid))
     return render(request, "delete.html", _sid=sid, page="delete", counts=counts, deleted=None)
 
 
