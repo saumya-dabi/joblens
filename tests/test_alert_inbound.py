@@ -120,6 +120,64 @@ def _with_envelope(raw: bytes, mailfrom: str, spf: str = "pass", return_path: st
     return _ses_auth(out, f"spf={spf} smtp.mailfrom={mailfrom};" + tail.decode())
 
 
+# SES's prepended block, built header by header (AWS's documented order): Return-Path, Received (by inbound-smtp),
+# X-SES-Spam-Verdict, X-SES-Virus-Verdict, Authentication-Results, X-SES-RECEIPT, X-SES-DKIM-SIGNATURE.
+CAF = "asha.fictional+caf_=k7x2m9qpa4=alerts.joblens.club@gmail.com"
+SES_RECEIVED = (
+    "Received: from mail-sor-f41.google.com (mail-sor-f41.google.com [203.0.113.41]) by"
+    f" inbound-smtp.ap-south-1.amazonaws.com with SMTP id fictional0inbound0id for {ADDR};"
+    " Thu, 29 Oct 2026 06:31:02 +0000"
+)
+SES_RECEIPT = [
+    "X-SES-RECEIPT: AEFBQUFBQUFBQUFFZmljdGlvbmFsLXJlY2VpcHQtYmxvYg==",
+    "X-SES-DKIM-SIGNATURE: a=rsa-sha256; q=dns/txt; b=RklDVElPTkFM; s=fictionalses2026; d=amazonses.com; v=1;",
+]
+VERDICTS = ["X-SES-Spam-Verdict: PASS", "X-SES-Virus-Verdict: PASS"]
+AR_SMTP = (  # shape (a): the envelope sender inside the spf clause
+    f"amazonses.com; spf=pass (spfCheck: domain of gmail.com designates 203.0.113.41 as permitted sender)"
+    f" smtp.mailfrom={CAF}; dkim=pass header.i=@linkedin.com; dmarc=pass header.from=linkedin.com;"
+)
+AR_AWS = (  # shape (b), AWS's documented one: spf=pass client-ip=...; envelope-from=...; helo=...
+    "amazonses.com; spf=pass (spfCheck: domain of gmail.com designates 203.0.113.41 as permitted sender)"
+    f" client-ip=203.0.113.41; envelope-from={CAF}; helo=mail-sor-f41.google.com;"
+    " dkim=pass header.i=@linkedin.com; dmarc=pass header.from=linkedin.com;"
+)
+_BLOCK_END = re.compile(rb"\A.*?^X-SES-DKIM-SIGNATURE:[^\r\n]*\r\n", re.S | re.M)
+
+
+def _below(name: str = "linkedin_forwarded") -> bytes:
+    """A fixture without SES's block: Gmail's forwarding headers and the original message."""
+    raw = eml(name)
+    m = _BLOCK_END.match(raw)
+    assert m is not None
+    return raw[m.end() :]
+
+
+def _ses_mail(
+    ar: str | list[str] | None = AR_SMTP,
+    return_path: str | None = f"<{CAF}>",
+    *,
+    top: list[str] | tuple[str, ...] = (),
+    received: str | None = SES_RECEIVED,
+    verdicts: list[str] | tuple[str, ...] = tuple(VERDICTS),
+    block_extra: list[str] | tuple[str, ...] = (),
+    receipt: list[str] | tuple[str, ...] = tuple(SES_RECEIPT),
+    below: list[str] | tuple[str, ...] = (),
+    name: str = "linkedin_forwarded",
+) -> bytes:
+    """One SES object: `top`, then SES's block (Return-Path, Received, verdicts, Authentication-Results, extra), then
+    `receipt` (X-SES-RECEIPT + X-SES-DKIM-SIGNATURE), then the sender's `below` headers and fixture `name`'s message."""
+    lines = list(top)
+    if return_path is not None:
+        lines.append(f"Return-Path: {return_path}")
+    if received is not None:
+        lines.append(received)
+    lines += list(verdicts)
+    lines += [f"Authentication-Results: {v}" for v in ([ar] if isinstance(ar, str) else ar or [])]
+    lines += list(block_extra) + list(receipt) + list(below)
+    return "\r\n".join(lines).encode() + b"\r\n" + _below(name)
+
+
 # -- the Outcome -------------------------------------------------------------------------------------------------
 
 
@@ -325,7 +383,8 @@ def test_ses_gray_verdict_is_accepted(conn, settings, header):
     assert len(_user_jobs(conn, uid)) == 4
 
 
-_VERDICTS = b"X-SES-Spam-Verdict: PASS\r\nX-SES-Virus-Verdict: PASS\r\n"
+# a valid SES block (Return-Path, SES's Received, both verdicts, X-SES-RECEIPT) above whatever the test puts below it
+_VERDICTS = ("\r\n".join([f"Return-Path: <{CAF}>", SES_RECEIVED, *VERDICTS, *SES_RECEIPT]) + "\r\n").encode()
 
 
 @pytest.mark.parametrize(
@@ -549,7 +608,9 @@ def test_stamp_needs_spf_pass_for_a_caf_sender_on_the_return_path_domain(
     uid, _ = _inbox(conn, settings)
     _no_parse(monkeypatch)
     raw = _with_envelope(eml("linkedin_forwarded"), mailfrom, spf="pass", return_path=return_path)
-    _rejected(_process(conn, settings, raw), "not_confirmed_mailbox")
+    # without a Return-Path there is no SES block at all (fix round 2, ruling 1): no verdicts either
+    _rejected(_process(conn, settings, raw), "ses_verdict" if return_path is None else "not_confirmed_mailbox")
+    assert inbound.forwarding_mailbox(inbound._message(raw)) != MAILBOX
     assert _user_jobs(conn, uid) == []
 
 
@@ -572,7 +633,263 @@ def test_confirmed_mailbox_compares_case_insensitively_but_keeps_gmail_dots(conn
     _rejected(_process(conn2, settings, eml("linkedin_forwarded")), "not_confirmed_mailbox")
 
 
+# -- SES's block: the only headers trusted (fix round 2, I-A1, I-A2, M-A1, Concern 1) -------------------------------
+
+
+@pytest.mark.parametrize(
+    ("fixture", "platform", "seen"),
+    [("linkedin_forwarded_aws", "linkedin", 4), ("naukri_forwarded_aws", "naukri", 3)],
+)
+def test_aws_documented_envelope_from_shape_adds_the_jobs(conn, settings, fixture, platform, seen):
+    # AWS documents `spf=pass (...) client-ip=<ip>; envelope-from=<sender>; helo=<host>;` for SES receiving.
+    uid, box_id = _inbox(conn, settings)
+    out = _process(conn, settings, eml(fixture))
+    assert out == inbound.Outcome("jobs", None, box_id, platform, seen, seen)
+    assert len(_user_jobs(conn, uid)) == seen
+
+
+def test_aws_shape_stamp_names_the_forwarding_mailbox(conn, settings, monkeypatch):
+    assert inbound.forwarding_mailbox(inbound._message(eml("linkedin_forwarded_aws"))) == MAILBOX
+    other = inbound._message(eml("linkedin_other_mailbox_aws"))
+    assert inbound.forwarding_mailbox(other) == "ravi.fictional@gmail.com"
+    uid, _ = _inbox(conn, settings)
+    _no_parse(monkeypatch)
+    _rejected(_process(conn, settings, eml("linkedin_other_mailbox_aws")), "not_confirmed_mailbox")
+    assert _user_jobs(conn, uid) == []
+
+
+def test_the_built_ses_mail_is_genuine_in_both_shapes(conn, settings):
+    # the helper below builds a valid SES object: the negative tests change one thing at a time
+    uid, _ = _inbox(conn, settings)
+    assert _process(conn, settings, _ses_mail(AR_SMTP)).status == "jobs"
+    assert _process(conn, settings, _ses_mail(AR_AWS)).status == "jobs"
+    assert len(_user_jobs(conn, uid)) == 4
+
+
+def test_a_sender_supplied_ses_result_below_the_block_is_ignored(conn, settings, monkeypatch):
+    # I-A2: SES stored the object without its own Authentication-Results; the sender shipped an "amazonses.com" one
+    # with spf=pass for the victim's +caf_ sender and a dkim=pass. Only the block above X-SES-RECEIPT counts.
+    uid, _ = _inbox(conn, settings)
+    _no_parse(monkeypatch)
+    raw = _ses_mail(None, below=[f"Authentication-Results: {AR_SMTP}"])
+    _rejected(_process(conn, settings, raw), "not_confirmed_mailbox")
+    monkeypatch.setattr(inbound, "forwarding_mailbox", lambda _msg: MAILBOX)
+    _rejected(_process(conn, settings, raw), "not_an_alert")
+    assert _user_jobs(conn, uid) == [] and _sync_runs(conn, uid) == []
+
+
+def test_sender_supplied_verdicts_below_the_block_are_ignored(conn, settings, monkeypatch):
+    uid, _ = _inbox(conn, settings)
+    _no_parse(monkeypatch)
+    _rejected(_process(conn, settings, _ses_mail(verdicts=[], below=VERDICTS)), "ses_verdict")
+    one = _ses_mail(verdicts=VERDICTS[:1], below=VERDICTS[1:])
+    _rejected(_process(conn, settings, one), "ses_verdict")
+    assert _user_jobs(conn, uid) == []
+
+
+@pytest.mark.parametrize(
+    "raw",
+    [
+        pytest.param(lambda: _ses_mail(receipt=[]), id="no-x-ses-receipt"),
+        pytest.param(lambda: _ses_mail(receipt=SES_RECEIPT[1:]), id="only-x-ses-dkim-signature"),
+        pytest.param(lambda: _ses_mail(top=[SES_RECEIVED], received=None), id="received-above-return-path"),
+        pytest.param(lambda: _ses_mail(top=["X-Fictional: 1"]), id="other-header-first"),
+        pytest.param(lambda: _ses_mail(return_path=None), id="no-return-path"),
+        pytest.param(lambda: _ses_mail(received=None), id="no-ses-received"),
+        pytest.param(
+            lambda: _ses_mail(received=SES_RECEIVED.replace("inbound-smtp.ap-south-1.amazonaws.com", "mx.example")),
+            id="received-not-by-ses",
+        ),
+        pytest.param(lambda: _ses_mail(top=SES_RECEIPT[:1]), id="x-ses-receipt-on-top"),
+    ],
+)
+def test_no_ses_block_means_no_verdicts(conn, settings, monkeypatch, raw):
+    # Ruling 1: the block = the headers above the topmost X-SES-RECEIPT, starting with Return-Path and holding SES's
+    # `Received ... by inbound-smtp.<region>.amazonaws.com`. Without it nothing is SES's: missing verdicts.
+    uid, _ = _inbox(conn, settings)
+    _no_parse(monkeypatch)
+    _rejected(_process(conn, settings, raw()), "ses_verdict")
+    assert _user_jobs(conn, uid) == []
+
+
+def test_the_block_ends_at_the_topmost_x_ses_receipt():
+    # everything above the topmost X-SES-RECEIPT is SES's; a second X-SES-RECEIPT lower down moves nothing
+    raw = _ses_mail(None, block_extra=["X-Fictional-Ses: 1", f"Authentication-Results: {AR_SMTP}"])
+    assert inbound.forwarding_mailbox(inbound._message(raw)) == MAILBOX
+    raw = _ses_mail(None, below=[f"Authentication-Results: {AR_SMTP}", *SES_RECEIPT])
+    assert inbound.forwarding_mailbox(inbound._message(raw)) is None
+
+
+def test_two_ses_results_inside_the_block_count_as_none(conn, settings, monkeypatch):
+    uid, _ = _inbox(conn, settings)
+    _no_parse(monkeypatch)
+    raw = _ses_mail([AR_SMTP, AR_SMTP])
+    _rejected(_process(conn, settings, raw), "not_confirmed_mailbox")
+    monkeypatch.setattr(inbound, "forwarding_mailbox", lambda _msg: MAILBOX)
+    _rejected(_process(conn, settings, raw), "not_an_alert")
+    assert _user_jobs(conn, uid) == []
+
+
+@pytest.mark.parametrize("header", ["X-SES-Spam-Verdict", "X-SES-Virus-Verdict"])
+def test_two_verdicts_of_a_kind_inside_the_block_count_as_none(conn, settings, monkeypatch, header):
+    uid, _ = _inbox(conn, settings)
+    _no_parse(monkeypatch)
+    _rejected(_process(conn, settings, _ses_mail(block_extra=[f"{header}: PASS"])), "ses_verdict")
+    assert _user_jobs(conn, uid) == []
+
+
+_SMUGGLED = "x;dkim=pass\theader.d=linkedin.com;@evil.example"
+
+
+def test_unquoted_semicolon_and_tab_in_the_envelope_sender_never_forge_dkim(conn, settings, monkeypatch):
+    # I-A1: if SES ever echoed such a sender unquoted, `;` + TAB would split a dkim=pass clause out of it. The
+    # Return-Path is not one clean address, so nothing SES says is trusted.
+    uid, _ = _inbox(conn, settings)
+    _no_parse(monkeypatch)
+    ar = f"amazonses.com; spf=fail smtp.mailfrom={_SMUGGLED}; dkim=fail header.i=@evil.example;"
+    raw = _ses_mail(ar, return_path=f"<{_SMUGGLED}>")
+    monkeypatch.setattr(inbound, "forwarding_mailbox", lambda _msg: MAILBOX)
+    _rejected(_process(conn, settings, raw), "not_an_alert")
+    assert _user_jobs(conn, uid) == []
+    assert inbound.dkim_pass(inbound._message(raw), "linkedin.com") is False
+
+
+@pytest.mark.parametrize(
+    "return_path",
+    [
+        "<asha.fictional+caf_=a,b@gmail.com>",
+        "<asha.fictional+caf_=a(b)@gmail.com>",
+        "<asha.fictional+caf_=a b@gmail.com>",
+        '<asha.fictional+caf_="a"@gmail.com>',
+        "<asha.fictional+caf_=a\\b@gmail.com>",
+        "<asha.fictional+caf_=a=?b@gmail.com>",
+        "<asha.fictional+caf_=a@b@gmail.com>",
+        "<asha.fictional+caf_=a;b@gmail.com>",
+        "<>",
+        "<asha.fictional+caf_=zz@gmail.com",
+        "<a@gmail.com>, <asha.fictional+caf_=zz@gmail.com>",
+    ],
+    ids=[
+        "comma",
+        "parens",
+        "space",
+        "quote",
+        "backslash",
+        "encoded-word",
+        "two-at",
+        "semicolon",
+        "null",
+        "unclosed",
+        "two-addresses",
+    ],
+)
+def test_a_return_path_that_is_not_one_clean_address_trusts_nothing(conn, settings, monkeypatch, return_path):
+    # Ruling 2: SES's results are trusted only for a Return-Path that is one clean address; SES echoes the same
+    # sender in its Authentication-Results, so the spf clause here carries exactly that text.
+    uid, _ = _inbox(conn, settings)
+    _no_parse(monkeypatch)
+    sender = return_path.strip("<>")
+    raw = _ses_mail(AR_SMTP.replace(CAF, sender), return_path=return_path)
+    msg = inbound._message(raw)
+    assert inbound.forwarding_mailbox(msg) is None
+    assert inbound.dkim_pass(msg, "linkedin.com") is False
+    _rejected(_process(conn, settings, raw), "not_confirmed_mailbox")
+    assert _user_jobs(conn, uid) == []
+
+
+def test_the_spf_sender_must_be_the_return_path_address_not_just_its_domain(conn, settings, monkeypatch):
+    # M-A1: the Return-Path is a +caf_ sender on gmail.com, SES's spf=pass is for another one on gmail.com
+    uid, _ = _inbox(conn, settings)
+    _no_parse(monkeypatch)
+    raw = _ses_mail(AR_SMTP, return_path="<asha.fictional+caf_=zz@gmail.com>")
+    _rejected(_process(conn, settings, raw), "not_confirmed_mailbox")
+    raw = _ses_mail(AR_AWS, return_path="<asha.fictional+caf_=zz@gmail.com>")
+    _rejected(_process(conn, settings, raw), "not_confirmed_mailbox")
+    assert _user_jobs(conn, uid) == []
+
+
+def test_the_return_path_compares_case_insensitively():
+    raw = _ses_mail(AR_SMTP, return_path=f"<{CAF.upper()}>")
+    assert inbound.forwarding_mailbox(inbound._message(raw)) == MAILBOX
+    raw = _ses_mail(AR_AWS, return_path=CAF)  # bare, without angle brackets
+    assert inbound.forwarding_mailbox(inbound._message(raw)) == MAILBOX
+
+
+@pytest.mark.parametrize(
+    "ar",
+    [
+        # the Return-Path address also appears as another property's value
+        f"amazonses.com; spf=pass smtp.mailfrom={CAF}; dkim=pass header.i=@linkedin.com; dmarc=pass header.from={CAF};",
+        # twice as the sender
+        f"amazonses.com; spf=pass smtp.mailfrom={CAF} smtp.mailfrom={CAF}; dkim=pass header.i=@linkedin.com;",
+        # both shapes at once
+        f"amazonses.com; spf=pass smtp.mailfrom={CAF}; envelope-from={CAF}; dkim=pass header.i=@linkedin.com;",
+        # two senders, the second another address
+        f"amazonses.com; spf=pass smtp.mailfrom={CAF}; envelope-from=x@evil.example; dkim=pass header.i=@linkedin.com;",
+        # no sender at all
+        "amazonses.com; spf=pass client-ip=203.0.113.41; dkim=pass header.i=@linkedin.com;",
+        # the sender is not the whole token value
+        f"amazonses.com; spf=pass smtp.mailfrom=x{CAF}; dkim=pass header.i=@linkedin.com;",
+    ],
+    ids=["also-header.from", "twice", "mixed-shapes", "second-sender", "no-sender", "not-whole-token"],
+)
+def test_ses_results_need_the_return_path_as_the_one_sender_token(conn, settings, monkeypatch, ar):
+    uid, _ = _inbox(conn, settings)
+    _no_parse(monkeypatch)
+    msg = inbound._message(_ses_mail(ar))
+    assert inbound.forwarding_mailbox(msg) is None
+    assert inbound.dkim_pass(msg, "linkedin.com") is False
+    _rejected(_process(conn, settings, _ses_mail(ar)), "not_confirmed_mailbox")
+    assert _user_jobs(conn, uid) == []
+
+
+_DKIM = " dkim=pass header.i=@linkedin.com; dmarc=pass header.from=linkedin.com;"
+
+
+@pytest.mark.parametrize(
+    ("ar", "stamped"),
+    [
+        (f"amazonses.com; spf=pass client-ip=203.0.113.41; envelope-from={CAF}; helo=mail-sor-f41.google.com;", True),
+        (f"amazonses.com; spf=pass client-ip=203.0.113.41; envelope-from={CAF};", True),
+        (f"amazonses.com; spf=pass client-ip=2001:db8::41; envelope-from={CAF}; helo=h.example;", True),
+        (f"amazonses.com; spf=pass (spfCheck: x) client-ip=203.0.113.41; envelope-from=<{CAF}>;", True),
+        # anything else in the spf clause
+        (f"amazonses.com; spf=pass client-ip=203.0.113.41 smtp.helo=h; envelope-from={CAF};", False),
+        (f"amazonses.com; spf=pass; envelope-from={CAF};", False),
+        (f"amazonses.com; spf=pass client-ip=not-an-ip; envelope-from={CAF};", False),
+        (f"amazonses.com; spf=pass client-ip=203.0.113.41 client-ip=203.0.113.42; envelope-from={CAF};", False),
+        # envelope-from not in the very next clause, or not alone in it
+        (f"amazonses.com; spf=pass client-ip=203.0.113.41; helo=h.example; envelope-from={CAF};", False),
+        (f"amazonses.com; envelope-from={CAF}; spf=pass client-ip=203.0.113.41;", False),
+        (f"amazonses.com; spf=pass client-ip=203.0.113.41; envelope-from={CAF} helo=h.example;", False),
+        # not a pass, or two spf clauses
+        (f"amazonses.com; spf=softfail client-ip=203.0.113.41; envelope-from={CAF};", False),
+        (
+            f"amazonses.com; spf=pass client-ip=203.0.113.41; envelope-from={CAF}; spf=fail client-ip=203.0.113.9;",
+            False,
+        ),
+    ],
+)
+def test_the_aws_shape_is_accepted_only_exactly(ar, stamped):
+    msg = inbound._message(_ses_mail(ar + _DKIM))
+    assert inbound.forwarding_mailbox(msg) == (MAILBOX if stamped else None)
+
+
+def test_dkim_pass_holds_in_the_aws_shape():
+    assert inbound.dkim_pass(inbound._message(_ses_mail(AR_AWS)), "linkedin.com") is True
+    assert inbound.dkim_pass(inbound._message(_ses_mail(AR_AWS)), "naukri.com") is False
+
+
 # -- sender authentication -----------------------------------------------------------------------------------------
+
+
+def _clauses_pass(values: list[str], from_domain: str) -> bool:
+    """dkim_pass on the clause level, for Authentication-Results values as they sit in SES's block (raw): exactly one
+    counts (two count as none), it must be amazonses.com's and safely readable."""
+    if len(values) != 1:
+        return False
+    clauses = inbound._ses_clauses(values[0])
+    return clauses is not None and inbound.dkim_clauses_pass(clauses, from_domain)
 
 
 @pytest.mark.parametrize("fixture", ["linkedin_forged", "linkedin_spf_only", "newsletter_forwarded"])
@@ -606,7 +923,7 @@ def test_unauthenticated_or_unknown_sender_is_not_an_alert(conn, settings, monke
             "linkedin.com",
             False,
         ),  # a "pass" inside a comment is no pass
-        # only SES's own (topmost) result counts; a lower "amazonses.com" one came with the message
+        # two inside SES's block count as none
         (
             [
                 "amazonses.com; dkim=fail header.i=@linkedin.com",
@@ -619,7 +936,7 @@ def test_unauthenticated_or_unknown_sender_is_not_an_alert(conn, settings, monke
     ],
 )
 def test_dkim_pass_reads_only_ses_results_for_the_from_domain(headers, from_domain, ok):
-    assert inbound.dkim_pass(headers, from_domain) is ok
+    assert _clauses_pass(headers, from_domain) is ok
 
 
 # Review critical 1: the envelope sender is the attacker's; SES echoes it in its own Authentication-Results.
@@ -685,7 +1002,7 @@ def _injected(domain: str, sender: str) -> str:
     ],
 )
 def test_dkim_pass_is_never_forged_through_the_envelope_sender(headers, from_domain):
-    assert inbound.dkim_pass(headers, from_domain) is False
+    assert _clauses_pass(headers, from_domain) is False
 
 
 def test_dkim_pass_reads_a_folded_raw_ses_header():
@@ -694,7 +1011,9 @@ def test_dkim_pass_reads_a_folded_raw_ses_header():
         "\tsender) smtp.mailfrom=asha.fictional+caf_=k7x2m9qpa4=alerts.joblens.club@gmail.com;\r\n"
         " dkim=pass header.i=@linkedin.com; dmarc=pass header.from=linkedin.com;"
     )
-    assert inbound.dkim_pass([folded], "linkedin.com") is True
+    assert _clauses_pass([folded], "linkedin.com") is True
+    raw = _ses_mail(folded.replace("\r\n", "\r\n"))  # the whole message too, folded inside SES's block
+    assert inbound.dkim_pass(inbound._message(raw), "linkedin.com") is True
 
 
 def _attack(raw: bytes, sender: str, domain: str) -> bytes:

@@ -149,12 +149,9 @@ def _process(
     if not sender or not _has_text_part(msg):
         return _rejected("bad_message", box)
     sender_domain = sender.rsplit("@", 1)[1]
-    auth_results = _raw_values(
-        msg, "Authentication-Results"
-    )  # raw: never RFC 2047-decoded (see _ses_results)
 
     if sender == CONFIRM_SENDER:
-        if not dkim_pass(auth_results, CONFIRM_DOMAIN):
+        if not dkim_pass(msg, CONFIRM_DOMAIN):
             return _rejected("not_an_alert", box)
         return _confirmation(conn, settings, msg, box)
 
@@ -164,7 +161,7 @@ def _process(
     if stamp is None or stamp.lower() != box.confirmed_from.strip().lower():
         return _rejected("not_confirmed_mailbox", box)
     platform = platform_for_host(sender_domain)
-    if platform is None or not dkim_pass(auth_results, sender_domain):
+    if platform is None or not dkim_pass(msg, sender_domain):
         return _rejected("not_an_alert", box)
     if not _take_quota(conn, box, now):
         return _rejected("over_quota", box)
@@ -251,11 +248,15 @@ _VERDICT_OK = frozenset({"PASS", "GRAY"})
 
 
 def _verdict_failed(msg: EmailMessage) -> bool:
-    """SES scans every mail (the receipt rule has ScanEnabled): anything but PASS or GRAY in either verdict, a
-    missing verdict included, fails."""
-    return any(
-        _first(msg, h).upper() not in _VERDICT_OK for h in ("X-SES-Spam-Verdict", "X-SES-Virus-Verdict")
-    )
+    """SES scans every mail (the receipt rule has ScanEnabled): anything but PASS or GRAY in either verdict fails.
+    Each verdict is read only from SES's block (`ses_block`) and only when exactly one of its kind sits there: none
+    (or no block at all, or two) is a missing verdict and fails too; a verdict below the block came from the sender."""
+    block = ses_block(_raw_items(msg))
+    for name in ("X-SES-Spam-Verdict", "X-SES-Virus-Verdict"):
+        value = _block_value(block, name)
+        if value is None or " ".join(value.split()).upper() not in _VERDICT_OK:
+            return True
+    return False
 
 
 def _sender(msg: EmailMessage) -> str | None:
@@ -315,17 +316,15 @@ def _strip_comments(value: str) -> str | None:
     return None if depth else "".join(out)
 
 
-def _ses_results(auth_results: list[str]) -> list[list[str]] | None:
-    """The result clauses of SES's own Authentication-Results, each a list of whitespace tokens (comments dropped,
-    folding undone). None when the topmost header is not SES's (authserv-id amazonses.com) or cannot be read safely.
+def _ses_clauses(value: str) -> list[list[str]] | None:
+    """The result clauses of one raw Authentication-Results value with authserv-id amazonses.com, each a list of
+    whitespace tokens (comments dropped, folding undone). None when the authserv-id is another or the value cannot be
+    read safely.
 
-    `auth_results` must be the RAW header values (`_raw_values`), never decoded: SES echoes the SMTP envelope sender
-    (`smtp.mailfrom=...`), which the sender chooses, and an RFC 2047 encoded word or a quoted local part there could
-    otherwise smuggle a `; dkim=pass header.d=...` clause in. So a header with `=?`, a double quote, a backslash, a
+    `value` must be RAW (`_raw_values`), never decoded: SES echoes the SMTP envelope sender (`smtp.mailfrom=` or
+    `envelope-from=`), which the sender chooses, and an RFC 2047 encoded word or a quoted local part there could
+    otherwise smuggle a `; dkim=pass header.d=...` clause in. So a value with `=?`, a double quote, a backslash, a
     non-ASCII character or unbalanced parentheses anywhere reads as no result at all (no DKIM pass, no SPF pass)."""
-    if not auth_results:
-        return None
-    value = auth_results[0]
     if "=?" in value or '"' in value or "\\" in value or not value.isascii():
         return None
     stripped = _strip_comments(re.sub(r"[\r\n]+", " ", value))
@@ -336,6 +335,112 @@ def _ses_results(auth_results: list[str]) -> list[list[str]] | None:
     if not head or head[0].lower() != SES_AUTHSERV_ID:
         return None
     return [tokens for tokens in (p.split() for p in parts[1:]) if tokens]
+
+
+# SES's receiving endpoint stamps `Received: from <client> by inbound-smtp.<region>.amazonaws.com ... for <rcpt>;`.
+SES_RECEIVED_BY = re.compile(r"\bby\s+inbound-smtp\.[a-z0-9-]+\.amazonaws\.com\b", re.I)
+SES_RECEIPT_HEADER = "X-SES-RECEIPT"
+
+
+def ses_block(items: list[tuple[str, str]]) -> list[tuple[str, str]] | None:
+    """SES's own prepended headers: every (name, raw value) ABOVE the topmost X-SES-RECEIPT, in raw header order.
+    None (no block, so nothing in the message is SES's) when there is no X-SES-RECEIPT, the first header is not
+    Return-Path, or no Received header in it is SES's (`by inbound-smtp.<region>.amazonaws.com`).
+
+    Why this anchor: SES prepends, in a fixed order, Return-Path, its Received, X-SES-Spam-Verdict,
+    X-SES-Virus-Verdict, Received-SPF, Authentication-Results, X-SES-RECEIPT and X-SES-DKIM-SIGNATURE, above every
+    header the message arrived with. Anything below X-SES-RECEIPT came with the message, i.e. from the sender, so an
+    `Authentication-Results: amazonses.com; ...` or an `X-SES-*-Verdict` there is forgeable and never read; and if SES
+    ever stores an object without its own results, the sender's lower copies must not move up to take their place."""
+    names = [k.lower() for k, _ in items]
+    try:
+        end = names.index(SES_RECEIPT_HEADER.lower())
+    except ValueError:
+        return None
+    block = items[:end]
+    if not block or block[0][0].lower() != "return-path":
+        return None
+    if not any(k.lower() == "received" and SES_RECEIVED_BY.search(" ".join(v.split())) for k, v in block):
+        return None
+    return block
+
+
+def _raw_items(msg: EmailMessage) -> list[tuple[str, str]]:
+    try:
+        return [(str(k), str(v)) for k, v in msg.raw_items()]
+    except Exception:  # noqa: BLE001 - malformed headers: no block
+        return []
+
+
+def _block_value(block: list[tuple[str, str]] | None, name: str) -> str | None:
+    """The one value of `name` inside SES's block; None when the block is missing or holds none or more than one."""
+    values = [v for k, v in block or () if k.lower() == name.lower()]
+    return values[0] if len(values) == 1 else None
+
+
+def _clean_address(raw_value: str) -> str | None:
+    """The Return-Path as one clean address (`<local@domain>` or bare), lowercased; None for anything else: `;`,
+    whitespace, `(`, `)`, `,`, `"`, `\\`, `=?`, not exactly one `@`, or an empty local part or domain."""
+    value = raw_value.strip()
+    if value.startswith("<") and value.endswith(">"):
+        value = value[1:-1]
+    if not value or not value.isascii() or "=?" in value or any(c in value for c in ';()<>,"\\') or (
+        any(c.isspace() for c in value)
+    ):
+        return None
+    local, at, domain = value.partition("@")
+    if not at or not local or not domain or "@" in domain:
+        return None
+    return value.lower()
+
+
+_SENDER_KEYS = ("smtp.mailfrom", "envelope-from")
+
+
+def _token_address(value: str) -> str:
+    return value[1:-1] if value.startswith("<") and value.endswith(">") else value
+
+
+@dataclass(frozen=True)
+class SesResults:
+    """SES's own results for this message, trusted: the clauses of the one Authentication-Results inside SES's block
+    and the clean Return-Path address it names as the envelope sender."""
+
+    clauses: list[list[str]]
+    sender: str
+
+
+def ses_results(msg: EmailMessage) -> SesResults | None:
+    """SES's results, or None when nothing SES says may be trusted:
+    - no SES block (`ses_block`), or not exactly one Authentication-Results in it, or that one is not amazonses.com's
+      or cannot be read safely (`_ses_clauses`);
+    - the block's Return-Path is not one clean address (`_clean_address`): SES writes the envelope sender unquoted
+      into its header, so a `;` or whitespace in it could split off a forged clause;
+    - that address is not, exactly once, the whole value of a `smtp.mailfrom=` / `envelope-from=` token, or it also
+      appears as any other property's value, or there is any other sender token (a smuggled second one)."""
+    block = ses_block(_raw_items(msg))
+    rp, ar = _block_value(block, "Return-Path"), _block_value(block, "Authentication-Results")
+    if rp is None or ar is None:
+        return None
+    sender = _clean_address(rp)
+    clauses = _ses_clauses(ar)
+    if sender is None or clauses is None:
+        return None
+    as_sender = as_other = other_senders = 0
+    for tokens in clauses:
+        for token in tokens:
+            key, eq, value = token.partition("=")
+            if not eq:
+                continue
+            same = _token_address(value).lower() == sender
+            if key.lower() in _SENDER_KEYS:
+                as_sender += same
+                other_senders += not same
+            elif same:
+                as_other += 1
+    if as_sender != 1 or as_other or other_senders:
+        return None
+    return SesResults(clauses, sender)
 
 
 _PROPERTY = re.compile(r"^(?:header|policy)\.[a-z0-9_-]+=\S+$", re.I)
@@ -350,17 +455,13 @@ def _covers(signer: str, domain: str) -> bool:
     return domain == signer or domain.endswith("." + signer)
 
 
-def dkim_pass(auth_results: list[str], from_domain: str) -> bool:
-    """True when SES's Authentication-Results has a `dkim=pass` clause with header.i=@<d> or header.d=<d>, where d is
-    `from_domain` or a parent of it. Only the topmost Authentication-Results counts and only when its authserv-id is
-    amazonses.com: SES prepends its own above every header the message arrived with, so any lower one (whatever
-    authserv-id it claims) came from the sender and is forgeable. `auth_results` are raw values (see `_ses_results`
-    for why); header.d / header.i are read only from the dkim clause's own properties, and a dkim clause carrying
-    anything but `header.*` / `policy.*` properties (e.g. text from smtp.mailfrom) is ignored. SPF never counts."""
+def dkim_clauses_pass(clauses: list[list[str]], from_domain: str) -> bool:
+    """True when one of SES's clauses is `dkim=pass` with header.i=@<d> or header.d=<d>, where d is `from_domain` or
+    a parent of it. header.d / header.i are read only from the dkim clause's own properties, and a dkim clause
+    carrying anything but `header.*` / `policy.*` properties (e.g. text from the envelope sender) is ignored."""
     if not from_domain:
         return False
-    clauses = _ses_results(auth_results)
-    for tokens in clauses or ():
+    for tokens in clauses:
         if tokens[0].lower() != "dkim=pass" or not all(_PROPERTY.match(t) for t in tokens[1:]):
             continue
         for token in tokens[1:]:
@@ -379,31 +480,65 @@ def dkim_pass(auth_results: list[str], from_domain: str) -> bool:
     return False
 
 
+def dkim_pass(msg: EmailMessage, from_domain: str) -> bool:
+    """True when SES's own results (`ses_results`: the one Authentication-Results inside SES's block, its Return-Path
+    one clean address named once as the envelope sender) hold a DKIM pass for `from_domain` (`dkim_clauses_pass`).
+    A lower Authentication-Results, whatever authserv-id it claims, came with the message and never counts. SPF
+    never counts."""
+    results = ses_results(msg)
+    return results is not None and dkim_clauses_pass(results.clauses, from_domain)
+
+
+_IP = re.compile(r"^(?:\d{1,3}(?:\.\d{1,3}){3}|[0-9a-f]*:[0-9a-f:.]*)$", re.I)
+
+
+def _key(token: str) -> str:
+    return token.partition("=")[0].lower()
+
+
+def _spf_sender(clauses: list[list[str]]) -> str | None:
+    """The envelope sender SES's one spf clause passed, in either shape; None for anything else.
+    (a) `spf=pass ... smtp.mailfrom=<addr>` inside the spf clause;
+    (b) AWS's documented shape: the spf clause is exactly `spf=pass client-ip=<ip>` and the very next clause is
+        exactly `envelope-from=<addr>` (a `helo=<host>` clause may follow on its own).
+    Exactly one spf clause, and exactly one sender token in the whole header (`ses_results` already voided a header
+    with two, or with both kinds)."""
+    spf = [i for i, tokens in enumerate(clauses) if tokens[0].lower().startswith("spf=")]
+    if len(spf) != 1:
+        return None
+    i = spf[0]
+    clause = clauses[i]
+    if clause[0].lower() != "spf=pass":
+        return None
+    mailfrom = [t for t in clause[1:] if _key(t) == "smtp.mailfrom"]
+    if len(mailfrom) == 1:
+        return _token_address(mailfrom[0].partition("=")[2])
+    if mailfrom or len(clause) != 2 or _key(clause[1]) != "client-ip" or not _IP.match(clause[1].partition("=")[2]):
+        return None
+    following = clauses[i + 1] if i + 1 < len(clauses) else []
+    if len(following) != 1 or _key(following[0]) != "envelope-from":
+        return None
+    return _token_address(following[0].partition("=")[2])
+
+
 def forwarding_mailbox(msg: EmailMessage) -> str | None:
     """The Gmail mailbox that auto-forwarded this mail, or None.
 
     Gmail auto-forwards with the envelope sender `<user>+caf_=<...>@<domain>`; the stamp is `user@domain`. The
     envelope sender (and so SES's Return-Path) is whatever the sending server says, so on its own it proves nothing: an
     attacker who knows the address and the user's Gmail mailbox could replay a genuinely signed alert with a made-up
-    `+caf_` sender. It counts only when SES's own Authentication-Results says `spf=pass` for exactly that sender
-    (`smtp.mailfrom=<user>+caf_=...@<domain>`), i.e. a server <domain> authorises (Gmail's) sent it, and <domain> is
-    the domain of SES's topmost Return-Path. X-Forwarded-For is an ordinary header anyone can write: never used."""
-    clauses = _ses_results(_raw_values(msg, "Authentication-Results"))
-    if clauses is None:
+    `+caf_` sender. It counts only when SES's own results (`ses_results`) say `spf=pass` for exactly that sender, in
+    either shape (`_spf_sender`), i.e. a server <domain> authorises (Gmail's) sent it, and that sender is SES's
+    Return-Path address (case-insensitive, the whole address). X-Forwarded-For is an ordinary header anyone can write:
+    never used."""
+    results = ses_results(msg)
+    if results is None:
         return None
-    spf = [tokens for tokens in clauses if tokens[0].lower().startswith("spf=")]
-    if len(spf) != 1 or spf[0][0].lower() != "spf=pass":
+    sender = _spf_sender(results.clauses)
+    if sender is None or sender.lower() != results.sender:
         return None
-    senders = [t.partition("=")[2] for t in spf[0][1:] if t.partition("=")[0].lower() == "smtp.mailfrom"]
-    if len(senders) != 1:
-        return None
-    m = _CAF.match(senders[0].strip("<>"))
+    m = _CAF.match(sender)
     if m is None:
-        return None
-    return_path = _raw_values(msg, "Return-Path")
-    rp = re.sub(r"\s+", "", return_path[0]).strip("<>") if return_path else ""
-    rp_local, at, rp_domain = rp.rpartition("@")
-    if not at or not rp_local or rp_domain.lower() != m.group("domain").lower():
         return None
     return f"{m.group('user')}@{m.group('domain')}"
 

@@ -5,6 +5,7 @@ X-SES-Virus-Verdict: PASS
 Received-SPF: pass (spfCheck: domain of gmail.com designates 203.0.113.41 as permitted sender) client-ip=203.0.113.41; envelope-from=3fictional-bounce@accounts.google.com; helo=mail-sor-f41.google.com;
 Authentication-Results: amazonses.com; spf=pass (spfCheck: domain of accounts.google.com designates 203.0.113.42 as permitted sender) smtp.mailfrom=3fictional-bounce@accounts.google.com; dkim=pass header.i=@google.com; dmarc=pass header.from=google.com;
 X-SES-RECEIPT: AEFBQUFBQUFBQUFFZmljdGlvbmFsLXJlY2VpcHQtYmxvYg==
+X-SES-DKIM-SIGNATURE: a=rsa-sha256; q=dns/txt; b=RklDVElPTkFMLXNlcy1zaWduYXR1cmU=; c=relaxed/simple; s=fictionalses2026; d=amazonses.com; t=1793255462; v=1; bh=RklDVElPTkFMLXNlcy1ib2R5LWhhc2g=; h=From:To:Subject:Date;
 DKIM-Signature: v=1; a=rsa-sha256; c=relaxed/relaxed; d=google.com; s=fictional2026; h=from:to:subject:date; bh=RklDVElPTkFMLWJvZHktaGFzaA==; b=RklDVElPTkFMLXNpZ25hdHVyZQ==
 From: Gmail Team <forwarding-noreply@google.com>
 To: k7x2m9qpa4@alerts.joblens.club
