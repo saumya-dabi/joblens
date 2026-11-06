@@ -128,6 +128,11 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         )
         return response
 
+    # PostHog B2: `$pageview` for full-page HTML GETs (route templates, no bots, no query strings).
+    from joblens.analytics.web import install_pageviews
+
+    install_pageviews(app)
+
     @app.get("/healthz")
     def healthz(request: Request):
         # Not on the shared connection: it queued /healthz behind any request busy on it (QA-05). The probe runs

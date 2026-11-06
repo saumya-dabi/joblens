@@ -24,6 +24,8 @@ from fastapi.responses import FileResponse, HTMLResponse, PlainTextResponse, Red
 from fastapi.templating import Jinja2Templates
 from pydantic import ValidationError
 
+from joblens import analytics
+from joblens.analytics import identity as analytics_identity
 from joblens.match import api as match_api
 from joblens.match import rerank_jobs
 from joblens.match.jdfit.engine import CAP_MULTI_GAP, CAP_ONE_GAP
@@ -178,6 +180,8 @@ def render(request: Request, name: str, code: int = 200, **ctx: Any) -> HTMLResp
     settings = request.app.state.settings
     reset_pop_ids()
     sid = ctx.pop("_sid", None) or _sid(request)
+    if analytics.enabled():  # PostHog B2: the page's owner (u_ or g_) for the $pageview the middleware sends
+        request.state.analytics_id = analytics_identity.for_session(_db(request), sid)
     nav_profile_id = ctx.get("profile_id") or _latest_profile_id(request, sid)
     base = {
         "settings": settings,
