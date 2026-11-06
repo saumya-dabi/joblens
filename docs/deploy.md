@@ -129,6 +129,22 @@ non-indexable again, and proxy-sync will not notice because its `config_sha` is 
 **Do not deploy `deploy/vercel/` itself**: it still holds the pre-launch placeholder `index.html`, which would take
 the site offline (proxy-sync repairs that drift within ~10 minutes, see below).
 
+### Funnel report
+
+A read-only report over the API's own request and app log lines; it collects nothing new.
+
+```bash
+journalctl -u joblens-api -o cat --since 2026-11-01 \
+  | .venv/bin/python -m joblens.ops.funnel --since 2026-11-01 --exclude-ip <your IP>   # add --json for JSON
+```
+
+One row per UTC day: distinct client IPs per step (landing, /check, sample feed, demo, upload page, resume
+uploaded, feed viewed, JD check submitted, sign-in started/completed, save), then counts from app lines (deep checks
+auto-started, deep checks that used AI, fit reports finished). One line per ISO week: "Activated (approx.)" =
+profiles with an AI deep check + fit reports finished. Local IPs (`127.*`), static files and probes are never
+counted. IPs are approximate people: a shared office IP counts once, a phone that changes networks counts twice.
+journald keeps only what its vacuum settings allow, so older days may be missing.
+
 ## Failure modes and recovery
 
 | What happens | Effect | Recovery |
