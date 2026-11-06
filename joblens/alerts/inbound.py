@@ -21,7 +21,8 @@ envelope sender (the sender's choice) unquoted into its Authentication-Results, 
 the block's Return-Path is one clean address (no `;`, whitespace, parentheses, comma, quote, backslash, `=?`, exactly
 one `@`) that appears exactly once, as the whole value of the one `smtp.mailfrom=` / `envelope-from=` token, and
 nowhere else (`ses_results`). SES also copies the client's HELO unquoted (Received, Received-SPF, `helo=`): its results
-count only when every clause is SES-shaped (`_ses_shaped`: known heads once each, one spf + one dkim, a clean HELO),
+count only when every clause is SES-shaped (`_ses_shaped`: known heads, none repeated but adjacent dkim clauses, one
+spf, dmarc last, clean header.i/d/from), no comment holds `;` / `=` or nests, and every HELO is clean in the raw text,
 and the raw bytes above X-SES-RECEIPT must use one line-ending style (`raw_block_clean`), else there is no block.
 Neither the anchor nor SES's exact header shape could be checked on a real SES object
 before go-live (outbound port 25 is blocked from every host we have): both read as "no result" when they differ, so
@@ -374,19 +375,46 @@ def _has_text_part(msg: EmailMessage) -> bool:
 
 
 def _strip_comments(value: str) -> str | None:
-    """Drop RFC 5322 comments (nested parentheses) so text inside one can never read as a result. None when the
-    parentheses do not balance (the header cannot be read safely)."""
-    out, depth = [], 0
+    """Drop the RFC 5322 comments so text inside one can never read as a result. None (the header cannot be read
+    safely) when the parentheses do not balance, a comment nests another, or a comment holds a `;` or `=`: SES's own
+    comment (`(spfCheck: domain of ... designates ... as permitted sender)`) has none of these, and one sender-chosen
+    value opening a comment that a later one closes (a HELO `a;dkim=pass header.i=(` closed by a DKIM `i=)@...`)
+    would otherwise swallow SES's real clauses between them."""
+    out: list[str] = []
+    depth = 0
     for ch in value:
         if ch == "(":
-            depth += 1
+            if depth:
+                return None
+            depth = 1
         elif ch == ")":
             if not depth:
                 return None
-            depth -= 1
+            depth = 0
         elif not depth:
             out.append(ch)
+        elif ch in ";=":
+            return None
     return None if depth else "".join(out)
+
+
+# SES ends every clause with `; ` (or `;` + a fold, or `;` at the very end). A `;` glued to the next text came
+# from a value the sender chose (its HELO, a DKIM `i=`), splitting off a clause SES never wrote.
+_GLUED_SEMICOLON = re.compile(r";(?![ \r\n]|\Z)")
+# every `helo=` / `smtp.helo=` in the RAW header (comments included), with the text up to the next space or line end
+_RAW_HELO = re.compile(r"(?:(?<=[\s;])|\A)(?:smtp\.)?helo=([^ \r\n]*)", re.I)
+
+
+def _raw_helos_clean(value: str) -> bool:
+    """True when every HELO SES copied into its raw header is one clean hostname or IP literal (`_HELO`) that ends at
+    `;`, a space, a line end or the end of the header: no parenthesis, tab, `;` or other text runs on past it."""
+    for m in _RAW_HELO.finditer(value):
+        helo = m.group(1)
+        if helo.endswith(";"):
+            helo = helo[:-1]
+        if not _HELO.match(helo):
+            return False
+    return True
 
 
 def _ses_clauses(value: str) -> list[list[str]] | None:
@@ -397,9 +425,12 @@ def _ses_clauses(value: str) -> list[list[str]] | None:
     `value` must be RAW (`_raw_items`: as it arrived), never decoded: SES echoes the SMTP envelope sender
     (`smtp.mailfrom=` or `envelope-from=`), which the sender chooses, and an RFC 2047 encoded word or a quoted local
     part there could otherwise smuggle a `; dkim=pass header.d=...` clause in. So a value with `=?`, a double quote, a
-    backslash, a non-ASCII character or unbalanced parentheses anywhere reads as no result at all (no DKIM pass, no
-    SPF pass)."""
+    backslash, a non-ASCII character, a comment that does not balance, nests or holds `;` / `=` (`_strip_comments`),
+    a `;` glued to the text after it, or a HELO that is not clean in the raw text (`_raw_helos_clean`) reads as no
+    result at all (no DKIM pass, no SPF pass)."""
     if "=?" in value or '"' in value or "\\" in value or not value.isascii():
+        return None
+    if _GLUED_SEMICOLON.search(value) or not _raw_helos_clean(value):
         return None
     stripped = _strip_comments(re.sub(r"[\r\n]+", " ", value))
     if stripped is None:
@@ -495,19 +526,33 @@ _CLAUSE_PROPS: dict[str, tuple[str, ...]] = {
 _HEADS_WITH_RESULT = ("spf", "dkim", "dmarc")
 
 
+_HEADER_I = re.compile(r"^[A-Za-z0-9._+=-]*@[A-Za-z0-9.-]+$")
+_CLEAN_DOMAIN = re.compile(r"^[A-Za-z0-9.-]+$")
+_CLEAN_VALUE = {"header.i": _HEADER_I, "header.d": _CLEAN_DOMAIN, "header.from": _CLEAN_DOMAIN}
+
+
 def _ses_shaped(clauses: list[list[str]]) -> bool:
-    """True when SES's clauses are exactly SES's shape: every clause head one of spf, client-ip, envelope-from, helo,
-    dkim, dmarc, none of them twice, exactly one spf and one dkim clause; inside a clause only that head's properties
-    (spf: smtp.mailfrom / smtp.helo / client-ip; dkim, dmarc: header.* / policy.*), each key once; and every
-    `helo=` / `smtp.helo=` value one clean hostname `[A-Za-z0-9.-]+` or IP literal `[...]`. Anything else (a clause the
-    HELO split off, an extra token) voids every SES result."""
-    seen: set[str] = set()
+    """True when SES's clauses are exactly SES's shape:
+    - every clause head one of spf, client-ip, envelope-from, helo, dkim, dmarc; none repeated except dkim;
+    - exactly one spf clause; one or more dkim clauses (an ESP double-signs: one per signature), all ADJACENT;
+    - dmarc at most once and, if present, the LAST clause (nothing after it: a From header ends there);
+    - inside a clause only that head's properties (spf: smtp.mailfrom / smtp.helo / client-ip; dkim, dmarc:
+      header.* / policy.*), each key once;
+    - every `helo=` / `smtp.helo=` value one clean hostname `[A-Za-z0-9.-]+` or IP literal `[...]` (also checked on
+      the raw text, `_raw_helos_clean`); every header.i `[A-Za-z0-9._+=-]*@<domain>`, every header.d and header.from
+      a clean domain `[A-Za-z0-9.-]+`.
+    Anything else (a clause the HELO or a From header split off, an extra token) voids every SES result."""
+    heads: list[str] = []
     for tokens in clauses:
         head, eq, value = tokens[0].partition("=")
         head = head.lower()
-        if not eq or head not in _CLAUSE_PROPS or head in seen:
+        if not eq or head not in _CLAUSE_PROPS or (head in heads and head != "dkim"):
             return False
-        seen.add(head)
+        if head == "dkim" and heads and "dkim" in heads and heads[-1] != "dkim":
+            return False  # dkim clauses must be adjacent
+        if heads and heads[-1] == "dmarc":
+            return False  # nothing after dmarc
+        heads.append(head)
         if head in _HEADS_WITH_RESULT and not _RESULT.match(value):
             return False
         if head == "helo" and not _HELO.match(value):
@@ -528,7 +573,9 @@ def _ses_shaped(clauses: list[list[str]]) -> bool:
                 return False
             if key == "smtp.helo" and not _HELO.match(value):
                 return False
-    return "spf" in seen and "dkim" in seen
+            if key in _CLEAN_VALUE and not _CLEAN_VALUE[key].match(value):
+                return False
+    return heads.count("spf") == 1 and "dkim" in heads
 
 
 def _token_address(value: str) -> str:

@@ -310,8 +310,9 @@ The whole feature is behind `JOBLENS_ALERTS_INBOX` (default off, blank = off). W
    - reads each other object and takes its recipient from SES's own `Received` line, the one in SES's block (see
      the trust model). Only the `for <addr>` after `by inbound-smtp.<region>.amazonaws.com` counts, so text the
      sending server put earlier in that line (its HELO name) never picks the inbox. Only when SES's block has no
-     such line does it fall back to `X-Forwarded-To`, `Delivered-To`, `To` and `Cc`, in that order. Only an exact
-     match of the alerts domain counts;
+     `for` after `by inbound-smtp...` (no such line, or one without a `for` there) does it fall back to
+     `X-Forwarded-To`, `Delivered-To`, `To` and `Cc`, in that order. Only an exact match of the alerts domain
+     counts;
    - hands the message to `inbound.process_message`;
    - deletes the object, whether its mail was used or rejected. The exception is a `retry` answer (see step 4):
      that object stays for the next run.
@@ -333,8 +334,9 @@ The whole feature is behind `JOBLENS_ALERTS_INBOX` (default off, blank = off). W
 
    Besides `jobs`, `confirmation` and `rejected`, `process_message` can answer `retry` (reason `error`). It does so
    when the database failed rather than the message: a `sqlite3.OperationalError` or `sqlite3.DatabaseError` (such
-   as "database is locked"), but never an `IntegrityError`, before or inside the jobs transaction. The poller keeps
-   that object, as it does after a failed read (see Quotas and limits).
+   as "database is locked"), but never an `IntegrityError`, wherever it happens: in the recipient lookup, before
+   or inside the jobs transaction, or while recording a confirmation. The poller keeps that object, as it does after
+   a failed read (see Quotas and limits).
 
    Step 5 handles mail from `forwarding-noreply@google.com` with a DKIM pass for google.com. Its code, its
    `https://mail-settings.google.com/mail/vf-...` link (Fernet-encrypted) and the mailbox that asked are stored as
@@ -366,9 +368,22 @@ Only mail that passes all of these checks adds jobs:
   `Authentication-Results` naming amazonses.com, is ignored. SES's `Authentication-Results` is read raw, without
   RFC 2047 decoding. It echoes values the sending server chose (the envelope sender and the HELO name), so all of
   its results (DKIM pass and stamp) are void unless:
-  - it has exactly one `spf=` clause and exactly one `dkim=` clause;
-  - every `helo=` / `smtp.helo=` value is one clean hostname or an IP literal `[...]`;
-  - it holds no encoded word, quote, backslash or unbalanced comment.
+  - every clause head is one of `spf`, `client-ip`, `envelope-from`, `helo`, `dkim` and `dmarc`, and none is
+    repeated except `dkim`;
+  - it has exactly one `spf=` clause and one or more `dkim=` clauses, all next to each other (a sender that
+    signs twice, such as an ESP adding its own signature, gets one `dkim=` clause per signature);
+  - `dmarc=` appears at most once and, if present, is the last clause;
+  - every `header.i` is `<local>@<domain>` (local part `[A-Za-z0-9._+=-]`, may be empty) and every `header.d`
+    and `header.from` is a plain domain;
+  - every `helo=` / `smtp.helo=` value is one clean hostname or an IP literal `[...]`. This is checked on the raw
+    text, before comments are dropped: the value must end at `;`, a space or the end of the header, and must
+    hold no `(` or `)`;
+  - no comment holds `;` or `=`, nests another comment or is left open (SES's own `(spfCheck: ...)` has none
+    of these), and no `;` is glued to the text after it (SES writes `; `);
+  - it holds no encoded word, quote or backslash.
+
+  A DKIM pass for the From domain is any `dkim=pass` clause whose `header.i` or `header.d` domain is that
+  domain or a parent of it.
 - **DKIM pass for the From domain.** The From domain (or a parent of it) needs SES's `dkim=pass` and must be a known
   alert sender (`parse.platform_for_host`). SPF never counts for an alert: forwarding breaks SPF anyway, and SPF says
   nothing about who wrote the mail.

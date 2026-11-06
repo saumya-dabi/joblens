@@ -626,11 +626,16 @@ Rulings (ledger, 2026-11-06):
   must be a known alert sender. SPF never counts for an alert. A sender without DKIM is dropped as `not_an_alert`.
 - **SES's own block only.** Only headers in SES's prepended block (above the topmost `X-SES-RECEIPT`) are trusted.
   The block must use one line ending throughout (all CRLF, or all LF with no CR); otherwise there is none. SES's
-  `Authentication-Results` is read raw. All of its results are void unless it has exactly one `spf=` and one `dkim=`
-  clause and a clean HELO (one hostname or an IP literal), with no encoded word or quoting.
+  `Authentication-Results` is read raw. All of its results are void unless: every clause head is one of `spf`,
+  `client-ip`, `envelope-from`, `helo`, `dkim`, `dmarc`, none repeated except `dkim`; there is exactly one `spf=`
+  clause and one or more `dkim=` clauses, all adjacent (one per signature: ESPs double-sign); `dmarc=` is at most
+  once and last; every `header.i` / `header.d` / `header.from` is clean; every HELO is one hostname or IP literal,
+  checked on the raw text (it ends at `;`, a space or the end, no parenthesis); no comment holds `;` or `=` or
+  nests, no `;` is glued to the next text, and there is no encoded word or quoting. Any `dkim=pass` clause for the
+  From domain (or a parent) is a DKIM pass.
 - **Recipient.** The inbox is picked by SES's own `Received ... for <addr>`, and only the part after
   `by inbound-smtp...` counts. `X-Forwarded-To`, `Delivered-To`, `To` and `Cc` are a fallback only when SES's block
-  has no such line.
+  has no `for` after `by inbound-smtp...` (no such line, or one without a `for` there).
 - **Forwarding stamp.** The stamp must come from Gmail's `+caf_=` envelope sender with SES `spf=pass` for that exact
   sender, equal to SES's `Return-Path`. Two shapes are accepted: `spf=pass ... smtp.mailfrom=<sender>`, or AWS's
   `spf=pass client-ip=<ip>; envelope-from=<sender>; helo=<host>`. It must equal the mailbox the user confirmed.
@@ -643,7 +648,8 @@ Rulings (ledger, 2026-11-06):
 - **No bounces.** Mail to an unknown or turned-off address is deleted unread. Nothing is sent from JobLens.
 - **Signed-in users only.** Guests get 401 on every route; guests keep the manual import.
 - **Database errors keep the mail.** An S3 read error, or a `sqlite3.OperationalError` / `DatabaseError` (not an
-  `IntegrityError`) that `process_message` answers with status `retry`, leaves the object for the next run. It is
+  `IntegrityError`) anywhere in `process_message` (recipient lookup, jobs transaction, confirmation), answered with
+  status `retry`, leaves the object for the next run. It is
   retried every minute and dropped (counted as `errors_dropped`) once it is more than 6 hours old. Any other
   exception rejects the mail as `error` and deletes it, so a poison message is not retried. The day's quota is taken
   inside the jobs transaction, so a retry never uses quota. The poller's JSON line has `ok` false when the run failed

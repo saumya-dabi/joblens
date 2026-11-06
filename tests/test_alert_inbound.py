@@ -699,7 +699,11 @@ def test_confirmed_mailbox_compares_case_insensitively_but_keeps_gmail_dots(conn
 
 @pytest.mark.parametrize(
     ("fixture", "platform", "seen"),
-    [("linkedin_forwarded_aws", "linkedin", 4), ("naukri_forwarded_aws", "naukri", 3)],
+    [
+        ("linkedin_forwarded_aws", "linkedin", 4),
+        ("naukri_forwarded_aws", "naukri", 3),
+        ("indeed_forwarded_aws", "indeed", 2),
+    ],
 )
 def test_aws_documented_envelope_from_shape_adds_the_jobs(conn, settings, fixture, platform, seen):
     # AWS documents `spf=pass (...) client-ip=<ip>; envelope-from=<sender>; helo=<host>;` for SES receiving.
@@ -1256,8 +1260,45 @@ def _helo_attack(ar: str) -> bytes:
         # P1b: smtp.mailfrom shape, `smtp.helo=` property
         f"amazonses.com; spf=fail smtp.mailfrom={_EVIL} smtp.helo=a;dkim=pass header.i=@google.com;"
         " dkim=fail header.i=@google.com;",
+        # fix C, ruling 1 (reviewer probes A1-A3, scratch/fixabrev): the HELO opens a comment that a later
+        # sender-controlled value (DKIM i=, dmarc header.from) closes, swallowing SES's real dkim clause
+        f"amazonses.com; spf=pass (spfCheck: x) client-ip=203.0.113.9; envelope-from={_EVIL};"
+        " helo=a;dkim=pass\theader.i=(; dkim=fail header.i=)@google.com; dmarc=fail header.from=google.com;",
+        f"amazonses.com; spf=fail smtp.mailfrom={_EVIL} smtp.helo=a;dkim=pass\theader.i=(;"
+        " dkim=fail header.i=)@google.com; dmarc=fail header.from=google.com;",
+        f"amazonses.com; spf=pass (spfCheck: x) client-ip=203.0.113.9; envelope-from={_EVIL};"
+        " helo=a;dkim=pass\theader.d=google.com\theader.s=(; dkim=fail header.i=@evil.example; dmarc=fail"
+        " header.from=)x;",
+        # fix C, ruling 2: several dkim clauses are allowed now, so the HELO's injected one sits next to the
+        # attacker's real one (B1); a tab-only HELO cannot fake SES's `; ` separator either
+        f"amazonses.com; spf=pass (spfCheck: x) client-ip=203.0.113.9; envelope-from={_EVIL};"
+        " helo=a;dkim=pass header.i=@google.com; dkim=fail header.i=@evil.example;",
+        f"amazonses.com; spf=pass (spfCheck: x) client-ip=203.0.113.9; envelope-from={_EVIL};"
+        " helo=a;\tdkim=pass\theader.i=@google.com; dkim=fail header.i=@evil.example;",
+        f"amazonses.com; spf=fail smtp.mailfrom={_EVIL} smtp.helo=a\t;dkim=pass\theader.i=@google.com;"
+        " dkim=fail header.i=@evil.example;",
+        # B3: a ';' inside a sender-chosen dkim value (i=, s=) glued to an injected adjacent dkim clause
+        f"amazonses.com; spf=pass (spfCheck: x) client-ip=203.0.113.9; envelope-from={_EVIL}; helo=a;"
+        " dkim=pass header.i=@evil.example;dkim=pass header.i=@google.com;",
+        f"amazonses.com; spf=pass (spfCheck: x) client-ip=203.0.113.9; envelope-from={_EVIL}; helo=a;"
+        " dkim=fail header.d=evil.example header.s=x;dkim=pass header.d=google.com;",
+        # B2: a clause injected through the From header (dmarc header.from), after dmarc
+        f"amazonses.com; spf=pass client-ip=203.0.113.9; envelope-from={_EVIL}; helo=a;"
+        " dkim=fail header.i=@evil.example; dmarc=fail header.from=google.com;dkim=pass header.i=@google.com;",
     ],
-    ids=["helo-clause", "smtp.helo-property"],
+    ids=[
+        "helo-clause",
+        "smtp.helo-property",
+        "A1-comment-closed-by-header.i",
+        "A2-smtp.helo-comment",
+        "A3-comment-closed-by-header.from",
+        "B1-helo-next-to-real-dkim",
+        "helo-semicolon-tab",
+        "smtp.helo-tab-semicolon",
+        "B3-glued-in-header.i",
+        "B3-glued-in-header.s",
+        "B2-from-header-after-dmarc",
+    ],
 )
 def test_a_helo_injected_dkim_pass_never_records_a_confirmation(conn, settings, ar):
     _, box_id = _inbox(conn, settings, confirmed=None)
@@ -1268,15 +1309,39 @@ def test_a_helo_injected_dkim_pass_never_records_a_confirmation(conn, settings, 
     assert (row["pending_code"], row["pending_from"], row["pending_url_enc"]) == (None, None, None)
 
 
-def test_a_helo_injected_pass_never_overwrites_a_pending_confirmation(conn, settings):
+@pytest.mark.parametrize(
+    "ar",
+    [
+        f"amazonses.com; spf=pass client-ip=203.0.113.9; envelope-from={_EVIL}; helo=a;dkim=pass"
+        " header.i=@google.com; dkim=fail header.i=@google.com;",
+        # fix C: the reviewer's A1 (comment-spanning HELO)
+        f"amazonses.com; spf=pass (spfCheck: x) client-ip=203.0.113.9; envelope-from={_EVIL};"
+        " helo=a;dkim=pass\theader.i=(; dkim=fail header.i=)@google.com; dmarc=fail header.from=google.com;",
+    ],
+    ids=["helo-clause", "A1-comment-spanning-helo"],
+)
+def test_a_helo_injected_pass_never_overwrites_a_pending_confirmation(conn, settings, ar):
     _, box_id = _inbox(conn, settings, confirmed=None)
     assert _process(conn, settings, eml("gmail_confirmation")).status == "confirmation"
-    ar = (
-        f"amazonses.com; spf=pass client-ip=203.0.113.9; envelope-from={_EVIL}; helo=a;dkim=pass"
-        " header.i=@google.com; dkim=fail header.i=@google.com;"
-    )
     _rejected(_process(conn, settings, _helo_attack(ar)), "not_an_alert")
     assert _row(conn, box_id)["pending_code"] == "123456789"
+
+
+def test_the_comment_spanning_helo_e2e_records_no_confirmation(conn, settings):
+    # fix C, ruling 1: the reviewer's e2e (scratch/fixabrev/e2e.py): recipient from the poller, then the processor
+    from joblens.alerts import poller
+
+    _, box_id = _inbox(conn, settings, confirmed=None)
+    ar = (
+        f"amazonses.com; spf=pass (spfCheck: x) client-ip=203.0.113.9; envelope-from={_EVIL};"
+        " helo=a;dkim=pass\theader.i=(; dkim=fail header.i=)@google.com; dmarc=fail header.from=google.com;"
+    )
+    raw = _helo_attack(ar)
+    rcpts = poller.recipients_from(raw, "alerts.joblens.club")
+    assert rcpts == [ADDR]
+    _rejected(inbound.process_message(conn, settings, raw, rcpts, NOW), "not_an_alert")
+    row = _row(conn, box_id)
+    assert (row["pending_code"], row["pending_from"], row["pending_url_enc"]) == (None, None, None)
 
 
 _GOOD_DKIM = "dkim=pass header.i=@linkedin.com; dmarc=pass header.from=linkedin.com;"
@@ -1285,11 +1350,46 @@ _GOOD_DKIM = "dkim=pass header.i=@linkedin.com; dmarc=pass header.from=linkedin.
 @pytest.mark.parametrize(
     "ar",
     [
-        # two dkim clauses (one smuggled in through the HELO), in both shapes
+        # a dkim clause smuggled in through the HELO (raw: the HELO runs on past its ';'), in both shapes
         f"amazonses.com; spf=pass client-ip=203.0.113.41; envelope-from={CAF}; helo=a;"
-        " dkim=pass header.i=@linkedin.com; dkim=fail header.i=@linkedin.com;",
-        f"amazonses.com; spf=pass smtp.mailfrom={CAF} smtp.helo=a; dkim=pass header.i=@linkedin.com;"
+        "dkim=pass header.i=@linkedin.com; dkim=fail header.i=@linkedin.com;",
+        f"amazonses.com; spf=pass smtp.mailfrom={CAF} smtp.helo=a;dkim=pass header.i=@linkedin.com;"
         " dkim=fail header.i=@linkedin.com;",
+        # fix C, ruling 1: a comment holding ';' or '=', or a nested one, voids everything (SES's own
+        # spfCheck comment has neither)
+        f"amazonses.com; spf=pass (spfCheck: a; b) smtp.mailfrom={CAF}; {_GOOD_DKIM}",
+        f"amazonses.com; spf=pass (spfCheck: a=b) smtp.mailfrom={CAF}; {_GOOD_DKIM}",
+        f"amazonses.com; spf=pass (spfCheck: a (b) c) smtp.mailfrom={CAF}; {_GOOD_DKIM}",
+        f"amazonses.com; spf=pass smtp.mailfrom={CAF}; dkim=pass (x=y) header.i=@linkedin.com;",
+        # fix C, ruling 1: every HELO is checked raw: it ends at '; ', whitespace or the end, no parenthesis
+        f"amazonses.com; spf=pass client-ip=203.0.113.41; envelope-from={CAF}; helo=a(; {_GOOD_DKIM}",
+        f"amazonses.com; spf=pass client-ip=203.0.113.41; envelope-from={CAF}; helo=a(b); {_GOOD_DKIM}",
+        f"amazonses.com; spf=pass smtp.mailfrom={CAF} smtp.helo=a); {_GOOD_DKIM}",
+        # fix C: SES separates clauses with '; ' (or a fold): a ';' glued to the next text came from the sender
+        f"amazonses.com; spf=pass client-ip=203.0.113.41; envelope-from={CAF}; helo=a;{_GOOD_DKIM}",
+        f"amazonses.com; spf=pass client-ip=203.0.113.41; envelope-from={CAF}; helo=a;\t{_GOOD_DKIM}",
+        # fix C, ruling 2: the dkim clauses must be adjacent, dmarc at most once and last
+        f"amazonses.com; spf=pass client-ip=203.0.113.41; envelope-from={CAF}; dkim=fail header.i=@x.example;"
+        f" helo=a; {_GOOD_DKIM}",
+        f"amazonses.com; spf=pass smtp.mailfrom={CAF}; {_GOOD_DKIM} dkim=fail header.i=@x.example;",
+        f"amazonses.com; spf=pass smtp.mailfrom={CAF}; dmarc=pass header.from=linkedin.com;"
+        " dkim=pass header.i=@linkedin.com;",
+        f"amazonses.com; spf=pass client-ip=203.0.113.41; envelope-from={CAF}; {_GOOD_DKIM} helo=a;",
+        # probe B2: a dkim clause injected through the From header (dmarc header.from)
+        f"amazonses.com; spf=pass client-ip=203.0.113.41; envelope-from={CAF}; helo=a;"
+        " dkim=fail header.i=@evil.example; dmarc=fail header.from=linkedin.com;dkim=pass header.i=@linkedin.com;",
+        f"amazonses.com; spf=pass client-ip=203.0.113.41; envelope-from={CAF}; helo=a;"
+        " dkim=fail header.i=@evil.example; dmarc=fail header.from=linkedin.com; dkim=pass header.i=@linkedin.com;",
+        # fix C, ruling 2: header.i, header.d and header.from must be clean
+        f"amazonses.com; spf=pass smtp.mailfrom={CAF}; dkim=pass header.i=a!b@linkedin.com;",
+        f"amazonses.com; spf=pass smtp.mailfrom={CAF}; dkim=pass header.i=linkedin.com;",
+        f"amazonses.com; spf=pass smtp.mailfrom={CAF}; dkim=pass header.i=@linkedin.com/x;",
+        f"amazonses.com; spf=pass smtp.mailfrom={CAF}; dkim=pass header.d=linkedin.com,x.example;",
+        f"amazonses.com; spf=pass smtp.mailfrom={CAF}; dkim=pass header.d=@linkedin.com;",
+        f"amazonses.com; spf=pass smtp.mailfrom={CAF}; dkim=pass header.i=@linkedin.com;"
+        " dmarc=pass header.from=x@linkedin.com;",
+        f"amazonses.com; spf=pass smtp.mailfrom={CAF}; dkim=pass header.i=@linkedin.com;"
+        " dmarc=pass header.from=linkedin.com:x;",
         # no spf clause at all, or two
         f"amazonses.com; envelope-from={CAF}; {_GOOD_DKIM}",
         f"amazonses.com; spf=pass smtp.mailfrom={CAF}; spf=fail smtp.helo=a; {_GOOD_DKIM}",
@@ -1314,8 +1414,30 @@ _GOOD_DKIM = "dkim=pass header.i=@linkedin.com; dmarc=pass header.from=linkedin.
         f"amazonses.com; spf=pass smtp.mailfrom={CAF} smtp.helo=a=b; {_GOOD_DKIM}",
     ],
     ids=[
-        "two-dkim-aws",
-        "two-dkim-smtp",
+        "helo-injected-dkim-aws",
+        "helo-injected-dkim-smtp",
+        "comment-semicolon",
+        "comment-equals",
+        "comment-nested",
+        "comment-equals-in-dkim",
+        "helo-open-paren",
+        "helo-comment",
+        "smtp.helo-close-paren",
+        "semicolon-glued",
+        "semicolon-tab",
+        "dkim-not-adjacent",
+        "dkim-after-dmarc",
+        "dmarc-before-dkim",
+        "helo-after-dmarc",
+        "B2-from-header-glued",
+        "B2-from-header-spaced",
+        "header.i-junk",
+        "header.i-no-at",
+        "header.i-slash",
+        "header.d-comma",
+        "header.d-at",
+        "header.from-address",
+        "header.from-colon",
         "no-spf",
         "two-spf",
         "no-dkim",
@@ -1335,8 +1457,9 @@ _GOOD_DKIM = "dkim=pass header.i=@linkedin.com; dmarc=pass header.from=linkedin.
     ],
 )
 def test_ses_results_are_void_unless_every_clause_is_ses_shaped(conn, settings, monkeypatch, ar):
-    # Ruling 1: one spf and one dkim clause, only SES's clause heads, each once, every HELO one clean host: else
-    # nothing SES says counts (no DKIM pass, no stamp)
+    # Fix C: one spf clause, one or more ADJACENT dkim clauses, dmarc at most once and last, only SES's clause heads
+    # and none repeated but dkim, every HELO one clean host checked raw, clean header.i/d/from, no comment with ';' /
+    # '=' / nesting: else nothing SES says counts (no DKIM pass, no stamp)
     uid, _ = _inbox(conn, settings)
     _no_parse(monkeypatch)
     msg = inbound._message(_ses_mail(ar))
@@ -1357,8 +1480,30 @@ def test_ses_results_are_void_unless_every_clause_is_ses_shaped(conn, settings, 
         f"amazonses.com; spf=pass client-ip=203.0.113.41; envelope-from={CAF}; helo=MAIL-SOR-F41.Google.COM;"
         " dkim=pass header.d=linkedin.com header.s=fictional2026 header.b=AbCd; dmarc=pass header.from=linkedin.com"
         " policy.dmarc=none;",
+        # fix C, ruling 2: an ESP double-signs (one dkim clause per signature, adjacent), in both shapes
+        f"amazonses.com; spf=pass smtp.mailfrom={CAF}; dkim=pass header.i=@linkedin.com;"
+        " dkim=pass header.i=@amazonses.com; dmarc=pass header.from=linkedin.com;",
+        f"amazonses.com; spf=pass client-ip=203.0.113.41; envelope-from={CAF}; helo=mail-sor-f41.google.com;"
+        " dkim=pass header.i=@sendgrid.net; dkim=pass header.i=@linkedin.com; dmarc=pass header.from=linkedin.com;",
+        f"amazonses.com; spf=pass client-ip=203.0.113.41; envelope-from={CAF}; helo=mail-sor-f41.google.com;"
+        " dkim=fail header.d=x.example; dkim=pass header.d=linkedin.com header.s=s1; dkim=none;",
+        # folded, the helo= value at the end of a line
+        f"amazonses.com; spf=pass client-ip=203.0.113.41; envelope-from={CAF}; helo=mail-sor-f41.google.com;\r\n"
+        " dkim=pass header.i=@linkedin.com;\r\n\tdkim=pass header.i=jobs+x=y@linkedin.com; dmarc=pass"
+        " header.from=linkedin.com",
     ],
-    ids=["smtp-shape", "aws-shape", "helo-ipv4-literal", "helo-ipv6-literal", "smtp.helo-host", "properties"],
+    ids=[
+        "smtp-shape",
+        "aws-shape",
+        "helo-ipv4-literal",
+        "helo-ipv6-literal",
+        "smtp.helo-host",
+        "properties",
+        "double-signed-smtp",
+        "double-signed-aws",
+        "three-dkim-no-dmarc",
+        "folded-multi-dkim",
+    ],
 )
 def test_genuine_ses_results_still_count(conn, settings, ar):
     uid, _ = _inbox(conn, settings)
@@ -1420,7 +1565,16 @@ def test_a_cr_in_an_lf_only_ses_block_means_no_block(conn, settings, monkeypatch
     assert _user_jobs(conn, uid) == []
 
 
-@pytest.mark.parametrize("fixture", ["linkedin_forwarded", "linkedin_forwarded_aws", "naukri_forwarded_aws"])
+@pytest.mark.parametrize(
+    "fixture",
+    [
+        "linkedin_forwarded",
+        "linkedin_forwarded_aws",
+        "naukri_forwarded_aws",
+        "indeed_forwarded",
+        "indeed_forwarded_aws",
+    ],
+)
 @pytest.mark.parametrize("style", ["crlf", "lf"])
 def test_genuine_mail_in_one_line_ending_style_still_counts(conn, settings, fixture, style):
     uid, _ = _inbox(conn, settings)
