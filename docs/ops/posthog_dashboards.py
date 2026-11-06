@@ -118,6 +118,25 @@ ACTIVATED = [
     hogql("coalesce(properties.is_demo, false) != true"),
 ]
 
+# QA sessions that are not internal by IP: the 2026-11-06 live checks through Cloudflare WARP (a fresh guest IP so the
+# AI path runs). Their ids never recur (g_ is per session, v_ is salted per day), so excluding them is exact. Any new QA
+# run from a non-VM IP must add its ids here (or run from the VM, whose events carry internal=true).
+QA_IDS = (
+    "d_ce1e45b1e6a14927",
+    "g_1d820e1f851b76f7cc0f",
+    "g_64a4a34996d103efc87a",
+    "v_f3bdfd7bacb9c0bf",
+)
+QA_EXCLUDE = "distinct_id NOT IN (" + ", ".join(f"'{i}'" for i in QA_IDS) + ")"
+# Project test-account filters (every insight here sets filterTestAccounts): the internal cohort, internal=true events
+# (VM + internal emails), and the QA ids above.
+TEST_FILTERS = [
+    {"key": "id", "type": "cohort", "value": 692984, "operator": "not_in"},
+    {"key": "internal", "type": "event", "value": ["true"], "operator": "is_not"},
+    {"key": QA_EXCLUDE, "type": "hogql", "value": None},
+]
+REAL_TRAFFIC = "coalesce(properties.internal, false) != true AND " + QA_EXCLUDE
+
 # Spec 7: visit -> activation without merging people. A guest session's first event carries `visitor_id` (the v_ id of
 # the request that started it), so v_ pageviews join to g_ sessions, and g_ sessions to their activation events.
 VISIT_TO_ACTIVATION = """
@@ -126,30 +145,30 @@ SELECT toStartOfWeek(v.day) AS week, count(DISTINCT v.vid) AS visitors,
 FROM (
   SELECT distinct_id AS vid, toDate(min(timestamp)) AS day FROM events
   WHERE event = '$pageview' AND properties.app = 'joblens' AND startsWith(distinct_id, 'v_')
-    AND timestamp > now() - INTERVAL 90 DAY
+    AND timestamp > now() - INTERVAL 90 DAY AND {real}
   GROUP BY distinct_id
 ) AS v
 LEFT JOIN (
   SELECT properties.visitor_id AS vid FROM events
   WHERE event IN ('resume_uploaded', 'demo_started', 'fit_check_started') AND properties.app = 'joblens'
-    AND properties.visitor_id IS NOT NULL AND timestamp > now() - INTERVAL 90 DAY
+    AND properties.visitor_id IS NOT NULL AND timestamp > now() - INTERVAL 90 DAY AND {real}
   GROUP BY properties.visitor_id
 ) AS s ON s.vid = v.vid
 LEFT JOIN (
   SELECT s2.vid AS vid FROM (
     SELECT properties.visitor_id AS vid, distinct_id AS gid FROM events
     WHERE event IN ('resume_uploaded', 'demo_started', 'fit_check_started') AND properties.app = 'joblens'
-      AND properties.visitor_id IS NOT NULL AND timestamp > now() - INTERVAL 90 DAY
+      AND properties.visitor_id IS NOT NULL AND timestamp > now() - INTERVAL 90 DAY AND {real}
   ) AS s2
   INNER JOIN (
     SELECT DISTINCT distinct_id AS gid FROM events
     WHERE event IN ('deep_check_completed', 'fit_report_completed') AND properties.app = 'joblens'
       AND properties.status IN ('done', 'partial') AND coalesce(properties.is_demo, false) != true
-      AND timestamp > now() - INTERVAL 90 DAY
+      AND timestamp > now() - INTERVAL 90 DAY AND {real}
   ) AS act ON act.gid = s2.gid
 ) AS a ON a.vid = v.vid
 GROUP BY week ORDER BY week DESC
-"""
+""".replace("{real}", REAL_TRAFFIC)
 
 
 def node(event, name=None, math=None, props=None, **extra) -> dict:
@@ -637,6 +656,23 @@ def property_types_ok(*, fix: bool) -> bool:
     return good
 
 
+def test_filters_ok(*, fix: bool) -> bool:
+    status, proj = call("GET", f"/api/projects/{PROJECT}/")
+    ok(status, proj, "get project")
+    have = proj.get("test_account_filters") or []
+    missing = [f for f in TEST_FILTERS if f not in have]
+    if not missing:
+        print(f"test account filters: {len(have)} ok (internal cohort, internal=true, {len(QA_IDS)} QA ids)")
+        return True
+    if not fix:
+        print(f"test account filters: {len(missing)} missing (run without --verify to set them)")
+        return False
+    status, res = call("PATCH", f"/api/projects/{PROJECT}/", {"test_account_filters": have + missing})
+    ok(status, res, "set test account filters")
+    print(f"test account filters: added {len(missing)}")
+    return True
+
+
 # --------------------------------------------------------------------------- verify
 
 
@@ -659,6 +695,7 @@ def check_queries() -> bool:
 
 def verify() -> bool:
     good = property_types_ok(fix=False)
+    good = test_filters_ok(fix=False) and good
     good = check_queries() and good
     dashes = live_dashboards()
     ins = live_insights()
@@ -705,6 +742,7 @@ def main(argv: list[str]) -> int:
     if "--verify" in argv:
         return 0 if verify() else 1
     property_types_ok(fix=True)
+    test_filters_ok(fix=True)
     dash_ids = upsert_dashboards()
     result = upsert_insights(dash_ids)
     upsert_text_tiles(dash_ids)
