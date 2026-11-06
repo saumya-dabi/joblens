@@ -690,6 +690,9 @@ def main(argv: list[str] | None = None) -> int:
     from joblens.ops import s3backup  # stdlib + botocore (imported lazily, only for a real upload)
 
     s3backup.add_parser(ops_sub)
+    from joblens.alerts import poller  # `joblens alerts poll-inbox` (botocore imported lazily)
+
+    poller.add_parser(sub)
     from joblens.match.embed import add_embed_parser  # P4: `joblens embed` (fastembed is imported lazily)
 
     add_embed_parser(sub)

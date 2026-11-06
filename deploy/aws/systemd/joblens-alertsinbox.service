@@ -1,0 +1,20 @@
+[Unit]
+Description=JobLens alerts inbox poller (forwarded alert mail SES stored in s3://joblens-inbound-788575282739/incoming/ -> user feeds)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+User=joblens
+Group=joblens
+WorkingDirectory=/srv/joblens/current
+Environment=PYTHONUNBUFFERED=1
+Environment=JOBLENS_LOG_LEVEL=WARNING
+ExecStart=/srv/joblens/current/.venv/bin/python -m joblens.ops.envexec /srv/joblens/shared/.env -- /srv/joblens/current/.venv/bin/joblens alerts poll-inbox
+Nice=10
+CPUWeight=20
+IOSchedulingClass=idle
+NoNewPrivileges=true
+PrivateTmp=true
+MemoryMax=300M
+TimeoutStartSec=10min

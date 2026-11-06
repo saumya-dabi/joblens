@@ -1,0 +1,11 @@
+[Unit]
+Description=JobLens alerts inbox poller (every minute; enabled by the ship step, never by the deploy)
+
+[Timer]
+OnBootSec=2min
+OnUnitActiveSec=60s
+AccuracySec=5s
+Unit=joblens-alertsinbox.service
+
+[Install]
+WantedBy=timers.target
