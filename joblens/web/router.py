@@ -25,7 +25,7 @@ from fastapi.templating import Jinja2Templates
 from pydantic import ValidationError
 
 from joblens import analytics
-from joblens.analytics import identity as analytics_identity
+from joblens.analytics import identity
 from joblens.match import api as match_api
 from joblens.match import rerank_jobs
 from joblens.match.jdfit.engine import CAP_MULTI_GAP, CAP_ONE_GAP
@@ -33,6 +33,7 @@ from joblens.profile import api as profile_api
 from joblens.profile import store as profile_store
 from joblens.profile.models import SENIORITIES, Preferences
 from joblens.profile.retention import purge_expired
+from joblens.tracker.api import track_saved_change
 from joblens.trial import GUEST_DAILY_LIMIT
 from joblens.userjobs import api as userjobs_api
 from joblens.userjobs import store as userjobs_store
@@ -181,7 +182,7 @@ def render(request: Request, name: str, code: int = 200, **ctx: Any) -> HTMLResp
     reset_pop_ids()
     sid = ctx.pop("_sid", None) or _sid(request)
     if analytics.enabled():  # PostHog B2: the page's owner (u_ or g_) for the $pageview the middleware sends
-        request.state.analytics_id = analytics_identity.for_session(_db(request), sid)
+        request.state.analytics_id = identity.for_session(_db(request), sid)
     nav_profile_id = ctx.get("profile_id") or _latest_profile_id(request, sid)
     base = {
         "settings": settings,
@@ -633,6 +634,17 @@ def _start_demo(request: Request, *, replace: bool) -> Response:
     if new_token:
         profile_api._set_cookie(out, new_token)
     log.info("demo profile", extra={"profile_id": profile_id, "new_session": bool(new_token)})
+    request.state.analytics_is_demo = True
+    analytics.track(
+        "demo_started",
+        request=request,
+        distinct_id=identity.for_session(conn, sid),
+        props={
+            "new_session": bool(new_token),
+            "replaced_profile": current is not None,
+            "visitor_id": identity.visitor_id(_client_ip(request), request.headers.get("user-agent", "")),
+        },
+    )
     return out
 
 
@@ -737,6 +749,16 @@ def _form_lists(form: Any, name: str, *, commas: bool = False) -> list[str]:
     return view.lines(str(form.get(name) or ""), split_commas=commas)
 
 
+# profile_edited names only these form fields (never their values, never an unknown key a client made up)
+_PROFILE_FIELDS = frozenset(
+    {
+        "target_titles", "locations", "remote_ok", "countries", "seniority", "salary_floor", "salary_currency",
+        "job_types", "industries", "dealbreakers", "work_authorization", "titles", "total_years",
+        "seniority_level", "skills",
+    }
+)  # fmt: skip
+
+
 @router.post("/p/{profile_id}", response_class=HTMLResponse)
 async def profile_save(profile_id: int, request: Request):
     try:
@@ -787,6 +809,11 @@ async def profile_save(profile_id: int, request: Request):
                 errors.setdefault("seniority_level" if field == "seniority" else field, msg)
         profile_data = {**profile_data, **profile_edit}
 
+    analytics.track(
+        "profile_edited",
+        request=request,
+        props={"fields": sorted(_PROFILE_FIELDS.intersection(form.keys())), "errors": len(errors)},
+    )
     if errors:
         ctx = _profile_ctx(
             request, profile_id, row, errors=errors, prefs={**prefs_data, "salary_floor": floor_raw},
@@ -1006,8 +1033,23 @@ def feed_page(
         "SENIORITIES": SENIORITIES,
     }
     if is_htmx(request) and fragment == "more":
+        trigger = "more"
+    elif is_htmx(request) and request.headers.get("hx-target") == "results":
+        trigger = "filter"
+    else:
+        trigger = "page"
+    request.state.analytics_is_demo = _is_demo_profile(request, profile_id)
+    analytics.track(
+        "feed_viewed",
+        request=request,
+        props={
+            "trigger": trigger, "offset": offset, "results": int(body["total"]), "age": f["age"],
+            "remote": f["remote"], "seniority": f["seniority"], "source": f["source"], "min_fit": f["min_fit"],
+        },
+    )  # fmt: skip
+    if trigger == "more":
         return render(request, "partials/feed_more.html", _sid=sid, **ctx)
-    if is_htmx(request) and request.headers.get("hx-target") == "results":
+    if trigger == "filter":
         return render(request, "partials/feed_results.html", _sid=sid, **ctx)
     if not is_htmx(request) and offset == 0:
         ctx["notes"] = _feed_notes(request, sid, profile_id)
@@ -1184,6 +1226,7 @@ def job_pane(job_id: int, request: Request, p: int | None = None):
             return [int(it["job_id"]) for it in feed["items"]]
 
         job["fit"] = _card_fits(request, pane_pid, _page1)[1].get(job_id)
+    _track_job_viewed(request, job, "pane")
     out = render(
         request,
         "partials/job_pane.html",
@@ -1200,6 +1243,32 @@ def _with_headers(resp: Response, headers: dict[str, str]) -> Response:
     for k, v in headers.items():
         resp.headers[k] = v
     return resp
+
+
+def _fit_state(job: dict[str, Any]) -> str:
+    fit = job.get("fit")
+    if fit and fit.get("source") != "fallback":
+        return "checked"
+    return "estimate" if job.get("score") else "none"
+
+
+def _track_job_viewed(request: Request, job: dict[str, Any], via: str) -> None:
+    """job_viewed (spec 6.1): ids, the source key and the score the page shows; never the job text or its URLs."""
+    fit, sc = job.get("fit") or {}, job.get("score") or {}
+    score = fit.get("score") if _fit_state(job) == "checked" else sc.get("score")
+    sources = job.get("sources") or []
+    request.state.analytics_is_demo = _is_demo_profile(request, job.get("profile_id"))
+    analytics.track(
+        "job_viewed",
+        request=request,
+        props={
+            "job_id": int(job["id"]),
+            "via": via,
+            "job_source": sources[0].get("source_id") if sources else None,
+            "fit_state": _fit_state(job),
+            "score": score,
+        },
+    )
 
 
 @router.get("/jobs/{job_id}", response_class=HTMLResponse)
@@ -1234,6 +1303,7 @@ def job_page(job_id: int, request: Request, p: int | None = None):
         )
     from joblens.web.fit import _trial_info  # lazy: fit.py imports this module
 
+    _track_job_viewed(request, job, "page")
     return render(
         request,
         "job.html",
@@ -1266,6 +1336,17 @@ def _tracker_or_error(request: Request):
     return t, owner
 
 
+def _save_origin(nxt: str, variant: str) -> str:
+    """The save button's place, from its own `next` (job_card/job_pane: the feed; job.html; fit_report.html)."""
+    if nxt.startswith("/p/"):
+        return "pane" if variant == "text" else "feed"
+    if nxt.startswith("/jobs/"):
+        return "job_page"
+    if nxt.startswith("/fit/"):
+        return "fit_report"
+    return "saved"
+
+
 @router.post("/saved/{job_id}", response_class=HTMLResponse)
 async def save_toggle(job_id: int, request: Request):
     form = await request.form()
@@ -1285,8 +1366,9 @@ async def save_toggle(job_id: int, request: Request):
     conn = _db(request)
     action = form.get("action", "save")
     status = None
+    changed = True
     if action == "unsave":
-        t.unsave(conn, owner, job_id)
+        changed = t.unsave(conn, owner, job_id)
     else:
         try:
             t.save_job(conn, owner, job_id, status="saved")
@@ -1299,6 +1381,12 @@ async def save_toggle(job_id: int, request: Request):
                 )  # fmt: skip
             return error_page(request, _not_found("job"))
         status = t.saved_status_map(conn, owner, [job_id]).get(job_id, "saved")
+    if changed:
+        analytics.track(
+            "job_unsaved" if action == "unsave" else "job_saved",
+            request=request,
+            props={"job_id": job_id, "from": _save_origin(nxt, variant)},
+        )
     if is_htmx(request):
         # RA-2 (DR-014): the button names the job only when the caller may see it; anything else (another
         # session's private job, a missing id) gets the same "this job" label, so an id walk learns nothing.
@@ -1415,7 +1503,8 @@ async def _tracker_update(job_id: int, request: Request):
         str, Any
     ] = {}  # V-4: the swapped /saved row puts focus back on the control that was used
     if form.get("action") == "remove":
-        t.unsave(conn, owner, job_id)
+        if t.unsave(conn, owner, job_id):
+            analytics.track("job_unsaved", request=request, props={"job_id": job_id, "from": "saved"})
         announce = "Removed from your tracker."
     else:
         status = str(form.get("status") or "")
@@ -1427,10 +1516,13 @@ async def _tracker_update(job_id: int, request: Request):
             kwargs["note"] = str(note)[:2000]
         kwargs_saved = kwargs
         if kwargs:
+            before = t.saved_status_map(conn, owner, [job_id]).get(job_id)
             try:
                 t.update_saved(conn, owner, job_id, **kwargs)
             except Exception as exc:
                 log.info("tracker update failed", extra={"job_id": job_id, "error": type(exc).__name__})
+            else:
+                track_saved_change(request, before, kwargs.get("status"), kwargs.get("note"))
         if "status" in kwargs and "note" in kwargs:
             announce = "Changes saved."
         elif "status" in kwargs:

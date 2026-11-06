@@ -40,6 +40,7 @@ from concurrent.futures import wait as futures_wait
 from datetime import UTC, datetime, timedelta
 from typing import Any
 
+from joblens import analytics
 from joblens.match.jdfit.engine import CAP_MULTI_GAP, CAP_ONE_GAP, CREDIT, WEIGHT, analyse
 from joblens.match.jdfit.lines import ResumeLine, resume_lines, resume_sha256
 from joblens.match.jdfit.rerank import load_cached, store, to_fit
@@ -231,6 +232,26 @@ def _release(rid: str, fut: Future) -> None:
             _active.pop(rid, None)
 
 
+def _owner_id(conn: sqlite3.Connection, rid: str) -> str | None:
+    """The report owner's analytics id: `u_` for an account's report, else the session's `g_` (spec 5)."""
+    from joblens.analytics import identity
+
+    try:
+        row = conn.execute(
+            "SELECT r.session_id, r.user_id, u.uid FROM fit_reports r LEFT JOIN users u ON u.id = r.user_id"
+            " WHERE r.id = ?",
+            (rid,),
+        ).fetchone()
+        if row is None:
+            return None
+        sid, owner, uid = row
+        if owner is not None:
+            return identity.user_id(uid) if uid else None
+        return identity.guest_id(sid) if sid else None
+    except Exception:  # noqa: BLE001 - analytics must never stop the report
+        return None
+
+
 def _run(
     open_conn: OpenConn,
     rid: str,
@@ -242,6 +263,35 @@ def _run(
     candidate_years: float | None,
 ) -> None:
     conn, close = open_conn()
+    try:
+        with analytics.bind(_owner_id(conn, rid)):
+            t0 = time.monotonic()
+            status, score, tailoring = _run_report(
+                conn, rid, client, resume_text, title, jd_text, job_id, candidate_years
+            )
+            analytics.track(
+                "fit_report_completed",
+                props={
+                    "status": status, "score": score, "tailoring": tailoring,
+                    "seconds": round(time.monotonic() - t0, 1),
+                },
+            )  # fmt: skip
+    finally:
+        if close:
+            conn.close()
+
+
+def _run_report(
+    conn: sqlite3.Connection,
+    rid: str,
+    client: Any,
+    resume_text: str,
+    title: str,
+    jd_text: str,
+    job_id: int | None,
+    candidate_years: float | None,
+) -> tuple[str, int | None, str | None]:
+    """The report itself: (status, score, tailoring source) for the completion event; never the text."""
     recorder = _KeyRecorder(conn)
     try:
         conn.execute("UPDATE fit_reports SET status = 'running', started_at = ? WHERE id = ?", (_now(), rid))
@@ -271,7 +321,7 @@ def _run(
             _finish(
                 conn, rid, "fallback", "llm unavailable" if lines else "empty resume", None, recorder.keys
             )
-            return
+            return "fallback", None, None
         t = tailor(
             client,
             title,
@@ -282,20 +332,20 @@ def _run(
             deadline_s=TAILOR_BUDGET_S,
         )
         result = {"fit": fit, "tailor": t.to_dict()}
-        _finish(conn, rid, "done" if t.source == "llm" else "partial", t.note or None, result, recorder.keys)
+        status = "done" if t.source == "llm" else "partial"
+        _finish(conn, rid, status, t.note or None, result, recorder.keys)
         log.info(
             "fit report finished",
             extra={"report": rid, "score": fit["score"], "tailor": t.source, "invented": t.raw_invented},
         )
+        return status, int(fit["score"]), t.source
     except Exception as exc:
         log.exception("fit report failed", extra={"report": rid})
         try:
             _finish(conn, rid, "error", type(exc).__name__, None, recorder.keys)
         except Exception:
             log.exception("fit report: could not record the error", extra={"report": rid})
-    finally:
-        if close:
-            conn.close()
+        return "error", None, None
 
 
 def _finish(

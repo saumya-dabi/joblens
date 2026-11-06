@@ -337,6 +337,11 @@ def install(app: FastAPI, client_ip: Callable[[Request], str | None]) -> None:
         if lim is not None:
             wait = limiter.hit(lim, client_ip(request) or "unknown")
             if wait is not None:
+                from joblens import analytics  # lazy: keeps this module's imports as they are
+
+                analytics.track(
+                    "limit_reached", request=request, props={"limit": "rate_limit", "where": lim.name}
+                )
                 return apply_headers(
                     _refuse(
                         request,

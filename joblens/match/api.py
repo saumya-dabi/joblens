@@ -50,10 +50,12 @@ from typing import Annotated, Any
 from fastapi import APIRouter, Depends, HTTPException, Query, Request
 from fastapi.responses import JSONResponse
 
+from joblens import analytics
 from joblens.llm import LLMClient
 from joblens.match import rerank_jobs
 from joblens.match.feed import RankedJob, filter_feed, pool_seniority, rank_feed
 from joblens.match.retrieve import FeedOptions
+from joblens.profile import api as profile_api
 from joblens.profile import store
 from joblens.profile.api import COOKIE, _db_opener, get_llm_client
 from joblens.profile.models import SENIORITIES, Preferences, Profile
@@ -353,6 +355,23 @@ def start_rerank(
         else:
             charge_trial = _ai_step_runs(db, profile_id, llm)
 
+    ai = (
+        profile_api.ai_step(fallback_reason)
+        if fallback_reason
+        else (
+            "on"
+            if _ai_step_runs(db, profile_id, llm)
+            else ("llm_disabled" if not llm.enabled else "off_by_user")
+        )
+    )
+
+    def requested(outcome: str, top_n: int | None) -> None:
+        analytics.track(
+            "deep_check_requested",
+            request=request,
+            props={"outcome": outcome, "ai": ai, "top_n": top_n or rerank_jobs.top_n_setting()},
+        )
+
     try:
         if fallback_reason:
             started, st = rerank_jobs.start(
@@ -370,16 +389,25 @@ def start_rerank(
                 client=llm,
             )
     except rerank_jobs.Busy:
+        requested("busy", None)
         return JSONResponse(
             {"detail": "Too many reranks are running. Try again shortly."},
             status_code=429,
             headers={"Retry-After": "10"},
         )
     except LookupError as exc:
+        requested("profile_gone", None)
         raise HTTPException(404, "Profile not found.") from exc
     if started and charge_trial:
         # Only a check that actually started costs a guest trial: a refusal (already running, 429) is free.
         record_guest_trial(db, "deep_check", sid, ip)
+    requested("started" if started else "already_running", st.get("top_n"))
+    if started and fallback_reason in profile_api.LIMIT_FOR:
+        analytics.track(
+            "limit_reached",
+            request=request,
+            props={"limit": profile_api.LIMIT_FOR[fallback_reason], "where": "deep_check"},
+        )
     body = {
         "profile_id": profile_id,
         "started": started,

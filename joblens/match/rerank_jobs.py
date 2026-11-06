@@ -23,12 +23,15 @@ import logging
 import os
 import sqlite3
 import threading
+import time
 from collections.abc import Callable
 from concurrent.futures import Future, ThreadPoolExecutor
 from concurrent.futures import wait as futures_wait
 from datetime import UTC, datetime
 from typing import Any
 
+from joblens import analytics
+from joblens.analytics import identity
 from joblens.llm import LLMClient
 from joblens.match.jdfit.lines import resume_lines, resume_sha256
 from joblens.match.jdfit.rerank import FitResult, fallback, load_cached, purge_rerank_cache, rerank
@@ -200,6 +203,19 @@ def _summary(fr: FitResult) -> dict[str, Any]:
     return {"source": fr.source, "score": fr.score, "band": fr.band, "note": fr.note, "cached": fr.cached}
 
 
+def _owner_id(open_conn: OpenConn, profile_id: int) -> str | None:
+    """The profile owner's analytics id, looked up before the job runs (the profile may be deleted meanwhile)."""
+    try:
+        conn, close = open_conn()
+        try:
+            return identity.for_profile(conn, profile_id)
+        finally:
+            if close:
+                conn.close()
+    except Exception:  # noqa: BLE001 - analytics must never stop the job
+        return None
+
+
 def _run(
     open_conn: OpenConn,
     profile_id: int,
@@ -208,6 +224,29 @@ def _run(
     top_n: int,
     fallback_reason: str | None = None,
 ) -> None:
+    with analytics.bind(_owner_id(open_conn, profile_id)):
+        t0 = time.monotonic()
+        out = _run_job(open_conn, profile_id, rank_fn, client, top_n, fallback_reason)
+        if out is not None:
+            status, jobs, ai_scored = out
+            analytics.track(
+                "deep_check_completed",
+                props={
+                    "status": status, "jobs": jobs, "ai_scored": ai_scored,
+                    "seconds": round(time.monotonic() - t0, 1),
+                },
+            )  # fmt: skip
+
+
+def _run_job(
+    open_conn: OpenConn,
+    profile_id: int,
+    rank_fn: RankFn,
+    client: Any,
+    top_n: int,
+    fallback_reason: str | None = None,
+) -> tuple[str, int, int] | None:
+    """The rerank itself: (status, jobs, AI-scored jobs), or None when the profile was gone before it started."""
     work, close_work = open_conn()
     status_conn, close_status = open_conn()
     recorder = _KeyRecorder(work)
@@ -215,7 +254,7 @@ def _run(
     try:
         inp = store.get_rerank_inputs(status_conn, profile_id)
         if inp is None:
-            return
+            return None
         text = inp["resume_text"] if inp["use_llm"] else None
         text_sha = resume_sha256(text) if text else None
         profile = Profile.model_validate(json.loads(inp["profile_json"]))
@@ -276,12 +315,14 @@ def _run(
             "rerank job finished",
             extra={"profile_id": profile_id, "status": status, "jobs": len(results), "llm": n_llm},
         )
+        return status, len(results), n_llm
     except Exception as exc:
         log.exception("rerank job failed", extra={"profile_id": profile_id})
         try:
             _finish(status_conn, profile_id, "error", recorder.keys, type(exc).__name__)
         except Exception:
             log.exception("rerank job: could not record the error", extra={"profile_id": profile_id})
+        return "error", 0, 0
     finally:
         try:
             _cleanup_if_deleted(status_conn, profile_id, text_sha, recorder.keys)

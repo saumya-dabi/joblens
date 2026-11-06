@@ -29,6 +29,8 @@ from typing import Annotated, Any
 from fastapi import APIRouter, Depends, Form, Request
 from fastapi.responses import HTMLResponse, RedirectResponse, Response
 
+from joblens import analytics
+from joblens.analytics import identity
 from joblens.llm import LLMClient
 from joblens.match.jdfit import report as fit_report
 from joblens.match.jdfit.lines import ResumeLine, resume_lines
@@ -236,6 +238,10 @@ def _stage2(
     return {"score": sc, "lead_lines": lead}
 
 
+def _jd_bucket(n: int) -> str:
+    return "<1k" if n < 1000 else "1-3k" if n < 3000 else "3-6k" if n < 6000 else "6k+"
+
+
 def _create(
     request: Request,
     sid: str,
@@ -247,11 +253,36 @@ def _create(
     jd_text: str,
     source_url: str | None = None,
     job: dict[str, Any] | None = None,
+    new_session: bool = False,
+    input_kind: str = "text",
 ) -> str:
     conn = _db(request)
     lines = resume_lines(choice.text) if choice.text else []
     stage2 = _stage2(job, title, jd_text, choice, lines, _user_id(request))
     reason = _ai_gate(request, sid, client, choice)
+    did = identity.for_session(conn, sid)
+    request.state.analytics_is_demo = choice.source == "sample" or _is_demo_profile(conn, choice.profile_id)
+    analytics.track(
+        "fit_check_started",
+        request=request,
+        distinct_id=did,
+        props={
+            "input": input_kind,
+            # spec 6.1 names this `resume`, but B1's scrub drops that key (DENY_KEYS); see the B3 report
+            "resume_source": choice.source,
+            "ai": profile_api.ai_step(reason),
+            "jd_chars": _jd_bucket(len(jd_text)),
+            "new_session": new_session,
+            "visitor_id": identity.visitor_id(_client_ip(request), request.headers.get("user-agent", "")),
+        },
+    )
+    if reason in profile_api.LIMIT_FOR:
+        analytics.track(
+            "limit_reached",
+            request=request,
+            distinct_id=did,
+            props={"limit": profile_api.LIMIT_FOR[reason], "where": "fit_check"},
+        )
     common = {
         "session_id": sid,
         "user_id": _session_user_id(conn, sid),
@@ -454,34 +485,42 @@ def check_submit(
     title, company = title.strip(), company.strip()
     job: dict[str, Any] | None = None
 
-    def fail(msg: str) -> HTMLResponse:
+    def fail(msg: str, reason: str) -> HTMLResponse:
+        analytics.track("fit_check_failed", request=request, props={"reason": reason})
         return _check_form(request, 422, error=msg, form=form)
 
     if not text and not url:
-        return fail("Paste the job description, or a link to the job posting.")
+        return fail("Paste the job description, or a link to the job posting.", "empty")
     if text and len(text) < MIN_JD_CHARS:
         return fail(
-            "That's too short to be a job description. Paste the full posting, requirements included."
+            "That's too short to be a job description. Paste the full posting, requirements included.",
+            "too_short",
         )
     if not text:
         if not re.match(r"^https?://", url, flags=re.IGNORECASE):
-            return fail("The link should start with https://.")
+            return fail("The link should start with https://.", "bad_link")
         try:
             t, c, desc, job = _text_from_url(request, url, fetcher)
         except PasteError as exc:
-            return fail(f"We couldn't read that link: {exc.detail} Paste the job description text instead.")
+            return fail(
+                f"We couldn't read that link: {exc.detail} Paste the job description text instead.",
+                "unreadable_link",
+            )
         except Exception:
             log.exception("check: reading the link failed")
-            return fail("We couldn't read that link. Paste the job description text instead.")
+            return fail(
+                "We couldn't read that link. Paste the job description text instead.", "unreadable_link"
+            )
         text = (desc or "").strip()
         title, company = title or t, company or c
         if len(text) < MIN_JD_CHARS:
             return fail(
-                "We found the posting but not its full description. Paste the description text instead."
+                "We found the posting but not its full description. Paste the description text instead.",
+                "no_description",
             )
     choice = _choose_resume(request, _sid(request), resume or "profile")
     if choice is None:
-        return fail("Upload your resume first, or use the fictional sample resume.")
+        return fail("Upload your resume first, or use the fictional sample resume.", "no_resume")
     sid, token = _ensure_session(request)
     rid = _create(
         request,
@@ -493,6 +532,8 @@ def check_submit(
         jd_text=text[:MAX_JD_CHARS],
         source_url=url or None,
         job=job,
+        new_session=token is not None,
+        input_kind="link" if url and not jd_text.strip() else "text",
     )
     return _redirect(f"/fit/{rid}", token)
 
@@ -559,6 +600,8 @@ def job_fit_start(
         jd_text=text[:MAX_JD_CHARS],
         source_url=job.get("apply_url") or job.get("canonical_url"),
         job=job,
+        new_session=token is not None,
+        input_kind="job",
     )
     return _redirect(f"/fit/{rid}", token)
 
