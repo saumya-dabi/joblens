@@ -300,8 +300,27 @@ def _create(
         "jd_text": jd_text,
         "stage2": stage2,
     }
+
+    def fallback_completed() -> None:
+        # no worker runs for a fallback report, so this is where it ends (spec 6.1; mirrors the deep check's fallback)
+        score = (stage2 or {}).get("score")
+        analytics.track(
+            "fit_report_completed",
+            request=request,
+            distinct_id=did,
+            props={
+                "status": "fallback",
+                "score": int(score) if isinstance(score, int | float) else None,
+                "tailoring": "rules",
+                "seconds": 0,
+                "is_demo": request.state.analytics_is_demo,
+            },
+        )
+
     if reason:
-        return fit_report.create(conn, status="fallback", note=reason, **common)
+        rid = fit_report.create(conn, status="fallback", note=reason, **common)
+        fallback_completed()
+        return rid
     rid = fit_report.create(conn, status="queued", **common)
     try:
         fit_report.start(
@@ -319,6 +338,7 @@ def _create(
             "UPDATE fit_reports SET status = 'fallback', note = 'server busy', finished_at = ? WHERE id = ?",
             (fit_report._now(), rid),
         )
+        fallback_completed()
     return rid
 
 

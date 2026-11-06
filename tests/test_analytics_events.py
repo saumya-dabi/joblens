@@ -236,6 +236,29 @@ def test_guest_limit_emits_limit_reached(ph_events, env):
     assert one(ph_events, "deep_check_completed")["properties"]["status"] == "fallback"
 
 
+def test_fit_check_over_the_guest_limit_completes_as_fallback(ph_events, env):
+    """A fit check that falls back before any worker runs (guest limit, budget, cooling) still reports how it ended:
+    fit_report_completed{status: fallback}, like the deep check's fallback run (the health dashboard's fallback share
+    and the limit funnel read it). Found live 2026-11-06: the VM's 4th guest fit check sent fit_check_started and
+    limit_reached, then nothing."""
+    make_client, _ = env
+    client, token, _ = make_client(FakeTailorGemini())
+    from joblens.profile.store import session_for_token
+
+    sid = session_for_token(client.app.state.db, token)
+    for _ in range(3):
+        record_guest_trial(client.app.state.db, "deep_check", sid, "testclient")
+    r = client.post("/check", data={"jd_text": JD, "resume": "profile"}, follow_redirects=False)
+    assert r.status_code == 303
+    assert one(ph_events, "fit_check_started")["properties"]["ai"] == "guest_limit"
+    done = one(ph_events, "fit_report_completed")
+    assert GUEST.match(done["distinct_id"])
+    p = done["properties"]
+    assert p["status"] == "fallback" and p["tailoring"] == "rules"
+    assert p["score"] is None or isinstance(p["score"], int)
+    assert p["seconds"] == 0 and p["is_demo"] is False
+
+
 def test_rate_limit_429_emits_limit_reached(ph_events, env):
     make_client, _ = env
     client, _, _ = make_client(FakeGemini())
