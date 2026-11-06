@@ -630,7 +630,10 @@ Rulings (ledger, 2026-11-06):
   `client-ip`, `envelope-from`, `helo`, `dkim`, `dmarc`, none repeated except `dkim`; there is exactly one `spf=`
   clause and one or more `dkim=` clauses, all adjacent (one per signature: ESPs double-sign); `dmarc=` is at most
   once and last; every `header.i` / `header.d` / `header.from` is clean; every HELO is one hostname or IP literal,
-  checked on the raw text (it ends at `;`, a space or the end, no parenthesis); no comment holds `;` or `=` or
+  checked on the raw text (it ends at `;`, a space or the end, no parenthesis) and equal (ignoring case) to the
+  token in SES's own `Received: from <helo> (`, which must be one clean host or IP literal followed by one space
+  and `(` (a HELO with spaces passes the first check but never this one); a dkim clause carries only
+  `header.i`, `header.d`, `header.s`, `header.b` and `policy.*`; no comment holds `;` or `=` or
   nests, no `;` is glued to the next text, and there is no encoded word or quoting. Any `dkim=pass` clause for the
   From domain (or a parent) is a DKIM pass.
 - **Recipient.** The inbox is picked by SES's own `Received ... for <addr>`, and only the part after

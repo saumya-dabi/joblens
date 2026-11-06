@@ -417,6 +417,55 @@ def _raw_helos_clean(value: str) -> bool:
     return True
 
 
+# SES's own Received starts `from <HELO> (<rdns> [<ip>]) by inbound-smtp...`: the client's HELO, verbatim, as ONE
+# clean token (`_HELO`) followed by exactly one space and `(`.
+_RECEIVED_FROM = re.compile(r"from ([^\s()]+) \(")
+
+
+def _received_helo(block: list[tuple[str, str]]) -> str | None:
+    """The HELO token of SES's one Received in its block (`by inbound-smtp.<region>.amazonaws.com`), lowercased; None
+    when there is not exactly one such Received, or it does not start `from <clean host or IP literal> (`."""
+    values = [v for k, v in block if k.lower() == "received" and SES_RECEIVED_BY.search(" ".join(v.split()))]
+    if len(values) != 1:
+        return None
+    m = _RECEIVED_FROM.match(values[0])
+    if m is None or not _HELO.fullmatch(m.group(1)):
+        return None
+    return m.group(1).lower()
+
+
+def _raw_helos(value: str) -> list[str] | None:
+    """Every `helo=` / `smtp.helo=` value in a raw SES header (comments included), lowercased, without its `;`; None
+    when one is followed (after whitespace, with no `;` between) by `(`: a HELO `a (x); dkim=pass ...` makes SES's
+    Received start `from a (` too, so only this tells it apart (SES never comments a HELO)."""
+    out = []
+    for m in _RAW_HELO.finditer(value):
+        helo = m.group(1)
+        if helo.endswith(";"):
+            out.append(helo[:-1].lower())
+            continue
+        if value[m.end() :].lstrip(" \t\r\n").startswith("("):
+            return None
+        out.append(helo.lower())
+    return out
+
+
+def _helos_agree(block: list[tuple[str, str]], ar: str) -> bool:
+    """True when SES's Received names one clean HELO token (`_received_helo`) and every `helo=` / `smtp.helo=` SES
+    wrote in its Authentication-Results and in any Received-SPF of its block equals it (case-insensitive). A HELO with
+    spaces or `;` (`a; dkim=pass header.i=@google.com`) leaves a clean-looking `helo=a;` in the Authentication-Results
+    but can never be that one token in the Received, so the mismatch voids every SES result."""
+    token = _received_helo(block)
+    if token is None:
+        return False
+    values = [ar] + [v for k, v in block if k.lower() == "received-spf"]
+    for value in values:
+        helos = _raw_helos(value)
+        if helos is None or any(h != token for h in helos):
+            return False
+    return True
+
+
 def _ses_clauses(value: str) -> list[list[str]] | None:
     """The result clauses of one raw Authentication-Results value with authserv-id amazonses.com, each a list of
     whitespace tokens (comments dropped, folding undone). None when the authserv-id is another or the value cannot be
@@ -517,7 +566,7 @@ _HELO = re.compile(r"^(?:[A-Za-z0-9.-]+|\[(?:IPv6:)?[0-9A-Fa-f:.]+\])$")
 _CLAUSE_PROPS: dict[str, tuple[str, ...]] = {
     # head: allowed property key prefixes (exact key or `prefix.`), () = the head stands alone
     "spf": ("smtp.mailfrom", "smtp.helo", "client-ip"),
-    "dkim": ("header.", "policy."),
+    "dkim": ("header.i", "header.d", "header.s", "header.b", "policy."),
     "dmarc": ("header.", "policy."),
     "client-ip": (),
     "envelope-from": (),
@@ -536,8 +585,8 @@ def _ses_shaped(clauses: list[list[str]]) -> bool:
     - every clause head one of spf, client-ip, envelope-from, helo, dkim, dmarc; none repeated except dkim;
     - exactly one spf clause; one or more dkim clauses (an ESP double-signs: one per signature), all ADJACENT;
     - dmarc at most once and, if present, the LAST clause (nothing after it: a From header ends there);
-    - inside a clause only that head's properties (spf: smtp.mailfrom / smtp.helo / client-ip; dkim, dmarc:
-      header.* / policy.*), each key once;
+    - inside a clause only that head's properties (spf: smtp.mailfrom / smtp.helo / client-ip; dkim: header.i /
+      header.d / header.s / header.b / policy.*; dmarc: header.* / policy.*), each key once;
     - every `helo=` / `smtp.helo=` value one clean hostname `[A-Za-z0-9.-]+` or IP literal `[...]` (also checked on
       the raw text, `_raw_helos_clean`); every header.i `[A-Za-z0-9._+=-]*@<domain>`, every header.d and header.from
       a clean domain `[A-Za-z0-9.-]+`.
@@ -597,6 +646,8 @@ def ses_results(msg: EmailMessage) -> SesResults | None:
       or cannot be read safely (`_ses_clauses`);
     - the block's Return-Path is not one clean address (`_clean_address`): SES writes the envelope sender unquoted
       into its header, so a `;` or whitespace in it could split off a forged clause;
+    - SES's Received does not start `from <one clean HELO token> (`, or a `helo=` / `smtp.helo=` in the
+      Authentication-Results or a Received-SPF of the block is not that token (`_helos_agree`);
     - that address is not, exactly once, the whole value of a `smtp.mailfrom=` / `envelope-from=` token, or it also
       appears as any other property's value, or there is any other sender token (a smuggled second one)."""
     block = ses_block(_raw_items(msg))
@@ -605,7 +656,7 @@ def ses_results(msg: EmailMessage) -> SesResults | None:
         return None
     sender = _clean_address(rp)
     clauses = _ses_clauses(ar)
-    if sender is None or clauses is None or not _ses_shaped(clauses):
+    if sender is None or clauses is None or not _ses_shaped(clauses) or not _helos_agree(block or [], ar):
         return None
     as_sender = as_other = other_senders = 0
     for tokens in clauses:

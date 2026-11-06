@@ -378,6 +378,9 @@ Only mail that passes all of these checks adds jobs:
   - every `helo=` / `smtp.helo=` value is one clean hostname or an IP literal `[...]`. This is checked on the raw
     text, before comments are dropped: the value must end at `;`, a space or the end of the header, and must
     hold no `(` or `)`;
+  - every `helo=` / `smtp.helo=` (in `Authentication-Results` and any `Received-SPF` of the block) equals, ignoring
+    case, the HELO in SES's own `Received`, which must start `from <one clean host or IP literal> (`. A HELO with
+    spaces or `;` can never be that one token, so a mismatch, or a `Received` of another shape, voids everything;
   - no comment holds `;` or `=`, nests another comment or is left open (SES's own `(spfCheck: ...)` has none
     of these), and no `;` is glued to the text after it (SES writes `; `);
   - it holds no encoded word, quote or backslash.

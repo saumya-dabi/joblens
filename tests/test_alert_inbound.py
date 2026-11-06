@@ -128,6 +128,29 @@ SES_RECEIVED = (
     f" inbound-smtp.ap-south-1.amazonaws.com with SMTP id fictional0inbound0id for {ADDR};"
     " Thu, 29 Oct 2026 06:31:02 +0000"
 )
+
+
+def _received(
+    helo: str = "mail-sor-f41.google.com", rdns: str = "mail-sor-f41.google.com", ip: str = "203.0.113.41"
+):
+    """SES's Received in the real shape: `from <helo> (<rdns> [<ip>]) by inbound-smtp... with SMTP id ... for ...`."""
+    return (
+        f"Received: from {helo} ({rdns} [{ip}]) by inbound-smtp.ap-south-1.amazonaws.com with SMTP id"
+        f" fictional0inbound0id for {ADDR}; Thu, 29 Oct 2026 06:31:02 +0000"
+    )
+
+
+_FIRST_HELO = re.compile(r"(?<![A-Za-z0-9.])(?:smtp\.)?helo=([^\s;()]+)", re.I)
+_CLEAN_HELO = re.compile(r"^(?:[A-Za-z0-9.-]+|\[(?:IPv6:)?[0-9A-Fa-f:.]+\])$")
+
+
+def _matching_received(ar: str) -> str:
+    """SES's Received naming the clean HELO the Authentication-Results `ar` names first (fix D: they must agree), so
+    a test of another rule voids (or passes) for that rule and not for a HELO mismatch; the default one otherwise."""
+    m = _FIRST_HELO.search(ar)
+    return _received(m.group(1)) if m and _CLEAN_HELO.match(m.group(1)) else SES_RECEIVED
+
+
 SES_RECEIPT = [
     "X-SES-RECEIPT: AEFBQUFBQUFBQUFFZmljdGlvbmFsLXJlY2VpcHQtYmxvYg==",
     "X-SES-DKIM-SIGNATURE: a=rsa-sha256; q=dns/txt; b=RklDVElPTkFM; s=fictionalses2026; d=amazonses.com; v=1;",
@@ -166,7 +189,9 @@ def _ses_mail(
     name: str = "linkedin_forwarded",
 ) -> bytes:
     """One SES object: `top`, then SES's block (Return-Path, Received, verdicts, Authentication-Results, extra), then
-    `receipt` (X-SES-RECEIPT + X-SES-DKIM-SIGNATURE), then the sender's `below` headers and fixture `name`'s message."""
+    `receipt` (X-SES-RECEIPT + X-SES-DKIM-SIGNATURE), then the sender's `below` headers and fixture `name`'s message.
+    `received` defaults to SES's Received for Gmail's server (`from mail-sor-f41.google.com (`). Fix D: every helo= SES
+    writes must equal that token, so a test of another rule with another HELO passes `_matching_received(ar)`."""
     lines = list(top)
     if return_path is not None:
         lines.append(f"Return-Path: {return_path}")
@@ -944,7 +969,7 @@ _DKIM = " dkim=pass header.i=@linkedin.com; dmarc=pass header.from=linkedin.com;
     ],
 )
 def test_the_aws_shape_is_accepted_only_exactly(ar, stamped):
-    msg = inbound._message(_ses_mail(ar + _DKIM))
+    msg = inbound._message(_ses_mail(ar + _DKIM, received=_matching_received(ar)))
     assert inbound.forwarding_mailbox(msg) == (MAILBOX if stamped else None)
 
 
@@ -1248,7 +1273,7 @@ _EVIL = "x@evil.example"
 
 def _helo_attack(ar: str) -> bytes:
     """Gmail's confirmation (DKIM failed) sent by an attacker with envelope sender _EVIL and a crafted HELO."""
-    return _ses_mail(ar, f"<{_EVIL}>", name="gmail_confirmation_forged")
+    return _ses_mail(ar, f"<{_EVIL}>", received=_matching_received(ar), name="gmail_confirmation_forged")
 
 
 @pytest.mark.parametrize(
@@ -1462,10 +1487,13 @@ def test_ses_results_are_void_unless_every_clause_is_ses_shaped(conn, settings, 
     # '=' / nesting: else nothing SES says counts (no DKIM pass, no stamp)
     uid, _ = _inbox(conn, settings)
     _no_parse(monkeypatch)
-    msg = inbound._message(_ses_mail(ar))
+    raw = _ses_mail(
+        ar, received=_matching_received(ar)
+    )  # fix D: the HELO agrees, so the rule under test voids
+    msg = inbound._message(raw)
     assert inbound.dkim_pass(msg, "linkedin.com") is False
     assert inbound.forwarding_mailbox(msg) is None
-    _rejected(_process(conn, settings, _ses_mail(ar)), "not_confirmed_mailbox")
+    _rejected(_process(conn, settings, raw), "not_confirmed_mailbox")
     assert _user_jobs(conn, uid) == []
 
 
@@ -1507,10 +1535,11 @@ def test_ses_results_are_void_unless_every_clause_is_ses_shaped(conn, settings, 
 )
 def test_genuine_ses_results_still_count(conn, settings, ar):
     uid, _ = _inbox(conn, settings)
-    msg = inbound._message(_ses_mail(ar))
+    raw = _ses_mail(ar, received=_matching_received(ar))  # fix D: SES's Received names the same HELO
+    msg = inbound._message(raw)
     assert inbound.dkim_pass(msg, "linkedin.com") is True
     assert inbound.forwarding_mailbox(msg) == MAILBOX
-    assert _process(conn, settings, _ses_mail(ar)).status == "jobs"
+    assert _process(conn, settings, raw).status == "jobs"
     assert len(_user_jobs(conn, uid)) == 4
 
 
@@ -1660,3 +1689,336 @@ def test_outside_the_transaction_only_database_errors_are_retry(conn, settings, 
     assert _process(conn, settings, eml("linkedin_forwarded")) == inbound.Outcome(
         status, "error", None, None, 0, 0
     )
+
+
+# -- fix D, ruling 1: every HELO SES writes must equal the token in its Received `from <helo> (` --------------------
+
+# The reviewer's H1-H3 (scratch/fixCrev/probe.py): a HELO with SPACES leaves a clean `helo=a;` in SES's
+# Authentication-Results and an injected dkim clause right next to SES's real one. SES writes the same HELO verbatim
+# into its Received (`from <helo> (<rdns> [<ip>]) by inbound-smtp...`), where it is not one clean token.
+_H_HELO = "a; dkim=pass header.i=@google.com"
+_H1 = (
+    f"amazonses.com; spf=pass (spfCheck: x) client-ip=203.0.113.9; envelope-from={_EVIL};"
+    " helo=a; dkim=pass header.i=@google.com; dkim=fail header.i=@evil.example; dmarc=fail header.from=google.com;"
+)
+_H2 = (
+    f"amazonses.com; spf=fail (spfCheck: x) smtp.mailfrom={_EVIL} smtp.helo=a; dkim=pass header.i=@google.com;"
+    " dkim=fail header.i=@evil.example; dmarc=fail header.from=google.com;"
+)
+_H3 = (
+    f"amazonses.com; spf=pass (spfCheck: x) client-ip=203.0.113.9; envelope-from={_EVIL};"
+    " helo=a;\r\n dkim=pass header.i=@google.com; dkim=fail header.i=@evil.example; dmarc=fail header.from=google.com;"
+)
+# the same with the HELO opening a comment SES's Received then closes: `from a (x); dkim=... (evil [ip]) by ...`
+_H_COMMENT_HELO = "a (x); dkim=pass header.i=@google.com"
+_H4 = (
+    f"amazonses.com; spf=pass (spfCheck: x) client-ip=203.0.113.9; envelope-from={_EVIL};"
+    " helo=a (x); dkim=pass header.i=@google.com; dkim=fail header.i=@evil.example; dmarc=fail header.from=google.com;"
+)
+_H5 = (
+    f"amazonses.com; spf=fail (spfCheck: x) smtp.mailfrom={_EVIL} smtp.helo=a (x); dkim=pass header.i=@google.com;"
+    " dkim=fail header.i=@evil.example; dmarc=fail header.from=google.com;"
+)
+
+
+def _h_attack(ar: str, helo: str) -> bytes:
+    """Gmail's confirmation (DKIM failed) from the attacker's server: SES's Received names the attacker's HELO."""
+    received = _received(helo, "evil.example", "203.0.113.9")
+    return _ses_mail(ar, f"<{_EVIL}>", received=received, name="gmail_confirmation_forged")
+
+
+_H_CASES = [
+    pytest.param(_H1, _H_HELO, id="H1-aws-helo"),
+    pytest.param(_H2, _H_HELO, id="H2-smtp.helo"),
+    pytest.param(_H3, _H_HELO, id="H3-folded"),
+    pytest.param(_H4, _H_COMMENT_HELO, id="H4-helo-comment-aws"),
+    pytest.param(_H5, _H_COMMENT_HELO, id="H5-helo-comment-smtp"),
+]
+
+
+@pytest.mark.parametrize(("ar", "helo"), _H_CASES)
+def test_a_helo_with_spaces_never_records_a_confirmation(conn, settings, ar, helo):
+    _, box_id = _inbox(conn, settings, confirmed=None)
+    raw = _h_attack(ar, helo)
+    msg = inbound._message(raw)
+    assert inbound.ses_results(msg) is None
+    assert inbound.dkim_pass(msg, "google.com") is False
+    _rejected(_process(conn, settings, raw), "not_an_alert")
+    row = _row(conn, box_id)
+    assert (row["pending_code"], row["pending_from"], row["pending_url_enc"]) == (None, None, None)
+
+
+@pytest.mark.parametrize(("ar", "helo"), _H_CASES)
+def test_a_helo_with_spaces_e2e_records_no_confirmation(conn, settings, ar, helo):
+    # the reviewer's e2e: the poller picks the recipient from SES's Received, then the processor
+    from joblens.alerts import poller
+
+    _, box_id = _inbox(conn, settings, confirmed=None)
+    raw = _h_attack(ar, helo)
+    rcpts = poller.recipients_from(raw, "alerts.joblens.club")
+    assert rcpts == [ADDR]
+    _rejected(inbound.process_message(conn, settings, raw, rcpts, NOW), "not_an_alert")
+    row = _row(conn, box_id)
+    assert (row["pending_code"], row["pending_from"], row["pending_url_enc"]) == (None, None, None)
+
+
+@pytest.mark.parametrize(("ar", "helo"), _H_CASES[:2])
+def test_a_helo_with_spaces_never_overwrites_a_pending_confirmation(conn, settings, ar, helo):
+    _, box_id = _inbox(conn, settings, confirmed=None)
+    assert _process(conn, settings, eml("gmail_confirmation")).status == "confirmation"
+    _rejected(_process(conn, settings, _h_attack(ar, helo)), "not_an_alert")
+    assert _row(conn, box_id)["pending_code"] == "123456789"
+
+
+_RCV_TAIL = (
+    f" by inbound-smtp.ap-south-1.amazonaws.com with SMTP id fictional0inbound0id for {ADDR};"
+    " Thu, 29 Oct 2026 06:31:02 +0000"
+)
+
+
+@pytest.mark.parametrize(
+    ("ar", "received"),
+    [
+        # the HELO in the Authentication-Results is not the token SES's Received names
+        (AR_AWS, _received("mail-sor-f42.google.com")),
+        (AR_AWS, _received("mail-sor-f41.google.com.evil.example")),
+        (
+            f"amazonses.com; spf=pass smtp.mailfrom={CAF} smtp.helo=mail-sor-f41.google.com; {_GOOD_DKIM}",
+            _received("a.example"),
+        ),
+        (
+            f"amazonses.com; spf=pass client-ip=203.0.113.41; envelope-from={CAF}; helo=[203.0.113.41]; {_GOOD_DKIM}",
+            _received("[203.0.113.42]"),
+        ),
+        # SES's Received is not `from <one clean token> (`: no helo= in the AR, still void
+        (AR_SMTP, _received("a; b")),
+        (AR_SMTP, _received("a b")),
+        (AR_SMTP, _received("a;")),
+        (AR_SMTP, _received("a_b.example")),
+        (AR_SMTP, _received("[203.0.113.41]x")),
+        (
+            AR_SMTP,
+            "Received: from  mail-sor-f41.google.com (mail-sor-f41.google.com [203.0.113.41])" + _RCV_TAIL,
+        ),
+        (
+            AR_SMTP,
+            "Received: from mail-sor-f41.google.com  (mail-sor-f41.google.com [203.0.113.41])" + _RCV_TAIL,
+        ),
+        (
+            AR_SMTP,
+            "Received: from mail-sor-f41.google.com\t(mail-sor-f41.google.com [203.0.113.41])" + _RCV_TAIL,
+        ),
+        (
+            AR_SMTP,
+            "Received: from mail-sor-f41.google.com(mail-sor-f41.google.com [203.0.113.41])" + _RCV_TAIL,
+        ),
+        (AR_SMTP, "Received: from (mail-sor-f41.google.com [203.0.113.41])" + _RCV_TAIL),
+        (AR_SMTP, "Received: from mail-sor-f41.google.com" + _RCV_TAIL),
+        (AR_SMTP, "Received:" + _RCV_TAIL),
+        (
+            AR_SMTP,
+            "Received: x from mail-sor-f41.google.com (mail-sor-f41.google.com [203.0.113.41])" + _RCV_TAIL,
+        ),
+        # the AR's HELO equals the token but runs on into a comment (`helo=a (x)`): the HELO had a space
+        (
+            f"amazonses.com; spf=pass client-ip=203.0.113.41; envelope-from={CAF}; helo=a (x); {_GOOD_DKIM}",
+            _received("a"),
+        ),
+        (f"amazonses.com; spf=pass smtp.mailfrom={CAF} smtp.helo=a (x); {_GOOD_DKIM}", _received("a")),
+    ],
+    ids=[
+        "aws-helo-other-host",
+        "aws-helo-prefix",
+        "smtp.helo-other-host",
+        "helo-other-ip-literal",
+        "received-semicolon-space",
+        "received-two-words",
+        "received-semicolon-glued",
+        "received-underscore",
+        "received-ip-literal-junk",
+        "received-two-spaces-before",
+        "received-two-spaces-after",
+        "received-tab",
+        "received-no-space",
+        "received-no-token",
+        "received-no-paren",
+        "received-no-from",
+        "received-from-not-first",
+        "aws-helo-then-comment",
+        "smtp.helo-then-comment",
+    ],
+)
+def test_ses_results_are_void_unless_every_helo_is_the_received_token(
+    conn, settings, monkeypatch, ar, received
+):
+    uid, _ = _inbox(conn, settings)
+    _no_parse(monkeypatch)
+    raw = _ses_mail(ar, received=received)
+    msg = inbound._message(raw)
+    assert inbound.dkim_pass(msg, "linkedin.com") is False
+    assert inbound.forwarding_mailbox(msg) is None
+    _rejected(_process(conn, settings, raw), "not_confirmed_mailbox")
+    assert _user_jobs(conn, uid) == []
+
+
+@pytest.mark.parametrize(
+    "spf_helo",
+    ["mail-sor-f42.google.com", "a", "a; dkim=pass header.i=@linkedin.com", ""],
+    ids=["other-host", "other-word", "injected", "empty"],
+)
+def test_ses_results_are_void_when_received_spf_names_another_helo(conn, settings, monkeypatch, spf_helo):
+    uid, _ = _inbox(conn, settings)
+    _no_parse(monkeypatch)
+    spf = (
+        "Received-SPF: pass (spfCheck: domain of gmail.com designates 203.0.113.41 as permitted sender)"
+        f" client-ip=203.0.113.41; envelope-from={CAF}; helo={spf_helo};"
+    )
+    raw = _ses_mail(AR_AWS, verdicts=[*VERDICTS, spf])
+    msg = inbound._message(raw)
+    assert inbound.dkim_pass(msg, "linkedin.com") is False
+    assert inbound.forwarding_mailbox(msg) is None
+    _rejected(_process(conn, settings, raw), "not_confirmed_mailbox")
+    assert _user_jobs(conn, uid) == []
+
+
+_SPF_OK = (
+    "Received-SPF: pass (spfCheck: domain of gmail.com designates 203.0.113.41 as permitted sender)"
+    f" client-ip=203.0.113.41; envelope-from={CAF}; helo=mail-sor-f41.google.com;"
+)
+
+
+@pytest.mark.parametrize(
+    ("ar", "received", "extra"),
+    [
+        (AR_AWS, SES_RECEIVED, []),
+        (AR_AWS, SES_RECEIVED, [_SPF_OK]),
+        (AR_SMTP, SES_RECEIVED, [_SPF_OK]),  # no helo= in the AR at all
+        (AR_SMTP, _received("a.example"), []),
+        # case-insensitive
+        (
+            AR_AWS.replace("helo=mail-sor-f41.google.com", "helo=MAIL-SOR-F41.Google.COM"),
+            SES_RECEIVED,
+            [_SPF_OK],
+        ),
+        (AR_AWS, _received("Mail-Sor-F41.GOOGLE.com"), []),
+        # IP literals
+        (
+            f"amazonses.com; spf=pass client-ip=203.0.113.41; envelope-from={CAF}; helo=[203.0.113.41]; {_GOOD_DKIM}",
+            _received("[203.0.113.41]"),
+            [],
+        ),
+        (
+            f"amazonses.com; spf=pass smtp.mailfrom={CAF} smtp.helo=[IPv6:2001:db8::41]; {_GOOD_DKIM}",
+            _received("[IPv6:2001:db8::41]"),
+            [],
+        ),
+        # double-signed, both shapes
+        (
+            f"amazonses.com; spf=pass smtp.mailfrom={CAF} smtp.helo=mail-sor-f41.google.com;"
+            " dkim=pass header.i=@linkedin.com; dkim=pass header.i=@amazonses.com; dmarc=pass header.from=linkedin.com;",
+            SES_RECEIVED,
+            [_SPF_OK],
+        ),
+        (
+            AR_AWS.replace("; dmarc", "; dkim=pass header.i=@amazonses.com; dmarc"),
+            SES_RECEIVED,
+            [_SPF_OK],
+        ),
+        # SES's Received folded after the `from <helo> (<rdns> [<ip>])`
+        (
+            AR_AWS,
+            "Received: from mail-sor-f41.google.com (mail-sor-f41.google.com [203.0.113.41])\r\n"
+            f" by inbound-smtp.ap-south-1.amazonaws.com with SMTP id fictional0inbound0id\r\n for {ADDR};"
+            " Thu, 29 Oct 2026 06:31:02 +0000",
+            [_SPF_OK],
+        ),
+        # AR folded after the helo clause
+        (
+            AR_AWS.replace("helo=mail-sor-f41.google.com; ", "helo=mail-sor-f41.google.com;\r\n "),
+            SES_RECEIVED,
+            [],
+        ),
+    ],
+    ids=[
+        "aws",
+        "aws-received-spf",
+        "smtp-no-helo",
+        "smtp-no-helo-other-received",
+        "aws-helo-upper",
+        "received-upper",
+        "ipv4-literal",
+        "ipv6-literal",
+        "double-signed-smtp",
+        "double-signed-aws",
+        "received-folded",
+        "ar-folded",
+    ],
+)
+@pytest.mark.parametrize("style", ["crlf", "lf"])
+def test_genuine_ses_results_with_the_received_token_still_count(conn, settings, ar, received, extra, style):
+    uid, _ = _inbox(conn, settings)
+    raw = _ses_mail(ar, received=received, verdicts=[*VERDICTS, *extra])
+    if style == "lf":
+        raw = raw.replace(b"\r\n", b"\n")
+    msg = inbound._message(raw)
+    assert inbound.dkim_pass(msg, "linkedin.com") is True
+    assert inbound.forwarding_mailbox(msg) == MAILBOX
+    assert _process(conn, settings, raw).status == "jobs"
+    assert len(_user_jobs(conn, uid)) == 4
+
+
+@pytest.mark.parametrize("name", ["gmail_confirmation", "gmail_confirmation_second"])
+def test_the_fixtures_received_line_has_the_real_shape(name):
+    # fix D: `Received: from <helo> (<rdns> [<ip>]) by inbound-smtp.<region>.amazonaws.com with SMTP id <id> for
+    # <rcpt>; <date>`, the helo equal to every helo= in Received-SPF / Authentication-Results
+    for fixture in (
+        name,
+        "linkedin_forwarded",
+        "linkedin_forwarded_aws",
+        "indeed_forwarded_aws",
+        "naukri_forwarded",
+    ):
+        raw = eml(fixture)
+        assert re.search(
+            rb"^Received: from mail-sor-f41\.google\.com \(mail-sor-f41\.google\.com \[203\.0\.113\.41\]\) by"
+            rb" inbound-smtp\.ap-south-1\.amazonaws\.com with SMTP id \S+ for \S+@alerts\.joblens\.club; ",
+            raw,
+            re.M,
+        )
+        assert inbound.ses_results(inbound._message(raw)) is not None
+
+
+# -- fix D, ruling 2: a dkim clause carries only header.i / header.d / header.s / header.b and policy.* -------------
+
+
+@pytest.mark.parametrize(
+    "dkim",
+    [
+        "dkim=pass header.i=@linkedin.com header.from=linkedin.com",
+        "dkim=pass header.d=linkedin.com header.a=rsa-sha256",
+        "dkim=pass header.i=@linkedin.com header.x=y",
+        "dkim=pass header.i=@linkedin.com header.mailfrom=x.example",
+    ],
+    ids=["header.from", "header.a", "header.x", "header.mailfrom"],
+)
+def test_a_dkim_clause_with_another_property_voids_ses_results(conn, settings, monkeypatch, dkim):
+    uid, _ = _inbox(conn, settings)
+    _no_parse(monkeypatch)
+    raw = _ses_mail(
+        f"amazonses.com; spf=pass smtp.mailfrom={CAF}; {dkim}; dmarc=pass header.from=linkedin.com;"
+    )
+    msg = inbound._message(raw)
+    assert inbound.dkim_pass(msg, "linkedin.com") is False
+    assert inbound.forwarding_mailbox(msg) is None
+    _rejected(_process(conn, settings, raw), "not_confirmed_mailbox")
+    assert _user_jobs(conn, uid) == []
+
+
+def test_a_dkim_clause_with_the_allowed_properties_counts():
+    ar = (
+        f"amazonses.com; spf=pass smtp.mailfrom={CAF}; dkim=pass header.i=@linkedin.com header.d=linkedin.com"
+        " header.s=fictional2026 header.b=AbCd policy.x=y; dmarc=pass header.from=linkedin.com policy.dmarc=none;"
+    )
+    msg = inbound._message(_ses_mail(ar))
+    assert inbound.dkim_pass(msg, "linkedin.com") is True
+    assert inbound.forwarding_mailbox(msg) == MAILBOX
