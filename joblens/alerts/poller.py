@@ -6,13 +6,13 @@ s3://<JOBLENS_INBOUND_BUCKET>/incoming/. One run (`poll_once`):
   1. lists the prefix (list_objects_v2, following ContinuationToken) up to `max_objects` keys, skipping folder markers,
      and works through them oldest first (LastModified);
   2. an object whose listed Size is over 2 MB is deleted unread (rejected "too_large", no get);
-  3. otherwise reads it (at most 2 MB + 1 bytes), takes its recipients (`recipients_from`: SES's own Received `for`
-     inside SES's block when there is one, else the To-like headers) and hands it to inbound.process_message, which
+  3. otherwise reads it (at most 2 MB + 1 bytes), takes its recipients (`recipients_from`: SES's own Received `for`,
+     after its `by inbound-smtp...`, inside SES's block when there is one, else the To-like headers) and hands it to inbound.process_message, which
      never raises and adds the jobs / records a confirmation / rejects it / says "retry";
   4. deletes the object after processing, whether it was used or rejected (a crash between 3 and 4 processes the
      message again next run, which adds nothing twice).
 A get/read that fails, or a message process_message returns as "retry" (the database's trouble, e.g. "database is
-locked", never the message's), leaves the object for the next run; one older than 6 hours (LastModified) that fails
+locked": sqlite3.DatabaseError except IntegrityError, never the message's), leaves the object for the next run; one older than 6 hours (LastModified) that fails
 again is deleted and counted as `errors_dropped`. Message-caused rejections (bad_message, too_large, not_an_alert, ...)
 are deleted. Failures are kept in memory per run only: no table, and the bucket's 1-day lifecycle is the backstop for
 anything a stuck poller never reaches. A failed delete is counted as an error and the object is processed again next
@@ -71,9 +71,11 @@ def recipients_from(raw: bytes, domain: str) -> list[str]:
 
     When SES's own Received header (`by inbound-smtp.<region>.amazonaws.com ... for <addr>`, inside SES's block: the
     headers above the topmost X-SES-RECEIPT, see inbound.ses_block) names a recipient, that is the envelope recipient
-    and the ONLY candidate: the message's own To/Cc/... are the sender's to write and must never steer which inbox is
-    tried. Only when it is absent: X-Forwarded-To, Delivered-To, To and Cc, in that order. Only an exact
-    (case-insensitive) domain match counts: no subdomains, no suffix tricks. Never raises; junk gives []."""
+    and the ONLY candidate (the message's own To/Cc/... are the sender's to write and must never steer which inbox is
+    tried); it is read only AFTER SES's `by inbound-smtp...` (the `from <helo>` before it is the client's text), and
+    a block with a bare CR or LF (inbound.raw_block_clean) is no block. Only when it is absent: X-Forwarded-To,
+    Delivered-To, To and Cc, in that order. Only an exact (case-insensitive) domain match counts: no subdomains, no
+    suffix tricks. Never raises; junk gives []."""
     domain = (domain or "").strip().strip(".").lower()
     if not domain or not raw:
         return []
@@ -83,13 +85,20 @@ def recipients_from(raw: bytes, domain: str) -> list[str]:
         return []
     candidates: list[str] = []
     try:
-        block = inbound.ses_block([(str(k), str(v)) for k, v in msg.raw_items()]) or []
+        items = [(str(k), str(v)) for k, v in msg.raw_items()]
+        # a bare CR / LF in SES's block (the client's HELO) could forge its Received: no block (inbound.ses_block)
+        block = (inbound.ses_block(items) if inbound.raw_block_clean(raw) else None) or []
         ses_received = [
             _unfold(v)
             for k, v in block
             if k.lower() == "received" and inbound.SES_RECEIVED_BY.search(_unfold(v))
         ]
-        m = _FOR.search(ses_received[0]) if ses_received else None  # SES's own (the first in its block)
+        m = None
+        if ses_received:  # SES's own (the first in its block)
+            # only after SES's `by inbound-smtp...` (the LAST such match: the `from <helo>` before it is the client's
+            # text and may hold one of its own)
+            bys = list(inbound.SES_RECEIVED_BY.finditer(ses_received[0]))
+            m = _FOR.search(ses_received[0], bys[-1].end()) if bys else None
         if m:
             candidates.append(m.group(1))
         else:

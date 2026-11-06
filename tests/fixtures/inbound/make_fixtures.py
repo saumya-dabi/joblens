@@ -126,7 +126,7 @@ forwarded(
     "indeed_forwarded",
     "indeed_alert",
     "indeed.com",
-    auth("dkim=pass (signature verified) header.i=@indeed.com; dkim=pass header.i=@gmail.com", "indeed.com"),
+    auth("dkim=pass (signature verified) header.i=@indeed.com", "indeed.com"),
 )
 
 # --- the same alerts with SES's results in AWS's documented shape (`client-ip=...; envelope-from=...; helo=...`) ------

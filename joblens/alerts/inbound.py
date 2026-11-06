@@ -6,9 +6,9 @@ to `process_message(conn, settings, raw, recipients, now)`, which never raises a
     status "jobs"          an authenticated job alert from the inbox's confirmed Gmail mailbox; jobs added
     status "confirmation"  Gmail's forwarding confirmation; code + encrypted link + asking mailbox stored as pending
     status "rejected"      dropped unread or unused, with `reason` (the poller deletes the object)
-    status "retry"         reason "error": the database failed, not the message (sqlite3.OperationalError such as
-                           "database is locked" anywhere, or anything raised inside one of our transactions, rolled
-                           back). The poller keeps the object like a failed read and drops it only after 6 hours.
+    status "retry"         reason "error": the database failed, not the message (sqlite3.DatabaseError except
+                           IntegrityError, e.g. OperationalError "database is locked", anywhere; a transaction rolls
+                           back first). The poller keeps the object like a failed read and drops it only after 6 hours.
 
 Trust model: SES's block. SES prepends its own headers, in a fixed order (AWS, receiving-email-action-lambda-event):
 Return-Path, Received (`... by inbound-smtp.<region>.amazonaws.com ... for <rcpt>`), X-SES-Spam-Verdict,
@@ -20,7 +20,10 @@ A verdict or the Authentication-Results counts only when exactly one of its kind
 envelope sender (the sender's choice) unquoted into its Authentication-Results, so its results are trusted only when
 the block's Return-Path is one clean address (no `;`, whitespace, parentheses, comma, quote, backslash, `=?`, exactly
 one `@`) that appears exactly once, as the whole value of the one `smtp.mailfrom=` / `envelope-from=` token, and
-nowhere else (`ses_results`). Neither the anchor nor SES's exact header shape could be checked on a real SES object
+nowhere else (`ses_results`). SES also copies the client's HELO unquoted (Received, Received-SPF, `helo=`): its results
+count only when every clause is SES-shaped (`_ses_shaped`: known heads once each, one spf + one dkim, a clean HELO),
+and the raw bytes above X-SES-RECEIPT must use one line-ending style (`raw_block_clean`), else there is no block.
+Neither the anchor nor SES's exact header shape could be checked on a real SES object
 before go-live (outbound port 25 is blocked from every host we have): both read as "no result" when they differ, so
 the inbox fails closed (`not_confirmed_mailbox` / `ses_verdict`), never open.
 
@@ -58,7 +61,8 @@ Then one transaction: re-read the inbox (still live, same user, same confirmed m
 job that has a title and a company (skipped before the transaction, so one incomplete job never rolls the message back;
 `via="email"`, platform, external_ref = the platform's job id), one finished sync_runs row (via "email") and the
 inbox counters. `new` = links actually inserted, so the same message twice adds 0 the second time.
-Anything else unexpected -> rejected "error"; the log line carries the exception type and the inbox id, nothing else.
+Anything else unexpected (a ValueError, an IntegrityError, ...: the message's, it would fail again every run) ->
+rejected "error"; the log line carries the exception type and the inbox id, nothing else.
 
 Privacy: the address, its local part, the mailboxes, the subject and the body are never logged, never in an exception
 text and never in analytics. Logs carry the inbox id, status, reason, platform and counts. Analytics (when on):
@@ -74,8 +78,6 @@ import html
 import logging
 import re
 import sqlite3
-from collections.abc import Iterator
-from contextlib import contextmanager
 from dataclasses import dataclass
 from datetime import UTC, datetime
 from email.message import EmailMessage
@@ -122,25 +124,11 @@ def _rejected(reason: str, box: inbox_store.Inbox | None) -> Outcome:
     return Outcome("rejected", reason, box.id if box else None, None, 0, 0)
 
 
-class _Transient(Exception):
-    """An exception raised inside one of our DB transactions: the database's trouble, not the message's."""
-
-    def __init__(self, cause: BaseException) -> None:
-        super().__init__(type(cause).__name__)
-        self.cause = cause
-
-
-@contextmanager
-def _tx(conn: sqlite3.Connection) -> Iterator[sqlite3.Connection]:
-    """db.transaction, with anything raised inside it (rolled back) re-raised as _Transient: "retry", never a
-    rejection the poller would delete the object for."""
-    try:
-        with transaction(conn):
-            yield conn
-    except _Transient:
-        raise
-    except Exception as exc:  # noqa: BLE001 - classified by process_message
-        raise _Transient(exc) from exc
+def _transient(exc: BaseException) -> bool:
+    """The database's trouble, not the message's: sqlite3.DatabaseError (OperationalError such as "database is
+    locked", a malformed or unreadable file, ...) except IntegrityError, inside or outside our transactions. Anything
+    else (a ValueError from a job, an IntegrityError) is the message's and would fail the same way every run."""
+    return isinstance(exc, sqlite3.DatabaseError) and not isinstance(exc, sqlite3.IntegrityError)
 
 
 # -- public entry point ---------------------------------------------------------------------------------------------
@@ -150,16 +138,16 @@ def process_message(
     conn: sqlite3.Connection, settings: Settings, raw: bytes, recipients: list[str], now: datetime
 ) -> Outcome:
     """Process one SES object. Never raises: bad input and unexpected failures come back as status "rejected"
-    (reason "error"); a failure of the database rather than of the message (sqlite3.OperationalError such as
-    "database is locked" anywhere, or anything raised inside one of our transactions) comes back as status "retry"
-    (reason "error"), which the poller treats like a failed read: the object stays for the next run."""
+    (reason "error"); a failure of the database rather than of the message (`_transient`: sqlite3.DatabaseError
+    except IntegrityError, anywhere; a transaction rolls back first) comes back as status "retry" (reason "error"),
+    which the poller treats like a failed read: the object stays for the next run."""
     state: dict[str, inbox_store.Inbox | None] = {"box": None}
     try:
         out = _process(conn, settings, raw, recipients, now, state)
     except Exception as exc:  # noqa: BLE001 - one bad object must never stop the poller
         box = state["box"]
-        transient = isinstance(exc, (_Transient, sqlite3.OperationalError))
-        name = type(exc.cause if isinstance(exc, _Transient) else exc).__name__
+        transient = _transient(exc)
+        name = type(exc).__name__
         log.warning(
             "alerts_inbound_error inbox_id=%s error=%s retry=%s", box.id if box else None, name, transient
         )
@@ -241,7 +229,7 @@ def _process(
     owner = Owner(user_id=box.user_id)
     new = 0
     over = False
-    with _tx(conn):
+    with transaction(conn):
         live = conn.execute(
             "SELECT user_id, confirmed_from FROM alert_inboxes WHERE id = ? AND disabled_at IS NULL",
             (box.id,),
@@ -288,7 +276,32 @@ def _recipient_inbox(
 
 
 def _message(raw: bytes) -> EmailMessage:
-    return email.message_from_bytes(raw, policy=email.policy.default)  # type: ignore[return-value]
+    """The parsed message, remembering whether the raw bytes of SES's block use one line-ending style
+    (`raw_block_clean`); a message parsed any other way has no SES block at all (`_raw_items`)."""
+    msg = email.message_from_bytes(raw, policy=email.policy.default)
+    setattr(msg, _CLEAN_ATTR, raw_block_clean(raw))  # noqa: B010 - an ad hoc mark on the parsed message
+    return msg  # type: ignore[return-value]
+
+
+_CLEAN_ATTR = "_joblens_ses_block_clean"
+# where Python's mail parser starts a line: the start, or after any CR or LF (it treats a bare CR or LF as a line end)
+_RECEIPT_LINE = re.compile(rb"(?:\A|(?<=[\r\n]))X-SES-RECEIPT:", re.I)
+
+
+def raw_block_clean(raw: bytes) -> bool:
+    """True when the raw header section above the first line starting with `X-SES-RECEIPT:` uses ONE line-ending
+    style throughout: all CRLF (no CR or LF outside a CRLF pair), or all LF (no CR at all). Python's parser treats a
+    bare CR or a bare LF as a line end, so one inside a header SES copied from the client (its HELO, in Received or
+    Received-SPF) could otherwise forge whole headers of SES's block, an X-SES-RECEIPT included. False (no block)
+    when there is no such line, the section is empty or the styles mix."""
+    m = _RECEIPT_LINE.search(raw or b"")
+    if m is None or m.start() == 0:
+        return False
+    section = raw[: m.start()]
+    if b"\r\n" in section:
+        rest = section.replace(b"\r\n", b"")
+        return b"\r" not in rest and b"\n" not in rest
+    return b"\r" not in section
 
 
 def _header_values(msg: EmailMessage, name: str) -> list[str]:
@@ -427,6 +440,10 @@ def ses_block(items: list[tuple[str, str]]) -> list[tuple[str, str]] | None:
 
 
 def _raw_items(msg: EmailMessage) -> list[tuple[str, str]]:
+    """The message's headers, raw, in order; [] (so no SES block) unless `_message` parsed it and found the raw
+    block's line endings consistent (`raw_block_clean`)."""
+    if getattr(msg, _CLEAN_ATTR, False) is not True:
+        return []
     try:
         return [(str(k), str(v)) for k, v in msg.raw_items()]
     except Exception:  # noqa: BLE001 - malformed headers: no block
@@ -461,6 +478,58 @@ def _clean_address(raw_value: str) -> str | None:
 
 _SENDER_KEYS = ("smtp.mailfrom", "envelope-from")
 
+# SES's Authentication-Results, clause by clause (after `amazonses.com;`): the only clause heads SES writes, and the
+# property keys each may carry. The client's HELO is copied in unquoted (`helo=` clause, or `smtp.helo=` inside the
+# spf clause), so a HELO like `a;dkim=pass header.i=@google.com` would otherwise add a clause of its own.
+_RESULT = re.compile(r"^[a-z]+$", re.I)
+_HELO = re.compile(r"^(?:[A-Za-z0-9.-]+|\[(?:IPv6:)?[0-9A-Fa-f:.]+\])$")
+_CLAUSE_PROPS: dict[str, tuple[str, ...]] = {
+    # head: allowed property key prefixes (exact key or `prefix.`), () = the head stands alone
+    "spf": ("smtp.mailfrom", "smtp.helo", "client-ip"),
+    "dkim": ("header.", "policy."),
+    "dmarc": ("header.", "policy."),
+    "client-ip": (),
+    "envelope-from": (),
+    "helo": (),
+}
+_HEADS_WITH_RESULT = ("spf", "dkim", "dmarc")
+
+
+def _ses_shaped(clauses: list[list[str]]) -> bool:
+    """True when SES's clauses are exactly SES's shape: every clause head one of spf, client-ip, envelope-from, helo,
+    dkim, dmarc, none of them twice, exactly one spf and one dkim clause; inside a clause only that head's properties
+    (spf: smtp.mailfrom / smtp.helo / client-ip; dkim, dmarc: header.* / policy.*), each key once; and every
+    `helo=` / `smtp.helo=` value one clean hostname `[A-Za-z0-9.-]+` or IP literal `[...]`. Anything else (a clause the
+    HELO split off, an extra token) voids every SES result."""
+    seen: set[str] = set()
+    for tokens in clauses:
+        head, eq, value = tokens[0].partition("=")
+        head = head.lower()
+        if not eq or head not in _CLAUSE_PROPS or head in seen:
+            return False
+        seen.add(head)
+        if head in _HEADS_WITH_RESULT and not _RESULT.match(value):
+            return False
+        if head == "helo" and not _HELO.match(value):
+            return False
+        allowed = _CLAUSE_PROPS[head]
+        if len(tokens) > 1 and not allowed:
+            return False
+        keys: set[str] = set()
+        for token in tokens[1:]:
+            key, eq, value = token.partition("=")
+            key = key.lower()
+            if not eq or not value or key in keys:
+                return False
+            keys.add(key)
+            if not any(
+                key == a or (a.endswith(".") and key.startswith(a) and len(key) > len(a)) for a in allowed
+            ):
+                return False
+            if key == "smtp.helo" and not _HELO.match(value):
+                return False
+    return "spf" in seen and "dkim" in seen
+
 
 def _token_address(value: str) -> str:
     return value[1:-1] if value.startswith("<") and value.endswith(">") else value
@@ -489,7 +558,7 @@ def ses_results(msg: EmailMessage) -> SesResults | None:
         return None
     sender = _clean_address(rp)
     clauses = _ses_clauses(ar)
-    if sender is None or clauses is None:
+    if sender is None or clauses is None or not _ses_shaped(clauses):
         return None
     as_sender = as_other = other_senders = 0
     for tokens in clauses:
@@ -630,7 +699,7 @@ def _confirmation(
         if found:
             link = found.group(0)
             break
-    with _tx(conn):
+    with transaction(conn):
         still = conn.execute(
             "SELECT confirmed_from FROM alert_inboxes WHERE id = ? AND disabled_at IS NULL", (box.id,)
         ).fetchone()

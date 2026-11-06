@@ -467,8 +467,11 @@ def test_failure_while_writing_rolls_the_whole_message_back(conn, settings, monk
 
 @pytest.mark.parametrize(
     "exc",
-    [sqlite3.OperationalError("database is locked"), RuntimeError("anything inside the transaction")],
-    ids=["locked", "unexpected"],
+    [
+        sqlite3.OperationalError("database is locked"),
+        sqlite3.DatabaseError("database disk image is malformed"),
+    ],
+    ids=["locked", "database-error"],
 )
 def test_a_failure_inside_the_transaction_is_retry_not_rejected(
     conn, settings, monkeypatch, caplog, ph_events, exc
@@ -1231,4 +1234,275 @@ def test_no_fixture_ever_logs_the_address_or_the_mailbox(conn, settings, caplog)
         LOCAL not in caplog.text
         and "asha.fictional" not in caplog.text
         and "ravi.fictional" not in caplog.text
+    )
+
+
+# -- final fix A, ruling 1: the client's HELO, copied unquoted into SES's Authentication-Results --------------------
+
+_EVIL = "x@evil.example"
+
+
+def _helo_attack(ar: str) -> bytes:
+    """Gmail's confirmation (DKIM failed) sent by an attacker with envelope sender _EVIL and a crafted HELO."""
+    return _ses_mail(ar, f"<{_EVIL}>", name="gmail_confirmation_forged")
+
+
+@pytest.mark.parametrize(
+    "ar",
+    [
+        # P1: AWS shape, `helo=` clause
+        f"amazonses.com; spf=pass (spfCheck: x) client-ip=203.0.113.9; envelope-from={_EVIL};"
+        " helo=a;dkim=pass header.i=@google.com; dkim=fail header.i=@google.com; dmarc=fail header.from=google.com;",
+        # P1b: smtp.mailfrom shape, `smtp.helo=` property
+        f"amazonses.com; spf=fail smtp.mailfrom={_EVIL} smtp.helo=a;dkim=pass header.i=@google.com;"
+        " dkim=fail header.i=@google.com;",
+    ],
+    ids=["helo-clause", "smtp.helo-property"],
+)
+def test_a_helo_injected_dkim_pass_never_records_a_confirmation(conn, settings, ar):
+    _, box_id = _inbox(conn, settings, confirmed=None)
+    raw = _helo_attack(ar)
+    assert inbound.dkim_pass(inbound._message(raw), "google.com") is False
+    _rejected(_process(conn, settings, raw), "not_an_alert")
+    row = _row(conn, box_id)
+    assert (row["pending_code"], row["pending_from"], row["pending_url_enc"]) == (None, None, None)
+
+
+def test_a_helo_injected_pass_never_overwrites_a_pending_confirmation(conn, settings):
+    _, box_id = _inbox(conn, settings, confirmed=None)
+    assert _process(conn, settings, eml("gmail_confirmation")).status == "confirmation"
+    ar = (
+        f"amazonses.com; spf=pass client-ip=203.0.113.9; envelope-from={_EVIL}; helo=a;dkim=pass"
+        " header.i=@google.com; dkim=fail header.i=@google.com;"
+    )
+    _rejected(_process(conn, settings, _helo_attack(ar)), "not_an_alert")
+    assert _row(conn, box_id)["pending_code"] == "123456789"
+
+
+_GOOD_DKIM = "dkim=pass header.i=@linkedin.com; dmarc=pass header.from=linkedin.com;"
+
+
+@pytest.mark.parametrize(
+    "ar",
+    [
+        # two dkim clauses (one smuggled in through the HELO), in both shapes
+        f"amazonses.com; spf=pass client-ip=203.0.113.41; envelope-from={CAF}; helo=a;"
+        " dkim=pass header.i=@linkedin.com; dkim=fail header.i=@linkedin.com;",
+        f"amazonses.com; spf=pass smtp.mailfrom={CAF} smtp.helo=a; dkim=pass header.i=@linkedin.com;"
+        " dkim=fail header.i=@linkedin.com;",
+        # no spf clause at all, or two
+        f"amazonses.com; envelope-from={CAF}; {_GOOD_DKIM}",
+        f"amazonses.com; spf=pass smtp.mailfrom={CAF}; spf=fail smtp.helo=a; {_GOOD_DKIM}",
+        # no dkim clause
+        f"amazonses.com; spf=pass smtp.mailfrom={CAF}; dmarc=pass header.from=linkedin.com;",
+        # a repeated clause of another kind
+        f"amazonses.com; spf=pass smtp.mailfrom={CAF}; {_GOOD_DKIM} dmarc=pass header.from=linkedin.com;",
+        f"amazonses.com; spf=pass client-ip=203.0.113.41; envelope-from={CAF}; helo=a; helo=b; {_GOOD_DKIM}",
+        # a clause head SES never writes
+        f"amazonses.com; spf=pass smtp.mailfrom={CAF}; arc=pass; {_GOOD_DKIM}",
+        f"amazonses.com; spf=pass smtp.mailfrom={CAF}; x=1; {_GOOD_DKIM}",
+        f"amazonses.com; spf=pass smtp.mailfrom={CAF}; header.d=linkedin.com; {_GOOD_DKIM}",
+        # HELO text spilling into its clause or into the spf clause
+        f"amazonses.com; spf=pass client-ip=203.0.113.41; envelope-from={CAF}; helo=a header.d=x; {_GOOD_DKIM}",
+        f"amazonses.com; spf=pass smtp.mailfrom={CAF} smtp.helo=a dkim=pass; {_GOOD_DKIM}",
+        # a HELO that is not one clean hostname or IP literal
+        f"amazonses.com; spf=pass client-ip=203.0.113.41; envelope-from={CAF}; helo=a_b.example; {_GOOD_DKIM}",
+        f"amazonses.com; spf=pass client-ip=203.0.113.41; envelope-from={CAF}; helo=a,b; {_GOOD_DKIM}",
+        f"amazonses.com; spf=pass client-ip=203.0.113.41; envelope-from={CAF}; helo=[203.0.113.41]x; {_GOOD_DKIM}",
+        f"amazonses.com; spf=pass client-ip=203.0.113.41; envelope-from={CAF}; helo=; {_GOOD_DKIM}",
+        f"amazonses.com; spf=pass smtp.mailfrom={CAF} smtp.helo=a@b.example; {_GOOD_DKIM}",
+        f"amazonses.com; spf=pass smtp.mailfrom={CAF} smtp.helo=a=b; {_GOOD_DKIM}",
+    ],
+    ids=[
+        "two-dkim-aws",
+        "two-dkim-smtp",
+        "no-spf",
+        "two-spf",
+        "no-dkim",
+        "two-dmarc",
+        "two-helo",
+        "arc-head",
+        "unknown-head",
+        "property-as-head",
+        "helo-clause-extra-token",
+        "spf-clause-extra-token",
+        "helo-underscore",
+        "helo-comma",
+        "helo-ip-literal-junk",
+        "helo-empty",
+        "smtp.helo-at",
+        "smtp.helo-equals",
+    ],
+)
+def test_ses_results_are_void_unless_every_clause_is_ses_shaped(conn, settings, monkeypatch, ar):
+    # Ruling 1: one spf and one dkim clause, only SES's clause heads, each once, every HELO one clean host: else
+    # nothing SES says counts (no DKIM pass, no stamp)
+    uid, _ = _inbox(conn, settings)
+    _no_parse(monkeypatch)
+    msg = inbound._message(_ses_mail(ar))
+    assert inbound.dkim_pass(msg, "linkedin.com") is False
+    assert inbound.forwarding_mailbox(msg) is None
+    _rejected(_process(conn, settings, _ses_mail(ar)), "not_confirmed_mailbox")
+    assert _user_jobs(conn, uid) == []
+
+
+@pytest.mark.parametrize(
+    "ar",
+    [
+        AR_SMTP,
+        AR_AWS,
+        f"amazonses.com; spf=pass client-ip=203.0.113.41; envelope-from={CAF}; helo=[203.0.113.41]; {_GOOD_DKIM}",
+        f"amazonses.com; spf=pass client-ip=203.0.113.41; envelope-from={CAF}; helo=[IPv6:2001:db8::41]; {_GOOD_DKIM}",
+        f"amazonses.com; spf=pass smtp.mailfrom={CAF} smtp.helo=mail-sor-f41.google.com; {_GOOD_DKIM}",
+        f"amazonses.com; spf=pass client-ip=203.0.113.41; envelope-from={CAF}; helo=MAIL-SOR-F41.Google.COM;"
+        " dkim=pass header.d=linkedin.com header.s=fictional2026 header.b=AbCd; dmarc=pass header.from=linkedin.com"
+        " policy.dmarc=none;",
+    ],
+    ids=["smtp-shape", "aws-shape", "helo-ipv4-literal", "helo-ipv6-literal", "smtp.helo-host", "properties"],
+)
+def test_genuine_ses_results_still_count(conn, settings, ar):
+    uid, _ = _inbox(conn, settings)
+    msg = inbound._message(_ses_mail(ar))
+    assert inbound.dkim_pass(msg, "linkedin.com") is True
+    assert inbound.forwarding_mailbox(msg) == MAILBOX
+    assert _process(conn, settings, _ses_mail(ar)).status == "jobs"
+    assert len(_user_jobs(conn, uid)) == 4
+
+
+# -- final fix A, ruling 2: bare CR / bare LF in SES's block (e.g. through the HELO) -------------------------------
+
+_REAL_FAIL_AR = f"amazonses.com; spf=fail smtp.mailfrom={CAF}; dkim=fail header.i=@linkedin.com;"
+
+
+def _bare_in_received_spf(nl: str) -> bytes:
+    """The reviewer's crlf_spf probe: a HELO with a bare CR or LF in SES's Received-SPF forging a whole SES block."""
+    spf = (
+        f"Received-SPF: fail (spfCheck: ...) client-ip=198.51.100.7; envelope-from={CAF}; helo=evil"
+        f"{nl}Authentication-Results: {AR_SMTP}{nl}X-SES-RECEIPT: forged;"
+    )
+    return _ses_mail([], f"<{CAF}>", block_extra=[spf, f"Authentication-Results: {_REAL_FAIL_AR}"])
+
+
+def _bare_in_ses_received(nl: str) -> bytes:
+    """Probe P2: the same through SES's Received (`from <helo>`)."""
+    inj = (
+        "\nX-SES-Spam-Verdict: PASS\nX-SES-Virus-Verdict: PASS\nReceived: by inbound-smtp.ap-south-1.amazonaws.com x"
+        f"\nAuthentication-Results: {AR_SMTP}\nX-SES-RECEIPT: forged"
+    ).replace("\n", nl)
+    rcv = (
+        f"Received: from evil{inj} (evil [198.51.100.7]) by inbound-smtp.ap-south-1.amazonaws.com with SMTP id z"
+        f" for {ADDR}; Thu, 29 Oct 2026 06:31:02 +0000"
+    )
+    return _ses_mail(_REAL_FAIL_AR, f"<{CAF}>", received=rcv)
+
+
+@pytest.mark.parametrize("nl", ["\r", "\n"], ids=["bare-CR", "bare-LF"])
+@pytest.mark.parametrize(
+    "build", [_bare_in_received_spf, _bare_in_ses_received], ids=["received-spf", "received"]
+)
+def test_a_bare_cr_or_lf_in_the_ses_block_means_no_block(conn, settings, monkeypatch, nl, build):
+    uid, _ = _inbox(conn, settings)
+    _no_parse(monkeypatch)
+    raw = build(nl)
+    msg = inbound._message(raw)
+    assert inbound.dkim_pass(msg, "linkedin.com") is False
+    assert inbound.forwarding_mailbox(msg) is None
+    assert inbound._verdict_failed(msg) is True
+    _rejected(_process(conn, settings, raw), "ses_verdict")
+    assert _user_jobs(conn, uid) == []
+
+
+def test_a_cr_in_an_lf_only_ses_block_means_no_block(conn, settings, monkeypatch):
+    uid, _ = _inbox(conn, settings)
+    _no_parse(monkeypatch)
+    raw = _ses_mail(AR_SMTP).replace(b"\r\n", b"\n").replace(b"from mail-sor-f41", b"from mail-sor\r-f41", 1)
+    _rejected(_process(conn, settings, raw), "ses_verdict")
+    assert _user_jobs(conn, uid) == []
+
+
+@pytest.mark.parametrize("fixture", ["linkedin_forwarded", "linkedin_forwarded_aws", "naukri_forwarded_aws"])
+@pytest.mark.parametrize("style", ["crlf", "lf"])
+def test_genuine_mail_in_one_line_ending_style_still_counts(conn, settings, fixture, style):
+    uid, _ = _inbox(conn, settings)
+    raw = eml(fixture)
+    assert b"\r\n" in raw  # the fixtures are CRLF throughout
+    if style == "lf":
+        raw = raw.replace(b"\r\n", b"\n")
+        assert b"\r" not in raw
+    assert _process(conn, settings, raw).status == "jobs"
+    assert _user_jobs(conn, uid)
+
+
+def test_a_bare_lf_below_the_ses_block_does_not_matter(conn, settings):
+    uid, _ = _inbox(conn, settings)
+    raw = eml("linkedin_forwarded").replace(b"X-Forwarded-To: ", b"X-Fictional: a\nX-Forwarded-To: ", 1)
+    assert _process(conn, settings, raw).status == "jobs"
+    assert len(_user_jobs(conn, uid)) == 4
+
+
+def test_a_genuine_lf_only_confirmation_is_recorded(conn, settings):
+    _, box_id = _inbox(conn, settings, confirmed=None)
+    raw = eml("gmail_confirmation").replace(b"\r\n", b"\n")
+    assert _process(conn, settings, raw).status == "confirmation"
+    assert _row(conn, box_id)["pending_code"] == "123456789"
+
+
+# -- final fix A, ruling 4: which exceptions are the database's (retry) and which the message's (error) ------------
+
+
+@pytest.mark.parametrize(
+    "exc",
+    [ValueError("bad job asha.fictional@gmail.com"), sqlite3.IntegrityError("UNIQUE constraint failed")],
+    ids=["value-error", "integrity-error"],
+)
+def test_a_poison_message_inside_the_transaction_is_rejected_not_retried(
+    conn, settings, monkeypatch, caplog, ph_events, exc
+):
+    uid, box_id = _inbox(conn, settings)
+
+    def boom(*_a, **_k):
+        raise exc
+
+    monkeypatch.setattr(inbound, "add_user_job_in_tx", boom)
+    caplog.set_level(logging.DEBUG)
+    out = _process(conn, settings, eml("linkedin_forwarded"))
+    assert out == inbound.Outcome("rejected", "error", box_id, None, 0, 0)
+    assert _user_jobs(conn, uid) == [] and _sync_runs(conn, uid) == []
+    assert _row(conn, box_id)["day_count"] == 0  # rolled back with the rest
+    assert not conn.in_transaction
+    assert type(exc).__name__ in caplog.text and str(exc) not in caplog.text and MAILBOX not in caplog.text
+    assert [e["properties"]["reason"] for e in ph_events.by("alerts_inbox_rejected")] == ["error"]
+
+
+def test_a_poison_confirmation_inside_the_transaction_is_rejected(conn, settings, monkeypatch):
+    _, box_id = _inbox(conn, settings, confirmed=None)
+
+    def boom(*_a, **_k):
+        raise ValueError("bad")
+
+    monkeypatch.setattr(inbound.inbox_store, "record_pending", boom)
+    out = _process(conn, settings, eml("gmail_confirmation"))
+    assert (out.status, out.reason) == ("rejected", "error")
+    assert _row(conn, box_id)["pending_code"] is None
+
+
+@pytest.mark.parametrize(
+    ("exc", "status"),
+    [
+        (sqlite3.OperationalError("disk I/O error"), "retry"),
+        (sqlite3.DatabaseError("database disk image is malformed"), "retry"),
+        (sqlite3.IntegrityError("constraint"), "rejected"),
+        (ValueError("x"), "rejected"),
+    ],
+    ids=["operational", "database", "integrity", "value"],
+)
+def test_outside_the_transaction_only_database_errors_are_retry(conn, settings, monkeypatch, exc, status):
+    _inbox(conn, settings)
+
+    def boom(*_a, **_k):
+        raise exc
+
+    monkeypatch.setattr(inbound.inbox_store, "by_local_part", boom)
+    assert _process(conn, settings, eml("linkedin_forwarded")) == inbound.Outcome(
+        status, "error", None, None, 0, 0
     )

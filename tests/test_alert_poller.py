@@ -270,6 +270,53 @@ def test_recipients_from_the_fixtures_name_the_inbox():
         assert poller.recipients_from(eml(name), DOMAIN) == [ADDR], name
 
 
+def test_a_helo_before_ses_by_never_supplies_the_recipient():
+    # final fix A, ruling 3 (probe P3): SES copies the client's HELO into `Received: from <helo> ... by
+    # inbound-smtp...`; only a `for` AFTER SES's `by inbound-smtp.<region>.amazonaws.com` is SES's
+    for helo in (
+        "a for zzzz9999yy@alerts.joblens.club;",
+        "a by inbound-smtp.ap-south-1.amazonaws.com for zzzz9999yy@alerts.joblens.club;",
+    ):
+        raw = headers(
+            "Return-Path: <someone@example.com>",
+            f"Received: from {helo} (a [198.51.100.7]) by inbound-smtp.ap-south-1.amazonaws.com with SMTP id z"
+            f" for {ADDR}; Thu, 29 Oct 2026 06:31:02 +0000",
+            SES_RECEIPT,
+        )
+        assert poller.recipients_from(raw, DOMAIN) == [ADDR], helo
+
+
+def test_a_helo_for_with_no_for_after_ses_by_names_nobody_from_it():
+    raw = headers(
+        "Return-Path: <someone@example.com>",
+        "Received: from a for zzzz9999yy@alerts.joblens.club; (a [198.51.100.7]) by"
+        " inbound-smtp.ap-south-1.amazonaws.com with SMTP id z; Thu, 29 Oct 2026 06:31:02 +0000",
+        SES_RECEIPT,
+        f"To: {ADDR}",
+    )
+    assert poller.recipients_from(raw, DOMAIN) == [ADDR]
+
+
+@pytest.mark.parametrize("nl", ["\r", "\n"], ids=["bare-CR", "bare-LF"])
+def test_a_bare_cr_or_lf_in_the_ses_block_supplies_no_recipient(nl):
+    # final fix A, ruling 2: a HELO with a bare CR/LF forging a whole SES block (its own Received `for`) is no block
+    forged = (
+        f"Received: from evil{nl}Received: by inbound-smtp.ap-south-1.amazonaws.com x for"
+        f" zzzz9999yy@alerts.joblens.club;{nl}X-SES-RECEIPT: forged (evil [198.51.100.7]) by"
+        f" inbound-smtp.ap-south-1.amazonaws.com with SMTP id z for {ADDR}; Thu, 29 Oct 2026 06:31:02 +0000"
+    )
+    raw = headers("Return-Path: <someone@example.com>", forged, SES_RECEIPT, f"To: {ADDR}")
+    assert "zzzz9999yy@alerts.joblens.club" not in poller.recipients_from(raw, DOMAIN)
+
+
+@pytest.mark.parametrize("style", ["crlf", "lf"])
+def test_recipients_of_the_fixtures_in_either_line_ending_style(style):
+    raw = eml("linkedin_forwarded")
+    if style == "lf":
+        raw = raw.replace(b"\r\n", b"\n")
+    assert poller.recipients_from(raw, DOMAIN) == [ADDR]
+
+
 def test_received_for_is_read_when_the_header_is_folded():
     raw = headers(
         "Return-Path: <someone@example.com>",
