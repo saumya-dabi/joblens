@@ -2220,7 +2220,222 @@ def test_the_fixtures_dkim_clauses_are_exactly_result_and_one_signer():
     # fix E: every committed fixture's SES dkim clause has SES's real shape, so the genuine fixtures still count
     shape = re.compile(r"^dkim=[a-z]+ header\.[id]=\S+$|^dkim=none$")
     for path in sorted(FIX.glob("*.eml")):
-        ar = re.search(rb"^Authentication-Results: amazonses\.com;([^\r\n]*)", path.read_bytes(), re.M)
+        # fix F: the real-shape fixtures fold SES's header after every clause, so read it with its folds
+        ar = re.search(
+            rb"^Authentication-Results: amazonses\.com;([^\r\n]*(?:\r?\n[ \t][^\r\n]*)*)",
+            path.read_bytes(),
+            re.M,
+        )
         assert ar is not None, path.name
-        dkim = [c.strip() for c in ar.group(1).decode().split(";") if c.strip().startswith("dkim")]
+        value = re.sub(r"\r?\n", "", ar.group(1).decode())
+        dkim = [c.strip() for c in value.split(";") if c.strip().startswith("dkim")]
         assert dkim and all(shape.match(c) for c in dkim), (path.name, dkim)
+
+
+# -- fix F: a confirmation also needs SES's `dmarc=pass header.from=google.com`; the real SES header shape -----------
+# google.com publishes p=reject and DMARC aligns on d= / the SPF domain, never on i=, so a genuine Gmail forwarding
+# confirmation always carries SES's dmarc=pass for google.com. Requiring it closes any path that relies on SES writing
+# `dkim=pass header.i=@google.com` for a signature by another domain. Job mail is unchanged (it needs the +caf_ stamp).
+
+_CONF_AR = (
+    "spf=pass (spfCheck: domain of accounts.google.com designates 203.0.113.42 as permitted sender)"
+    " smtp.mailfrom=3fictional-bounce@accounts.google.com; dkim=pass header.i=@google.com;"
+)
+
+
+def _confirmation_with(dmarc: str) -> bytes:
+    """The genuine confirmation fixture with SES's Authentication-Results ending in `dmarc` instead."""
+    return _ses_auth(eml("gmail_confirmation"), _CONF_AR + dmarc)
+
+
+_F_REJECT = [
+    pytest.param("", id="dmarc-missing"),
+    pytest.param(" dmarc=fail header.from=google.com;", id="dmarc-fail"),
+    pytest.param(" dmarc=none header.from=google.com;", id="dmarc-none"),
+    pytest.param(" dmarc=bestguesspass header.from=google.com;", id="dmarc-bestguesspass"),
+    pytest.param(" dmarc=temperror header.from=google.com;", id="dmarc-temperror"),
+    pytest.param(" dmarc=permerror header.from=google.com;", id="dmarc-permerror"),
+    pytest.param(" dmarc=pass header.from=gmail.com;", id="other-domain-gmail"),
+    pytest.param(" dmarc=pass header.from=evil.example;", id="other-domain-evil"),
+    pytest.param(" dmarc=pass header.from=google.com.evil.example;", id="google-prefix-domain"),
+    pytest.param(" dmarc=pass header.from=mail.google.com;", id="google-subdomain"),
+    pytest.param(" dmarc=pass header.from=google.com.;", id="root-dot"),
+    pytest.param(" dmarc=pass;", id="no-header.from"),
+    pytest.param(" dmarc=pass policy.dmarc=reject;", id="policy-only"),
+    pytest.param(" dmarc=pass header.from=google.com policy.dmarc=reject;", id="extra-token"),
+]
+
+
+@pytest.mark.parametrize("dmarc", _F_REJECT)
+def test_a_confirmation_without_ses_dmarc_pass_for_google_is_not_recorded(conn, settings, ph_events, dmarc):
+    _, box_id = _inbox(conn, settings, confirmed=None)
+    raw = _confirmation_with(dmarc)
+    msg = inbound._message(raw)
+    # SES's results still count and still hold Google's DKIM pass: the drop is the missing dmarc pass alone
+    assert inbound.dkim_pass(msg, "google.com") is True
+    assert inbound.dmarc_pass(msg, "google.com") is False
+    _rejected(_process(conn, settings, raw), "not_an_alert")
+    row = _row(conn, box_id)
+    assert (row["pending_code"], row["pending_from"], row["pending_url_enc"]) == (None, None, None)
+    assert [e["properties"]["reason"] for e in ph_events.by("alerts_inbox_rejected")] == ["not_an_alert"]
+
+
+@pytest.mark.parametrize(
+    "dmarc",
+    [
+        pytest.param(" dmarc=pass header.from=google.com;", id="exact"),
+        pytest.param(" dmarc=pass header.from=Google.COM;", id="mixed-case-domain"),
+        pytest.param(" dmarc=PASS header.from=google.com;", id="upper-case-result"),
+        pytest.param(" dmarc=pass header.from=google.com", id="no-final-semicolon"),
+        pytest.param("\r\n dmarc=pass header.from=google.com;", id="folded"),
+    ],
+)
+def test_a_confirmation_with_ses_dmarc_pass_for_google_is_recorded(conn, settings, dmarc):
+    _, box_id = _inbox(conn, settings, confirmed=None)
+    raw = _confirmation_with(dmarc)
+    assert inbound.dmarc_pass(inbound._message(raw), "google.com") is True
+    assert _process(conn, settings, raw).status == "confirmation"
+    assert _row(conn, box_id)["pending_code"] == "123456789"
+
+
+@pytest.mark.parametrize("dmarc", [_F_REJECT[0], _F_REJECT[1], _F_REJECT[6]])
+def test_a_confirmation_without_dmarc_pass_never_overwrites_a_pending_one(conn, settings, dmarc):
+    _, box_id = _inbox(conn, settings, confirmed=None)
+    assert _process(conn, settings, eml("gmail_confirmation")).status == "confirmation"
+    forged = _confirmation_with(dmarc).replace(b"123456789", b"555555555")
+    _rejected(_process(conn, settings, forged), "not_an_alert")
+    row = _row(conn, box_id)
+    assert row["pending_code"] == "123456789"
+    assert inbox.pending_url(conn, settings, box_id) == CONFIRM_URL
+
+
+def test_a_dmarc_pass_below_ses_block_does_not_count(conn, settings):
+    # the sender's own `Authentication-Results: amazonses.com; ... dmarc=pass` below X-SES-RECEIPT is never read
+    _, box_id = _inbox(conn, settings, confirmed=None)
+    raw = _confirmation_with("")
+    lower = b"Authentication-Results: amazonses.com; dkim=pass header.i=@google.com; dmarc=pass header.from=google.com;"
+    raw = raw.replace(b"\r\nDKIM-Signature: ", b"\r\n" + lower + b"\r\nDKIM-Signature: ", 1)
+    assert inbound.dmarc_pass(inbound._message(raw), "google.com") is False
+    _rejected(_process(conn, settings, raw), "not_an_alert")
+    assert _row(conn, box_id)["pending_code"] is None
+
+
+def test_dmarc_pass_reads_only_ses_results_for_exactly_that_domain():
+    for name in ("gmail_confirmation", "gmail_confirmation_second", "gmail_confirmation_real2024"):
+        msg = inbound._message(eml(name))
+        assert inbound.dmarc_pass(msg, "google.com") is True, name
+        assert inbound.dmarc_pass(msg, "GOOGLE.com") is True, name
+        assert inbound.dmarc_pass(msg, "gmail.com") is False, name
+        assert inbound.dmarc_pass(msg, "com") is False, name  # no parent-domain rule for dmarc
+        assert inbound.dmarc_pass(msg, "") is False, name
+    assert inbound.dmarc_pass(inbound._message(eml("linkedin_forwarded")), "linkedin.com") is True
+    assert inbound.dmarc_pass(inbound._message(eml("linkedin_forwarded")), "google.com") is False
+    # no SES block: nothing counts
+    assert inbound.dmarc_pass(inbound._message(_below("gmail_confirmation")), "google.com") is False
+
+
+def test_the_genuine_confirmation_fixtures_carry_ses_dmarc_pass_for_google():
+    for name in ("gmail_confirmation", "gmail_confirmation_second"):
+        assert b"; dmarc=pass header.from=google.com;\r\n" in eml(name), name
+
+
+def test_job_mail_does_not_need_dmarc(conn, settings):
+    # rule F applies to the confirmation only: an alert with SES's DKIM pass and the +caf_ stamp still adds jobs
+    uid, _ = _inbox(conn, settings)
+    raw = _ses_mail(AR_SMTP.replace(" dmarc=pass header.from=linkedin.com;", ""))
+    assert _process(conn, settings, raw).status == "jobs"
+    assert len(_user_jobs(conn, uid)) == 4
+
+
+# fix F, ruling 2: fixtures built from two public SES receiving samples (2024 ap-northeast-1, 2025 us-east-1, Gmail
+# sender), fictional user, alerts domain: SES's Received folded before `by` / `for` / the date, the
+# Authentication-Results folded after `amazonses.com;` and after every clause (2025 also between `client-ip=...;` and
+# `envelope-from=...`), X-SES-RECEIPT + X-SES-DKIM-SIGNATURE after it.
+_REAL = ["2024", "2025"]
+
+
+def _real(name: str, style: str) -> bytes:
+    raw = eml(name)
+    return raw.replace(b"\r\n", b"\n") if style == "lf" else raw
+
+
+@pytest.mark.parametrize("layout", _REAL)
+def test_the_real_shape_fixtures_have_the_sample_layout(layout):
+    for name, dkim, dmarc in (
+        (f"gmail_confirmation_real{layout}", b"google.com", b"google.com"),
+        (f"linkedin_forwarded_real{layout}", b"linkedin.com", b"linkedin.com"),
+    ):
+        raw = eml(name)
+        head = raw.split(b"\r\nDKIM-Signature: ", 1)[0]
+        assert re.search(
+            rb"^Received: from mail-sor-f41\.google\.com \(mail-sor-f41\.google\.com \[203\.0\.113\.41\]\)\r\n"
+            rb" by inbound-smtp\.[a-z0-9-]+\.amazonaws\.com with SMTP id \S+\r\n for k7x2m9qpa4@alerts\.joblens\.club;"
+            rb"\r\n ",
+            head,
+            re.M,
+        ), name
+        assert (
+            b"\r\nAuthentication-Results: amazonses.com;\r\n spf=pass (spfCheck: domain of _spf.google.com"
+            in head
+        )
+        assert (
+            b"\r\n dkim=pass header.i=@" + dkim + b";\r\n dmarc=pass header.from=" + dmarc + b";\r\n" in head
+        )
+        folded = b"client-ip=203.0.113.41;\r\n envelope-from=" in head
+        assert folded is (layout == "2025"), name
+        assert re.search(
+            rb"\r\nX-SES-RECEIPT: \S+\r\nX-SES-DKIM-SIGNATURE: a=rsa-sha256; q=dns/txt; b=", head
+        ), name
+
+
+@pytest.mark.parametrize("layout", _REAL)
+@pytest.mark.parametrize("style", ["crlf", "lf"])
+def test_a_real_shape_gmail_confirmation_is_recorded(conn, settings, layout, style):
+    from joblens.alerts import poller
+
+    uid, box_id = _inbox(conn, settings, confirmed=None)
+    raw = _real(f"gmail_confirmation_real{layout}", style)
+    msg = inbound._message(raw)
+    assert inbound.ses_results(msg) is not None
+    assert inbound.dkim_pass(msg, "google.com") is True
+    assert inbound.dmarc_pass(msg, "google.com") is True
+    rcpts = poller.recipients_from(raw, "alerts.joblens.club")
+    assert rcpts == [ADDR]
+    out = inbound.process_message(conn, settings, raw, rcpts, NOW)
+    assert out == inbound.Outcome("confirmation", None, box_id, None, 0, 0)
+    row = _row(conn, box_id)
+    assert (row["pending_code"], row["pending_from"]) == ("123456789", MAILBOX)
+    assert inbox.pending_url(conn, settings, box_id) == CONFIRM_URL
+    assert _user_jobs(conn, uid) == []
+
+
+@pytest.mark.parametrize("layout", _REAL)
+@pytest.mark.parametrize("style", ["crlf", "lf"])
+def test_a_real_shape_confirmation_without_dmarc_pass_is_not_recorded(conn, settings, layout, style):
+    _, box_id = _inbox(conn, settings, confirmed=None)
+    raw = eml(f"gmail_confirmation_real{layout}").replace(
+        b"\r\n dmarc=pass header.from=google.com;", b"\r\n dmarc=fail header.from=google.com;", 1
+    )
+    if style == "lf":
+        raw = raw.replace(b"\r\n", b"\n")
+    assert inbound.dkim_pass(inbound._message(raw), "google.com") is True
+    _rejected(_process(conn, settings, raw), "not_an_alert")
+    assert _row(conn, box_id)["pending_code"] is None
+
+
+@pytest.mark.parametrize("layout", _REAL)
+@pytest.mark.parametrize("style", ["crlf", "lf"])
+def test_a_real_shape_forwarded_linkedin_alert_adds_the_jobs(conn, settings, layout, style):
+    from joblens.alerts import poller
+
+    uid, box_id = _inbox(conn, settings)
+    raw = _real(f"linkedin_forwarded_real{layout}", style)
+    msg = inbound._message(raw)
+    assert inbound.ses_results(msg) is not None
+    assert inbound.dkim_pass(msg, "linkedin.com") is True
+    assert inbound.forwarding_mailbox(msg) == MAILBOX
+    rcpts = poller.recipients_from(raw, "alerts.joblens.club")
+    assert rcpts == [ADDR]
+    out = inbound.process_message(conn, settings, raw, rcpts, NOW)
+    assert (out.status, out.inbox_id, out.platform, out.seen, out.new) == ("jobs", box_id, "linkedin", 4, 4)
+    assert len(_user_jobs(conn, uid)) == 4

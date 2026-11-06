@@ -648,7 +648,11 @@ Rulings (ledger, 2026-11-06):
   show in the live check.
 - **Confirmation.** The card shows Gmail's code and Google's confirmation link (https only, decrypted only for the
   owner), plus an "I've confirmed it" button that names the mailbox the card showed. JobLens never opens the link
-  itself, so the user stays the one who approves forwarding of their own mail.
+  itself, so the user stays the one who approves forwarding of their own mail. Gmail's confirmation mail is recorded
+  only with SES's DKIM pass for google.com AND exactly one `dmarc=pass header.from=google.com` (fix F: DMARC aligns
+  on `d=`, never `i=`, and google.com is `p=reject`, so this closes any forge that needs SES to report
+  `header.i=@google.com` for another domain's signature; job mail unchanged, it needs the `+caf_` stamp). The parser
+  was checked against the real SES header shape of two public samples (2024 ap-northeast-1, 2025 us-east-1).
 - **Turn on after turn off gives a new address.** A forgotten Gmail filter can never feed the feed again.
 - **No bounces.** Mail to an unknown or turned-off address is deleted unread. Nothing is sent from JobLens.
 - **Signed-in users only.** Guests get 401 on every route; guests keep the manual import.

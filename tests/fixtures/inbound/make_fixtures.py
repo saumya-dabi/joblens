@@ -228,5 +228,65 @@ confirmation("gmail_confirmation", "123456789", "Fictional1")
 confirmation("gmail_confirmation_second", "987654321", "Fictional2")
 confirmation("gmail_confirmation_forged", "555555555", "Forged3", dkim="dkim=fail header.i=@google.com")
 
+
+# --- fix F: SES's block in the REAL shape (two public SES receiving samples, 2024 ap-northeast-1 and 2025 us-east-1,
+# Gmail sender), adapted to a fictional user and the alerts domain: SES's Received folded before `by` / `for` / the
+# date, a one-line (2024) or folded (2025) Received-SPF, and an Authentication-Results that folds after
+# `amazonses.com;` and after every clause, AWS's `client-ip=...; envelope-from=...; helo=...;` spf shape, then one
+# `dkim=pass header.i=@<d>` and a last `dmarc=pass header.from=<d>`. 2025 folds again between `client-ip=...;` and
+# `envelope-from=...`. Same order as before: Return-Path, Received, verdicts, Received-SPF, Authentication-Results,
+# X-SES-RECEIPT, X-SES-DKIM-SIGNATURE.
+REAL_IP = "203.0.113.41"
+REAL_HELO = "mail-sor-f41.google.com"
+REAL_SPF_COMMENT = f"(spfCheck: domain of _spf.google.com designates {REAL_IP} as permitted sender)"
+REAL_REGION = {"2024": "ap-northeast-1", "2025": "us-east-1"}
+
+
+def real_ses_headers(layout: str, envelope_from: str, dkim_domain: str, dmarc_from: str) -> list[str]:
+    """SES's block as the real samples show it (`layout` "2024" or "2025"); folds are CRLF + one space."""
+    spf_tail = f"client-ip={REAL_IP};" + ("\r\n " if layout == "2025" else " ")
+    spf_tail += f"envelope-from={envelope_from}; helo={REAL_HELO};"
+    return [
+        f"Return-Path: <{envelope_from}>",
+        f"Received: from {REAL_HELO} ({REAL_HELO} [{REAL_IP}])\r\n"
+        f" by inbound-smtp.{REAL_REGION[layout]}.amazonaws.com with SMTP id fictional0real0inbound0id{layout}\r\n"
+        f" for {INBOX};\r\n"
+        f" {DATE} (UTC)",
+        "X-SES-Spam-Verdict: PASS",
+        "X-SES-Virus-Verdict: PASS",
+        f"Received-SPF: pass {REAL_SPF_COMMENT} {spf_tail}",
+        "Authentication-Results: amazonses.com;\r\n"
+        f" spf=pass {REAL_SPF_COMMENT} {spf_tail}\r\n"
+        f" dkim=pass header.i=@{dkim_domain};\r\n"
+        f" dmarc=pass header.from={dmarc_from};",
+        "X-SES-RECEIPT: AEFBQUFBQUFBQUFFZmljdGlvbmFsLXJlYWwtc2hhcGUtcmVjZWlwdA==",
+        "X-SES-DKIM-SIGNATURE: a=rsa-sha256; q=dns/txt; b=RklDVElPTkFMLXJlYWwtc2hhcGU=; c=relaxed/simple;"
+        " s=fictionalses2026; d=amazonses.com; t=1793255462; v=1; bh=RklDVElPTkFMLXJlYWwtYm9keQ==;"
+        " h=From:To:Subject:Date;",
+    ]
+
+
+def real_confirmation(layout: str) -> None:
+    """Gmail's forwarding confirmation as SES stores it in the real shape: Google signs (dkim=pass
+    header.i=@google.com) and DMARC passes for google.com (fix F: required for a confirmation)."""
+    src = (HERE / "gmail_confirmation.eml").read_bytes()
+    original = src[
+        src.index(b"\r\nDKIM-Signature: ") + 2 :
+    ]  # Google's signature and the message, as generated
+    top = real_ses_headers(layout, "forwarding-noreply@google.com", "google.com", "google.com")
+    (HERE / f"gmail_confirmation_real{layout}.eml").write_bytes(wrap(top, original))
+
+
+def real_forwarded(layout: str) -> None:
+    """A LinkedIn alert Gmail auto-forwarded from MAILBOX, SES's block in the real shape."""
+    top = real_ses_headers(layout, _caf(MAILBOX), "linkedin.com", "linkedin.com")
+    top += gmail_forward_headers(MAILBOX) + [dkim_signature("linkedin.com")]
+    (HERE / f"linkedin_forwarded_real{layout}.eml").write_bytes(wrap(top, alert("linkedin_cards")))
+
+
+for _layout in ("2024", "2025"):
+    real_confirmation(_layout)
+    real_forwarded(_layout)
+
 if __name__ == "__main__":
     print("fixtures written to", HERE)

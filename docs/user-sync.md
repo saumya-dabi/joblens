@@ -408,6 +408,14 @@ Only mail that passes all of these checks adds jobs:
   therefore fails as `not_confirmed_mailbox`.
 - **Confirmation first.** No job mail is accepted before the user confirms a mailbox. The address alone is not
   enough.
+- **Gmail's confirmation needs DKIM and DMARC.** A forwarding confirmation (From `forwarding-noreply@google.com`)
+  is recorded only when SES's own header holds a DKIM pass for google.com AND exactly one
+  `dmarc=pass header.from=google.com` (any other result, another domain or no dmarc clause: `not_an_alert`). DMARC
+  aligns on the signer's `d=`, not `i=`, and google.com publishes `p=reject`, so genuine mail always has it. The
+  parser was checked against the real SES header shape of two public samples (2024 and 2025, Gmail sender):
+  `Authentication-Results: amazonses.com;` folded after every clause, `spf=pass (spfCheck: ...) client-ip=...;
+  envelope-from=...; helo=...;`, `dkim=pass header.i=@<d>;`, `dmarc=pass header.from=<d>;`, then `X-SES-RECEIPT`
+  and `X-SES-DKIM-SIGNATURE` (fixtures `*_real2024` / `*_real2025`).
 
 In v1, only Gmail's automatic forwarding works. Outlook or Yahoo rules and a hand-clicked Forward send the mail as the
 user, so the original DKIM signature no longer proves who sent it.

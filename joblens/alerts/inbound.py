@@ -34,11 +34,12 @@ Checks, in order (the first that fails names the reason):
   3. ses_verdict         SES's X-SES-Spam-Verdict or X-SES-Virus-Verdict (in SES's block, one of each) is anything but
                          PASS or GRAY; missing, duplicated or no block at all fails too
   4. bad_message         not a mail: no single From address, or no text/plain or text/html part to read
-  5. Gmail's confirmation (From forwarding-noreply@google.com with SES's DKIM pass for google.com):
+  5. Gmail's confirmation (From forwarding-noreply@google.com with SES's DKIM pass for google.com AND SES's
+     `dmarc=pass header.from=google.com`, exactly one dmarc clause: `dmarc_pass`, fix F):
        already_confirmed   the inbox already has a confirmed mailbox (a later confirmation never overwrites it)
        bad_confirmation    no `(#<digits>) Gmail Forwarding Confirmation - Receive Mail from <address>` subject
      else record_pending (a newer request replaces an older one) -> status "confirmation".
-     A mail From forwarding-noreply@google.com without that DKIM pass is `not_an_alert`.
+     A mail From forwarding-noreply@google.com without that DKIM pass or that DMARC pass is `not_an_alert`.
   6. not_confirmed       the inbox has no confirmed mailbox yet: no job mail at all before the first confirmation
   7. not_confirmed_mailbox  the forwarding stamp is missing or names another mailbox. Stamp = Gmail's auto-forward
                          envelope sender `<user>+caf_=<...>@<domain>` -> `user@domain`, taken only from SES's results
@@ -195,7 +196,7 @@ def _process(
     sender_domain = sender.rsplit("@", 1)[1]
 
     if sender == CONFIRM_SENDER:
-        if not dkim_pass(msg, CONFIRM_DOMAIN):
+        if not dkim_pass(msg, CONFIRM_DOMAIN) or not dmarc_pass(msg, CONFIRM_DOMAIN):
             return _rejected("not_an_alert", box)
         return _confirmation(conn, settings, msg, box)
 
@@ -752,6 +753,30 @@ def dkim_pass(msg: EmailMessage, from_domain: str) -> bool:
     never counts."""
     results = ses_results(msg)
     return results is not None and dkim_clauses_pass(results.clauses, from_domain)
+
+
+def dmarc_clauses_pass(clauses: list[list[str]], domain: str) -> bool:
+    """True when SES's clauses hold exactly one dmarc clause and it is exactly `dmarc=pass header.from=<domain>`
+    (result and domain case-insensitive; `domain` exactly, no parent, no subdomain, no root dot). Any other result
+    (fail, none, bestguesspass, temperror, permerror), another header.from, a missing header.from or an extra token
+    (policy.*) is no pass. `_ses_shaped` already holds dmarc to at most once, last, with a clean header.from."""
+    domain = (domain or "").strip().lower()
+    dmarc = [tokens for tokens in clauses if _key(tokens[0]) == "dmarc"]
+    if not domain or len(dmarc) != 1 or len(dmarc[0]) != 2:
+        return False
+    head, prop = dmarc[0]
+    key, _, value = prop.partition("=")
+    return head.lower() == "dmarc=pass" and key.lower() == "header.from" and value.lower() == domain
+
+
+def dmarc_pass(msg: EmailMessage, domain: str) -> bool:
+    """True when SES's own results (`ses_results`, as for `dkim_pass`) hold `dmarc=pass header.from=<domain>`
+    (`dmarc_clauses_pass`). Fix F: Gmail's forwarding confirmation needs it for google.com on top of Google's DKIM
+    pass. DMARC aligns on the signature's d= (or the SPF domain), never on i=, and google.com publishes p=reject, so a
+    genuine confirmation always carries it; it closes any path that relies on SES writing `dkim=pass
+    header.i=@google.com` for a signature by another domain. A lower Authentication-Results never counts."""
+    results = ses_results(msg)
+    return results is not None and dmarc_clauses_pass(results.clauses, domain)
 
 
 _IP = re.compile(r"^(?:\d{1,3}(?:\.\d{1,3}){3}|[0-9a-f]*:[0-9a-f:.]*)$", re.I)

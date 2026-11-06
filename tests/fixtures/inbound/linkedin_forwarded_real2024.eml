@@ -1,0 +1,123 @@
+Return-Path: <asha.fictional+caf_=k7x2m9qpa4=alerts.joblens.club@gmail.com>
+Received: from mail-sor-f41.google.com (mail-sor-f41.google.com [203.0.113.41])
+ by inbound-smtp.ap-northeast-1.amazonaws.com with SMTP id fictional0real0inbound0id2024
+ for k7x2m9qpa4@alerts.joblens.club;
+ Thu, 29 Oct 2026 06:31:02 +0000 (UTC)
+X-SES-Spam-Verdict: PASS
+X-SES-Virus-Verdict: PASS
+Received-SPF: pass (spfCheck: domain of _spf.google.com designates 203.0.113.41 as permitted sender) client-ip=203.0.113.41; envelope-from=asha.fictional+caf_=k7x2m9qpa4=alerts.joblens.club@gmail.com; helo=mail-sor-f41.google.com;
+Authentication-Results: amazonses.com;
+ spf=pass (spfCheck: domain of _spf.google.com designates 203.0.113.41 as permitted sender) client-ip=203.0.113.41; envelope-from=asha.fictional+caf_=k7x2m9qpa4=alerts.joblens.club@gmail.com; helo=mail-sor-f41.google.com;
+ dkim=pass header.i=@linkedin.com;
+ dmarc=pass header.from=linkedin.com;
+X-SES-RECEIPT: AEFBQUFBQUFBQUFFZmljdGlvbmFsLXJlYWwtc2hhcGUtcmVjZWlwdA==
+X-SES-DKIM-SIGNATURE: a=rsa-sha256; q=dns/txt; b=RklDVElPTkFMLXJlYWwtc2hhcGU=; c=relaxed/simple; s=fictionalses2026; d=amazonses.com; t=1793255462; v=1; bh=RklDVElPTkFMLXJlYWwtYm9keQ==; h=From:To:Subject:Date;
+X-Forwarded-To: k7x2m9qpa4@alerts.joblens.club
+X-Forwarded-For: asha.fictional@gmail.com k7x2m9qpa4@alerts.joblens.club
+Delivered-To: asha.fictional@gmail.com
+Received: by 2002:a05:fictional with SMTP id fictional0gmail0id; Thu, 29 Oct 2026 06:31:02 +0000
+DKIM-Signature: v=1; a=rsa-sha256; c=relaxed/relaxed; d=linkedin.com; s=fictional2026; h=from:to:subject:date; bh=RklDVElPTkFMLWJvZHktaGFzaA==; b=RklDVElPTkFMLXNpZ25hdHVyZQ==
+From: LinkedIn Job Alerts <jobalerts-noreply@linkedin.com>
+To: asha.fictional@gmail.com
+Subject: =?utf-8?q?=E2=80=9Cproduct_manager=E2=80=9D=3A?= Fictionix Labs -
+ Senior Product Manager and 3 more
+Date: Thu, 29 Oct 2026 06:30:00 +0000
+Message-ID: <linkedin_cards@fixtures.joblens.invalid>
+X-Fixture: fictional
+MIME-Version: 1.0
+Content-Type: multipart/alternative;
+ boundary="===============1531993179683082272=="
+
+--===============1531993179683082272==
+Content-Type: text/plain; charset="utf-8"
+Content-Transfer-Encoding: quoted-printable
+
+Your job alert for product manager in India
+4 new jobs match your preferences.
+
+Senior Product Manager
+Fictionix Labs
+Mumbai, Maharashtra, India (Hybrid)
+View job: https://www.linkedin.com/comm/jobs/view/4012345678/?trackingId=3DZm=
+9vYmFy
+
+(text part abbreviated in this fixture)
+
+--===============1531993179683082272==
+Content-Type: text/html; charset="utf-8"
+Content-Transfer-Encoding: quoted-printable
+MIME-Version: 1.0
+
+<!DOCTYPE html><html><head><meta charset=3D'utf-8'><style>td{font-family:Aria=
+l}</style><title>Alert</title></head><body><!-- FICTIONAL fixture --><div sty=
+le=3D'display:none;max-height:0;overflow:hidden'>Preheader text you never see=
+</div><table width=3D"600"><tr><td><h2>Your job alert for product manager in =
+India</h2>
+<p>4 new jobs match your preferences.</p></td></tr><tr><td>
+<table role=3D"presentation" width=3D"100%"><tr>
+ <td width=3D"56"><a href=3D"https://www.linkedin.com/comm/jobs/view/40123456=
+78/?trackingId=3DZm9vYmFy%3D%3D&refId=3DQmF6cXV4&lipi=3Durn%3Ali%3Apage%3Aema=
+il_email_job_alert_digest_01&midToken=3DAQH"><img src=3D"https://media.licdn.=
+com/dms/image/fictional/logo.png" alt=3D"Fictionix Labs" width=3D"48"></a></t=
+d>
+ <td><a href=3D"https://www.linkedin.com/comm/jobs/view/4012345678/?trackingI=
+d=3DZm9vYmFy%3D%3D&refId=3DQmF6cXV4&lipi=3Durn%3Ali%3Apage%3Aemail_email_job_=
+alert_digest_01&midToken=3DAQH" style=3D"color:#0a66c2;font-weight:600">Senio=
+r Product Manager</a>
+  <p style=3D"margin:0">Fictionix Labs =C2=B7 Mumbai, Maharashtra, India (Hyb=
+rid)</p>
+  <p style=3D"margin:0;color:#666">Actively recruiting</p></td>
+</tr></table>
+<table role=3D"presentation" width=3D"100%"><tr>
+ <td width=3D"56"><a href=3D"https://www.linkedin.com/comm/jobs/view/40123456=
+79/?trackingId=3DZm9vYmFy%3D%3D&refId=3DQmF6cXV4&lipi=3Durn%3Ali%3Apage%3Aema=
+il_email_job_alert_digest_01&midToken=3DAQH"><img src=3D"https://media.licdn.=
+com/dms/image/fictional/logo.png" alt=3D"Quillnet Fintech" width=3D"48"></a><=
+/td>
+ <td><a href=3D"https://www.linkedin.com/comm/jobs/view/4012345679/?trackingI=
+d=3DZm9vYmFy%3D%3D&refId=3DQmF6cXV4&lipi=3Durn%3Ali%3Apage%3Aemail_email_job_=
+alert_digest_01&midToken=3DAQH" style=3D"color:#0a66c2;font-weight:600">Produ=
+ct Manager, Payments</a>
+  <p style=3D"margin:0">Quillnet Fintech =C2=B7 Bengaluru, Karnataka, India</=
+p>
+  <p style=3D"margin:0;color:#666">Easy Apply</p></td>
+</tr></table>
+<table role=3D"presentation" width=3D"100%"><tr>
+ <td width=3D"56"><a href=3D"https://www.linkedin.com/comm/jobs/view/40123456=
+80/?trackingId=3DZm9vYmFy%3D%3D&refId=3DQmF6cXV4&lipi=3Durn%3Ali%3Apage%3Aema=
+il_email_job_alert_digest_01&midToken=3DAQH"><img src=3D"https://media.licdn.=
+com/dms/image/fictional/logo.png" alt=3D"Orbitale Commerce" width=3D"48"></a>=
+</td>
+ <td><a href=3D"https://www.linkedin.com/comm/jobs/view/4012345680/?trackingI=
+d=3DZm9vYmFy%3D%3D&refId=3DQmF6cXV4&lipi=3Durn%3Ali%3Apage%3Aemail_email_job_=
+alert_digest_01&midToken=3DAQH" style=3D"color:#0a66c2;font-weight:600">Group=
+ Product Manager =E2=80=93 Growth</a>
+  <p style=3D"margin:0">Orbitale Commerce =C2=B7 India (Remote)</p>
+  <p style=3D"margin:0;color:#666">2 connections</p></td>
+</tr></table>
+<table role=3D"presentation" width=3D"100%"><tr>
+ <td width=3D"56"><a href=3D"https://www.linkedin.com/comm/jobs/view/40123456=
+81/?trackingId=3DZm9vYmFy%3D%3D&refId=3DQmF6cXV4&lipi=3Durn%3Ali%3Apage%3Aema=
+il_email_job_alert_digest_01&midToken=3DAQH"><img src=3D"https://media.licdn.=
+com/dms/image/fictional/logo.png" alt=3D"Tinkerpath Studios" width=3D"48"></a=
+></td>
+ <td><a href=3D"https://www.linkedin.com/comm/jobs/view/4012345681/?trackingI=
+d=3DZm9vYmFy%3D%3D&refId=3DQmF6cXV4&lipi=3Durn%3Ali%3Apage%3Aemail_email_job_=
+alert_digest_01&midToken=3DAQH" style=3D"color:#0a66c2;font-weight:600">Assoc=
+iate Product Manager</a>
+  <p style=3D"margin:0">Tinkerpath Studios =C2=B7 Pune, Maharashtra, India (O=
+n-site)</p>
+  <p style=3D"margin:0;color:#666">Be an early applicant</p></td>
+</tr></table></td></tr><tr><td>
+<a href=3D"https://www.linkedin.com/comm/jobs/search?keywords=3Dproduct%20man=
+ager&location=3DIndia&f_TPR=3Da1">See all jobs</a><br>
+<a href=3D"https://www.linkedin.com/comm/jobs/alerts?midToken=3DAQH">Manage j=
+ob alerts</a> =C2=B7
+<a href=3D"https://www.linkedin.com/comm/psettings/email-unsubscribe?lipi=3Dx=
+&midToken=3DAQH">Unsubscribe</a> =C2=B7
+<a href=3D"https://www.linkedin.com/help/linkedin/answer/4788?lang=3Den">Help=
+</a>
+<p>This email was intended for Sam Example. =C2=A9 2026 LinkedIn Corporation =
+(fixture).</p></td></tr></table></body></html>
+
+--===============1531993179683082272==--
