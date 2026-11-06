@@ -36,6 +36,10 @@ ISOLATED_ENV = (
     "JOBLENS_INTERNAL_EMAILS",
     # DR-029: Gmail connect (restricted scope) stays off unless a test turns it on.
     "JOBLENS_GMAIL_CONNECT",
+    # Alerts inbox: off unless a test turns it on; a shell's domain/bucket must not leak into address or S3 tests.
+    "JOBLENS_ALERTS_INBOX",
+    "JOBLENS_ALERTS_DOMAIN",
+    "JOBLENS_INBOUND_BUCKET",
     *(f"JOBLENS_{p}_CLIENT_{part}" for p in ("GOOGLE", "GITHUB", "LINKEDIN") for part in ("ID", "SECRET")),
 )
 

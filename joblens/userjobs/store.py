@@ -26,7 +26,7 @@ from joblens.ingest.normalize import fingerprint, normalize
 from joblens.ingest.store import _company_id, ensure_source, now_iso, sane_posted_at
 
 GUEST_OWNER_USER_ID = 0
-VIA = ("gmail", "extension", "paste")
+VIA = ("gmail", "extension", "paste", "email")  # 0021 added email (alerts inbox)
 
 
 @dataclass(frozen=True)

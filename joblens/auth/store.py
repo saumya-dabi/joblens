@@ -20,7 +20,8 @@ after its data has moved to the user:
   * user_jobs, sync_runs, pairing_tokens -> user_id = <user>, session_id NULL.
 Delete-my-data for a signed-in user deletes the fit reports, profiles (with their caches), saved jobs and the users
 row, which cascades to identities, identity_unlinks, oauth_grants and sessions (user_jobs, private jobs, pairing
-tokens and sync_runs are deleted explicitly first, profile.store.delete_p6_data, so their counts are exact).
+tokens and sync_runs are deleted explicitly first, profile.store.delete_p6_data, so their counts are exact; so are the
+alerts-inbox addresses, alert_inboxes).
 
 Signed-in sessions slide (Plan A, task A3): touch() renews a session with under 15 days left to 30 days from now and
 notes the visit in users.last_seen_at / prev_seen_at (prev_seen, for "new since your last visit"). The app's
@@ -547,6 +548,8 @@ def delete_user_data(conn: sqlite3.Connection, uid: int) -> dict[str, int]:
         # browsers and sync runs
         p6 = delete_p6_data(conn, "", uid)
         grants = conn.execute("DELETE FROM oauth_grants WHERE user_id = ?", (uid,)).rowcount
+        # forwarding addresses, live and turned off (counted here; the users-row cascade would take them silently)
+        alert_inboxes = conn.execute("DELETE FROM alert_inboxes WHERE user_id = ?", (uid,)).rowcount
         sessions = conn.execute("DELETE FROM sessions WHERE user_id = ?", (uid,)).rowcount
         identities = conn.execute("DELETE FROM identities WHERE user_id = ?", (uid,)).rowcount
         users = conn.execute("DELETE FROM users WHERE id = ?", (uid,)).rowcount
@@ -562,6 +565,7 @@ def delete_user_data(conn: sqlite3.Connection, uid: int) -> dict[str, int]:
         "sync_runs": p6["sync_runs"],
         "fit_reports": fit_reports,
         "oauth_grants": grants,
+        "alert_inboxes": alert_inboxes,
         "identities": identities,
         "users": users,
     }

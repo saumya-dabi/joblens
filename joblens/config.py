@@ -48,6 +48,14 @@ class Settings(BaseSettings):
     # assessment) every visitor sees the "unverified app" screen and the project is capped at 100 users for life.
     # Off unless set (DR-029); a grant stored before the switch keeps syncing. Unset or blank = off.
     gmail_connect: bool = Field(default=False, validation_alias="JOBLENS_GMAIL_CONNECT")
+    # Alerts inbox (spec 2026-11-06-alert-forwarding-inbox-design): a per-user forwarding address
+    # <local_part>@alerts_domain; SES stores the mail under s3://inbound_bucket/incoming/ and the poller files the jobs.
+    # Off unless set (the infrastructure must exist first): the /connect card and routes stay hidden. Blank = off.
+    alerts_inbox: bool = Field(default=False, validation_alias="JOBLENS_ALERTS_INBOX")
+    alerts_domain: str = Field(default="alerts.joblens.club", validation_alias="JOBLENS_ALERTS_DOMAIN")
+    inbound_bucket: str = Field(
+        default="joblens-inbound-788575282739", validation_alias="JOBLENS_INBOUND_BUCKET"
+    )
     # Plan A durable copy in Supabase (joblens/supa). All optional: without them sync stays off and nothing else
     # changes. SUPABASE_DB_URL keeps the dashboard's literal [YOUR-PASSWORD]; see joblens.supa.config.
     supabase_db_url: SecretStr | None = Field(default=None, validation_alias="SUPABASE_DB_URL")
@@ -93,7 +101,9 @@ class Settings(BaseSettings):
     def _blank_is_on(cls, v):
         return True if v is None or (isinstance(v, str) and not v.strip()) else v
 
-    @field_validator("read_only", "require_secret", "supa_restore", "gmail_connect", mode="before")
+    @field_validator(
+        "read_only", "require_secret", "supa_restore", "gmail_connect", "alerts_inbox", mode="before"
+    )
     @classmethod
     def _blank_is_off(cls, v):
         # `JOBLENS_READ_ONLY=` (blank) in an .env means off, like a blank origin key, rather than a startup error.
@@ -110,6 +120,13 @@ class Settings(BaseSettings):
                 "JOBLENS_REQUIRE_SECRET is set: refusing to start without the existing key"
             )
         return v
+
+    @field_validator("alerts_domain", "inbound_bucket", mode="before")
+    @classmethod
+    def _blank_is_default(cls, v, info: ValidationInfo):
+        if v is None or (isinstance(v, str) and not v.strip()):
+            return cls.model_fields[info.field_name].default
+        return v.strip() if isinstance(v, str) else v
 
     @field_validator("hosting_region", mode="before")
     @classmethod
