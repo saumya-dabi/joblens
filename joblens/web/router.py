@@ -123,8 +123,10 @@ class PageError(Exception):
         message: str,
         cta: tuple[str, str] | None = None,
         invite: str | None = None,  # D13: the sign-in invitation moment this page is (web_notes.INVITES)
+        signin: tuple[str, str] | None = None,  # (next, reason): the cta opens the sign-in popup (DR-026)
     ):
         self.status, self.title, self.message, self.cta, self.invite = status, title, message, cta, invite
+        self.signin = signin
 
 
 def is_htmx(request: Request) -> bool:
@@ -267,6 +269,7 @@ def error_page(request: Request, err: PageError, **extra: Any) -> HTMLResponse:
         title=err.title,
         message=err.message,
         cta=err.cta,
+        cta_signin=err.signin,
         status_code=err.status,
         notes=notes,
         _sid=None,
@@ -1399,6 +1402,7 @@ def _save_signin(back: str) -> PageError:
         "Saved jobs and the tracker belong to your account, or to a guest session that starts when you upload a"
         " resume (kept for 24 hours).",
         (f"/signin?next={quote(nxt, safe='/')}", "Sign in"),
+        signin=(nxt, "save-signin"),
     )
 
 

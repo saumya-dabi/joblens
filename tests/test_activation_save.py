@@ -201,3 +201,16 @@ def test_no_session_save_opens_the_popup(guest, chrome):  # noqa: F811
     finally:
         server.should_exit = True
         th.join(10)
+
+
+def test_save_signin_page_link_opens_the_popup_with_the_save_reason(env):  # noqa: F811
+    """Integration (lane C review Minor 1): the 401 page's Sign in link is the same popup trigger as Save."""
+    client, _pid = env
+    _no_session(client)
+    for path in ("/saved", "/tracker"):
+        r = client.get(path)
+        assert r.status_code == 401
+        (link,) = [a for a, t in _links(_main(r.text)) if t == "Sign in"]
+        assert re.search(r"\sdata-signin(\s|$)", link), link
+        assert 'data-signin-reason="save-signin"' in link, link
+        assert f'data-next="{path}"' in link, link

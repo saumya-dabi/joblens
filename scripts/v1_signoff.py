@@ -572,7 +572,9 @@ def discover(page, base: str, with_demo: bool) -> list[tuple[str, str, int]]:
     pages = [("/", "/", 200), ("/jobs/sample", "/jobs/sample", 200)]
     if job:
         pages.append(("job page", job, 200))
-    pages += [(p, p, 200) for p in ("/check", "/connect", "/privacy", "/terms", "/saved", "/tracker")]
+    pages += [(p, p, 200) for p in ("/check", "/connect", "/privacy", "/terms")]
+    # DR-026 R4: /saved and /tracker answer 401 "Sign in to save jobs" without a session; the demo visit below starts one
+    pages += [(p, p, 200 if with_demo else 401) for p in ("/saved", "/tracker")]
     pages.append(("404", "/v1-signoff-no-such-page", 404))
     if with_demo:
         page.nav(base + "/demo")  # writes a guest demo profile: run_sweep deletes it at the end

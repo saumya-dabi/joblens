@@ -27,7 +27,7 @@
     </div>
     {% else %}
     <div class="state-actions">
-      {% if cta %}<a class="btn btn-primary" href="{{ cta[0] }}">{{ cta[1] }}</a>{% endif %}
+      {% if cta %}<a class="btn btn-primary" href="{{ cta[0] }}"{% if cta_signin %} data-signin data-next="{{ cta_signin[0] }}" data-signin-reason="{{ cta_signin[1] }}"{% endif %}>{{ cta[1] }}</a>{% endif %}
       {% if not cta or cta[0] != "/" %}<a class="btn btn-secondary" href="/">Go to the start</a>{% endif %}
     </div>
     {% endif %}
