@@ -95,6 +95,10 @@ def create_app(settings: Settings | None = None) -> FastAPI:
 
     for r in (auth_router, alerts_router, pairing_router, paste_router):
         app.include_router(r)
+    # PostHog B6: the same-origin UX beacon (POST /api/ux).
+    from joblens.analytics.beacon import router as ux_router
+
+    app.include_router(ux_router)
 
     # Sliding signed-in sessions and last seen (Plan A, task A3). Added before the security middleware, so it runs
     # inside it: a request refused with 403 or 429 never touches a session (test_refused_request_never_touches_a_session).

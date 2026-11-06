@@ -48,7 +48,7 @@
     {#- v3 (F1): the same header actions as the job page: Apply (the one primary, when there is a link) and the text
         Save (secondary), which shows with or without an apply link -#}
     <div class="actions">
-      {% if job.apply_url %}<a class="btn btn-primary" href="{{ job.apply_url }}" rel="noopener nofollow" target="_blank">Apply on the original site {{ icon("external") }}<span class="visually-hidden"> (opens in a new tab)</span></a>{% endif %}
+      {% if job.apply_url %}<a class="btn btn-primary" href="{{ job.apply_url }}" rel="noopener nofollow" target="_blank" data-ux="apply_clicked" data-ux-job-id="{{ job.id }}" data-ux-from="fit_report" data-ux-fit-state="{{ 'checked' if fit and mv else ('estimate' if stage2 and stage2.score else 'none') }}" data-ux-score="{{ fit.score|round|int if fit and mv else (stage2.score.score|round|int if stage2 and stage2.score else '') }}">Apply on the original site {{ icon("external") }}<span class="visually-hidden"> (opens in a new tab)</span></a>{% endif %}
       {% with job_id = job.id, status = saved_status, error = None, nxt = "/fit/" ~ rep.id, title = job.title, variant = "text" %}{% include "partials/save_button.html" %}{% endwith %}
     </div>
   </div>

@@ -1175,6 +1175,53 @@
   });
   /* ===== end layout pass ===== */
 
+  /* ===== analytics beacon ===== */
+  /* PostHog B6 (spec 6.1): the four actions only the browser sees go to the same-origin beacon POST /api/ux as
+     {"e": name, "p": {...}}. The server keeps an allow-list, picks the id from the session cookie and always answers
+     204; nothing here names a user or sends a URL or any text. Both listeners run in the capture phase so they see the
+     click before any handler that cancels or navigates. */
+  (function () {
+    function ux(e, p) {
+      var json = JSON.stringify({ e: e, p: p || {} });
+      try {
+        if (navigator.sendBeacon && navigator.sendBeacon("/api/ux", new Blob([json], { type: "application/json" }))) return;
+      } catch (err) { /* fall through to fetch */ }
+      try {
+        if (window.fetch) {
+          fetch("/api/ux", { method: "POST", body: json, headers: { "Content-Type": "application/json" }, credentials: "same-origin", keepalive: true }).catch(function () {});
+        }
+      } catch (err) { /* analytics never breaks a click */ }
+    }
+    function uxProps(el) {
+      var p = {};
+      Array.prototype.forEach.call(el.attributes, function (a) {
+        if (a.name.indexOf("data-ux-") !== 0 || a.value === "") return;
+        var key = a.name.slice(8).replace(/-/g, "_");
+        p[key] = /^\d{1,9}$/.test(a.value) ? parseInt(a.value, 10) : a.value;
+      });
+      return p;
+    }
+    document.addEventListener("click", function (e) {
+      var el = e.target && e.target.closest ? e.target.closest("[data-ux]") : null;
+      if (!el) return;
+      // a [data-ux] container (e.g. the copy-bullets row) counts only a click on a link or button inside it
+      var hit = e.target.closest("a, button");
+      if (!hit || !(hit === el || el.contains(hit))) return;
+      ux(el.getAttribute("data-ux"), uxProps(el));
+    }, true);
+    document.addEventListener("click", function (e) {
+      // the same conditions under which the v3 signin block opens the popup instead of following the link
+      if (e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+      var link = e.target && e.target.closest ? e.target.closest('[data-signin], a[href^="/signin"]') : null;
+      var dlg = document.getElementById("signin-dialog");
+      if (!link || !dlg || typeof dlg.showModal !== "function" || dlg.open) return;
+      var reason = link.getAttribute("data-signin-reason") || "none";
+      var m = /(?:^|\s)page-([a-z_-]+)/.exec(document.body ? document.body.className : "");
+      ux("signin_prompt_opened", { reason: reason, page: m ? m[1] : "other" });
+    }, true);
+  })();
+  /* ===== end analytics beacon ===== */
+
   function init(root) { enhanceChips(root); openWideDetails(root); showCopyButtons(root); enhanceSourceTabs(root); }
   document.addEventListener("DOMContentLoaded", function () {
     enhanceUpload();
