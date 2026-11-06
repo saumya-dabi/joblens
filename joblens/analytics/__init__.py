@@ -80,8 +80,11 @@ def init(settings: Settings) -> None:
     _settings = settings
     identity.configure(settings)
     with _lock:
-        if _ph is not None and not _owned:
-            return
+        installed = _ph is not None and not _owned
+    if installed:
+        _attach_errors()
+        return
+    with _lock:
         if not (settings.posthog_token and settings.analytics_enabled):
             _ph, _owned = None, False
             return
@@ -92,13 +95,34 @@ def init(settings: Settings) -> None:
         return
     with _lock:
         _ph, _owned = made, True
+    _attach_errors()
     log.info("analytics_on", extra={"release": RELEASE})
+
+
+def _attach_errors() -> None:
+    """Logged tracebacks become `$exception` events (B5). Idempotent; never raises."""
+    try:
+        from joblens.analytics import errors
+
+        errors.attach()
+    except Exception:  # noqa: BLE001
+        log.debug("analytics_errors_attach_failed", exc_info=True)
+
+
+def _detach_errors() -> None:
+    try:
+        from joblens.analytics import errors
+
+        errors.detach()
+    except Exception:  # noqa: BLE001
+        log.debug("analytics_errors_detach_failed", exc_info=True)
 
 
 def shutdown(timeout_s: float = 3.0) -> None:
     """Flush and stop the client `init` created, waiting at most `timeout_s` (the SDK's own shutdown has no bound, so
     it runs in a daemon thread). A test client installed with `use` is left in place."""
     global _ph, _owned
+    _detach_errors()
     with _lock:
         if not _owned:
             return
