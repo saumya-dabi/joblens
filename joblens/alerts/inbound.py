@@ -5,12 +5,30 @@ to `process_message(conn, settings, raw, recipients, now)`, which never raises a
 
     status "jobs"          an authenticated job alert from the inbox's confirmed Gmail mailbox; jobs added
     status "confirmation"  Gmail's forwarding confirmation; code + encrypted link + asking mailbox stored as pending
-    status "rejected"      dropped unread or unused, with `reason` (the poller deletes the object either way)
+    status "rejected"      dropped unread or unused, with `reason` (the poller deletes the object)
+    status "retry"         reason "error": the database failed, not the message (sqlite3.OperationalError such as
+                           "database is locked" anywhere, or anything raised inside one of our transactions, rolled
+                           back). The poller keeps the object like a failed read and drops it only after 6 hours.
+
+Trust model: SES's block. SES prepends its own headers, in a fixed order (AWS, receiving-email-action-lambda-event):
+Return-Path, Received (`... by inbound-smtp.<region>.amazonaws.com ... for <rcpt>`), X-SES-Spam-Verdict,
+X-SES-Virus-Verdict, Received-SPF, Authentication-Results (authserv-id amazonses.com), X-SES-RECEIPT and
+X-SES-DKIM-SIGNATURE, above every header the message arrived with. Only the headers ABOVE the topmost X-SES-RECEIPT
+(`ses_block`) are SES's; everything below came from the sender and may be forged, whatever it claims to be. The block
+must start with Return-Path and hold SES's Received, else there is none (and so no verdicts, no DKIM pass, no stamp).
+A verdict or the Authentication-Results counts only when exactly one of its kind sits in the block. SES writes the
+envelope sender (the sender's choice) unquoted into its Authentication-Results, so its results are trusted only when
+the block's Return-Path is one clean address (no `;`, whitespace, parentheses, comma, quote, backslash, `=?`, exactly
+one `@`) that appears exactly once, as the whole value of the one `smtp.mailfrom=` / `envelope-from=` token, and
+nowhere else (`ses_results`). Neither the anchor nor SES's exact header shape could be checked on a real SES object
+before go-live (outbound port 25 is blocked from every host we have): both read as "no result" when they differ, so
+the inbox fails closed (`not_confirmed_mailbox` / `ses_verdict`), never open.
 
 Checks, in order (the first that fails names the reason):
   1. too_large           the object is over 2 MB (decided on its length; nothing is parsed)
   2. unknown_recipient   no recipient on JOBLENS_ALERTS_DOMAIN names a live inbox (unknown, malformed or turned off)
-  3. ses_verdict         SES's X-SES-Spam-Verdict or X-SES-Virus-Verdict is anything but PASS or GRAY (missing too)
+  3. ses_verdict         SES's X-SES-Spam-Verdict or X-SES-Virus-Verdict (in SES's block, one of each) is anything but
+                         PASS or GRAY; missing, duplicated or no block at all fails too
   4. bad_message         not a mail: no single From address, or no text/plain or text/html part to read
   5. Gmail's confirmation (From forwarding-noreply@google.com with SES's DKIM pass for google.com):
        already_confirmed   the inbox already has a confirmed mailbox (a later confirmation never overwrites it)
@@ -19,24 +37,28 @@ Checks, in order (the first that fails names the reason):
      A mail From forwarding-noreply@google.com without that DKIM pass is `not_an_alert`.
   6. not_confirmed       the inbox has no confirmed mailbox yet: no job mail at all before the first confirmation
   7. not_confirmed_mailbox  the forwarding stamp is missing or names another mailbox. Stamp = Gmail's auto-forward
-                         envelope sender `<user>+caf_=<...>@<domain>` -> `user@domain`, taken only from SES's own
-                         Authentication-Results with `spf=pass smtp.mailfrom=<that sender>` and <domain> = the domain
-                         of SES's Return-Path. The envelope sender is the sending server's claim, so without SPF's pass
-                         anyone knowing the address and the Gmail mailbox could replay a signed alert; X-Forwarded-For
-                         is a plain header and is never used. Compared with confirmed_from case-insensitively; Gmail's
-                         dots are not normalised (`a.b@gmail.com` != `ab@gmail.com`).
-  8. not_an_alert        SES's Authentication-Results has no DKIM pass for the From domain (or a parent of it), or
-                         the From domain is not a known alert sender (parse.platform_for_host). SPF never counts.
-                         SES's header is read raw (no RFC 2047 decoding): it echoes the attacker-chosen envelope
-                         sender, so one with `=?`, a double quote or unbalanced parentheses reads as no pass at all.
+                         envelope sender `<user>+caf_=<...>@<domain>` -> `user@domain`, taken only from SES's results
+                         with spf=pass for exactly that sender, in either shape: `spf=pass ... smtp.mailfrom=<sender>`
+                         or AWS's documented `spf=pass client-ip=<ip>; envelope-from=<sender>[; helo=<host>]`, and
+                         <sender> = SES's Return-Path address (the whole address, case-insensitive). The envelope
+                         sender is the sending server's claim, so without SPF's pass anyone knowing the address and the
+                         Gmail mailbox could replay a signed alert; X-Forwarded-For is a plain header and is never
+                         used. Compared with confirmed_from case-insensitively; Gmail's dots are not normalised
+                         (`a.b@gmail.com` != `ab@gmail.com`).
+  8. not_an_alert        SES's results have no DKIM pass for the From domain (or a parent of it), or the From domain
+                         is not a known alert sender (parse.platform_for_host). SPF never counts. SES's header is read
+                         raw (no RFC 2047 decoding): it echoes the attacker-chosen envelope sender, so one with `=?`, a
+                         double quote or unbalanced parentheses reads as no pass at all.
   9. over_quota          the inbox already took inbox.DAILY_LIMIT messages today (UTC); one warning per inbox and day
- 10. no_jobs             the parser found no job, or jobs of another platform than the signed sender's
+ 10. no_jobs             the parser found no job, or jobs of another platform than the signed sender's (counts one
+                         message against the quota)
 Then one transaction: re-read the inbox (still live, same user, same confirmed mailbox; else unknown_recipient, so a
-"Delete my data" or "Turn off" that lands mid-processing leaves nothing behind), add every job that has a title and a
-company (skipped before the transaction, so one incomplete job never rolls the message back; `via="email"`,
-platform, external_ref = the platform's job id), one finished sync_runs row (via "email") and the
+"Delete my data" or "Turn off" that lands mid-processing leaves nothing behind), take one message of the day's quota
+(here, so a message that comes back "retry" never uses quota; over_quota if another run took the last one), add every
+job that has a title and a company (skipped before the transaction, so one incomplete job never rolls the message back;
+`via="email"`, platform, external_ref = the platform's job id), one finished sync_runs row (via "email") and the
 inbox counters. `new` = links actually inserted, so the same message twice adds 0 the second time.
-Anything unexpected -> rejected "error"; the log line carries the exception type and the inbox id, nothing else.
+Anything else unexpected -> rejected "error"; the log line carries the exception type and the inbox id, nothing else.
 
 Privacy: the address, its local part, the mailboxes, the subject and the body are never logged, never in an exception
 text and never in analytics. Logs carry the inbox id, status, reason, platform and counts. Analytics (when on):
@@ -197,13 +219,17 @@ def _process(
     if platform is None or not dkim_pass(msg, sender_domain):
         return _rejected("not_an_alert", box)
     day = _day(now)
-    if not _quota_left(conn, box, day):  # a read: the quota is taken in the transaction below, so a retry takes none
+    if not _quota_left(
+        conn, box, day
+    ):  # a read: the quota is taken in the transaction below, so a retry takes none
         _warn_quota(conn, box, day)
         return _rejected("over_quota", box)
 
     parsed = parse_alert_email(raw)
     if parsed.platform != platform or not parsed.jobs:
-        inbox_store.take_quota(conn, box.id, day)  # an authenticated message counts against the quota, jobs or not
+        inbox_store.take_quota(
+            conn, box.id, day
+        )  # an authenticated message counts against the quota, jobs or not
         return _rejected("no_jobs", box)
     seen = len(parsed.jobs)
     jobs = []
@@ -269,14 +295,6 @@ def _header_values(msg: EmailMessage, name: str) -> list[str]:
     """Every value of a header, topmost first ([] when absent or unreadable)."""
     try:
         return [str(v) for v in (msg.get_all(name) or [])]
-    except Exception:  # noqa: BLE001 - a malformed header reads as absent
-        return []
-
-
-def _raw_values(msg: EmailMessage, name: str) -> list[str]:
-    """Every value of a header exactly as it arrived (no RFC 2047 decoding, folding kept), topmost first."""
-    try:
-        return [str(v) for k, v in msg.raw_items() if k.lower() == name.lower()]
     except Exception:  # noqa: BLE001 - a malformed header reads as absent
         return []
 
@@ -363,10 +381,11 @@ def _ses_clauses(value: str) -> list[list[str]] | None:
     whitespace tokens (comments dropped, folding undone). None when the authserv-id is another or the value cannot be
     read safely.
 
-    `value` must be RAW (`_raw_values`), never decoded: SES echoes the SMTP envelope sender (`smtp.mailfrom=` or
-    `envelope-from=`), which the sender chooses, and an RFC 2047 encoded word or a quoted local part there could
-    otherwise smuggle a `; dkim=pass header.d=...` clause in. So a value with `=?`, a double quote, a backslash, a
-    non-ASCII character or unbalanced parentheses anywhere reads as no result at all (no DKIM pass, no SPF pass)."""
+    `value` must be RAW (`_raw_items`: as it arrived), never decoded: SES echoes the SMTP envelope sender
+    (`smtp.mailfrom=` or `envelope-from=`), which the sender chooses, and an RFC 2047 encoded word or a quoted local
+    part there could otherwise smuggle a `; dkim=pass header.d=...` clause in. So a value with `=?`, a double quote, a
+    backslash, a non-ASCII character or unbalanced parentheses anywhere reads as no result at all (no DKIM pass, no
+    SPF pass)."""
     if "=?" in value or '"' in value or "\\" in value or not value.isascii():
         return None
     stripped = _strip_comments(re.sub(r"[\r\n]+", " ", value))
@@ -426,8 +445,12 @@ def _clean_address(raw_value: str) -> str | None:
     value = raw_value.strip()
     if value.startswith("<") and value.endswith(">"):
         value = value[1:-1]
-    if not value or not value.isascii() or "=?" in value or any(c in value for c in ';()<>,"\\') or (
-        any(c.isspace() for c in value)
+    if (
+        not value
+        or not value.isascii()
+        or "=?" in value
+        or any(c in value for c in ';()<>,"\\')
+        or (any(c.isspace() for c in value))
     ):
         return None
     local, at, domain = value.partition("@")
@@ -555,7 +578,12 @@ def _spf_sender(clauses: list[list[str]]) -> str | None:
     mailfrom = [t for t in clause[1:] if _key(t) == "smtp.mailfrom"]
     if len(mailfrom) == 1:
         return _token_address(mailfrom[0].partition("=")[2])
-    if mailfrom or len(clause) != 2 or _key(clause[1]) != "client-ip" or not _IP.match(clause[1].partition("=")[2]):
+    if (
+        mailfrom
+        or len(clause) != 2
+        or _key(clause[1]) != "client-ip"
+        or not _IP.match(clause[1].partition("=")[2])
+    ):
         return None
     following = clauses[i + 1] if i + 1 < len(clauses) else []
     if len(following) != 1 or _key(following[0]) != "envelope-from":

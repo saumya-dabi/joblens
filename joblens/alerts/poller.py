@@ -85,7 +85,9 @@ def recipients_from(raw: bytes, domain: str) -> list[str]:
     try:
         block = inbound.ses_block([(str(k), str(v)) for k, v in msg.raw_items()]) or []
         ses_received = [
-            _unfold(v) for k, v in block if k.lower() == "received" and inbound.SES_RECEIVED_BY.search(_unfold(v))
+            _unfold(v)
+            for k, v in block
+            if k.lower() == "received" and inbound.SES_RECEIVED_BY.search(_unfold(v))
         ]
         m = _FOR.search(ses_received[0]) if ses_received else None  # SES's own (the first in its block)
         if m:
@@ -299,10 +301,14 @@ def cmd_poll_inbox(args: argparse.Namespace) -> int:
                 settings
             )  # inbound's alerts_forwarded / alerts_inbox_rejected; off without a token
         fields.update(poll_once(conn, settings, s3, bucket, DEFAULT_PREFIX, args.max, dry_run=args.dry_run))
-        fields["ok"] = not fields.get("errors")  # an object this run had to leave behind is not ok (exit stays 0)
+        fields["ok"] = not fields.get(
+            "errors"
+        )  # an object this run had to leave behind is not ok (exit stays 0)
         code = 0
     except Exception as exc:  # noqa: BLE001 - one JSON line and exit 1; the timer runs again in a minute
-        fields["error"] = type(exc).__name__  # the type only: the text could carry a key, an address or a path
+        fields["error"] = type(
+            exc
+        ).__name__  # the type only: the text could carry a key, an address or a path
     finally:
         if conn is not None:
             analytics.shutdown()

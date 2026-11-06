@@ -470,7 +470,9 @@ def test_failure_while_writing_rolls_the_whole_message_back(conn, settings, monk
     [sqlite3.OperationalError("database is locked"), RuntimeError("anything inside the transaction")],
     ids=["locked", "unexpected"],
 )
-def test_a_failure_inside_the_transaction_is_retry_not_rejected(conn, settings, monkeypatch, caplog, ph_events, exc):
+def test_a_failure_inside_the_transaction_is_retry_not_rejected(
+    conn, settings, monkeypatch, caplog, ph_events, exc
+):
     uid, box_id = _inbox(conn, settings)
 
     def boom(*_a, **_k):
@@ -497,9 +499,13 @@ def test_a_locked_database_anywhere_is_retry(conn, settings, monkeypatch):
         raise sqlite3.OperationalError("database is locked")
 
     monkeypatch.setattr(inbound.inbox_store, "take_quota", locked)
-    assert _process(conn, settings, eml("linkedin_forwarded")) == inbound.Outcome("retry", "error", box_id, None, 0, 0)
+    assert _process(conn, settings, eml("linkedin_forwarded")) == inbound.Outcome(
+        "retry", "error", box_id, None, 0, 0
+    )
     monkeypatch.setattr(inbound.inbox_store, "by_local_part", locked)
-    assert _process(conn, settings, eml("linkedin_forwarded")) == inbound.Outcome("retry", "error", None, None, 0, 0)
+    assert _process(conn, settings, eml("linkedin_forwarded")) == inbound.Outcome(
+        "retry", "error", None, None, 0, 0
+    )
 
 
 def test_a_failure_while_recording_a_confirmation_is_retry(conn, settings, monkeypatch):
@@ -659,7 +665,9 @@ def test_stamp_needs_spf_pass_for_a_caf_sender_on_the_return_path_domain(
     _no_parse(monkeypatch)
     raw = _with_envelope(eml("linkedin_forwarded"), mailfrom, spf="pass", return_path=return_path)
     # without a Return-Path there is no SES block at all (fix round 2, ruling 1): no verdicts either
-    _rejected(_process(conn, settings, raw), "ses_verdict" if return_path is None else "not_confirmed_mailbox")
+    _rejected(
+        _process(conn, settings, raw), "ses_verdict" if return_path is None else "not_confirmed_mailbox"
+    )
     assert inbound.forwarding_mailbox(inbound._message(raw)) != MAILBOX
     assert _user_jobs(conn, uid) == []
 
@@ -747,7 +755,9 @@ def test_sender_supplied_verdicts_below_the_block_are_ignored(conn, settings, mo
         pytest.param(lambda: _ses_mail(return_path=None), id="no-return-path"),
         pytest.param(lambda: _ses_mail(received=None), id="no-ses-received"),
         pytest.param(
-            lambda: _ses_mail(received=SES_RECEIVED.replace("inbound-smtp.ap-south-1.amazonaws.com", "mx.example")),
+            lambda: _ses_mail(
+                received=SES_RECEIVED.replace("inbound-smtp.ap-south-1.amazonaws.com", "mx.example")
+            ),
             id="received-not-by-ses",
         ),
         pytest.param(lambda: _ses_mail(top=SES_RECEIPT[:1]), id="x-ses-receipt-on-top"),
@@ -899,7 +909,10 @@ _DKIM = " dkim=pass header.i=@linkedin.com; dmarc=pass header.from=linkedin.com;
 @pytest.mark.parametrize(
     ("ar", "stamped"),
     [
-        (f"amazonses.com; spf=pass client-ip=203.0.113.41; envelope-from={CAF}; helo=mail-sor-f41.google.com;", True),
+        (
+            f"amazonses.com; spf=pass client-ip=203.0.113.41; envelope-from={CAF}; helo=mail-sor-f41.google.com;",
+            True,
+        ),
         (f"amazonses.com; spf=pass client-ip=203.0.113.41; envelope-from={CAF};", True),
         (f"amazonses.com; spf=pass client-ip=2001:db8::41; envelope-from={CAF}; helo=h.example;", True),
         (f"amazonses.com; spf=pass (spfCheck: x) client-ip=203.0.113.41; envelope-from=<{CAF}>;", True),
@@ -907,7 +920,10 @@ _DKIM = " dkim=pass header.i=@linkedin.com; dmarc=pass header.from=linkedin.com;
         (f"amazonses.com; spf=pass client-ip=203.0.113.41 smtp.helo=h; envelope-from={CAF};", False),
         (f"amazonses.com; spf=pass; envelope-from={CAF};", False),
         (f"amazonses.com; spf=pass client-ip=not-an-ip; envelope-from={CAF};", False),
-        (f"amazonses.com; spf=pass client-ip=203.0.113.41 client-ip=203.0.113.42; envelope-from={CAF};", False),
+        (
+            f"amazonses.com; spf=pass client-ip=203.0.113.41 client-ip=203.0.113.42; envelope-from={CAF};",
+            False,
+        ),
         # envelope-from not in the very next clause, or not alone in it
         (f"amazonses.com; spf=pass client-ip=203.0.113.41; helo=h.example; envelope-from={CAF};", False),
         (f"amazonses.com; envelope-from={CAF}; spf=pass client-ip=203.0.113.41;", False),

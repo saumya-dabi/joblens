@@ -261,7 +261,12 @@ def test_a_ses_for_on_another_domain_names_nobody():
 
 
 def test_recipients_from_the_fixtures_name_the_inbox():
-    for name in ("linkedin_forwarded", "linkedin_forwarded_aws", "gmail_confirmation", "newsletter_forwarded"):
+    for name in (
+        "linkedin_forwarded",
+        "linkedin_forwarded_aws",
+        "gmail_confirmation",
+        "newsletter_forwarded",
+    ):
         assert poller.recipients_from(eml(name), DOMAIN) == [ADDR], name
 
 
@@ -465,8 +470,12 @@ def test_a_transient_failure_older_than_6_hours_is_dropped(conn, settings, monke
 def test_message_caused_rejections_are_still_deleted(conn, settings, monkeypatch):
     _inbox(conn, settings)
     s3 = FakeS3()
-    s3.put("a", eml("linkedin_forwarded").replace(b"X-SES-RECEIPT:", b"X-Not-Ses-Receipt:", 1))  # no block: ses_verdict
-    s3.put("b", eml("linkedin_forwarded") + b"x" * (3 * 1024 * 1024), size=100)  # listed small, read too_large
+    s3.put(
+        "a", eml("linkedin_forwarded").replace(b"X-SES-RECEIPT:", b"X-Not-Ses-Receipt:", 1)
+    )  # no block: ses_verdict
+    s3.put(
+        "b", eml("linkedin_forwarded") + b"x" * (3 * 1024 * 1024), size=100
+    )  # listed small, read too_large
     s3.put("c", eml("newsletter_forwarded"))
     out = _poll(conn, settings, s3)
     assert out["errors"] == 0 and out["processed"] == 3
