@@ -92,14 +92,14 @@ def env(tmp_path, monkeypatch):
         ("/connect", "Gmail job alerts"),
         ("/privacy", "Your resume file: never."),
         ("/delete", "Delete my data"),
-        ("/saved", "Upload a resume to save jobs"),
-        ("/tracker", "Your tracker starts with your resume"),
+        ("/saved", "Sign in to save jobs"),  # activation R4: no session -> 401 that asks to sign in
+        ("/tracker", "Sign in to save jobs"),
     ],
 )
 def test_guest_sees_sign_in_on_every_page(plain, path, text):
     """QA-26: the top bar offers "Sign in" to every guest on every page, not only on the landing or meter pages."""
     r = plain.get(path)
-    assert r.status_code == 200
+    assert r.status_code == (401 if path in ("/saved", "/tracker") else 200)
     topbar = r.text.split("<header", 1)[1].split("</header>", 1)[0]
     assert 'href="/signin?next=' in topbar and " data-signin>Sign in</a>" in topbar, (
         path
@@ -114,13 +114,13 @@ def test_guest_sees_sign_in_on_every_page(plain, path, text):
         ("/connect", "Gmail job alerts"),
         ("/privacy", "Your resume file: never."),
         ("/delete", "Delete my data"),
-        ("/saved", "Upload a resume to save jobs"),
-        ("/tracker", "Your tracker starts with your resume"),
+        ("/saved", "Sign in to save jobs"),  # activation R4: no session -> 401 that asks to sign in
+        ("/tracker", "Sign in to save jobs"),
     ],
 )
 def test_public_pages_render(plain, path, text):
     r = plain.get(path)
-    assert r.status_code == 200
+    assert r.status_code == (401 if path in ("/saved", "/tracker") else 200)
     assert r.headers["content-type"].startswith("text/html")
     assert r.headers["cache-control"] == "no-store"
     assert text in r.text
@@ -169,7 +169,7 @@ def test_profile_pages_need_the_owning_session(plain, env):
     assert client.get(f"/p/{pid + 999}").status_code == 404
 
 
-def test_no_js_upload_redirects_to_the_profile(env):
+def test_no_js_upload_redirects_to_the_feed(env):
     client, _ = env
     r = client.post(
         "/start",
@@ -178,8 +178,8 @@ def test_no_js_upload_redirects_to_the_profile(env):
         follow_redirects=False,
     )
     assert r.status_code == 303
-    assert re.fullmatch(r"/p/\d+", r.headers["location"])
-    page = client.get(r.headers["location"])
+    assert re.fullmatch(r"/p/\d+/feed", r.headers["location"])  # DR-026: the upload lands on the feed
+    page = client.get(r.headers["location"].removesuffix("/feed"))  # the profile form stays at /p/{id}
     assert (
         page.status_code == 200 and "Senior Backend Engineer" in page.text and "From your resume" in page.text
     )

@@ -69,12 +69,15 @@ def test_allowed_beacon_is_recorded_with_the_session_id(beacon):
     for e, given in [
         ("bullets_copied", {"count": 3}),
         ("signin_prompt_opened", {"reason": "limit", "page": "fit"}),
+        # activation R4: Save without a session opens the popup with data-signin-reason="save-signin"
+        ("signin_prompt_opened", {"reason": "save_signin", "page": "job"}),
         ("extension_downloaded", {}),
     ]:
         assert _post(client, {"e": e, "p": given}).status_code == 204
         (got,) = rec.by(e)
         assert got["distinct_id"] == identity.guest_id(sid)
         assert {k: got["properties"][k] for k in given} == given
+        rec.events.clear()
 
 
 def test_beacon_without_a_session_uses_the_visitor_id(beacon):

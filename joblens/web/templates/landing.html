@@ -3,7 +3,8 @@
 {% block title %}JobLens: every job board, ranked by the lines in your resume{% endblock %}
 {% block main %}
 {#- DESIGN.md v2 "Cited" (DR-024), v3 landing (plan Task B). Two grounds only: paper bands, then the ink close band and
-    footer. Every person, company and number in the product window and the comparison is fictional static copy (RD13);
+    footer. The product window is the live example when the sample feed's cache holds 3 checked rows (DR-026 R1: real
+    jobs, fictional sample resume, labelled "Live"), else fictional static copy (RD13), as is the comparison;
     the counts in "Where the jobs come from" come from the live index stats (RD12). -#}
 <section class="hero" aria-labelledby="hero-h"><div class="wrap hero-grid">
   <div class="hero-copy">
@@ -19,7 +20,7 @@
           <span class="switch-track" aria-hidden="true"><span class="switch-thumb"></span></span>
           <span class="switch-label">Use the AI step</span>
         </label>
-        <p class="ai-help" id="hero-ai-help">On: your resume text goes to a free AI provider for the deep check. Off: nothing leaves JobLens.</p>
+        <p class="ai-help" id="hero-ai-help">On: your resume text goes to a free AI provider, and the deep check of your top 10 starts when your feed opens. Off: nothing leaves JobLens.</p>
       </div>
       <label class="upload-btn"><span class="btn btn-primary btn-lg"><span class="upload-label">Upload your resume</span></span>
         <input type="file" name="file" accept=".pdf,.docx,.txt,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document,text/plain" aria-label="Upload your resume (PDF, DOCX or TXT, up to 5 MB)" aria-describedby="hero-fine"></label>
@@ -28,6 +29,38 @@
       <p class="fineprint" id="hero-fine">No account needed. PDF, DOCX or TXT up to 5 MB. Guest data is deleted after 24 hours.</p>
     </form>
   </div>
+  {%- if live_rows %}
+  {#- DR-026 R1: the live window. Three real jobs from the sample feed's CACHED ranking (sample.py), each deep-checked
+      against the fictional sample resume, with its cited line or its cap line; same structure and classes as the
+      fictional window below. Titles open the public job page; a token opens the sample feed's card for that job,
+      where the same checked fit cites the same sample line. Job text is autoescaped, never marked safe. -#}
+  <div class="hero-window" role="group" aria-label="Live example: real jobs ranked for a fictional sample resume">
+    <p class="hw-head"><span class="hw-dot" aria-hidden="true"></span><b>Ranked for a sample resume</b><span>Live · {{ "{:,}".format(live_total) }} jobs match, best fit first</span></p>
+    <ol class="hw-list">
+      {%- for row in live_rows %}
+      {%- set it = row.it %}
+      {%- set wp = workplace_label(it.workplace) %}
+      {%- set loc_is_tag = wp and (it.location or "")|trim|lower == wp|lower %}
+      {%- set pay = item_salary_label(it.salary) %}
+      <li class="hw-row">
+        {{ score(row.fit.score, "checked", cap=row.cap) }}
+        <div class="hw-body">
+          <p class="hw-title"><a href="/jobs/{{ it.job_id }}">{{ it.title }}</a></p>
+          <p class="hw-co">{{ it.company_name }}{% if it.location and not loc_is_tag %} · {{ location_label(it.location) }}{% endif %}{% if wp %} · {{ wp }}{% endif %}</p>
+          <p class="hw-meta"><span>{{ age_label(it.fresh_at or it.posted_at) }}</span>{% if pay %}<span>{{ pay }}</span>{% endif %}{% if row.source %}<span>via {{ source_label(row.source) }}</span>{% endif %}</p>
+          {%- if row.cap is not none %}
+          <p class="hw-line hw-cap">{{ verdict("gap") }} Capped at {{ row.cap }}: <span class="req">{{ row.gap or "a must-have" }}</span> has no line in the sample resume{% if row.more_gaps %}, and {{ row.more_gaps }} more{% endif %}.</p>
+          {%- else %}
+          {%- set best = row.best %}
+          <p class="hw-line">{{ verdict(best.verdict) }} <span class="req">{{ best.text|trim|trim(".")|trim }}</span> <span class="hw-quote"><q>{{ best.evidence_text }}</q>&nbsp;{{ token(row.line_id, best.evidence_text, source=best.source or None, href="/jobs/sample#job-" ~ it.job_id, scope="pop-hero-" ~ it.job_id ~ "-" ~ row.line_id, whose="the sample resume") }}</span></p>
+          {%- endif %}
+        </div>
+      </li>
+      {%- endfor %}
+    </ol>
+    <p class="hw-caption">Live: real open jobs, checked against a fictional sample resume ({{ sample_name }}, product manager). <a href="/jobs/sample">See the full sample feed</a></p>
+  </div>
+  {%- else %}
   {#- The product window: three compact rows drawn like the feed cards (shown score, best first), fictional. Only the
       tokens are links (they open on hover and focus); titles are plain text, the example goes nowhere. #}
   <div class="hero-window" role="group" aria-label="Example ranked feed, fictional">
@@ -63,6 +96,7 @@
     </ol>
     <p class="hw-caption">Example: the ranked feed for Alex Rivera, product manager. Fictional resume, fictional jobs.</p>
   </div>
+  {%- endif %}
 </div></section>
 
 <section class="band" aria-labelledby="clearer-h"><div class="wrap">

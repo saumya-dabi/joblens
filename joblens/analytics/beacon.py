@@ -70,7 +70,8 @@ ALLOWED: dict[str, dict[str, Callable[[Any], bool]]] = {
     },
     "bullets_copied": {"count": _int_in(0, 50)},
     "signin_prompt_opened": {
-        "reason": _one_of("save", "limit", "keep", "none"),
+        # save_signin: activation R4, Save without a session (the popup's data-signin-reason="save-signin")
+        "reason": _one_of("save", "save_signin", "limit", "keep", "none"),
         "page": lambda v: isinstance(v, str) and v in PAGES,
     },
     "extension_downloaded": {},

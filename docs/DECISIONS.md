@@ -33,6 +33,7 @@ the spike evidence, or its margin is more than 10 points.
 | DR-022 | One score per job with state (estimate / checked) and cap on the same bar | FROZEN | Task D4 |
 | DR-023 | Type is Public Sans (text) + Atkinson Hyperlegible Mono (line ids only) | FIXED (2026-10-31) | owner approved |
 | DR-024 | Direction "Cited": citation token, verdict by shape + word + colour, lens blue accent | FIXED (2026-10-31) | owner approved |
+| DR-026 | Activation: a cited score before any sign-in (upload lands on the feed, first deep check starts itself, Save asks to sign in) | FIXED (2026-11-05) | owner decision, activation PLAN R1-R7 |
 | DR-027 | Product analytics with PostHog (supersedes DR-008's "no third-party tracking" line) | FIXED (2026-11-05) | owner decision, PostHog spec |
 
 > Audit note (run 3): run 2 marked every DR FROZEN without spike evidence and deleted the option analyses. They
@@ -478,6 +479,35 @@ refuse `*.vercel.app` addresses, and one owned address is easier to trust and re
 - Browser extension 0.1.1: default URL and host permission move to `https://joblens.club`.
 - Session cookies are host-only, so sessions do not carry over from the old address: signed-in users sign in once
   more (their data is the same account), and guest sessions started there end.
+
+## DR-026: Activation, a cited score before any sign-in (FIXED, 2026-11-05, owner decision)
+**Context.** Launch day (2026-11-04, server log, distinct IPs, our own traffic excluded): about 175 visitors loaded the
+landing page, 17 opened /check, 9 the sample feed, 8 the demo, 10 the upload page, and 0 uploaded a resume or
+submitted a JD check. Nobody reached the product's value, a cited score. Saumya picked "Activation: a cited score in
+10 seconds, sign-in only to save". North star: Weekly Activated Seekers (people who got at least one cited deep check
+in the week).
+
+**Decision.**
+- G1 / R1: the landing hero shows a live example when the sample feed's cache holds 3 deep-checked rows (real open
+  jobs, the fictional sample resume, each with a cited line or a cap line); otherwise today's fictional window, byte
+  for byte. The landing request only reads the cache and never ranks.
+- G2 / R2: an upload lands on the ranked feed, not the profile form. The first feed view starts the deep check of the
+  top 10 by itself, once per profile, only when the AI step can run, through the "Deep check top 10" button's own
+  code path (budget, cooldown and the guest trial checks; the trial is charged only when the check starts). It is
+  disclosed before upload in the AI-step help lines. A no-AI fallback run is never auto-started.
+- G3 / R3: no sign-in prompt before the first checked score. The guest "Keep this feed" invitation waits until the
+  profile's deep check finished with checked results; the first-save invitation stays.
+- G4 / R4: Save without a session is a sign-in popup trigger ("Sign in to save this job"); POST /saved, GET /saved
+  and GET /tracker answer 401 "Sign in to save jobs" with a Sign in link that opens the same popup. With a guest
+  session, saving works as before (24 h) with its invitation. No GET changes data; the popup opens only on a click.
+- G5 / R6: measurement without new tracking: `python -m joblens.ops.funnel` reads the API's journald request lines
+  (distinct client IPs per step per UTC day, deep-check and fit-report counts, a weekly "Activated (approx.)" line).
+- R5: /check and /jobs/{id}/fit already work without an upload. R7: production is proven with one fictional-resume
+  upload, deleted through /delete afterwards.
+
+**Consequences.** A guest's first deep check (one of their free checks) is spent automatically, and the upload form
+says so before the file is picked. The feed invitation moves later. /saved and /tracker are no longer empty pages
+for visitors without a session. The funnel report is the weekly measure until analytics ships.
 
 ## DR-027: Product analytics with PostHog (FIXED, 2026-11-05, owner decision)
 **Context.** Launch day brought 176 visitors and 1 resume upload, and the funnel had to be rebuilt from server logs by

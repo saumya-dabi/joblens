@@ -52,11 +52,12 @@
 
 {# Citation token [L4]: a link (works with no script) plus a role="tooltip" popover that opens on hover and focus
    (CSS) and closes on Esc (app.js). pop_id() makes the ids unique per page: pop-L4, then pop-L4-2. Glue it to the quote
-   it cites with a no-break space at the call site. #}
-{% macro token(line_id, quote, source=None, href=None, scope=None) -%}
+   it cites with a no-break space at the call site. whose names the resume in the popover (the landing's live window
+   cites the fictional sample's lines: "the sample resume"). #}
+{% macro token(line_id, quote, source=None, href=None, scope=None, whose="your resume") -%}
 {%- set lid = line_id|string -%}
 {%- set pid = pop_id(lid, scope=scope) -%}
-<span class="tok-wrap"><a class="tok" href="{{ href or '#' ~ lid }}" aria-describedby="{{ pid }}">[{{ lid }}]</a><span class="pop" role="tooltip" id="{{ pid }}"><span class="pop-src">Line {{ lid[1:] if lid[:1] == "L" else lid }} of your resume{% if source %} · {{ source }}{% endif %}</span><q>{{ quote }}</q></span></span>
+<span class="tok-wrap"><a class="tok" href="{{ href or '#' ~ lid }}" aria-describedby="{{ pid }}">[{{ lid }}]</a><span class="pop" role="tooltip" id="{{ pid }}"><span class="pop-src">Line {{ lid[1:] if lid[:1] == "L" else lid }} of {{ whose }}{% if source %} · {{ source }}{% endif %}</span><q>{{ quote }}</q></span></span>
 {%- endmacro %}
 
 {# Deep-check meter "●●○ 2 left today": a filled dot per free check left, a hollow ring per check used, then the

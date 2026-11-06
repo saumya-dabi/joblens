@@ -14,6 +14,7 @@ import logging
 import os
 import re
 import sqlite3
+import threading
 from collections.abc import Callable
 from contextvars import ContextVar
 from pathlib import Path
@@ -125,8 +126,10 @@ class PageError(Exception):
         message: str,
         cta: tuple[str, str] | None = None,
         invite: str | None = None,  # D13: the sign-in invitation moment this page is (web_notes.INVITES)
+        signin: tuple[str, str] | None = None,  # (next, reason): the cta opens the sign-in popup (DR-026)
     ):
         self.status, self.title, self.message, self.cta, self.invite = status, title, message, cta, invite
+        self.signin = signin
 
 
 def is_htmx(request: Request) -> bool:
@@ -271,6 +274,7 @@ def error_page(request: Request, err: PageError, **extra: Any) -> HTMLResponse:
         title=err.title,
         message=err.message,
         cta=err.cta,
+        cta_signin=err.signin,
         status_code=err.status,
         notes=notes,
         _sid=None,
@@ -388,17 +392,88 @@ def is_crawler_or_landing(request: Request) -> bool:
     return web_notes.is_crawler(request) or request.query_params.get("landing") == "1"
 
 
+LIVE_HERO_ROWS = 3  # DR-026 R1: exactly this many checked sample rows, or the fictional window
+
+
+def _cited_requirement(fit: dict[str, Any]) -> dict[str, Any] | None:
+    """The requirement a card cites, chosen like partials/fit_badge.html (strong must-have, then strong, then any
+    cited), counting only requirements with a quote AND a line id (a token needs both; never a made-up [L4])."""
+    cited = [
+        r
+        for r in fit.get("requirements") or []
+        if r.get("evidence_text")
+        and (r.get("evidence_line_id") or r.get("evidence_line"))
+        and r.get("verdict") != "gap"
+    ]
+    strong = [r for r in cited if r.get("verdict") == "strong"]
+    for group in ([r for r in strong if r.get("must")], strong, cited):
+        if group:
+            return group[0]
+    return None
+
+
+def _live_hero_rows(items: list[dict[str, Any]]) -> list[dict[str, Any]] | None:
+    """The landing's live rows from the cached sample feed: in cached order, the first items whose fit is a real deep
+    check (not a fallback estimate) with a cited line or a cap. Exactly LIVE_HERO_ROWS of them, else None (the
+    template then keeps the fictional window)."""
+    rows: list[dict[str, Any]] = []
+    for it in items:
+        fit = it.get("fit")
+        if not fit or fit.get("source") == "fallback":
+            continue
+        capped = bool(fit.get("capped"))
+        best = None if capped else _cited_requirement(fit)
+        if not capped and best is None:
+            continue
+        gaps = [str(g).strip().rstrip(".").strip() for g in fit.get("must_gaps") or []]
+        sources = it.get("sources") or []
+        rows.append(
+            {
+                "it": it,
+                "fit": fit,
+                "cap": (CAP_ONE_GAP if len(gaps) <= 1 else CAP_MULTI_GAP) if capped else None,
+                "gap": next((g for g in gaps if g), ""),
+                "more_gaps": max(len(gaps) - 1, 0),
+                "best": best,
+                "line_id": str((best.get("evidence_line_id") or best.get("evidence_line")) if best else ""),
+                "source": (sources[0].get("id") or sources[0].get("source_id")) if sources else None,
+            }
+        )
+        if len(rows) == LIVE_HERO_ROWS:
+            return rows
+    return None
+
+
 @router.get("/", response_class=HTMLResponse)
 def landing(request: Request):
     away, notes = _returning(request)
     if away is not None:
         return away
+    from joblens.match import warmup
+    from joblens.web import sample as web_sample  # sample.py imports this module
+
     settings = request.app.state.settings
     stats = web_stats.index_stats(match_api._read_conn(request), key=str(settings.db_path))
     # Parse the sample and warm the ranking caches in the background, so the first demo click (and the first
     # upload) after a restart is fast. Not under pytest: a warm-up ranking would load the real embedder.
     warm_db = None if os.environ.get("PYTEST_CURRENT_TEST") else str(settings.db_path)
-    web_demo.warm(profile_api._as_of(), warm_db)
+    warm_started = web_demo.warm(profile_api._as_of(), warm_db)
+    # DR-026 R1: the hero shows the sample feed's CACHED checked rows when there are 3; never ranks here. A cold
+    # cache starts one background ranking, through the app's one background-work switch (warmup.enabled: off under
+    # pytest, for :memory: and with JOBLENS_WARMUP=0), and only when nothing else is ranking: not next to the startup
+    # warm-up (it claims the demo warm-up to keep one ranking inside its memory guard) nor next to the demo warm
+    # thread this request just started. A prime racing their pre-check would also cache a fit-less feed for TTL_S.
+    warming = getattr(request.app.state, "warmup", None)
+    busy = warm_started or (warming is not None and not warming.done.is_set())
+    live: dict[str, Any] = {}
+    try:
+        feed = web_sample.cached_sample_feed(request, refresh=warmup.enabled(settings.db_path) and not busy)
+        if feed is not None and (live_rows := _live_hero_rows(feed.items)):
+            live = {"live_rows": live_rows, "live_total": feed.total, "sample_name": web_demo.SAMPLE_NAME}
+            # rendered here so a bad cached fit fails inside this guard, not in the response
+            return render(request, "landing.html", stats=stats, page="home", notes=notes, **live)
+    except Exception:  # / must never fail on the live card: R1's safe default is the fictional window
+        log.warning("landing live hero failed, showing the fictional window", exc_info=True)
     return render(request, "landing.html", stats=stats, page="home", notes=notes)
 
 
@@ -669,7 +744,8 @@ def start_page(request: Request):
 
 @router.post("/start")
 async def start_upload(request: Request):
-    """No-JavaScript fallback: the same handler as POST /api/profile, then a redirect to the profile."""
+    """No-JavaScript fallback: the same handler as POST /api/profile, then a redirect to the feed (DR-026: the upload
+    lands on the ranked jobs; the profile form stays at /p/{id}, linked from the feed header)."""
     settings = request.app.state.settings
     try:
         resp = await profile_api.upload_profile(
@@ -685,7 +761,7 @@ async def start_upload(request: Request):
             error=exc.detail,
         )
     body = json.loads(bytes(resp.body))
-    out = _redirect(f"/p/{body['profile_id']}")
+    out = _redirect(f"/p/{body['profile_id']}/feed")
     out.background = resp.background
     for key, value in resp.raw_headers:
         if key.lower() == b"set-cookie":
@@ -964,6 +1040,52 @@ def _deep_state(
     }
 
 
+# Serializes the auto-start from its "no rerank_jobs row yet" check through start_rerank, so two first renders at once
+# start (and charge) one check: the second waits, then sees the row. One worker process, so a process lock suffices.
+_auto_start_lock = threading.Lock()
+
+
+def _auto_start_deep_check(request: Request, profile_id: int, sid: str, f: dict[str, Any]) -> None:
+    """DR-026 rule R2: the first full render of a profile's feed starts the deep check of its top 10 by itself, through
+    the "Deep check top 10" button's own path (match_api.start_rerank: one guest trial, charged only when the job
+    starts), but only when the AI step can actually run, so it never starts a no-AI fallback run. Once per profile:
+    any rerank_jobs row (running, done, partial, fallback, error) means a check was already asked for. A failure here
+    is logged and the feed renders as if nothing was tried (the bar then offers the button)."""
+    try:
+        db = _db(request)
+        if request.app.state.settings.read_only:
+            return  # maintenance mode lets this GET through but refuses every write (auth.security)
+        with _auto_start_lock:
+            if rerank_jobs.status_row(db, profile_id) is not None or _is_demo_profile(request, profile_id):
+                return
+            llm = profile_api.get_llm_client(request)
+            if not match_api._ai_step_runs(db, profile_id, llm):
+                return
+            from joblens.trial import check_global_budget, check_guest_trial
+
+            if not check_global_budget(db, request.app.state.settings.llm_daily_calls) or llm.all_cooling():
+                return
+            if _session_user_id(request, sid) is None:
+                allowed, _ = check_guest_trial(db, "deep_check", sid, _client_ip(request))
+                if not allowed:
+                    return
+            request.state.deep_check_trigger = "auto"  # analytics: deep_check_requested.trigger
+            resp = match_api.start_rerank(
+                profile_id,
+                request,
+                llm,
+                min_fit=float(f["min_fit"]),
+                max_age_days=int(f["age"]) if f["age"] else None,
+                remote=f["remote"],
+                seniority=",".join(f["seniority"]) or None,
+                source=f["source"] or None,
+            )
+        if resp.status_code == 202 and json.loads(bytes(resp.body)).get("started"):
+            log.info("deep check auto-started", extra={"profile_id": profile_id})
+    except Exception:
+        log.exception("deep check auto-start failed", extra={"profile_id": profile_id})
+
+
 @router.get("/p/{profile_id}/feed", response_class=HTMLResponse)
 def feed_page(
     profile_id: int,
@@ -984,6 +1106,8 @@ def feed_page(
         return error_page(request, err)
     f = _feed_filters(age, remote, seniority, source, min_fit)
     offset = max(0, min(offset, 1000))
+    if not is_htmx(request) and offset == 0:
+        _auto_start_deep_check(request, profile_id, sid, f)  # R2: the one ruled GET side effect
     body = match_api.get_feed(
         profile_id,
         request,
@@ -1058,11 +1182,16 @@ def feed_page(
 
 def _feed_notes(request: Request, sid: str, profile_id: int) -> list[dict[str, Any]]:
     """D13 on a full feed render: a signed-in user's "Welcome back" once per visit (Plan A A3 prev_seen), or a
-    guest's sign-in invitation on the first feed (never on the demo: sign-in doesn't keep the demo)."""
+    guest's sign-in invitation (never on the demo: sign-in doesn't keep the demo). DR-026 rule R3: the guest
+    invitation waits until the profile's deep check finished with checked results (done or partial); until then it
+    is neither shown nor remembered, so it shows once, on the first render after the cited scores land."""
     nxt = f"/p/{profile_id}/feed"
     uid = _session_user_id(request, sid)
     if uid is None:
         if _is_demo_profile(request, profile_id):
+            return []
+        st = rerank_jobs.status_row(_db(request), profile_id)
+        if st is None or st["status"] not in ("done", "partial"):
             return []
         return _invite_notes(request, "feed", nxt, signed_in=False)
     from joblens.auth import store as auth_store
@@ -1315,6 +1444,7 @@ def job_page(job_id: int, request: Request, p: int | None = None):
         saved_note=note,
         use_llm=_use_llm(request, profile_id) if profile_id else False,
         trial=_trial_info(request, sid),  # the top bar's free-check meter and the side panel
+        can_save=owner is not None,  # activation R4: no session -> Save is a sign-in trigger, not a POST form
     )
 
 
@@ -1326,13 +1456,8 @@ def _tracker_or_error(request: Request):
     if t is None:
         raise PageError(503, "Tracking is warming up", "Saving jobs isn't available yet. Try again shortly.")
     if owner is None:
-        raise PageError(
-            401,
-            "Upload a resume to save jobs",
-            "Saved jobs and the tracker belong to your guest session, which starts when you upload a resume."
-            " Guest data is kept for 24 hours.",
-            ("/start", "Upload a resume"),
-        )
+        # a GET page (/saved, /tracker) comes back to itself; a POST endpoint is not a page: back to /saved
+        raise _save_signin(_here(request) if request.method == "GET" else "/saved")
     return t, owner
 
 
@@ -1347,6 +1472,26 @@ def _save_origin(nxt: str, variant: str) -> str:
     return "saved"
 
 
+def _here(request: Request) -> str:
+    return request.url.path + ("?" + request.url.query if request.url.query else "")
+
+
+def _save_signin(back: str) -> PageError:
+    """Activation R4: no session at a save/keep moment asks to sign in (never an "Upload a resume" wall). `back` is
+    the page the sign-in returns to; app.js opens the popup for any a[href^="/signin"] (error.html's cta link)."""
+    from urllib.parse import quote
+
+    nxt = _signin_next(back)
+    return PageError(
+        401,
+        "Sign in to save jobs",
+        "Saved jobs and the tracker belong to your account, or to a guest session that starts when you upload a"
+        " resume (kept for 24 hours).",
+        (f"/signin?next={quote(nxt, safe='/')}", "Sign in"),
+        signin=(nxt, "save-signin"),
+    )
+
+
 @router.post("/saved/{job_id}", response_class=HTMLResponse)
 async def save_toggle(job_id: int, request: Request):
     form = await request.form()
@@ -1357,6 +1502,15 @@ async def save_toggle(job_id: int, request: Request):
     try:
         t, owner = _tracker_or_error(request)
     except PageError as err:
+        if err.status == 401:
+            # activation R4: no session. No-JS: the 401 "Sign in to save jobs" page back to `next`; HTMX: the button
+            # in its sign-in-trigger form (a click opens the popup), focus kept on it. Nothing is saved.
+            if is_htmx(request):
+                return render(
+                    request, "partials/save_button.html", job_id=job_id, status=None, error=None, nxt=nxt,
+                    variant=variant, can_save=False, focus=True,
+                )  # fmt: skip
+            return error_page(request, _save_signin(nxt))
         if is_htmx(request):
             return render(
                 request, "partials/save_button.html", job_id=job_id, status=None, error=err.title, nxt=nxt,
@@ -1457,6 +1611,8 @@ def _with_scores(request: Request, rows: list[dict[str, Any]]) -> tuple[list[dic
 @router.get("/saved", response_class=HTMLResponse)
 def saved_page(request: Request, status: str = ""):
     t, owner = _tracker(), _owner(request)
+    if t is not None and owner is None:
+        return error_page(request, _save_signin(_here(request)))  # activation R4: 401, asks to sign in
     rows: list[dict[str, Any]] = []
     statuses = list(t.STATUSES) if t else list(view.STATUS_LABELS)
     if t is not None and owner is not None:
@@ -1478,6 +1634,8 @@ def saved_page(request: Request, status: str = ""):
 @router.get("/tracker", response_class=HTMLResponse)
 def tracker_page(request: Request):
     t, owner = _tracker(), _owner(request)
+    if t is not None and owner is None:
+        return error_page(request, _save_signin(_here(request)))  # activation R4: 401, asks to sign in
     if t is None or owner is None:
         return render(
             request, "tracker.html", page="tracker", has_owner=False, columns={}, statuses=[], rows=[]

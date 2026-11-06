@@ -651,8 +651,10 @@ Flat by default. Depth only where something floats or is the subject.
 2. Hero: one sentence-case headline ("Every job board, ranked by the lines in your resume."), a three-line intro,
    both actions side by side ("Upload your resume" primary, "Try with a sample resume" secondary) and the fine print
    ("No account needed. PDF, DOCX or TXT up to 5 MB. Guest data is deleted after 24 hours.").
-3. The hero object is the product: one real-looking result (score + cap bar, title, one cited line with `[L4]`, one
-   gap), annotated in the margin with four numbered notes and hairline leaders; a footnote list on smaller screens.
+3. The hero object is the product. DR-026: when the sample feed's cache holds 3 deep-checked rows, it is a live
+   example (three real open jobs from the index, checked against the fictional sample resume, each with its cited
+   line or cap line, labelled "Live"); otherwise the fictional specimen (score + cap bar, title, one cited line with
+   `[L4]`, one gap). The landing request never ranks: it reads the cache only.
 4. "Which is clearer, 1 or 2?": option 1 is a crisp, clearly labelled typical match score ("Illustration of the
    usual pattern, not a real product."); option 2 is the same job in JobLens with two cited lines and the cap.
 5. "How the 100 points split": the seven-signal table with proportional bars, beside a note on what the deep check

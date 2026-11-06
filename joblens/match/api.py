@@ -369,7 +369,13 @@ def start_rerank(
         analytics.track(
             "deep_check_requested",
             request=request,
-            props={"outcome": outcome, "ai": ai, "top_n": top_n or rerank_jobs.top_n_setting()},
+            props={
+                "outcome": outcome,
+                "ai": ai,
+                "top_n": top_n or rerank_jobs.top_n_setting(),
+                # activation R2: the feed's first view starts the check itself (web.router sets the flag)
+                "trigger": getattr(request.state, "deep_check_trigger", "button"),
+            },
         )
 
     try:

@@ -156,6 +156,26 @@ def sample_feed(request: Request) -> SampleFeed:
     return entry
 
 
+def cached_sample_feed(request: Request, refresh: bool = True) -> SampleFeed | None:
+    """The cached sample ranking WITHOUT ever ranking in the caller's thread (the landing's live hero, DR-026 R1).
+
+    Same cache key as `sample_feed`. Fresh -> the entry; stale -> the entry plus the one background refresh
+    `sample_feed` starts; missing -> None plus that same single background refresh (so the first landing view after a
+    deploy primes the card for the next). `:memory:` never refreshes in the background (no second connection can see
+    it). `refresh=False` only reads (the landing passes it under pytest, where a background ranking would race the
+    test's own data and could load the real embedder)."""
+    db_path = str(request.app.state.settings.db_path)
+    key = _key(db_path)
+    with _lock:
+        entry = _cache.get(key)
+        if _fresh(entry, time.monotonic()):
+            return entry
+        if refresh and key not in _refreshing and db_path != ":memory:":
+            _refreshing.add(key)
+            _refresh_in_background(key, db_path)
+    return entry
+
+
 def _item_list_ld(request: Request, items: list[dict[str, Any]]) -> dict[str, Any]:
     """schema.org ItemList of the ranked jobs (position = rank on the page, url = the public job page)."""
     settings = request.app.state.settings

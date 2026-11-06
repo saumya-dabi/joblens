@@ -4,6 +4,21 @@
     aria-pressed on a link. -#}
 {%- set job_title = title or "this job" -%}
 {%- set as_text = variant is defined and variant == "text" -%}
+{#- Activation R4: a visitor with no session (the handler sets can_save=False) gets Save as a sign-in trigger, never a
+    POST form: a click opens the sign-in popup (app.js v3 signin block), without JS it goes to /signin?next=. Without the
+    flag (feeds, panes, fit reports: always a session) it is today's form. `focus` (HTMX only) puts focus back on it. -#}
+{%- if can_save is defined and not can_save %}
+{%- set signin_to = nxt or "/" -%}
+<div class="save-form action">
+  {% if as_text %}
+  <a class="btn btn-secondary" href="/signin?next={{ signin_to|urlencode }}" data-signin data-next="{{ signin_to }}" data-signin-reason="save-signin"{% if focus is defined and focus %} autofocus{% endif %}>Save</a>
+  {% else %}
+  <a class="icon-btn action" href="/signin?next={{ signin_to|urlencode }}" data-signin data-next="{{ signin_to }}" data-signin-reason="save-signin" aria-label="Save {{ job_title }} (sign in)"{% if focus is defined and focus %} autofocus{% endif %}>
+    <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M6.5 3.5h11v17l-5.5-4-5.5 4z"/></svg>
+  </a>
+  {% endif %}
+</div>
+{%- else %}
 <form class="save-form action" method="post" action="/saved/{{ job_id }}" hx-post="/saved/{{ job_id }}" hx-target="this" hx-swap="outerHTML">
   <input type="hidden" name="next" value="{{ nxt }}">
   {% if as_text %}<input type="hidden" name="variant" value="text">{% endif %}
@@ -39,3 +54,4 @@
   {% endif %}
   {% if error %}<span class="inline-error" role="alert">{{ error }}</span>{% endif %}
 </form>
+{%- endif %}

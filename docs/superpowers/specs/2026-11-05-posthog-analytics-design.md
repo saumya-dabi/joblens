@@ -173,7 +173,7 @@ Activation
 | `resume_parsed` | background AI merge finished | `outcome` (hybrid/failed), `seconds` |
 | `profile_edited` | profile/preferences saved | `fields` (names only, e.g. `["target_titles","salary_floor"]`), `errors` (count) |
 | `feed_viewed` | feed page, filter change, "more" | `trigger` (page/filter/more), `offset`, `results`, filter values (`age`, `remote`, `seniority`, `source`, `min_fit`) |
-| `deep_check_requested` | POST deep check (feed bar or API) | `outcome` (started/already_running/busy/profile_gone), `ai` (on or the fallback reason), `top_n` |
+| `deep_check_requested` | POST deep check (feed bar or API), or the feed's first view (activation auto-start) | `outcome` (started/already_running/busy/profile_gone), `ai` (on or the fallback reason), `top_n`, `trigger` (button/auto) |
 | `deep_check_completed` | rerank job finished (background) | `status` (done/partial/fallback/error), `jobs`, `ai_scored`, `seconds` |
 | `fit_check_started` | /check or /jobs/{id}/fit creates a report | `input` (text/link/job), `resume` (profile/sample), `ai` (on or reason), `jd_chars` (bucket), `new_session`, `visitor_id` |
 | `fit_check_failed` | /check rejected the input | `reason` (empty/too_short/bad_link/unreadable_link/no_description/no_resume) |
@@ -192,7 +192,7 @@ Intent
 Accounts and data
 | Event | When | Key properties |
 |---|---|---|
-| `signin_prompt_opened` | beacon: the sign-in popup opened | `reason` (save/limit/keep/none), `page` |
+| `signin_prompt_opened` | beacon: the sign-in popup opened | `reason` (save/save_signin/limit/keep/none), `page` |
 | `signin_started` | /auth/login/{provider} | `provider`, `gmail`, `link_mode` |
 | `signed_in` | OAuth callback success | `provider`, `new_user`, `moved_guest_data`, `gmail_granted`, `prev_guest` |
 | `signin_failed` | OAuth callback failure | `provider`, `reason` (cancelled/state_expired/state_mismatch/no_code/provider_error/identity_unlinked/link_session_changed) |

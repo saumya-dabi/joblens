@@ -2,6 +2,7 @@
     click on a [data-signin] link opens it (static/app.js, v3 signin block); without JS that link goes to /signin. -#}
 <dialog id="signin-dialog" class="signin-dialog" aria-labelledby="signin-h"
   data-copy-save="Saved for 24 hours. Sign in to keep it."
+  data-copy-save-signin="Sign in to save this job. It's free, and one click deletes everything."
   data-copy-limit="You've used today's {{ GUEST_DAILY_LIMIT|default(3) }} free deep checks. Sign in for unlimited."
   data-copy-keep="Guest data is deleted after 24 hours. Sign in to keep it.">
   <div class="signin-panel">
