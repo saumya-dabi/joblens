@@ -167,8 +167,8 @@
       xhr.onload = function () {
         var body = xhr.response || {};
         if (xhr.status === 201 && body.profile_id) {
-          bar.value = 100; status.textContent = "Done. Opening your profile…";
-          window.location.assign("/p/" + body.profile_id);
+          bar.value = 100; status.textContent = "Done. Opening your ranked jobs…";
+          window.location.assign("/p/" + body.profile_id + "/feed");
           return;
         }
         var detail = body.detail;
@@ -182,7 +182,7 @@
 
   /* ---------- landing: the hero's file input sits over "Upload your resume"; choosing a file sends it ----------
      Without JS a <noscript> submit button does the same. The POST goes to /start, which re-renders with the error
-     (wrong type, too big, no text layer) or redirects to the profile. */
+     (wrong type, too big, no text layer) or redirects to the feed. */
   function enhanceHeroUpload() {
     var form = document.querySelector("form[data-autosubmit]");
     if (!form || form.getAttribute("data-enhanced")) return;
