@@ -609,6 +609,142 @@
       });
     });
 
+    /* alerts inbox (DR-030) */
+    /* The forwarding-address card (connect.html renders the owner's first paint). Turn on / Turn off / "I've
+       confirmed it", Copy, and a GET every 10 s (at most 10 minutes) while the card waits for Gmail's confirmation.
+       textContent only; Google's link is set as an href, never opened by the script. */
+    (function () {
+      var box = $("inbox");
+      if (!box) return;
+      var result = $("inbox-result"), pollTimer = null, pollStart = 0;
+      var POLL_MS = 10000, POLL_MAX = 600000, WAITING = ["waiting_confirmation", "pending"];
+      function setText(id, t) { var n = $(id); if (n) n.textContent = t || ""; }
+      function say(kind, msg) { if (msg) { show(result, kind, msg); announcer(msg); } else { result.innerHTML = ""; result.className = "connect-result"; } }
+      function render(d, wasOn) {
+        box.setAttribute("data-status", d ? d.status : "off");
+        $("inbox-start").hidden = !!d;
+        $("inbox-live").hidden = !d;
+        $("inbox-off-confirm").hidden = true;
+        pill("inbox", d ? "On" : "", !!d);
+        if (!d) {
+          $("inbox-off-note").hidden = !wasOn;
+          $("inbox-on").textContent = wasOn ? "Turn on" : "Get my forwarding address";
+          return;
+        }
+        setText("inbox-address", d.address);
+        setText("inbox-filter", d.filter_query);
+        $("inbox-pending").hidden = !d.pending_code;
+        setText("inbox-code", d.pending_code);
+        setText("inbox-from", d.pending_from);
+        $("inbox-confirmed").setAttribute("data-from", d.pending_from || "");
+        var line = $("inbox-link-line");
+        line.innerHTML = "";
+        if (d.pending_url && /^https:\/\//.test(d.pending_url)) {
+          line.appendChild(el("a", { id: "inbox-link", href: d.pending_url, target: "_blank", rel: "noopener noreferrer", text: "Open Google's confirmation page" }));
+        }
+        line.hidden = !line.firstChild;
+        $("inbox-confirmed-from").hidden = !d.confirmed_from;
+        setText("inbox-confirmed-addr", d.confirmed_from);
+        setText("inbox-status", d.status_line);
+      }
+      function waiting() { return WAITING.indexOf(box.getAttribute("data-status")) >= 0; }
+      function stopPoll() { if (pollTimer) window.clearTimeout(pollTimer); pollTimer = null; }
+      function schedule() {
+        stopPoll();
+        if (!waiting() || Date.now() - pollStart > POLL_MAX) return;
+        pollTimer = window.setTimeout(function () {
+          if (document.hidden) { schedule(); return; }
+          refresh().then(schedule);
+        }, POLL_MS);
+      }
+      function startPoll() { pollStart = Date.now(); schedule(); }
+      function refresh() {
+        return api("GET", "/api/alerts/inbox").then(function (res) {
+          if (res.ok && res.data && res.data.address) { render(res.data); return res.data; }
+          if (res.status === 404 && res.data && res.data.error === "no_inbox") render(null, !!res.data.was_on);
+          return null;
+        });
+      }
+      function failed(res, what) { return common(res) || detail(res, "Couldn't " + what + " (error " + res.status + ")."); }
+
+      $("inbox-on").addEventListener("click", function () {
+        var btn = this;
+        btn.disabled = true;
+        api("POST", "/api/alerts/inbox").then(function (res) {
+          btn.disabled = false;
+          if (res.ok && res.data && res.data.address) {
+            render(res.data);
+            say("", "Your forwarding address is ready. Copy it into Gmail (step 1).");
+            var copy = box.querySelector('[data-copy="inbox-address"]'); if (copy) copy.focus();
+            startPoll();
+            return;
+          }
+          say("error", res.status === 401 ? "Sign in first: the address belongs to your account." : failed(res, "turn the address on"));
+        });
+      });
+      $("inbox-off").addEventListener("click", function () {
+        $("inbox-off-confirm").hidden = false;
+        $("inbox-off-yes").focus();
+      });
+      $("inbox-off-no").addEventListener("click", function () {
+        $("inbox-off-confirm").hidden = true;
+        $("inbox-off").focus();
+      });
+      $("inbox-off-yes").addEventListener("click", function () {
+        var btn = this;
+        btn.disabled = true;
+        api("DELETE", "/api/alerts/inbox").then(function (res) {
+          btn.disabled = false;
+          if (res.ok) {
+            stopPoll();
+            render(null, true);
+            say("", "The address is off. Remove the Gmail filter and the forwarding address in Gmail too.");
+            $("inbox-on").focus();
+            return;
+          }
+          say("error", failed(res, "turn the address off"));
+        });
+      });
+      $("inbox-confirmed").addEventListener("click", function () {
+        var btn = this;
+        btn.disabled = true;
+        api("POST", "/api/alerts/inbox/confirmed", { pending_from: btn.getAttribute("data-from") || "" }).then(function (res) {
+          btn.disabled = false;
+          if (res.ok && res.data && res.data.address) {
+            render(res.data);
+            stopPoll();
+            say("", "Forwarding confirmed. Now create the filter (step 3).");
+            return;
+          }
+          if (res.status === 409) {
+            refresh().then(function () { say("error", "Gmail sent a newer forwarding request. Check the code and the address that asked, then confirm again."); startPoll(); });
+            return;
+          }
+          if (res.status === 404) {
+            refresh().then(function () { say("calm", "There is no Gmail confirmation waiting any more."); });
+            return;
+          }
+          say("error", failed(res, "save the confirmation"));
+        });
+      });
+      Array.prototype.forEach.call(box.querySelectorAll("[data-copy]"), function (b) {
+        b.addEventListener("click", function () {
+          var src = $(b.getAttribute("data-copy"));
+          var text = src ? (src.textContent || "").trim() : "";
+          if (!text) return;
+          function done(msg) { b.textContent = "Copied"; announcer(msg); window.setTimeout(function () { b.textContent = "Copy"; }, 2000); }
+          function selectIt() {
+            try { var sel = window.getSelection(), range = document.createRange(); range.selectNodeContents(src); sel.removeAllRanges(); sel.addRange(range); } catch (_) { /* nothing more */ }
+            announcer("Couldn't copy automatically. The text is selected: press Ctrl+C, or Cmd+C on a Mac.");
+          }
+          if (navigator.clipboard && navigator.clipboard.writeText) {
+            navigator.clipboard.writeText(text).then(function () { done("Copied to the clipboard."); }, selectIt);
+          } else selectIt();
+        });
+      });
+      if (waiting()) startPoll();
+    })();
+
     loadProviders();
     refreshDevices();
   }

@@ -60,7 +60,7 @@ def status_of(box: inbox_store.Inbox) -> str:
 
 
 def status_line(box: inbox_store.Inbox) -> str:
-    """"Waiting for your first alert" / "Last alert received 2 h ago: 12 jobs, 3 new"."""
+    """The card's status copy: "Waiting for your first alert" or "Last alert received 2 h ago: 12 jobs, 3 new"."""
     if not box.last_mail_at:
         return WAITING
     seen = int(box.last_seen or 0)
@@ -172,7 +172,9 @@ async def confirmed(request: Request) -> JSONResponse:
         box = inbox_store.active_for_user(conn, uid)
         if box is None or not box.pending_from:
             return _err(404, "nothing_pending", "There is no Gmail confirmation waiting.")
-        return _err(409, "changed", "Gmail sent a newer forwarding request. Check the code and address again.")
+        return _err(
+            409, "changed", "Gmail sent a newer forwarding request. Check the code and address again."
+        )
     box = inbox_store.active_for_user(conn, uid)
     assert box is not None
     log.info("alerts inbox confirmed", extra={"inbox_id": box.id, "user_id": uid})

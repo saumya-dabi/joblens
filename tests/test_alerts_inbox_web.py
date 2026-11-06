@@ -114,7 +114,10 @@ def test_post_from_another_origin_is_refused(tmp_path):
         evil = {"origin": "https://evil.example"}
         assert c.post("/api/alerts/inbox", headers=evil).status_code == 403
         assert c.delete("/api/alerts/inbox", headers=evil).status_code == 403
-        assert c.post("/api/alerts/inbox/confirmed", json={"pending_from": FROM}, headers=evil).status_code == 403
+        assert (
+            c.post("/api/alerts/inbox/confirmed", json={"pending_from": FROM}, headers=evil).status_code
+            == 403
+        )
         assert c.app.state.db.execute("SELECT COUNT(*) FROM alert_inboxes").fetchone()[0] == 0
         same = {"origin": "https://joblens.club"}
         assert c.post("/api/alerts/inbox", headers=same).status_code == 200
@@ -192,7 +195,12 @@ def test_confirmed_needs_the_pending_from_it_showed(tmp_path):
         _pending(c, _live(c, uid))
         for body in ({}, {"pending_from": ""}, {"pending_from": 7}, ["x"]):
             assert c.post("/api/alerts/inbox/confirmed", json=body).status_code == 400, body
-        assert c.post("/api/alerts/inbox/confirmed", content=b"{", headers={"content-type": "application/json"}).status_code == 400
+        assert (
+            c.post(
+                "/api/alerts/inbox/confirmed", content=b"{", headers={"content-type": "application/json"}
+            ).status_code
+            == 400
+        )
         assert inbox.active_for_user(c.app.state.db, uid).pending_code == CODE
 
 
@@ -221,7 +229,10 @@ def test_receiving_status_line(tmp_path):
         assert d["status"] == "receiving" and d["last_platform"] == "linkedin"
         assert d["last_seen"] == 12 and d["last_new"] == 3
         assert d["status_line"] == "Last alert received just now: 12 jobs, 3 new"
-        conn.execute("UPDATE alert_inboxes SET last_mail_at = '2020-01-01T00:00:00Z', last_seen = 1 WHERE id = ?", (box.id,))
+        conn.execute(
+            "UPDATE alert_inboxes SET last_mail_at = '2020-01-01T00:00:00Z', last_seen = 1 WHERE id = ?",
+            (box.id,),
+        )
         assert c.get("/api/alerts/inbox").json()["status_line"].endswith("ago: 1 job, 3 new")
 
 
@@ -265,7 +276,7 @@ def test_signed_out_card_asks_to_sign_in(tmp_path):
         card = _card(_main(c.get("/connect").text))
     text = _text(card)
     assert "Coming soon:" not in text
-    assert re.search(r'<a [^>]*data-signin[^>]*>Sign in to get your forwarding address</a>', card)
+    assert re.search(r"<a [^>]*data-signin[^>]*>Sign in to get your forwarding address</a>", card)
     assert 'href="#alerts"' in card  # the manual import
     assert "Get my forwarding address" not in card and 'id="inbox-live"' not in card
     # a stored grant's Sync controls stay wired for the script (hidden)
@@ -308,14 +319,15 @@ def test_pending_card_shows_code_mailbox_and_link(tmp_path):
         _pending(c, _live(c, uid))
         card = _card(_main(c.get("/connect").text))
     text = _text(card)
-    assert f"Your Gmail confirmation code: <code id=\"inbox-code\">{CODE}</code>" in card
+    assert f'Your Gmail confirmation code: <code id="inbox-code">{CODE}</code>' in card
     assert f"Requested by {FROM}" in text
     link = re.search(r"""<a [^>]*id="inbox-link"[^>]*>Open Google's confirmation page</a>""", card)
     assert link, card
     assert f'href="{URL}"' in link.group(0)
     assert 'target="_blank"' in link.group(0) and 'rel="noopener noreferrer"' in link.group(0)
     assert re.search(
-        rf"""<button [^>]*id="inbox-confirmed"[^>]*data-from="{re.escape(FROM)}"[^>]*>I've confirmed it</button>""", card
+        rf"""<button [^>]*id="inbox-confirmed"[^>]*data-from="{re.escape(FROM)}"[^>]*>I've confirmed it</button>""",
+        card,
     )
     assert re.search(r'id="inbox"[^>]*data-status="pending"', card)
 
@@ -393,7 +405,18 @@ def test_the_address_shows_on_its_owners_connect_page_only(tmp_path):
         box = _live(c, uid)
         _pending(c, box)
         assert box.local_part in c.get("/connect").text
-        for path in ("/", "/?landing=1", "/start", "/check", "/saved", "/tracker", "/account", "/privacy", "/delete", "/terms"):
+        for path in (
+            "/",
+            "/?landing=1",
+            "/start",
+            "/check",
+            "/saved",
+            "/tracker",
+            "/account",
+            "/privacy",
+            "/delete",
+            "/terms",
+        ):
             r = c.get(path)
             assert box.local_part not in r.text and URL not in r.text, path
         # a different signed-in user sees their own card, never this address
@@ -409,6 +432,28 @@ def test_the_address_shows_on_its_owners_connect_page_only(tmp_path):
 
 
 # ------------------------------------------------------------------------------------------------ layout (CDP)
+
+
+@pytest.mark.parametrize("who", ["guest", "no_address"])
+def test_card_ends_at_its_last_visible_line(tmp_path, chrome, who):  # noqa: F811
+    """Hidden blocks (the stored-grant tool box, the live address panel) add no empty space under the card's last
+    visible line (the measured-gap check of test_gmail_connect_off, desktop and phone)."""
+    from tests.test_redesign_feed_cards import page_file, show
+
+    with _client(tmp_path) as c:
+        if who == "no_address":
+            sign_in_as(c)
+        html = c.get("/connect").text
+    f = page_file(html, tmp_path, f"connect-{who}.html")
+    for w, h, mobile in ((1440, 1000, False), (390, 844, True)):
+        show(chrome, f, w, h, mobile=mobile)
+        gap = chrome.eval(
+            """(() => { const body = document.querySelector('#signin .connect-body');
+              const shown = [...body.querySelectorAll('p, .connect-actions')].filter(e => e.getClientRects().length);
+              const last = Math.max(...shown.map(e => e.getBoundingClientRect().bottom));
+              return Math.round(body.getBoundingClientRect().bottom - last); })()"""
+        )
+        assert gap <= 1, (who, w, gap)
 
 
 @pytest.mark.parametrize("state", ["pending", "receiving"])
@@ -437,7 +482,7 @@ def test_card_layout_desktop_and_phone(tmp_path, chrome, state):  # noqa: F811
               }
               const filter = document.getElementById('inbox-filter');
               return { overflow: doc.scrollWidth - doc.clientWidth, outside: out,
-                       filterLines: filter.getClientRects().length,
+                       filterLines: Math.round(filter.clientHeight / parseFloat(getComputedStyle(filter).lineHeight)),
                        live: !document.getElementById('inbox-live').hidden,
                        off: getComputedStyle(document.getElementById('inbox-off-confirm')).display }; })()"""
         )
@@ -446,3 +491,84 @@ def test_card_layout_desktop_and_phone(tmp_path, chrome, state):  # noqa: F811
         assert m["live"] and m["off"] == "none", (w, m)
         if w <= 390:
             assert m["filterLines"] > 1, (w, m)  # the long search wraps inside the card
+
+
+def test_script_turns_on_confirms_and_turns_off(tmp_path, chrome):  # noqa: F811
+    """app.js's alerts-inbox block against a stubbed fetch: Turn on renders the address and polls while waiting;
+    a 409 on "I've confirmed it" re-fetches and shows the newer request; Turn off asks first, then says to remove
+    the Gmail filter and offers "Turn on"."""
+    from tests.test_redesign_feed_cards import page_file, show
+
+    with _client(tmp_path) as c:
+        sign_in_as(c)
+        html = c.get("/connect").text
+    f = page_file(html, tmp_path, "connect-js.html")
+    show(chrome, f, 1440, 1000, mobile=False)
+    live = {
+        "address": "k7x2m9qpa4@alerts.joblens.club", "status": "pending", "status_line": "Waiting for your first alert",
+        "pending_code": CODE, "pending_from": FROM, "pending_url": URL, "confirmed_from": None, "last_mail_at": None,
+        "last_platform": None, "last_seen": 0, "last_new": 0, "filter_query": FILTER,
+    }  # fmt: skip
+    newer = {
+        **live,
+        "pending_code": "987654321",
+        "pending_from": "mallory.fictional@gmail.com",
+        "pending_url": None,
+    }
+    answers = json.dumps(
+        {
+            "POST /api/alerts/inbox": [[200, live]],
+            "POST /api/alerts/inbox/confirmed": [[409, {"error": "changed"}]],
+            "GET /api/alerts/inbox": [[200, newer]],
+            "DELETE /api/alerts/inbox": [[200, {"ok": True}]],
+        }
+    )
+    chrome.eval(
+        "(() => { window.__calls = []; window.__answers = " + answers + ";"
+        " window.fetch = (url, opts) => { const m = (opts && opts.method) || 'GET';"
+        "   window.__calls.push(m + ' ' + url + ' ' + ((opts && opts.body) || ''));"
+        "   const a = window.__answers[m + ' ' + url].shift();"
+        "   return Promise.resolve(new Response(JSON.stringify(a[1]), {status: a[0]})); }; return true; })()"
+    )
+    chrome.eval("document.getElementById('inbox-on').click()")
+    chrome.pump(0.4)
+    s = chrome.eval(
+        """(() => ({ live: !document.getElementById('inbox-live').hidden,
+             start: !document.getElementById('inbox-start').hidden,
+             address: document.getElementById('inbox-address').textContent,
+             code: document.getElementById('inbox-code').textContent,
+             link: (document.getElementById('inbox-link') || {}).href || null,
+             pending: !document.getElementById('inbox-pending').hidden,
+             status: document.getElementById('inbox').dataset.status }))()"""
+    )
+    assert s == {
+        "live": True, "start": False, "address": live["address"], "code": CODE, "link": URL, "pending": True,
+        "status": "pending",
+    }  # fmt: skip
+    chrome.eval("document.getElementById('inbox-confirmed').click()")
+    chrome.pump(0.5)
+    s = chrome.eval(
+        """(() => ({ code: document.getElementById('inbox-code').textContent,
+             from: document.getElementById('inbox-from').textContent,
+             dataFrom: document.getElementById('inbox-confirmed').getAttribute('data-from'),
+             link: !!document.getElementById('inbox-link'),
+             msg: document.getElementById('inbox-result').textContent, calls: window.__calls }))()"""
+    )
+    assert s["code"] == "987654321" and s["from"] == "mallory.fictional@gmail.com" and not s["link"]
+    assert s["dataFrom"] == "mallory.fictional@gmail.com" and "newer forwarding request" in s["msg"]
+    assert f'POST /api/alerts/inbox/confirmed {{"pending_from":"{FROM}"}}' in s["calls"]
+    chrome.eval("document.getElementById('inbox-off').click()")
+    assert chrome.eval("!document.getElementById('inbox-off-confirm').hidden") is True
+    chrome.eval("document.getElementById('inbox-off-yes').click()")
+    chrome.pump(0.4)
+    s = chrome.eval(
+        """(() => ({ live: !document.getElementById('inbox-live').hidden,
+             note: !document.getElementById('inbox-off-note').hidden,
+             on: document.getElementById('inbox-on').textContent,
+             msg: document.getElementById('inbox-result').textContent }))()"""
+    )
+    assert s == {
+        "live": False, "note": True, "on": "Turn on",
+        "msg": "The address is off. Remove the Gmail filter and the forwarding address in Gmail too.",
+    }  # fmt: skip
+    assert [e for e in chrome.errors() if e["kind"] == "exception"] == []

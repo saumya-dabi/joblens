@@ -1631,3 +1631,24 @@ html:has(.fbar.is-sheet) { overflow: hidden; }
 .jobhead h1, .jobhead .co, .job-page .crumbs, .fit-page .crumbs, .fit-head .lead, .pane-h, .pane-co, .erow .ask .r,
 .erow .has, .bullets .text, .rnote p, .scard .job-co { overflow-wrap: anywhere; }
 /* ===== end final sweep ===== */
+
+/* alerts inbox (DR-030) */
+/* The /connect forwarding-address card. Blocks with their own display need their own [hidden] rule (app.css has no
+   global one). The address and the Gmail search wrap inside the card at any width (overflow-wrap: anywhere). */
+.inbox-start, .inbox-live, .inbox-pending { display: grid; gap: var(--s3); min-width: 0; }
+.inbox-start[hidden], .inbox-live[hidden], .inbox-pending[hidden] { display: none; }
+.inbox p { margin: 0; }
+.inbox-label { font-weight: 700; color: var(--ink); }
+.inbox-copy { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s2); min-width: 0; }
+.inbox-copy code, .inbox-code-line code, .inbox-from, .inbox-confirmed-from { overflow-wrap: anywhere; min-width: 0; }
+.inbox-copy code { flex: 1 1 14rem; padding: 8px 10px; border: 1px solid var(--rule); line-height: 1.5; }
+#inbox-address { font-size: 1rem; color: var(--ink); }
+.inbox-steps { margin: 0; padding-left: 1.4rem; display: grid; gap: var(--s3); }
+.inbox-steps li { color: var(--ink-2); line-height: 1.55; padding-left: 4px; }
+.inbox-steps li > span { display: block; margin-bottom: var(--s2); }
+.inbox-pending { border: 1px solid var(--rule-strong); background: var(--ground); border-radius: var(--r-sm); padding: var(--s3) var(--s4); }
+.inbox-code-line { color: var(--ink); }
+.inbox-code-line code { font-size: 1.125rem; font-variant-numeric: tabular-nums; }
+.inbox-status { color: var(--ink); font-weight: 600; }
+/* the signed-out card ends at its hint line (the stored-grant tool box below it stays hidden) */
+#signin .connect-tool > p:last-child { margin-bottom: 0; }

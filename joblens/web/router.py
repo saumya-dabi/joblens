@@ -532,7 +532,9 @@ def connect_page(request: Request):
     from joblens.alerts import inbox_api
 
     # DR-030: the owner's forwarding-address card, server-rendered (no flash); empty for guests or with the flag off
-    inbox_card = inbox_api.card_context(_db(request), request.app.state.settings, _session_user_id(request, sid))
+    inbox_card = inbox_api.card_context(
+        _db(request), request.app.state.settings, _session_user_id(request, sid)
+    )
     return render(
         request,
         "connect.html",
@@ -600,7 +602,9 @@ def _alert_inbox_count(request: Request, uid: int | None) -> int:
     """DR-030: the forwarding addresses (live and turned off) Delete my data removes; never the addresses."""
     if uid is None:
         return 0
-    return int(_db(request).execute("SELECT COUNT(*) FROM alert_inboxes WHERE user_id = ?", (uid,)).fetchone()[0])
+    return int(
+        _db(request).execute("SELECT COUNT(*) FROM alert_inboxes WHERE user_id = ?", (uid,)).fetchone()[0]
+    )
 
 
 @router.get("/signin", response_class=HTMLResponse)
