@@ -316,7 +316,7 @@ From DR-008, DR-013, [docs/accounts.md](docs/accounts.md) and the in-app `/priva
   Google tokens are Fernet-encrypted with a key derived from `JOBLENS_SECRET_KEY`.
 - **Extension.** Reads the active tab only when you press Sync and sends job-card fields only. No passwords,
   cookies or history. The server stores only the sha256 of the pairing token.
-- No resale and no third-party tracking.
+- No ads or ad pixels, and no resale. Product analytics (PostHog) work as described on /privacy (DR-026).
 
 ## Limitations and known gaps
 

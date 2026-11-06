@@ -35,8 +35,8 @@ Workable, Recruitee, SmartRecruiters, Workday) and the user's own job-alert emai
 evidence-backed fit, freshness and competition, so the user applies early to roles they can actually win.
 
 Success: a first-time visitor sees a ranked, explained feed in under 60 seconds without an account; later, the
-conversion from guest upload to a saved job, and the share of saves coming from the top 10 (tracked by app counters,
-no third-party analytics).
+conversion from guest upload to a saved job, and the share of saves coming from the top 10 (tracked by app counters
+and PostHog product analytics, DR-026).
 
 Jobs to be done (PRD 3): one list across every board; know in 10 seconds whether I'm a credible applicant and why;
 see new roles first; merge my alert emails; track applications without a spreadsheet; paste any link and get the same
@@ -94,7 +94,7 @@ ranks freshness and competition alongside fit.
 - Voice (from current copy): plain, specific, honest about limits, no hype; sentence case; numbers stated exactly
   ("19 h ago", "capped at 69"); says what the product does not do.
 - Privacy promises shown to users: the resume file is never stored, guest data is deleted after 24 hours, the AI step
-  is optional, one click deletes everything, no ads, no trackers, no resale.
+  is optional, one click deletes everything, no ads or ad pixels, no resale; product analytics named on /privacy.
 
 ## Evidence on Hand
 
