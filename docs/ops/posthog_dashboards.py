@@ -598,6 +598,45 @@ def upsert_text_tiles(dash_ids: dict[str, int]) -> None:
             print(f"text tile unchanged {tile['id']:>7}  {dname}")
 
 
+# --------------------------------------------------------------------------- property types
+
+# PostHog types an event property project-wide from the first value it sees. `status` is an int on `$pageview` (the
+# HTTP code) and a string on deep_check_completed / fit_report_completed (done/partial/fallback/error): it was
+# auto-typed Numeric on 2026-11-06, so HogQL `properties.status` read the strings as NULL. Pin what the insights need.
+PROPERTY_TYPES = {"status": "String"}
+
+
+def property_types_ok(*, fix: bool) -> bool:
+    good = True
+    for name, want in PROPERTY_TYPES.items():
+        found = [
+            d
+            for d in paged(
+                f"/api/projects/{PROJECT}/property_definitions/?type=event&search={name}&limit=100"
+            )
+            if d.get("name") == name
+        ]
+        if not found:
+            print(f"property {name}: not seen yet (nothing to pin)")
+            continue
+        have = found[0].get("property_type")
+        if have == want:
+            print(f"property {name}: {want} ok")
+            continue
+        if not fix:
+            print(f"property {name}: {have}, want {want} (run without --verify to pin it)")
+            good = False
+            continue
+        status, res = call(
+            "PATCH",
+            f"/api/projects/{PROJECT}/property_definitions/{found[0]['id']}/",
+            {"property_type": want},
+        )
+        ok(status, res, "pin property type " + name)
+        print(f"property {name}: {have} -> {want}")
+    return good
+
+
 # --------------------------------------------------------------------------- verify
 
 
@@ -619,7 +658,8 @@ def check_queries() -> bool:
 
 
 def verify() -> bool:
-    good = check_queries()
+    good = property_types_ok(fix=False)
+    good = check_queries() and good
     dashes = live_dashboards()
     ins = live_insights()
     for dname in DASHBOARDS:
@@ -664,6 +704,7 @@ def main(argv: list[str]) -> int:
         return 0 if check_queries() else 1
     if "--verify" in argv:
         return 0 if verify() else 1
+    property_types_ok(fix=True)
     dash_ids = upsert_dashboards()
     result = upsert_insights(dash_ids)
     upsert_text_tiles(dash_ids)
