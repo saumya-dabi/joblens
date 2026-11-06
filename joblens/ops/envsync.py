@@ -48,7 +48,7 @@ COPY = [
     "OPENROUTER_API_KEY",
     "OMNIROUTE_API_KEY",
     "VERCEL_TOKEN",
-    # Product analytics (DR-026): the public project token, the person:write-only delete key, internal accounts
+    # Product analytics (DR-027): the public project token, the person:write-only delete key, internal accounts
     "JOBLENS_POSTHOG_TOKEN",
     "JOBLENS_POSTHOG_DELETE_KEY",
     "JOBLENS_INTERNAL_EMAILS",

@@ -1,4 +1,4 @@
--- 0020: the PostHog deletion queue (spec 2026-11-05 section 5.1, DR-026).
+-- 0020: the PostHog deletion queue (spec 2026-11-05 section 5.1, DR-027).
 --
 -- A signed-in user's "Delete my data" queues their analytics id (u_<users.uid>) here, before the users row goes.
 -- The hourly `joblens purge` sends PostHog's persons/bulk_delete for it (person and events), confirms it, sends once

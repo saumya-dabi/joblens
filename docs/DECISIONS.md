@@ -33,7 +33,7 @@ the spike evidence, or its margin is more than 10 points.
 | DR-022 | One score per job with state (estimate / checked) and cap on the same bar | FROZEN | Task D4 |
 | DR-023 | Type is Public Sans (text) + Atkinson Hyperlegible Mono (line ids only) | FIXED (2026-10-31) | owner approved |
 | DR-024 | Direction "Cited": citation token, verdict by shape + word + colour, lens blue accent | FIXED (2026-10-31) | owner approved |
-| DR-026 | Product analytics with PostHog (supersedes DR-008's "no third-party tracking" line) | FIXED (2026-11-05) | owner decision, PostHog spec |
+| DR-027 | Product analytics with PostHog (supersedes DR-008's "no third-party tracking" line) | FIXED (2026-11-05) | owner decision, PostHog spec |
 
 > Audit note (run 3): run 2 marked every DR FROZEN without spike evidence and deleted the option analyses. They
 > were restored from commit 83773fe and re-scored below with the S1 to S5 evidence.
@@ -479,7 +479,7 @@ refuse `*.vercel.app` addresses, and one owned address is easier to trust and re
 - Session cookies are host-only, so sessions do not carry over from the old address: signed-in users sign in once
   more (their data is the same account), and guest sessions started there end.
 
-## DR-026: Product analytics with PostHog (FIXED, 2026-11-05, owner decision)
+## DR-027: Product analytics with PostHog (FIXED, 2026-11-05, owner decision)
 **Context.** Launch day brought 176 visitors and 1 resume upload, and the funnel had to be rebuilt from server logs by
 IP. Nothing measures the north star (Weekly Activated Seekers) or what blocks activation. Saumya decided to add
 product analytics to improve JobLens from evidence. He dropped the "no third-party analytics" promise and kept every

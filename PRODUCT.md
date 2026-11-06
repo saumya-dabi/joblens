@@ -36,7 +36,7 @@ evidence-backed fit, freshness and competition, so the user applies early to rol
 
 Success: a first-time visitor sees a ranked, explained feed in under 60 seconds without an account; later, the
 conversion from guest upload to a saved job, and the share of saves coming from the top 10 (tracked by app counters
-and PostHog product analytics, DR-026).
+and PostHog product analytics, DR-027).
 
 Jobs to be done (PRD 3): one list across every board; know in 10 seconds whether I'm a credible applicant and why;
 see new roles first; merge my alert emails; track applications without a spreadsheet; paste any link and get the same

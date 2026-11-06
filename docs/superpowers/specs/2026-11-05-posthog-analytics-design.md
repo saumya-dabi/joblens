@@ -293,7 +293,7 @@ Automatic: `$pageview`, `$pageleave` (with scroll depth = read depth), clicks (h
     improve JobLens; never resume text, job descriptions, notes, email or name; the IP is used once to look up the
     country/city and then discarded; guest usage can't be traced back to you once your 24 hours end; "Delete my data"
     also removes a signed-in account's usage events from PostHog (processed within about a week).
-  - `docs/DECISIONS.md` gets DR-026 (supersedes DR-008's "no third-party tracking" line); `PRODUCT.md` success line
+  - `docs/DECISIONS.md` gets DR-027 (supersedes DR-008's "no third-party tracking" line); `PRODUCT.md` success line
     updated; the pinned-copy test in `tests/test_redesign_shell.py` updated.
 - Scope of sending (builder-check, lower priority, my call): the client is created only inside the web app
   (`create_app` lifespan). The CLI, ingest/embed/purge timers, evals, scorecard and scripts never send, even though

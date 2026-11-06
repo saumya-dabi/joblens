@@ -204,7 +204,7 @@ def test_landing_is_the_cited_hero_with_an_annotated_fictional_specimen(client):
 
 def test_landing_privacy_line_says_only_what_the_privacy_page_says(client):
     """RD17: the trial counters keep the client IP for 7 days, so the landing may not claim the counts carry no personal
-    data; the promise line restates what /privacy says (no ad pixels; never sold or shared). DR-026 dropped the "no
+    data; the promise line restates what /privacy says (no ad pixels; never sold or shared). DR-027 dropped the "no
     third-party analytics" promise: /privacy names PostHog in its own Product analytics section instead."""
     promises = _section(client.get("/").text, 'aria-labelledby="priv-h"')
     assert "carry no personal data" not in promises

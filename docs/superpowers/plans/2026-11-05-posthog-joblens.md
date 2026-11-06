@@ -286,20 +286,20 @@ Events and properties are exactly as in spec §6.1 ("Activation", "Intent", and 
 
 ### Task B7: Privacy copy and decisions
 
-**Files (modify):** `joblens/web/templates/landing.html:178`, `joblens/web/templates/privacy.html`, `docs/DECISIONS.md` (append DR-026), `PRODUCT.md:36-39,95-97`, `tests/test_redesign_shell.py::test_landing_privacy_line_says_only_what_the_privacy_page_says`.
+**Files (modify):** `joblens/web/templates/landing.html:178`, `joblens/web/templates/privacy.html`, `docs/DECISIONS.md` (append DR-027), `PRODUCT.md:36-39,95-97`, `tests/test_redesign_shell.py::test_landing_privacy_line_says_only_what_the_privacy_page_says`.
 
 Copy (exact):
 - **Landing promise:** `<strong>No ads, no resale</strong> <span>No ad pixels, and your data is never sold or shared.</span>`
 - **/privacy "What we never do":** `<li>Use ad pixels.</li>` replaces the third-party analytics line. Set "Last updated" to 5 November 2026.
 - **/privacy**, new `<h2 id="analytics">Product analytics</h2>` placed before "What we never do":
   > To improve JobLens we record which pages and features are used (for example: a resume was uploaded, a deep check ran, a job was saved) and send these usage events to PostHog, in the United States. They never include your resume text, job descriptions, notes, email or name. Your IP address is used once to look up your country and city, then discarded. As a guest you are counted under a random code tied to your session, which can't be traced back to you once your 24 hours end. If you sign in, Delete my data also removes your account's usage events from PostHog; PostHog processes that within about a week.
-- **DR-026** "Product analytics with PostHog (FIXED, 2026-11-05, owner decision)". It summarises spec sections 2, 5.1 and 6 and states that it supersedes DR-008's "no third-party tracking" line.
+- **DR-027** "Product analytics with PostHog (FIXED, 2026-11-05, owner decision)". It summarises spec sections 2, 5.1 and 6 and states that it supersedes DR-008's "no third-party tracking" line.
 
 - [ ] **Step 1:** Update the pinned test to the new strings (red).
 - [ ] **Step 2:** Run it. Expected: FAIL.
 - [ ] **Step 3:** Edit the copy and the docs.
 - [ ] **Step 4:** Run `tests/test_redesign_shell.py tests/test_web_pages.py`. Expected: PASS.
-- [ ] **Step 5: Commit** `posthog B7: privacy copy names PostHog (DR-026)`.
+- [ ] **Step 5: Commit** `posthog B7: privacy copy names PostHog (DR-027)`.
 
 ### Task B8: Integrate, deploy, verify live
 

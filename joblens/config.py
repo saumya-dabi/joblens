@@ -58,7 +58,7 @@ class Settings(BaseSettings):
     # Cutover maintenance mode: writes (POST/PUT/PATCH/DELETE) and sign-in get 503 + Retry-After, browsing works
     # (joblens.auth.security).
     read_only: bool = Field(default=False, validation_alias="JOBLENS_READ_ONLY")
-    # Product analytics (joblens/analytics, DR-026). The project token is public by design (it can only send events).
+    # Product analytics (joblens/analytics, DR-027). The project token is public by design (it can only send events).
     # No token, or JOBLENS_ANALYTICS=0, = nothing is ever sent. Only the web app's lifespan creates the client.
     posthog_token: str | None = Field(default=None, validation_alias="JOBLENS_POSTHOG_TOKEN")
     posthog_host: str = Field(default="https://us.i.posthog.com", validation_alias="JOBLENS_POSTHOG_HOST")
