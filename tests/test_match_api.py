@@ -175,7 +175,7 @@ def test_rerank_uses_the_filtered_feed(app_env, monkeypatch):
 
     seen: dict = {}
 
-    def fake_start(open_conn, profile_id, *, rank_fn, client):
+    def fake_start(open_conn, profile_id, *, rank_fn, client, **_kw):
         conn, close = open_conn()
         try:
             row = store.get_rerank_inputs(conn, profile_id)

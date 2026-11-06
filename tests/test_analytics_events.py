@@ -14,6 +14,7 @@ import pytest
 
 from joblens.match import rerank_jobs
 from joblens.match.jdfit import report as fit_report
+from joblens.profile import api as profile_api
 from joblens.trial import record_guest_trial
 from tests.test_jdfit_report import JD, FakeTailorGemini
 from tests.test_rerank_flow import RESUME, FakeGemini
@@ -66,9 +67,15 @@ def test_demo_started_carries_the_visitor_id(ph_events, env):
     assert p["$process_person_profile"] is False
 
 
-def test_upload_events(ph_events, env):
+def test_upload_events(ph_events, env, monkeypatch):
     make_client, _ = env
     client, _, _ = make_client(FakeGemini())
+    # POST /start calls profile_api.get_llm_client directly (not through Depends), so the dependency override does not
+    # reach it: without this the no-JS upload builds the real chain, which has no keys in the gate env (all_cooling ->
+    # 'models_cooling') but does when ~/.hermes/.env is readable. Route it to the same fake as /api/profile.
+    fake_client = client.app.dependency_overrides[profile_api.get_llm_client]
+    # patched after the app captured its Depends target, so the /api/profile override (keyed by the original) holds
+    monkeypatch.setattr(profile_api, "get_llm_client", lambda request=None: fake_client())
     r = client.post("/api/profile", files=txt(), data={"use_llm": "0"})
     assert r.status_code == 201
     p = one(ph_events, "resume_uploaded")["properties"]
