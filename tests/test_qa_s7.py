@@ -197,5 +197,6 @@ def test_demo_banner_is_not_on_the_landing_page(plain):  # noqa: F811
 
 
 def test_start_and_empty_states_offer_the_sample_resume(plain):  # noqa: F811
-    for path in ("/start", "/saved", "/tracker"):
+    # activation R4: /saved and /tracker without a session ask to sign in (tests/test_activation_save.py)
+    for path in ("/start",):
         assert 'href="/demo"' in plain.get(path).text, path
