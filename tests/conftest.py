@@ -1,3 +1,5 @@
+import os
+
 import pytest
 from fastapi.testclient import TestClient
 
@@ -9,6 +11,7 @@ from joblens.config import Settings, get_settings
 PRODUCTION_ENV_FILE = Settings.model_config.get("env_file")
 Settings.model_config["env_file"] = None
 
+from joblens.llm import KEY_ENV  # noqa: E402
 from joblens.main import create_app  # noqa: E402  (after the .env switch above)
 
 # Real credentials a developer shell may export. No test may see them: once sync runs whenever they are present,
@@ -33,6 +36,11 @@ def _isolate_env(monkeypatch, tmp_path):
     files out, and point JOBLENS_DB_PATH at a per-test DB (tests override it with their own setenv / Settings arg)."""
     for name in ISOLATED_ENV:
         monkeypatch.delenv(name, raising=False)
+    # No real AI key in any test (tests/test_no_real_ai_keys.py): routes that build the real client directly would
+    # otherwise call the provider with the shell's keys, or with ~/.hermes/.env's (load_keys' fallback file).
+    for name in KEY_ENV.values():
+        monkeypatch.delenv(name, raising=False)
+    monkeypatch.setenv("JOBLENS_SECRETS_FILE", os.devnull)
     monkeypatch.setitem(Settings.model_config, "env_file", None)
     monkeypatch.setenv("JOBLENS_DB_PATH", str(tmp_path / "joblens.db"))
     get_settings.cache_clear()
