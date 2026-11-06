@@ -569,3 +569,25 @@ refreshes favicons on its own schedule (days to weeks); requesting indexing of t
 Evidence: tests `tests/test_search_favicon.py`, `tests/test_feed_one_list.py`,
 `tests/test_feed_userjobs.py::test_brought_in_jobs_live_in_the_ranked_list_at_their_score`.
 
+## DR-029: Gmail connect off; job alerts arrive by forwarding instead (2026-11-06, owner decision)
+**Context.** "Connect Gmail alerts" asked Google for `gmail.readonly`. Google classes every Gmail read scope as
+RESTRICTED: until the app passes Google's review plus a paid, yearly third-party security assessment (CASA, about
+$675-$855 a year at TAC Security's November 2026 list prices, 3-8 weeks), every visitor who tries it sees "Google
+hasn't verified this app", and the project may serve 100 users in its whole lifetime (the cap never resets). Google
+also approves Gmail scopes only for listed use cases, so approval was not certain. Plain Google sign-in asks only for
+`openid email profile` and shows no warning. On 2026-11-06 one account (the owner's) held a Gmail grant.
+
+**Options.** A: verify (review + CASA every year) and keep one-click connect. B: give each user a private forwarding
+address on JobLens's own domain and one Gmail filter; JobLens reads only the alerts the user forwards and never asks
+Google for Gmail access.
+
+**Decision: B** (Saumya: "Go for the option B then").
+- `JOBLENS_GMAIL_CONNECT` (default off; blank = off): while off, `/api/auth/providers` reports `gmail: false`,
+  `/auth/login/google?gmail=1` is the "coming soon" page and never reaches Google, and the /connect card announces the
+  forwarding address instead of asking anyone to sign in for Gmail. The sign-in dialog, landing promise and account
+  page stop promising Gmail sync. Plain Google sign-in is unchanged.
+- A grant stored before the switch keeps its Sync button and Disconnect (no consent screen is involved); Delete my
+  data still revokes it with Google. Turning the flag on restores the old flow (rollback path; the auth suite keeps
+  testing it with the flag on).
+- The forwarding inbox (receiving mail on a joblens.club subdomain, per-user addresses, Gmail's forwarding
+  confirmation, parsing with `joblens/alerts/parse.py`) is a separate build with its own spec.

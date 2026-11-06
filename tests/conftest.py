@@ -34,6 +34,8 @@ ISOLATED_ENV = (
     "JOBLENS_POSTHOG_PROJECT_ID",
     "JOBLENS_INTERNAL_IPS",
     "JOBLENS_INTERNAL_EMAILS",
+    # DR-029: Gmail connect (restricted scope) stays off unless a test turns it on.
+    "JOBLENS_GMAIL_CONNECT",
     *(f"JOBLENS_{p}_CLIENT_{part}" for p in ("GOOGLE", "GITHUB", "LINKEDIN") for part in ("ID", "SECRET")),
 )
 

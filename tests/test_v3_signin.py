@@ -154,7 +154,7 @@ def test_dialog_lists_every_provider_with_next(tmp_path):
         "What you did as a guest moves into your account.",
         "We get your name and email. Never a password, never your inbox.",
         "One click deletes everything.",
-        "Gmail job-alert sync is separate and optional",
+        "Adding your job-alert emails is separate and optional",
     ):
         assert line in text, line
     assert 'aria-label="Close"' in dlg and '<form method="dialog"' in dlg
@@ -351,9 +351,9 @@ def test_connect_card_is_gmail_job_alerts(guest, tmp_path):
     )[0]
     assert re.search(r'<h2 class="h3"[^>]*>Gmail job alerts</h2>', card)
     assert "/auth/login/" not in card  # the popup lists the providers
-    (attrs,) = [a for a, t in _links(card) if t == "Sign in"]
-    assert "data-signin" in attrs and 'href="/signin?next=/connect"' in attrs
-    assert "Gmail alert sync needs a Google sign-in" in _text(card)
+    # DR-029: Gmail connect is off by default, so the card asks no one to sign in for Gmail (the top bar still
+    # offers Sign in); tests/test_gmail_connect_off.py pins the card with the flag on.
+    assert "data-signin" not in card and "Coming soon:" in _text(card)
     assert 'id="gmail-sync"' in card and 'id="providers"' in card  # the signed-in controls stay wired
     with _client(tmp_path / "in") as c:
         sign_in_as(c)

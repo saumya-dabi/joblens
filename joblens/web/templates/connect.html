@@ -9,7 +9,7 @@
     <h1 class="display" id="connect-h">Bring every alert into one ranked list.</h1>
     <p class="lede">Some boards don't allow anyone to pull their jobs from a server. Their listings can still reach your feed from your side: the alerts they already email you, the pages you already browse, or a link you paste. Jobs you bring in are private to you, scored like every other job, and marked in your feed.</p>
     <ul class="connect-jump" aria-label="Ways to bring jobs in">
-      <li><a href="#signin">Gmail alerts, read-only</a></li>
+      <li><a href="#signin">{% if settings.gmail_connect %}Gmail alerts, read-only{% else %}Gmail alerts{% endif %}</a></li>
       <li><a href="#extension">Browser extension</a></li>
       <li><a href="#paste">Paste a job link</a></li>
       <li><a href="#alerts">Import an alert email</a></li>
@@ -26,6 +26,7 @@
     <li class="connect-row" id="signin">
       <div class="connect-name">{{ icon("mail", cls="icon-lg") }}<h2 class="h3">Gmail job alerts</h2><span class="status-pill" data-pill="auth" hidden></span></div>
       <div class="connect-body">
+        {%- if settings.gmail_connect %}
         <p><strong>What it does:</strong> read-only access, limited to the job-alert emails LinkedIn, Naukri, Indeed, Glassdoor, Wellfound and Instahyre already send you. It can't send, delete or change mail; disconnecting or deleting your data removes the tokens immediately.</p>
         <p><strong>What JobLens stores:</strong> JobLens keeps the email and name your provider shares (and an encrypted read-only token if you connect Gmail alerts).</p>
         <div class="connect-tool">
@@ -41,6 +42,20 @@
           </div>
           <div class="connect-result" id="gmail-result" role="status" aria-live="polite"></div>
         </div>
+        {%- else %}
+        {#- DR-029: nothing on this card asks Google for Gmail access (gmail.readonly shows Google's unverified-app
+            screen). The forwarding address replaces it; a grant stored before the switch keeps its Sync button. #}
+        <p><strong>Coming soon:</strong> your own JobLens forwarding address. One Gmail filter sends the job alerts LinkedIn, Naukri, Indeed and others already email you to it, and those jobs land in your feed. JobLens never opens your inbox.</p>
+        <p><strong>What JobLens keeps:</strong> only the jobs in each alert (title, company, place and link), never the email itself. Until then, <a href="#alerts">import an alert email</a> by hand.</p>
+        <div class="connect-tool">
+          <ul class="provider-list" id="providers" aria-label="Gmail alerts"></ul>
+          <p class="hint" id="signin-status" role="status" aria-live="polite"></p>
+          <div id="gmail-box" hidden>
+            <div class="connect-actions"><button class="btn btn-primary" type="button" id="gmail-sync">Sync Gmail alerts</button></div>
+          </div>
+          <div class="connect-result" id="gmail-result" role="status" aria-live="polite"></div>
+        </div>
+        {%- endif %}
       </div>
     </li>
     <li class="connect-row" id="extension">
@@ -112,6 +127,9 @@
 
   <section class="my-jobs-section" aria-labelledby="my-jobs-h" id="your-jobs">
     <h2 class="h2" id="my-jobs-h">Your jobs</h2>
+    {%- if not signed_in and not settings.gmail_connect %}
+    <p class="hint">Saves, tracker, your jobs and uploaded resumes move into your account at sign-in. The demo resume does not.</p>
+    {%- endif %}
     <p class="hint">Jobs you brought in, newest first. They also appear in {% if connect_profile_id %}<a href="/p/{{ connect_profile_id }}/feed">your ranked feed</a>{% else %}your ranked feed once you <a href="/start">upload a resume</a>{% endif %}, with a badge.</p>
     <ul class="my-jobs" id="my-jobs">
       {% for j in my_jobs %}

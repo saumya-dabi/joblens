@@ -89,7 +89,9 @@ def test_linkedin_sign_in_shows_iff_configured(tmp_path, configured):
 
 
 def test_connect_storage_copy_credits_joblens_not_the_provider(tmp_path):
-    main = _connect(tmp_path, **ALL)
+    main = _connect(
+        tmp_path, **ALL, JOBLENS_GMAIL_CONNECT="1"
+    )  # the Gmail card exists only with the flag (DR-029)
     assert (
         "JobLens keeps the email and name your provider shares (and an encrypted read-only token if you connect "
         "Gmail alerts)." in main

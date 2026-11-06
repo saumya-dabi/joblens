@@ -276,7 +276,7 @@ def providers(request: Request) -> dict[str, Any]:
                 "id": p.id,
                 "name": p.name,
                 "enabled": enabled,
-                "gmail": p.id == "google" and enabled and can_store,
+                "gmail": p.id == "google" and enabled and can_store and settings.gmail_connect,
             }
         )
     uid = store.session_user(conn, request.cookies.get(COOKIE))
@@ -304,7 +304,10 @@ def login(
         return _coming_soon(request, f"Sign in with {p.name}")
     linking = _truthy(link)
     want_gmail = _truthy(gmail) and not linking  # link mode never asks for Gmail (RA4-X): it is its own grant
-    if want_gmail and (p.id != "google" or not tokens.grant_storage_available(settings)):
+    # DR-029: never ask Google for gmail.readonly while Gmail connect is off (the unverified-app screen).
+    if want_gmail and (
+        p.id != "google" or not tokens.grant_storage_available(settings) or not settings.gmail_connect
+    ):
         return _coming_soon(request, "Gmail job-alert sync")
     link_uid: int | None = None
     if linking:  # link mode (DR-021): only a signed-in user can add a sign-in method

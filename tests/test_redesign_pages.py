@@ -174,14 +174,14 @@ def test_tracker_has_five_columns_no_tabs_and_announces_moves(env):  # noqa: F81
 
 def test_connect_opens_with_the_paper_band_and_ink_strip(plain):  # noqa: F811
     """v2 contract (DESIGN.md Persuade rules, RA-25): the top band is paper with one big sentence-case headline and an
-    ink strip carrying the password promise; below it Gmail read-only sync, the extension, paste-a-link, sign-in."""
+    ink strip carrying the password promise; below it Gmail alerts, the extension, paste-a-link, alert import."""
     main = _main(plain.get("/connect").text)
     band = main.split('<section class="connect-band"', 1)[1].split("</section>", 1)[0]
     assert '<h1 class="display" id="connect-h">Bring every alert into one ranked list.</h1>' in band
     ink = band.split('<div class="connect-ink">', 1)[1]
     assert "JobLens never asks for a platform password" in ink
     assert main.count("<h1") == 1 and 'id="connect"' in main and 'id="providers"' in main
-    for anchor in ('id="signin"', 'id="extension"', 'id="paste"', "read-only"):
+    for anchor in ('id="signin"', 'id="extension"', 'id="paste"', 'id="alerts"'):
         assert anchor in main, anchor
 
 

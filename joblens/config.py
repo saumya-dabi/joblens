@@ -44,6 +44,10 @@ class Settings(BaseSettings):
         default=None, validation_alias="JOBLENS_LINKEDIN_CLIENT_SECRET"
     )
     secret_key: SecretStr | None = Field(default=None, validation_alias="JOBLENS_SECRET_KEY")
+    # Gmail connect asks Google for gmail.readonly, a RESTRICTED scope: until Google verifies JobLens (paid CASA
+    # assessment) every visitor sees the "unverified app" screen and the project is capped at 100 users for life.
+    # Off unless set (DR-029); a grant stored before the switch keeps syncing. Unset or blank = off.
+    gmail_connect: bool = Field(default=False, validation_alias="JOBLENS_GMAIL_CONNECT")
     # Plan A durable copy in Supabase (joblens/supa). All optional: without them sync stays off and nothing else
     # changes. SUPABASE_DB_URL keeps the dashboard's literal [YOUR-PASSWORD]; see joblens.supa.config.
     supabase_db_url: SecretStr | None = Field(default=None, validation_alias="SUPABASE_DB_URL")
@@ -89,7 +93,7 @@ class Settings(BaseSettings):
     def _blank_is_on(cls, v):
         return True if v is None or (isinstance(v, str) and not v.strip()) else v
 
-    @field_validator("read_only", "require_secret", "supa_restore", mode="before")
+    @field_validator("read_only", "require_secret", "supa_restore", "gmail_connect", mode="before")
     @classmethod
     def _blank_is_off(cls, v):
         # `JOBLENS_READ_ONLY=` (blank) in an .env means off, like a blank origin key, rather than a startup error.

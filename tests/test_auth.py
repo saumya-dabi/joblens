@@ -136,9 +136,13 @@ def _revoke_handler(fake: FakeProviders):
     return handler
 
 
-def make_env(monkeypatch, providers=("google", "github", "linkedin"), secret: bool = True) -> None:
+def make_env(
+    monkeypatch, providers=("google", "github", "linkedin"), secret: bool = True, gmail_connect: bool = True
+) -> None:
     for name in ENV_NAMES:
         monkeypatch.setenv(name, "")
+    # DR-029: Gmail connect is off by default in the app; the auth suite turns it on to keep testing that flow.
+    monkeypatch.setenv("JOBLENS_GMAIL_CONNECT", "1" if gmail_connect else "")
     for p in providers:
         monkeypatch.setenv(f"JOBLENS_{p.upper()}_CLIENT_ID", f"fake-{p}-client-id")
         monkeypatch.setenv(f"JOBLENS_{p.upper()}_CLIENT_SECRET", f"fake-{p}-client-secret")
