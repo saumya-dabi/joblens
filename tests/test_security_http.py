@@ -186,6 +186,11 @@ def test_rate_limiter_window_slides():
         ("POST", "/api/feed/12/rerank", "deep_check"),
         ("POST", "/p/12/deep-check", "deep_check"),
         ("POST", "/api/alerts/import", "alerts"),
+        ("POST", "/api/alerts/inbox", "alerts_inbox"),
+        ("DELETE", "/api/alerts/inbox", "alerts_inbox"),
+        ("POST", "/api/alerts/inbox/confirmed", "alerts_inbox"),
+        ("GET", "/api/alerts/inbox", None),
+        ("POST", "/api/alerts/inbox/other", None),
         ("GET", "/p/12/deep-check", None),
         ("GET", "/api/profile/1", None),
     ],
@@ -193,6 +198,12 @@ def test_rate_limiter_window_slides():
 def test_rate_limit_routes(method, path, name):
     lim = security.match_limit(method, path)
     assert (lim.name if lim else None) == name
+
+
+def test_alerts_inbox_limit_is_30_an_hour():
+    """DR-030: Turn on / Turn off / I've confirmed it; a DELETE -> POST loop would mint a new address each time."""
+    lim = security.match_limit("POST", "/api/alerts/inbox")
+    assert lim is not None and (lim.max_hits, lim.window_s) == (30, 3600.0)
 
 
 # ------------------------------------------------------------------------------------------------ client IP

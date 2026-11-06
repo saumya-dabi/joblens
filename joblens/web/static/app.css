@@ -1651,4 +1651,4 @@ html:has(.fbar.is-sheet) { overflow: hidden; }
 .inbox-code-line code { font-size: 1.125rem; font-variant-numeric: tabular-nums; }
 .inbox-status { color: var(--ink); font-weight: 600; }
 /* the signed-out card ends at its hint line (the stored-grant tool box below it stays hidden) */
-#signin .connect-tool > p:last-child { margin-bottom: 0; }
+#signin .connect-tool.inbox-signin > p:last-child { margin-bottom: 0; }

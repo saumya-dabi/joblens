@@ -68,6 +68,12 @@ def status_line(box: inbox_store.Inbox) -> str:
     return f"Last alert received {view.age_label(box.last_mail_at)}: {jobs}, {int(box.last_new or 0)} new"
 
 
+def safe_pending_url(conn: sqlite3.Connection, settings: Settings, box: inbox_store.Inbox) -> str | None:
+    """Google's confirmation link while a code is pending, only as an https:// URL (else None: no link shown)."""
+    url = inbox_store.pending_url(conn, settings, box.id) if box.pending_code else None
+    return url if url and url.startswith("https://") else None
+
+
 def inbox_view(conn: sqlite3.Connection, settings: Settings, box: inbox_store.Inbox) -> dict[str, Any]:
     """The owner's view of their live inbox: the JSON of every route and the /connect card's first paint."""
     return {
@@ -76,7 +82,7 @@ def inbox_view(conn: sqlite3.Connection, settings: Settings, box: inbox_store.In
         "status_line": status_line(box),
         "pending_code": box.pending_code,
         "pending_from": box.pending_from,
-        "pending_url": inbox_store.pending_url(conn, settings, box.id) if box.pending_code else None,
+        "pending_url": safe_pending_url(conn, settings, box),
         "confirmed_from": box.confirmed_from,
         "last_mail_at": box.last_mail_at,
         "last_platform": box.last_platform,
@@ -176,7 +182,8 @@ async def confirmed(request: Request) -> JSONResponse:
             409, "changed", "Gmail sent a newer forwarding request. Check the code and address again."
         )
     box = inbox_store.active_for_user(conn, uid)
-    assert box is not None
+    if box is None:  # turned off between the confirm and this read
+        return _err(404, "no_inbox", "No forwarding address is on.", was_on=was_on(conn, uid))
     log.info("alerts inbox confirmed", extra={"inbox_id": box.id, "user_id": uid})
     _track(request, "alerts_inbox_confirmed")
     return JSONResponse(inbox_view(conn, request.app.state.settings, box))

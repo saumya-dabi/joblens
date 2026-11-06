@@ -48,7 +48,7 @@
       <li>{{ icon("link") }} <span>Jobs you brought in ({{ counts.user_jobs or 0 }}) from job alerts, the extension and pasted links, including {{ counts.private_jobs or 0 }} private job{{ "s" if (counts.private_jobs or 0) != 1 else "" }} only you can see</span></li>
       <li>{{ icon("puzzle") }} <span>Paired browsers ({{ counts.paired_browsers or 0 }}): the extension loses access</span></li>
       {%- if counts.alert_inboxes %}
-      <li>{{ icon("mail") }} <span>Your alert forwarding address ({{ counts.alert_inboxes }}): mail sent to it is deleted unread from then on</span></li>
+      <li>{{ icon("mail") }} <span>Your alert forwarding address: mail sent to it is deleted unread from then on</span></li>
       {%- endif %}
       <li>{{ icon("lens") }} <span>Fit reports, with any job descriptions you pasted, and cached AI reads and deep-check results made from your resume</span></li>
       {% if counts.signed_in %}

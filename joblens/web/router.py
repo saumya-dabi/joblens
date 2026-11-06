@@ -599,11 +599,14 @@ def _inbox_live(request: Request, uid: int | None) -> bool:
 
 
 def _alert_inbox_count(request: Request, uid: int | None) -> int:
-    """DR-030: the forwarding addresses (live and turned off) Delete my data removes; never the addresses."""
+    """DR-030: the live forwarding address (0 or 1) the delete page names; never the address. Delete my data still
+    removes every row, turned-off ones included (the result page counts those)."""
     if uid is None:
         return 0
     return int(
-        _db(request).execute("SELECT COUNT(*) FROM alert_inboxes WHERE user_id = ?", (uid,)).fetchone()[0]
+        _db(request)
+        .execute("SELECT COUNT(*) FROM alert_inboxes WHERE user_id = ? AND disabled_at IS NULL", (uid,))
+        .fetchone()[0]
     )
 
 

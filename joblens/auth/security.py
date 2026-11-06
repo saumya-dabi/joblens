@@ -113,6 +113,14 @@ LIMITS: tuple[Limit, ...] = (
     ),
     # Pasted alert emails: parsing only, but each can add up to a few hundred jobs.
     Limit("alerts", frozenset({"POST"}), re.compile(r"^/api/alerts/import$"), 60, 3600.0),
+    # The alert forwarding address (DR-030): each Turn off -> Turn on mints a new address row.
+    Limit(
+        "alerts_inbox",
+        frozenset({"POST", "DELETE"}),
+        re.compile(r"^/api/alerts/inbox(/confirmed)?$"),
+        30,
+        3600.0,
+    ),
     # The same-origin UX beacon (joblens.analytics.beacon): cheap, but each hit is a PostHog event.
     Limit("ux", frozenset({"POST"}), re.compile(r"^/api/ux$"), 120, 3600.0),
 )

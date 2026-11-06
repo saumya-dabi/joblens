@@ -189,6 +189,39 @@ def test_confirmed_takes_the_mailbox_the_card_showed(tmp_path):
         assert d["confirmed_from"] == "mallory.fictional@gmail.com"
 
 
+def test_confirmed_when_the_inbox_vanished_meanwhile_is_a_404(tmp_path, monkeypatch):
+    """A Turn off that lands between the confirm and the re-read: 404 no_inbox, never a 500 (or an assert)."""
+    from joblens.alerts import inbox_api
+
+    real = inbox.confirm
+
+    def confirm_then_turned_off(conn, user_id, expected_from=None):
+        ok = real(conn, user_id, expected_from=expected_from)
+        inbox.disable(conn, user_id)
+        return ok
+
+    monkeypatch.setattr(inbox_api.inbox_store, "confirm", confirm_then_turned_off)
+    with _client(tmp_path) as c:
+        uid = sign_in_as(c)
+        _pending(c, _live(c, uid))
+        r = c.post("/api/alerts/inbox/confirmed", json={"pending_from": FROM})
+        assert r.status_code == 404 and r.json()["error"] == "no_inbox"
+
+
+def test_pending_url_must_be_https(tmp_path):
+    """The confirmation link reaches the JSON and the card only as an https:// URL (inbound stores only those)."""
+    with _client(tmp_path) as c:
+        uid = sign_in_as(c)
+        box = _live(c, uid)
+        for bad in ("javascript:alert(1)", "http://mail-settings.google.com/mail/vf-fictional-123"):
+            inbox.record_pending(c.app.state.db, box.id, CODE, bad, FROM, c.app.state.settings)
+            d = c.get("/api/alerts/inbox").json()
+            assert d["status"] == "pending" and d["pending_url"] is None, bad
+            card = _card(_main(c.get("/connect").text))
+            assert "Open Google's confirmation page" not in card and bad not in card, bad
+            assert re.search(r'<p [^>]*id="inbox-link-line"[^>]*hidden', card), bad
+
+
 def test_confirmed_needs_the_pending_from_it_showed(tmp_path):
     with _client(tmp_path) as c:
         uid = sign_in_as(c)
@@ -330,6 +363,26 @@ def test_pending_card_shows_code_mailbox_and_link(tmp_path):
         card,
     )
     assert re.search(r'id="inbox"[^>]*data-status="pending"', card)
+    # anti-hijack: anyone who knows the address can make Gmail send a code; the owner confirms only their own
+    assert "Not your Gmail address? Don't confirm it; turn the address off below instead." in text
+
+
+TURN_OFF = (
+    "Turn off this address? Mail sent to it is deleted unread from then on, so remove the Gmail filter too. Turning"
+    " it on again gives you a new address. The jobs already in your feed stay."
+)
+
+
+def test_turn_off_asks_first(tmp_path):
+    with _client(tmp_path) as c:
+        uid = sign_in_as(c)
+        _live(c, uid)
+        card = _card(_main(c.get("/connect").text))
+    confirm = re.search(r'<div [^>]*id="inbox-off-confirm"[^>]*hidden>(.*?)</div>\s*</div>', card, re.S)
+    assert confirm, card
+    assert TURN_OFF in _text(confirm.group(1))
+    assert re.search(r'<button [^>]*id="inbox-off-yes"[^>]*>Turn off the address</button>', card)
+    assert re.search(r'<button [^>]*id="inbox-off-no"[^>]*>Keep it</button>', card)
 
 
 def test_receiving_card_shows_the_last_alert(tmp_path):
@@ -392,11 +445,27 @@ def test_delete_counts_the_address(tmp_path):
     with _client(tmp_path) as c:
         uid = sign_in_as(c)
         _live(c, uid)
+        line = "Your alert forwarding address: mail sent to it is deleted unread from then on"
         page = _text(c.get("/delete").text)
-        assert "Your alert forwarding address (1)" in page
+        assert line in page and "Your alert forwarding address (" not in page
+        # a turned-off address and the live one: still the one live address on the confirm page
+        inbox.disable(c.app.state.db, uid)
+        _live(c, uid)
+        page = _text(c.get("/delete").text)
+        assert line in page and "Your alert forwarding address (" not in page
         done = _text(c.post("/delete").text)
-        assert "Your data is deleted" in done and "Your alert forwarding address 1" in done
+        # the result page counts every row Delete my data removed (turned-off ones too)
+        assert "Your data is deleted" in done and "Your alert forwarding address 2" in done
         assert c.app.state.db.execute("SELECT COUNT(*) FROM alert_inboxes").fetchone()[0] == 0
+
+
+def test_delete_page_omits_a_turned_off_address(tmp_path):
+    with _client(tmp_path) as c:
+        uid = sign_in_as(c)
+        _live(c, uid)
+        inbox.disable(c.app.state.db, uid)
+        page = _text(c.get("/delete").text)
+    assert "alert forwarding address" not in page
 
 
 def test_the_address_shows_on_its_owners_connect_page_only(tmp_path):
@@ -454,6 +523,30 @@ def test_card_ends_at_its_last_visible_line(tmp_path, chrome, who):  # noqa: F81
               return Math.round(body.getBoundingClientRect().bottom - last); })()"""
         )
         assert gap <= 1, (who, w, gap)
+
+
+def test_card_end_margin_rule_is_scoped_to_the_inbox_card(tmp_path, chrome):  # noqa: F811
+    """The signed-out inbox card's last-hint margin rule names that card's own tool box; the old Gmail-connect card
+    (JOBLENS_GMAIL_CONNECT) keeps its own margins."""
+    from tests.test_redesign_feed_cards import STATIC_DIR, page_file, show
+
+    css = re.sub(r"/\*.*?\*/", "", (STATIC_DIR / "app.css").read_text(), flags=re.S)
+    rules = [sel.strip() for sel in re.findall(r"([^{}]*p:last-child[^{}]*)\{", css)]
+    signin = [s for s in rules if "#signin" in s]
+    assert signin and all(".inbox-signin" in s for s in signin), signin
+    with _client(tmp_path) as c:
+        card = _card(_main(c.get("/connect").text))
+    assert re.search(
+        r'<div class="connect-tool inbox-signin">\s*<div class="connect-actions"><a [^>]*data-signin', card
+    )
+    with _client(tmp_path / "gmail", JOBLENS_GMAIL_CONNECT="1") as c:
+        html = c.get("/connect").text
+    assert "inbox-signin" not in _card(_main(html))
+    show(chrome, page_file(html, tmp_path, "connect-gmail.html"), 1440, 1000, mobile=False)
+    margins = chrome.eval(
+        "[...document.querySelectorAll('#signin .connect-tool > p')].map(p => getComputedStyle(p).marginBottom)"
+    )
+    assert margins and "0px" not in margins, margins
 
 
 @pytest.mark.parametrize("state", ["pending", "receiving"])
