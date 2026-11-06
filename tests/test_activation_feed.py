@@ -179,7 +179,12 @@ def test_start_page_discloses_the_auto_start(act):
     html = act(FakeGemini()).get("/start").text
     help_line = html.split('id="llm-help">', 1)[1].split("</p>", 1)[0]
     assert "The deep check of your top 10 starts when your feed opens." in help_line
+    # final review I1: the guest's spent check is disclosed before the file is picked, and nothing calls it optional
+    assert "Unless you sign in, it uses 1 of your 3 free deep checks today." in help_line
     assert "nothing leaves JobLens" in help_line  # today's meaning stays
+    aside = html.split('id="next-h"', 1)[1].split("</aside>", 1)[0]
+    assert "optional deep check" not in aside
+    assert "the deep check of your top 10 starts by itself (AI step on)" in aside
 
 
 # ------------------------------------------------------------------------------------------------ auto-start
