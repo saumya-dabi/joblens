@@ -7,6 +7,10 @@ amazonses.com, X-SES-RECEIPT), then the headers Gmail auto-forwarding adds (X-Fo
 Received line), then the original message with its From and a (fictional) DKIM-Signature kept. The job alerts come
 from tests/fixtures/alerts/ (linkedin_cards, naukri_jobalert, indeed_alert, non_alert_*).
 
+A genuine Gmail auto-forward carries `spf=pass smtp.mailfrom=<user>+caf_=<local>=alerts.joblens.club@gmail.com` in
+SES's Authentication-Results (the same address as the Return-Path): that SPF pass, not the Return-Path alone, is what
+inbound.py accepts as the forwarding stamp.
+
     PYTHONPATH=$PWD .venv/bin/python tests/fixtures/inbound/make_fixtures.py
 
 The .eml files are committed; the tests read them, not this script. Re-running is deterministic.
@@ -81,10 +85,12 @@ def forwarded(
     (HERE / f"{out}.eml").write_bytes(wrap(top + (extra or []), alert(src)))
 
 
-def auth(dkim: str, dmarc_from: str) -> str:
+def auth(dkim: str, dmarc_from: str, mailbox: str = MAILBOX) -> str:
+    """SES's results for a mail Gmail auto-forwarded from `mailbox`: SPF passes for the +caf_ envelope sender (Gmail's
+    servers send it), plus the original sender's DKIM result as `dkim`."""
     return (
         "spf=pass (spfCheck: domain of gmail.com designates 203.0.113.41 as permitted sender)"
-        f" smtp.mailfrom={_caf(MAILBOX)}; {dkim}; dmarc=pass header.from={dmarc_from};"
+        f" smtp.mailfrom={_caf(mailbox)}; {dkim}; dmarc=pass header.from={dmarc_from};"
     )
 
 
@@ -113,7 +119,7 @@ forwarded(
     "linkedin_other_mailbox",
     "linkedin_cards",
     "linkedin.com",
-    auth("dkim=pass header.i=@linkedin.com", "linkedin.com"),
+    auth("dkim=pass header.i=@linkedin.com", "linkedin.com", mailbox=OTHER_MAILBOX),
     mailbox=OTHER_MAILBOX,
 )
 

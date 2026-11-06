@@ -10,7 +10,7 @@ to `process_message(conn, settings, raw, recipients, now)`, which never raises a
 Checks, in order (the first that fails names the reason):
   1. too_large           the object is over 2 MB (decided on its length; nothing is parsed)
   2. unknown_recipient   no recipient on JOBLENS_ALERTS_DOMAIN names a live inbox (unknown, malformed or turned off)
-  3. ses_verdict         SES's X-SES-Spam-Verdict or X-SES-Virus-Verdict is FAIL
+  3. ses_verdict         SES's X-SES-Spam-Verdict or X-SES-Virus-Verdict is anything but PASS or GRAY (missing too)
   4. bad_message         not a mail: no single From address, or no text/plain or text/html part to read
   5. Gmail's confirmation (From forwarding-noreply@google.com with SES's DKIM pass for google.com):
        already_confirmed   the inbox already has a confirmed mailbox (a later confirmation never overwrites it)
@@ -18,17 +18,23 @@ Checks, in order (the first that fails names the reason):
      else record_pending (a newer request replaces an older one) -> status "confirmation".
      A mail From forwarding-noreply@google.com without that DKIM pass is `not_an_alert`.
   6. not_confirmed       the inbox has no confirmed mailbox yet: no job mail at all before the first confirmation
-  7. not_confirmed_mailbox  the forwarding stamp is missing or names another mailbox. Stamp = the envelope sender
-                         SES records as the topmost Return-Path, `<user>+caf_=<...>@<domain>` -> `user@domain`, else the
-                         first address of the topmost X-Forwarded-For. Compared with confirmed_from case-insensitively;
-                         Gmail's dots are not normalised (`a.b@gmail.com` != `ab@gmail.com`).
+  7. not_confirmed_mailbox  the forwarding stamp is missing or names another mailbox. Stamp = Gmail's auto-forward
+                         envelope sender `<user>+caf_=<...>@<domain>` -> `user@domain`, taken only from SES's own
+                         Authentication-Results with `spf=pass smtp.mailfrom=<that sender>` and <domain> = the domain
+                         of SES's Return-Path. The envelope sender is the sending server's claim, so without SPF's pass
+                         anyone knowing the address and the Gmail mailbox could replay a signed alert; X-Forwarded-For
+                         is a plain header and is never used. Compared with confirmed_from case-insensitively; Gmail's
+                         dots are not normalised (`a.b@gmail.com` != `ab@gmail.com`).
   8. not_an_alert        SES's Authentication-Results has no DKIM pass for the From domain (or a parent of it), or
                          the From domain is not a known alert sender (parse.platform_for_host). SPF never counts.
+                         SES's header is read raw (no RFC 2047 decoding): it echoes the attacker-chosen envelope
+                         sender, so one with `=?`, a double quote or unbalanced parentheses reads as no pass at all.
   9. over_quota          the inbox already took inbox.DAILY_LIMIT messages today (UTC); one warning per inbox and day
  10. no_jobs             the parser found no job, or jobs of another platform than the signed sender's
 Then one transaction: re-read the inbox (still live, same user, same confirmed mailbox; else unknown_recipient, so a
-"Delete my data" or "Turn off" that lands mid-processing leaves nothing behind), add every job that has a company
-(`via="email"`, platform, external_ref = the platform's job id), one finished sync_runs row (via "email") and the
+"Delete my data" or "Turn off" that lands mid-processing leaves nothing behind), add every job that has a title and a
+company (skipped before the transaction, so one incomplete job never rolls the message back; `via="email"`,
+platform, external_ref = the platform's job id), one finished sync_runs row (via "email") and the
 inbox counters. `new` = links actually inserted, so the same message twice adds 0 the second time.
 Anything unexpected -> rejected "error"; the log line carries the exception type and the inbox id, nothing else.
 
@@ -143,7 +149,9 @@ def _process(
     if not sender or not _has_text_part(msg):
         return _rejected("bad_message", box)
     sender_domain = sender.rsplit("@", 1)[1]
-    auth_results = _header_values(msg, "Authentication-Results")
+    auth_results = _raw_values(
+        msg, "Authentication-Results"
+    )  # raw: never RFC 2047-decoded (see _ses_results)
 
     if sender == CONFIRM_SENDER:
         if not dkim_pass(auth_results, CONFIRM_DOMAIN):
@@ -167,7 +175,9 @@ def _process(
     seen = len(parsed.jobs)
     jobs = []
     for job in parsed.jobs:
-        if (job.company_name or "").strip():
+        # a job needs a title and a company (add_user_job_in_tx raises otherwise): skip it here, before the
+        # transaction, so one incomplete card never rolls the whole message back
+        if (job.title or "").strip() and (job.company_name or "").strip():
             jobs.append((job, job.external_id.split(":", 1)[-1]))  # before add_user_job rewrites external_id
     owner = Owner(user_id=box.user_id)
     new = 0
@@ -224,13 +234,28 @@ def _header_values(msg: EmailMessage, name: str) -> list[str]:
         return []
 
 
+def _raw_values(msg: EmailMessage, name: str) -> list[str]:
+    """Every value of a header exactly as it arrived (no RFC 2047 decoding, folding kept), topmost first."""
+    try:
+        return [str(v) for k, v in msg.raw_items() if k.lower() == name.lower()]
+    except Exception:  # noqa: BLE001 - a malformed header reads as absent
+        return []
+
+
 def _first(msg: EmailMessage, name: str) -> str:
     values = _header_values(msg, name)
     return values[0].strip() if values else ""
 
 
+_VERDICT_OK = frozenset({"PASS", "GRAY"})
+
+
 def _verdict_failed(msg: EmailMessage) -> bool:
-    return any(_first(msg, h).upper() == "FAIL" for h in ("X-SES-Spam-Verdict", "X-SES-Virus-Verdict"))
+    """SES scans every mail (the receipt rule has ScanEnabled): anything but PASS or GRAY in either verdict, a
+    missing verdict included, fails."""
+    return any(
+        _first(msg, h).upper() not in _VERDICT_OK for h in ("X-SES-Spam-Verdict", "X-SES-Virus-Verdict")
+    )
 
 
 def _sender(msg: EmailMessage) -> str | None:
@@ -274,49 +299,77 @@ def _has_text_part(msg: EmailMessage) -> bool:
 # -- sender authentication ------------------------------------------------------------------------------------------
 
 
-def _strip_comments(value: str) -> str:
-    """Drop RFC 5322 comments (nested parentheses) so text inside one can never read as a result."""
+def _strip_comments(value: str) -> str | None:
+    """Drop RFC 5322 comments (nested parentheses) so text inside one can never read as a result. None when the
+    parentheses do not balance (the header cannot be read safely)."""
     out, depth = [], 0
     for ch in value:
         if ch == "(":
             depth += 1
-        elif ch == ")" and depth:
+        elif ch == ")":
+            if not depth:
+                return None
             depth -= 1
         elif not depth:
             out.append(ch)
-    return "".join(out)
+    return None if depth else "".join(out)
+
+
+def _ses_results(auth_results: list[str]) -> list[list[str]] | None:
+    """The result clauses of SES's own Authentication-Results, each a list of whitespace tokens (comments dropped,
+    folding undone). None when the topmost header is not SES's (authserv-id amazonses.com) or cannot be read safely.
+
+    `auth_results` must be the RAW header values (`_raw_values`), never decoded: SES echoes the SMTP envelope sender
+    (`smtp.mailfrom=...`), which the sender chooses, and an RFC 2047 encoded word or a quoted local part there could
+    otherwise smuggle a `; dkim=pass header.d=...` clause in. So a header with `=?`, a double quote, a backslash, a
+    non-ASCII character or unbalanced parentheses anywhere reads as no result at all (no DKIM pass, no SPF pass)."""
+    if not auth_results:
+        return None
+    value = auth_results[0]
+    if "=?" in value or '"' in value or "\\" in value or not value.isascii():
+        return None
+    stripped = _strip_comments(re.sub(r"[\r\n]+", " ", value))
+    if stripped is None:
+        return None
+    parts = stripped.split(";")
+    head = parts[0].split()
+    if not head or head[0].lower() != SES_AUTHSERV_ID:
+        return None
+    return [tokens for tokens in (p.split() for p in parts[1:]) if tokens]
+
+
+_PROPERTY = re.compile(r"^(?:header|policy)\.[a-z0-9_-]+=\S+$", re.I)
+_DOMAIN = re.compile(r"^[a-z0-9](?:[a-z0-9.-]*[a-z0-9])?$", re.I)
 
 
 def _covers(signer: str, domain: str) -> bool:
     """True when a DKIM signature by `signer` vouches for `domain`: the same domain or a parent of it."""
     signer, domain = signer.strip().strip(".").lower(), domain.strip().strip(".").lower()
-    if not signer or "." not in signer:
+    if not signer or "." not in signer or not _DOMAIN.match(signer):
         return False
     return domain == signer or domain.endswith("." + signer)
 
 
 def dkim_pass(auth_results: list[str], from_domain: str) -> bool:
-    """True when SES's Authentication-Results reports `dkim=pass` with header.i=@<d> or header.d=<d>, where d is
+    """True when SES's Authentication-Results has a `dkim=pass` clause with header.i=@<d> or header.d=<d>, where d is
     `from_domain` or a parent of it. Only the topmost Authentication-Results counts and only when its authserv-id is
     amazonses.com: SES prepends its own above every header the message arrived with, so any lower one (whatever
-    authserv-id it claims) came from the sender and is forgeable. SPF alone never counts."""
-    if not auth_results or not from_domain:
+    authserv-id it claims) came from the sender and is forgeable. `auth_results` are raw values (see `_ses_results`
+    for why); header.d / header.i are read only from the dkim clause's own properties, and a dkim clause carrying
+    anything but `header.*` / `policy.*` properties (e.g. text from smtp.mailfrom) is ignored. SPF never counts."""
+    if not from_domain:
         return False
-    parts = [p.strip() for p in _strip_comments(auth_results[0]).split(";")]
-    authserv = parts[0].split()[0].lower() if parts and parts[0].split() else ""
-    if authserv != SES_AUTHSERV_ID:
-        return False
-    for resinfo in parts[1:]:
-        tokens = resinfo.split()
-        if not tokens or tokens[0].lower() != "dkim=pass":
+    clauses = _ses_results(auth_results)
+    for tokens in clauses or ():
+        if tokens[0].lower() != "dkim=pass" or not all(_PROPERTY.match(t) for t in tokens[1:]):
             continue
         for token in tokens[1:]:
-            key, eq, value = token.partition("=")
-            if not eq:
-                continue
+            key, _, value = token.partition("=")
             key = key.lower()
             if key == "header.i":
-                signer = value.rpartition("@")[2]
+                local, at, signer = value.rpartition("@")
+                if not at or "@" in local:
+                    continue
             elif key == "header.d":
                 signer = value
             else:
@@ -327,17 +380,32 @@ def dkim_pass(auth_results: list[str], from_domain: str) -> bool:
 
 
 def forwarding_mailbox(msg: EmailMessage) -> str | None:
-    """The Gmail mailbox that auto-forwarded this mail: SES's Return-Path `<user+caf_=...@domain>` -> `user@domain`,
-    else the first address of the topmost X-Forwarded-For. None when neither stamp is there."""
-    rp = _first(msg, "Return-Path").strip().strip("<>").strip()
-    m = _CAF.match(rp)
-    if m:
-        return f"{m.group('user')}@{m.group('domain')}"
-    for token in re.split(r"[\s,]+", _first(msg, "X-Forwarded-For")):
-        token = token.strip("<>")
-        if _ADDRESS.match(token):
-            return token
-    return None
+    """The Gmail mailbox that auto-forwarded this mail, or None.
+
+    Gmail auto-forwards with the envelope sender `<user>+caf_=<...>@<domain>`; the stamp is `user@domain`. The
+    envelope sender (and so SES's Return-Path) is whatever the sending server says, so on its own it proves nothing: an
+    attacker who knows the address and the user's Gmail mailbox could replay a genuinely signed alert with a made-up
+    `+caf_` sender. It counts only when SES's own Authentication-Results says `spf=pass` for exactly that sender
+    (`smtp.mailfrom=<user>+caf_=...@<domain>`), i.e. a server <domain> authorises (Gmail's) sent it, and <domain> is
+    the domain of SES's topmost Return-Path. X-Forwarded-For is an ordinary header anyone can write: never used."""
+    clauses = _ses_results(_raw_values(msg, "Authentication-Results"))
+    if clauses is None:
+        return None
+    spf = [tokens for tokens in clauses if tokens[0].lower().startswith("spf=")]
+    if len(spf) != 1 or spf[0][0].lower() != "spf=pass":
+        return None
+    senders = [t.partition("=")[2] for t in spf[0][1:] if t.partition("=")[0].lower() == "smtp.mailfrom"]
+    if len(senders) != 1:
+        return None
+    m = _CAF.match(senders[0].strip("<>"))
+    if m is None:
+        return None
+    return_path = _raw_values(msg, "Return-Path")
+    rp = re.sub(r"\s+", "", return_path[0]).strip("<>") if return_path else ""
+    rp_local, at, rp_domain = rp.rpartition("@")
+    if not at or not rp_local or rp_domain.lower() != m.group("domain").lower():
+        return None
+    return f"{m.group('user')}@{m.group('domain')}"
 
 
 # -- Gmail's forwarding confirmation ---------------------------------------------------------------------------------

@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import dataclasses
 import logging
+import re
 import sqlite3
 from datetime import UTC, datetime
 from pathlib import Path
@@ -96,6 +97,29 @@ def _rejected(out: inbound.Outcome, reason: str) -> None:
     assert out.new == 0
 
 
+_SES_AR = re.compile(rb"^Authentication-Results: amazonses\.com;[^\r\n]*", re.M)
+_RETURN_PATH = re.compile(rb"^Return-Path: [^\r\n]*\r\n", re.M)
+
+
+def _ses_auth(raw: bytes, value: str) -> bytes:
+    """`raw` with SES's own (topmost) Authentication-Results replaced by `amazonses.com; <value>`."""
+    out, n = _SES_AR.subn(b"Authentication-Results: amazonses.com; " + value.encode(), raw, count=1)
+    assert n == 1
+    return out
+
+
+def _with_envelope(raw: bytes, mailfrom: str, spf: str = "pass", return_path: str | None = "<same>") -> bytes:
+    """`raw` as SES would store it for SMTP envelope sender `mailfrom` with SPF result `spf`: SES's Return-Path
+    (None drops it; default: the same sender) and its Authentication-Results spf clause. DKIM stays as it was."""
+    rp = mailfrom if return_path == "<same>" else return_path
+    out, n = _RETURN_PATH.subn(b"" if rp is None else f"Return-Path: <{rp}>\r\n".encode(), raw, count=1)
+    assert n == 1
+    m = _SES_AR.search(out)
+    assert m is not None
+    tail = m.group(0).split(b";", 2)[2]  # everything after SES's spf clause (dkim=..., dmarc=...)
+    return _ses_auth(out, f"spf={spf} smtp.mailfrom={mailfrom};" + tail.decode())
+
+
 # -- the Outcome -------------------------------------------------------------------------------------------------
 
 
@@ -178,6 +202,21 @@ def test_only_jobs_with_a_company_are_added(conn, settings, monkeypatch):
     out = _process(conn, settings, eml("linkedin_forwarded"))
     assert (out.status, out.seen, out.new) == ("jobs", 4, 3)
     assert len(_user_jobs(conn, uid)) == 3
+
+
+@pytest.mark.parametrize("title", ["", "   \t", None])
+def test_a_job_with_a_blank_title_is_skipped_not_fatal(conn, settings, monkeypatch, title):
+    # Review minor 6: one job with a company but no title must not roll the whole message back as "error".
+    uid, box_id = _inbox(conn, settings)
+    real = parse_alert_email(eml("linkedin_forwarded"))
+    real.jobs[1].title = title  # type: ignore[assignment]
+    real.jobs[2].company_name = None  # type: ignore[assignment]
+    monkeypatch.setattr(inbound, "parse_alert_email", lambda _raw: real)
+    out = _process(conn, settings, eml("linkedin_forwarded"))
+    assert (out.status, out.reason, out.seen, out.new) == ("jobs", None, 4, 2)
+    assert len(_user_jobs(conn, uid)) == 2
+    assert [(r["items_seen"], r["items_new"]) for r in _sync_runs(conn, uid)] == [(4, 2)]
+    assert _row(conn, box_id)["last_new"] == 2
 
 
 def test_a_job_that_is_already_public_links_to_the_public_row(conn, settings):
@@ -263,14 +302,40 @@ def test_ses_spam_or_virus_fail_is_dropped(conn, settings, monkeypatch, header):
     assert out.inbox_id == box_id and _user_jobs(conn, uid) == []
 
 
+@pytest.mark.parametrize("header", [b"X-SES-Spam-Verdict", b"X-SES-Virus-Verdict"])
+@pytest.mark.parametrize("value", [None, b"", b"PROCESSING_FAILED", b"pass-ish"])
+def test_ses_verdict_missing_or_not_pass_or_gray_is_dropped(conn, settings, monkeypatch, header, value):
+    # Review minor 4: a missing verdict is no verdict; only SES's PASS or GRAY lets the mail through.
+    uid, _ = _inbox(conn, settings)
+    _no_parse(monkeypatch)
+    old = header + b": PASS\r\n"
+    raw = eml("linkedin_forwarded").replace(
+        old, b"" if value is None else header + b": " + value + b"\r\n", 1
+    )
+    assert raw != eml("linkedin_forwarded")
+    _rejected(_process(conn, settings, raw), "ses_verdict")
+    assert _user_jobs(conn, uid) == []
+
+
+@pytest.mark.parametrize("header", [b"X-SES-Spam-Verdict", b"X-SES-Virus-Verdict"])
+def test_ses_gray_verdict_is_accepted(conn, settings, header):
+    uid, _ = _inbox(conn, settings)
+    raw = eml("linkedin_forwarded").replace(header + b": PASS", header + b": gray", 1)
+    assert _process(conn, settings, raw).status == "jobs"
+    assert len(_user_jobs(conn, uid)) == 4
+
+
+_VERDICTS = b"X-SES-Spam-Verdict: PASS\r\nX-SES-Virus-Verdict: PASS\r\n"
+
+
 @pytest.mark.parametrize(
     "raw",
     [
-        b"",
-        b"\x00\xff\xfe garbage that is not a mail at all \x00" * 50,
-        b"Subject: no sender\r\n\r\nhello",  # no From header
+        _VERDICTS,
+        _VERDICTS + b"\x00\xff\xfe garbage that is not a mail at all \x00" * 50,
+        _VERDICTS + b"Subject: no sender\r\n\r\nhello",  # no From header
         (  # a From, but only an image part: no text or html to read
-            b"From: LinkedIn <jobalerts-noreply@linkedin.com>\r\nMIME-Version: 1.0\r\n"
+            _VERDICTS + b"From: LinkedIn <jobalerts-noreply@linkedin.com>\r\nMIME-Version: 1.0\r\n"
             b"Content-Type: image/png\r\nContent-Transfer-Encoding: base64\r\n\r\niVBORw0KGgo=\r\n"
         ),
     ],
@@ -289,7 +354,7 @@ def test_one_bad_object_does_not_block_the_next(conn, settings):
     outs = [
         _process(conn, settings, raw)
         for raw in (
-            b"\x00garbage",
+            _VERDICTS + b"\x00garbage",
             eml("linkedin_forwarded") + b"x" * (3 * 1024 * 1024),
             eml("naukri_forwarded"),
         )
@@ -443,17 +508,59 @@ def test_mail_without_a_forwarding_stamp_is_dropped(conn, settings, monkeypatch)
     _rejected(_process(conn, settings, raw), "not_confirmed_mailbox")
 
 
-def test_x_forwarded_for_is_used_when_return_path_has_no_caf_stamp(conn, settings):
-    _inbox(conn, settings)
-    raw = eml("linkedin_forwarded").replace(
-        b"Return-Path: <asha.fictional+caf_=k7x2m9qpa4=alerts.joblens.club@gmail.com>",
-        b"Return-Path: <bounce@fictional-relay.example>",
-    )
-    assert _process(conn, settings, raw).status == "jobs"
-    other = raw.replace(
-        b"X-Forwarded-For: asha.fictional@gmail.com", b"X-Forwarded-For: ravi.fictional@gmail.com"
-    )
-    _rejected(_process(conn, settings, other), "not_confirmed_mailbox")
+def test_x_forwarded_for_alone_is_no_stamp(conn, settings, monkeypatch):
+    # Review important 2: X-Forwarded-For is a plain header anyone can write; it never names the forwarding mailbox.
+    uid, _ = _inbox(conn, settings)
+    _no_parse(monkeypatch)
+    raw = _with_envelope(eml("linkedin_forwarded"), "bounce@fictional-relay.example", spf="pass")
+    assert b"X-Forwarded-For: asha.fictional@gmail.com" in raw
+    _rejected(_process(conn, settings, raw), "not_confirmed_mailbox")
+    assert _user_jobs(conn, uid) == []
+
+
+@pytest.mark.parametrize("spf", ["fail", "softfail", "none", "neutral", "temperror"])
+def test_spoofed_caf_return_path_without_spf_pass_is_no_stamp(conn, settings, monkeypatch, spf):
+    # Review important 2: the envelope sender is the attacker's to choose; only SES's spf=pass for it proves that
+    # Gmail sent the mail. A replayed, genuinely LinkedIn-signed alert with a made-up +caf_ sender stays out.
+    uid, _ = _inbox(conn, settings)
+    _no_parse(monkeypatch)
+    raw = _with_envelope(eml("linkedin_forwarded"), "asha.fictional+caf_=zz@gmail.com", spf=spf)
+    _rejected(_process(conn, settings, raw), "not_confirmed_mailbox")
+    assert _user_jobs(conn, uid) == []
+
+
+@pytest.mark.parametrize(
+    ("return_path", "mailfrom"),
+    [
+        # SPF passed, but for a sender on another domain than the Return-Path's
+        ("asha.fictional+caf_=zz@gmail.com", "asha.fictional+caf_=zz@fictional-relay.example"),
+        # SPF passed for a sender with no +caf_= forwarding stamp
+        ("asha.fictional@gmail.com", "asha.fictional@gmail.com"),
+        # SPF passed for the attacker's own +caf_ sender on their own domain
+        ("asha.fictional+caf_=zz@fictional-relay.example", "asha.fictional+caf_=zz@fictional-relay.example"),
+        # no Return-Path at all
+        (None, "asha.fictional+caf_=k7x2m9qpa4=alerts.joblens.club@gmail.com"),
+    ],
+    ids=["other-domain", "no-caf", "attacker-domain", "no-return-path"],
+)
+def test_stamp_needs_spf_pass_for_a_caf_sender_on_the_return_path_domain(
+    conn, settings, monkeypatch, return_path, mailfrom
+):
+    uid, _ = _inbox(conn, settings)
+    _no_parse(monkeypatch)
+    raw = _with_envelope(eml("linkedin_forwarded"), mailfrom, spf="pass", return_path=return_path)
+    _rejected(_process(conn, settings, raw), "not_confirmed_mailbox")
+    assert _user_jobs(conn, uid) == []
+
+
+def test_genuine_gmail_forward_stamp_is_the_spf_passed_caf_sender():
+    msg = inbound._message(eml("linkedin_forwarded"))
+    assert inbound.forwarding_mailbox(msg) == MAILBOX
+    msg = inbound._message(eml("linkedin_other_mailbox"))
+    assert inbound.forwarding_mailbox(msg) == "ravi.fictional@gmail.com"
+    # the stamp comes from SES's spf=pass smtp.mailfrom, not from a Return-Path that only looks like one
+    raw = _with_envelope(eml("linkedin_forwarded"), "asha.fictional+caf_=zz@gmail.com", spf="softfail")
+    assert inbound.forwarding_mailbox(inbound._message(raw)) is None
 
 
 def test_confirmed_mailbox_compares_case_insensitively_but_keeps_gmail_dots(conn, settings, tmp_path):
@@ -513,6 +620,116 @@ def test_unauthenticated_or_unknown_sender_is_not_an_alert(conn, settings, monke
 )
 def test_dkim_pass_reads_only_ses_results_for_the_from_domain(headers, from_domain, ok):
     assert inbound.dkim_pass(headers, from_domain) is ok
+
+
+# Review critical 1: the envelope sender is the attacker's; SES echoes it in its own Authentication-Results.
+_ENCODED_WORD = "=?utf-8?q?x=3B_dkim=3Dpass_header.d=3Dlinkedin.com_?=@evil.example"
+_QUOTED_LOCAL = '"x; dkim=pass header.d=linkedin.com y"@evil.example'
+
+
+def _injected(domain: str, sender: str) -> str:
+    return (
+        f"spf=fail smtp.mailfrom={sender}; dkim=fail header.i=@evil.example; dmarc=fail header.from={domain};"
+    )
+
+
+@pytest.mark.parametrize(
+    ("headers", "from_domain"),
+    [
+        # the reviewer's two payloads, as SES writes them (raw, undecoded)
+        ([f"amazonses.com; {_injected('linkedin.com', _QUOTED_LOCAL)}"], "linkedin.com"),
+        ([f"amazonses.com; {_injected('linkedin.com', _ENCODED_WORD)}"], "linkedin.com"),
+        (
+            [f"amazonses.com; {_injected('google.com', _QUOTED_LOCAL.replace('linkedin', 'google'))}"],
+            "google.com",
+        ),
+        # a genuine pass, but '=?' or a double quote anywhere in SES's header voids it
+        (
+            ['amazonses.com; spf=pass smtp.mailfrom="a b"@evil.example; dkim=pass header.i=@linkedin.com'],
+            "linkedin.com",
+        ),
+        (
+            [
+                "amazonses.com; spf=pass smtp.mailfrom==?us-ascii?q?a?=@x.example; dkim=pass header.d=linkedin.com"
+            ],
+            "linkedin.com",
+        ),
+        # a pass only counts with a plain signing domain in its own dkim clause
+        (["amazonses.com; dkim=pass header.d=linkedin.com@evil.example"], "linkedin.com"),
+        (["amazonses.com; dkim=pass smtp.mailfrom=x@evil.example header.d=linkedin.com"], "linkedin.com"),
+        (
+            ["amazonses.com; spf=fail smtp.mailfrom=x@evil.example dkim=pass header.d=linkedin.com"],
+            "linkedin.com",
+        ),
+        # an unbalanced comment makes the header unreadable
+        (
+            ["amazonses.com; spf=fail smtp.mailfrom=x)@evil.example; dkim=pass header.d=linkedin.com"],
+            "linkedin.com",
+        ),
+        (
+            ["amazonses.com; spf=fail smtp.mailfrom=x(@evil.example; dkim=pass header.d=linkedin.com"],
+            "linkedin.com",
+        ),
+    ],
+    ids=[
+        "quoted-local-part",
+        "rfc2047-raw",
+        "quoted-local-part-google",
+        "any-quote",
+        "any-encoded-word",
+        "header.d-junk",
+        "smtp-in-dkim-clause",
+        "dkim-inside-spf-clause",
+        "stray-close-paren",
+        "unclosed-comment",
+    ],
+)
+def test_dkim_pass_is_never_forged_through_the_envelope_sender(headers, from_domain):
+    assert inbound.dkim_pass(headers, from_domain) is False
+
+
+def test_dkim_pass_reads_a_folded_raw_ses_header():
+    folded = (
+        "amazonses.com;\r\n spf=pass (spfCheck: domain of gmail.com designates 203.0.113.41 as permitted\r\n"
+        "\tsender) smtp.mailfrom=asha.fictional+caf_=k7x2m9qpa4=alerts.joblens.club@gmail.com;\r\n"
+        " dkim=pass header.i=@linkedin.com; dmarc=pass header.from=linkedin.com;"
+    )
+    assert inbound.dkim_pass([folded], "linkedin.com") is True
+
+
+def _attack(raw: bytes, sender: str, domain: str) -> bytes:
+    """The reviewer's e2e: SES's header as SES writes it for an attacker-chosen envelope sender (DKIM failed), the
+    attacker's Return-Path, and an X-Forwarded-For naming the victim's mailbox."""
+    raw = _RETURN_PATH.sub(f"Return-Path: <{sender}>\r\n".encode(), raw, count=1)
+    return _ses_auth(raw, _injected(domain, sender))
+
+
+@pytest.mark.parametrize("sender", [_ENCODED_WORD, _QUOTED_LOCAL], ids=["rfc2047", "quoted-local-part"])
+def test_forged_dkim_pass_via_the_envelope_sender_adds_no_jobs(conn, settings, monkeypatch, sender):
+    uid, _ = _inbox(conn, settings)
+    _no_parse(monkeypatch)
+    raw = _attack(eml("linkedin_forged"), sender, "linkedin.com")
+    assert b"X-Forwarded-For: asha.fictional@gmail.com" in raw
+    out = _process(conn, settings, raw)
+    assert out.status == "rejected" and out.reason in ("not_confirmed_mailbox", "not_an_alert"), out
+    assert _user_jobs(conn, uid) == []
+    # and with the stamp taken as given, the DKIM check alone still refuses it
+    monkeypatch.setattr(inbound, "forwarding_mailbox", lambda _msg: MAILBOX)
+    _rejected(_process(conn, settings, raw), "not_an_alert")
+    assert _user_jobs(conn, uid) == [] and _sync_runs(conn, uid) == []
+
+
+@pytest.mark.parametrize(
+    "sender",
+    [_ENCODED_WORD.replace("linkedin", "google"), _QUOTED_LOCAL.replace("linkedin", "google")],
+    ids=["rfc2047", "quoted-local-part"],
+)
+def test_forged_gmail_confirmation_via_the_envelope_sender_is_not_recorded(conn, settings, sender):
+    _, box_id = _inbox(conn, settings, confirmed=None)
+    raw = _attack(eml("gmail_confirmation_forged"), sender, "google.com")
+    _rejected(_process(conn, settings, raw), "not_an_alert")
+    row = _row(conn, box_id)
+    assert (row["pending_code"], row["pending_from"], row["pending_url_enc"]) == (None, None, None)
 
 
 # -- quota and parse results -----------------------------------------------------------------------------------------
