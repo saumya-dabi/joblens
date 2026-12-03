@@ -29,3 +29,18 @@ Caveats:
 - The sample is about a tenth of production. Binary candidate selection gets harder as the index grows, so re-run
   at production scale before cutover.
 - Postgres `ts_rank` is not FTS5 `bm25()`; the keyword channel's ranking change is not simulated.
+
+## Measured on the real catalog path (2026-12-03)
+
+`evals/match/compare_catalog.py` ran the production catalog code (Supabase Postgres in Tokyo plus Turso), not this
+simulation, on the same kind of sample: 54,430 visible jobs and the 70 fictional eval profiles.
+
+| Metric | Simulated (above) | Real catalog |
+|---|---|---|
+| overlap@10, mean | 0.933 | 0.923 |
+| overlap@10, median | - | 1.0 |
+| SQLite top 1 in catalog top 10 | - | 98.6% |
+| SQLite top 3 in catalog top 10 | - | 96.7% |
+
+Latency from the office PC (India) to Tokyo, warm: SQLite path p50 275 ms, catalog path p50 1,257 ms and p95 1,669 ms.
+On Vercel (hnd1) the Postgres stages take about 100 ms, and most of the remaining time is Turso in Mumbai (see DR-032).
