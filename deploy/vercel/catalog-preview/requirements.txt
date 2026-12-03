@@ -1,0 +1,8 @@
+# Only what the catalog preview imports (api/index.py -> joblens.match.feed, joblens.catalog).
+fastapi>=0.115
+pydantic>=2.7
+pydantic-settings>=2.3
+httpx>=0.27
+numpy>=1.26
+psycopg[binary]>=3.2
+fastembed>=0.4
