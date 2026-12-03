@@ -288,7 +288,7 @@ Settings (environment or `.env`):
 | `PUBLIC_BASE_URL` | Base for every absolute URL (default `https://joblens.club`) |
 | `JOBLENS_DB_PATH`, `JOBLENS_PORT` | Database file (default `data/joblens.db`) and port (default 8710) |
 | `JOBLENS_LLM_ENABLED=0` | Turns every LLM call off (rules profile and match scores only) |
-| `JOBLENS_LLM_MODELS`, `GEMINI_API_KEY`, `OPENROUTER_API_KEY`, `OMNIROUTE_API_KEY` | The free model chain (`provider:model`, comma-separated; OpenRouter entries must end in `:free`) and its keys |
+| `JOBLENS_LLM_MODELS`, `NVIDIA_API_KEY`, `GROQ_API_KEY`, `GEMINI_API_KEY`, `GOOGLE_API_KEY`, `OPENROUTER_API_KEY`, `OMNIROUTE_API_KEY` | The free model chain (`provider:model`, comma-separated; OpenRouter entries must end in `:free`) and its keys. Default order (DR-031): free Nemotron on NVIDIA, the same models on OpenRouter's free tier, then the two Gemini projects; a provider without a key is skipped |
 | `JOBLENS_SECRET_KEY` | 32+ characters; signs the OAuth state cookie, encrypts stored Google tokens, and keys Fernet encryption for Supabase sync |
 | `JOBLENS_{GOOGLE,GITHUB,LINKEDIN}_CLIENT_{ID,SECRET}` | Enables each sign-in provider ([docs/accounts.md](docs/accounts.md)) |
 | `SUPABASE_DB_URL`, `SUPABASE_DB_PASSWORD`, `SUPABASE_SYNC_PASSWORD` | Enables off-box Supabase durable copy ([docs/supabase.md](docs/supabase.md)) |

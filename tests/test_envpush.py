@@ -287,6 +287,8 @@ def test_allow_list_is_pinned_as_one_explicit_set():
         "GEMINI_API_KEY",
         "GOOGLE_API_KEY",
         "OPENROUTER_API_KEY",
+        "NVIDIA_API_KEY",
+        "GROQ_API_KEY",
         "OMNIROUTE_API_KEY",
         "JOBLENS_POSTHOG_TOKEN",
         "JOBLENS_POSTHOG_DELETE_KEY",

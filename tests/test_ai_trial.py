@@ -146,9 +146,10 @@ def test_default_models_has_no_omniroute():
         "omniroute" not in DEFAULT_MODELS
     )  # Saumya 2026-11-03: AI stays on free Gemini keys, never Hermes's gateway
     assert "gemini:" in DEFAULT_MODELS and "gemini2:" in DEFAULT_MODELS  # two free Google projects
-    assert (
-        "openrouter" not in DEFAULT_MODELS
-    )  # its key is dead (401 "User not found"); re-add only with a live key
+    # 2026-12-03: free Nemotron first (NVIDIA API Catalog, then the OpenRouter free tier); the old OpenRouter key was
+    # dead (401 "User not found"), so OpenRouter entries need a new OPENROUTER_API_KEY and are skipped without one.
+    assert DEFAULT_MODELS.startswith("nvidia:nvidia/nemotron")
+    assert all(e.endswith(":free") for e in DEFAULT_MODELS.split(",") if e.startswith("openrouter:"))
 
 
 def test_all_cooling_method():

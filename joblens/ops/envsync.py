@@ -46,6 +46,8 @@ COPY = [
     "GEMINI_API_KEY",
     "GOOGLE_API_KEY",  # llm provider gemini2: a second free Google project doubles the Gemini quota
     "OPENROUTER_API_KEY",
+    "NVIDIA_API_KEY",  # llm provider nvidia: free Nemotron endpoints (first in the default chain)
+    "GROQ_API_KEY",  # llm provider groq: free tier, opt-in through JOBLENS_LLM_MODELS
     "OMNIROUTE_API_KEY",
     "VERCEL_TOKEN",
     # Product analytics (DR-027): the public project token, the person:write-only delete key, internal accounts

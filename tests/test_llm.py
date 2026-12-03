@@ -71,7 +71,7 @@ def test_parse_models_free_only_and_provider_check():
         "gemini:a, openrouter:paid/model, openrouter:x/y:free, bogus:z, omniroute:auto/best-free"
     )
     assert [s.name for s in specs] == ["gemini:a", "openrouter:x/y:free", "omniroute:auto/best-free"]
-    assert [s.name for s in parse_models(None)][0] == "gemini:gemini-3.5-flash"
+    assert [s.name for s in parse_models(None)][0] == "nvidia:nvidia/nemotron-3.5-super-vl-120b-a12b"
 
 
 def test_rotates_on_429_and_cools_the_model_down(conn):
@@ -200,3 +200,54 @@ def test_gemini2_is_a_second_gemini_project_key():
     assert KEY_ENV["gemini2"] == "GOOGLE_API_KEY" and "gemini2" in GEMINI_PROVIDERS
     names = [s.name for s in parse_models("gemini2:gemini-3.5-flash,openrouter:x/y")]
     assert names == ["gemini2:gemini-3.5-flash"]  # non-free OpenRouter entries are still refused
+
+
+def test_nvidia_and_groq_use_their_openai_compatible_endpoints(conn):
+    rec = Recorder({"nvidia/nemotron": openai_ok(), "groq-model": openai_ok()})
+    keys = {"nvidia": "test-nv-SECRET", "groq": "test-groq-SECRET"}
+    res = LLMClient("nvidia:nvidia/nemotron-x", keys=keys, transport=httpx.MockTransport(rec)).complete_json(
+        "p"
+    )
+    assert res is not None and res.model == "nvidia:nvidia/nemotron-x"
+    req = rec.calls[-1]
+    assert str(req.url) == "https://integrate.api.nvidia.com/v1/chat/completions"
+    assert req.headers["authorization"] == "Bearer test-nv-SECRET"
+    body = json.loads(req.content)
+    assert "response_format" not in body  # NVIDIA gets a JSON-only system message instead
+    assert body["messages"][0]["role"] == "system" and body["messages"][-1] == {
+        "role": "user",
+        "content": "p",
+    }
+    res = LLMClient("groq:groq-model", keys=keys, transport=httpx.MockTransport(rec)).complete_json("q")
+    assert res is not None and str(rec.calls[-1].url) == "https://api.groq.com/openai/v1/chat/completions"
+    assert json.loads(rec.calls[-1].content)["response_format"] == {"type": "json_object"}
+
+
+def test_reasoning_block_is_stripped_before_parsing(conn):
+    think = httpx.Response(
+        200,
+        json={
+            "choices": [{"message": {"content": "<think>{not json} weigh it</think>\n" + json.dumps(ANSWER)}}]
+        },
+    )
+    rec = Recorder({"nemotron": think})
+    res = LLMClient(
+        "nvidia:nemotron", keys={"nvidia": "k"}, transport=httpx.MockTransport(rec)
+    ).complete_json("p")
+    assert res is not None and res.data == ANSWER
+
+
+def test_nvidia_failure_falls_through_to_gemini(conn):
+    rec = Recorder({"integrate.api.nvidia.com": httpx.Response(429), "generateContent": gemini_ok()})
+    keys = {"nvidia": "k1", "gemini": "k2"}
+    res = LLMClient("nvidia:nemotron,gemini:m1", keys=keys, transport=httpx.MockTransport(rec)).complete_json(
+        "p", conn=conn
+    )
+    assert res is not None and res.model == "gemini:m1"
+
+
+def test_default_chain_leads_with_free_nemotron_and_keeps_gemini():
+    names = [s.name for s in parse_models(None)]
+    assert names[0].startswith("nvidia:nvidia/nemotron")
+    assert all(n.endswith(":free") for n in names if n.startswith("openrouter:"))
+    assert any(n.startswith("gemini:") for n in names) and any(n.startswith("gemini2:") for n in names)

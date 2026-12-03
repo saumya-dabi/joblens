@@ -1,8 +1,9 @@
 """Free-tier LLM client (DR-004): a provider/model chain with rotation, cooldowns, a SQLite cache and a kill switch.
 
 - The chain is configuration: JOBLENS_LLM_MODELS is a comma-separated list of `provider:model` entries, where
-  provider is gemini, openrouter or omniroute (an OpenAI-compatible gateway). OpenRouter entries must end in
-  ':free'; anything else is skipped, so a typo can't spend money.
+  provider is nvidia (NVIDIA API Catalog, free Nemotron endpoints), groq (free tier), gemini / gemini2, openrouter
+  or omniroute (an OpenAI-compatible gateway). OpenRouter entries must end in ':free'; anything else is skipped, so a
+  typo can't spend money.
 - Each call tries the chain in order. 429, 404, 5xx, timeouts, transport errors, auth errors and unparseable JSON
   rotate to the next model. A 429 puts that model in a cooldown (Retry-After, else 60 s; a per-day quota message
   means 1 h); a 404 (retired model name) means 6 h; a 5xx or timeout 30 s; 401/403 1 h.
@@ -38,7 +39,18 @@ import httpx
 
 log = logging.getLogger("joblens.llm")
 
+# Order: NVIDIA's free Nemotron endpoints first, the same Nemotron models through OpenRouter's free tier second, then
+# the two free Gemini projects. Model ids checked against https://integrate.api.nvidia.com/v1/models and
+# https://openrouter.ai/api/v1/models on 2026-12-03. A provider without a key is skipped, so the chain still works
+# with any subset of NVIDIA_API_KEY / OPENROUTER_API_KEY / GEMINI_API_KEY / GOOGLE_API_KEY.
 DEFAULT_MODELS = (
+    "nvidia:nvidia/nemotron-3.5-super-vl-120b-a12b,"
+    "nvidia:nvidia/nemotron-3-ultra-550b-a55b,"
+    "nvidia:nvidia/nemotron-3.5-lightning-30b-a3b,"
+    "openrouter:nvidia/nemotron-3.5-super-vl:free,"
+    "openrouter:nvidia/nemotron-3-ultra-550b-a55b:free,"
+    "openrouter:nvidia/nemotron-3.5-lightning:free,"
+    "openrouter:google/gemma-4-31b-it:free,"
     "gemini:gemini-3.5-flash,"
     "gemini2:gemini-3.5-flash,"
     "gemini:gemini-3-flash-preview,"
@@ -54,16 +66,24 @@ DEFAULT_MODELS = (
 )
 GEMINI_BASE = "https://generativelanguage.googleapis.com/v1beta"
 OPENROUTER_BASE = "https://openrouter.ai/api/v1"
+NVIDIA_BASE = "https://integrate.api.nvidia.com/v1"
+GROQ_BASE = "https://api.groq.com/openai/v1"
 OMNIROUTE_BASE = "http://127.0.0.1:20128/v1"
 # gemini2 = the same Gemini API on a second Google project (GOOGLE_API_KEY): free-tier quotas are per project and
 # per model, so it doubles the free daily allowance without any paid tier.
 KEY_ENV = {
+    "nvidia": "NVIDIA_API_KEY",
+    "groq": "GROQ_API_KEY",
     "gemini": "GEMINI_API_KEY",
     "gemini2": "GOOGLE_API_KEY",
     "openrouter": "OPENROUTER_API_KEY",
     "omniroute": "OMNIROUTE_API_KEY",
 }
 GEMINI_PROVIDERS = ("gemini", "gemini2")
+# Providers whose endpoint accepts response_format=json_object. NVIDIA's endpoints vary by model, so it gets a JSON-only
+# system message instead and the answer goes through parse_json_text (reasoning blocks stripped).
+JSON_MODE_PROVIDERS = ("openrouter", "omniroute", "groq")
+JSON_ONLY_SYSTEM = "Answer with exactly one JSON object and nothing else: no prose, no code fences."
 CALL_TIMEOUT_S = 40.0
 
 COOLDOWN_429_S = 60.0
@@ -154,6 +174,7 @@ def cache_key(model_name: str, prompt: str) -> str:
 
 def parse_json_text(s: str) -> Any:
     """Parse a JSON answer, tolerating code fences and prose around one object."""
+    s = re.sub(r"<think>.*?</think>", "", s, flags=re.DOTALL)  # reasoning models (Nemotron) may prepend one
     s = re.sub(r"^\s*```(?:json)?\s*|\s*```\s*$", "", s.strip())
     try:
         return json.loads(s)
@@ -280,20 +301,24 @@ class LLMClient:
             text = "".join(p.get("text", "") for p in parts if not p.get("thought"))
             meta = body.get("usageMetadata") if isinstance(body, dict) else None
             return text, _usage(r.status_code, meta, "promptTokenCount", "candidatesTokenCount")
-        base = OPENROUTER_BASE if spec.provider == "openrouter" else self.omniroute_base.rstrip("/")
+        base = {
+            "openrouter": OPENROUTER_BASE,
+            "nvidia": NVIDIA_BASE,
+            "groq": GROQ_BASE,
+        }.get(spec.provider) or self.omniroute_base.rstrip("/")
         headers = {"Authorization": f"Bearer {key}"}
         if spec.provider == "openrouter":
             headers |= {"HTTP-Referer": "https://joblens.club", "X-Title": "JobLens"}
-        r = client.post(
-            f"{base}/chat/completions",
-            headers=headers,
-            json={
-                "model": spec.model,
-                "temperature": temperature,
-                "response_format": {"type": "json_object"},
-                "messages": [{"role": "user", "content": prompt}],
-            },
-        )
+        payload: dict[str, Any] = {
+            "model": spec.model,
+            "temperature": temperature,
+            "messages": [{"role": "user", "content": prompt}],
+        }
+        if spec.provider in JSON_MODE_PROVIDERS:
+            payload["response_format"] = {"type": "json_object"}
+        else:
+            payload["messages"].insert(0, {"role": "system", "content": JSON_ONLY_SYSTEM})
+        r = client.post(f"{base}/chat/completions", headers=headers, json=payload)
         r.raise_for_status()
         body = r.json()
         text = body["choices"][0]["message"]["content"] or ""

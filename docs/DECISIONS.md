@@ -691,3 +691,20 @@ Rulings (ledger, 2026-11-06):
 
 Evidence: tests `tests/test_alert_inbox_store.py`, `tests/test_alert_inbound.py`, `tests/test_alert_poller.py`,
 `tests/test_alerts_inbox_web.py`, `tests/test_inbound_infra.py`; ledger `.superpowers/alerts-inbox/progress.md`.
+
+## DR-031: Free Nemotron leads the model chain; NVIDIA and Groq providers (2026-12-03, owner decision)
+**Context.** Deep check (stage 3 JD Fit on the top 10) and the background resume parse depend on the free model
+chain. On 2026-12-03 Saumya reported deep check failing and asked for free models such as Nemotron to be wired in.
+The chain was Gemini only (two free Google projects); the OpenRouter key had been dead since 2026-11-03.
+
+**Decision** (Saumya: "integrate free AI available like neotron and others").
+- New providers in joblens/llm.py: 
+vidia (NVIDIA API Catalog, https://integrate.api.nvidia.com/v1,
+  NVIDIA_API_KEY) and groq (https://api.groq.com/openai/v1, GROQ_API_KEY, opt-in through JOBLENS_LLM_MODELS).
+- Default chain: Nemotron 3.5 Super, Nemotron 3 Ultra and Nemotron 3.5 Lightning on NVIDIA; the same three plus
+  Gemma 4 31B on OpenRouter's free tier; then every Gemini entry as before. Ids checked against both providers' public
+  model lists on 2026-12-03. A provider without a key is skipped, so the chain runs on any subset of keys.
+- NVIDIA gets a JSON-only system message instead of esponse_format (support varies by model), and a leading
+  <think> block is stripped before parsing. Cache, cooldowns, the 600 calls/day cap and the kill switch are unchanged,
+  and every feature still works without an LLM (DR-004).
+- NVIDIA_API_KEY and GROQ_API_KEY join envsync.COPY, so envpush can take them to the server.
