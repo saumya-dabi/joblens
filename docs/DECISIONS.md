@@ -744,3 +744,44 @@ locked the database for over 5 minutes on the sample). The owner chose a second 
 - Measure the Hamming scan at full size: it is a sequential scan, because `LEAST` over several queries cannot use
   an HNSW index.
 - Move the SQLite user layer (sessions, profiles, saved jobs) to Postgres before the product itself can leave EC2.
+
+## DR-033: User layer on Turso; the app on Vercel; collection and purge on GitHub Actions (2026-12-04, owner decision)
+**Context.** DR-032 moved the served catalog off EC2, but sessions, profiles, saved and tracked jobs, fit reports
+and usage still lived in the EC2 SQLite file, and collection ran on EC2 timers. The AWS credits end in early
+January 2027, and the owner wants JobLens on free tiers with no AWS. Choices made on 2026-12-04: user data on
+Turso (SQLite dialect, so the schema and queries carry over unchanged) rather than Postgres; the repo public, so
+Actions minutes are free and collection can run on a schedule; email alerts off (DR-030 is parked).
+
+**Decision.**
+- **User layer:** a Turso database (aws-ap-south-1) reached through `joblens/dbx.py`, which gives the
+  `sqlite3.Connection` surface the app uses over the libSQL client. `db.connect()` picks it when
+  `JOBLENS_DB_PATH` is a `libsql://` URL. Serving paths that opened the file directly now go through the shared
+  connection or `connect_readonly`.
+- **App:** the real FastAPI app as one Python function on Vercel (`deploy/vercel/app/`, region bom1), with
+  `JOBLENS_CATALOG=pg` and no background workers. `JOBLENS_ORIGIN_KEY` is not set there (it 403s anything that
+  did not come through CloudFront).
+- **Collection:** `.github/workflows/collect.yml` restores a jobs-only collector state (no user rows, no FTS,
+  descriptions only for visible jobs; `joblens/ops/ingest_state.py`) from the Actions cache, ingests one source
+  group, embeds, pushes the diff with `catalog-sync` (5,000-job chunks, Turso retries, a time budget), and saves
+  the state. Schedules: feeds every 2 h, ATS twice a day, Workday daily. It runs on schedule only once the repo
+  variable `COLLECT_ENABLED` is 1.
+- **Purge:** `.github/workflows/purge.yml`, hourly against the Turso user DB, gated on `USERDB_LIVE` = 1, which is
+  set at the cutover so it never purges a database the server still writes.
+- **Cutover copy:** `joblens/ops/userdata.py` exports the user tables plus the jobs they reference from the server
+  file (stdlib only, read-only), and `import --replace` clears the target children-first (a remote libSQL
+  connection does not keep `foreign_keys=OFF` between statements) and inserts parents-first, then runs a
+  foreign-key check.
+
+**Measured.**
+- Tests: `tests/test_userdata.py` passes on SQLite and on libSQL. A synthetic export imported into the real Turso
+  user DB in 2.3 s with matching counts.
+- Vercel preview, 2026-12-04 (times include about 1 s of CLI overhead): resume upload 3.5 s, first feed 6.9 s,
+  second feed 1.9 s, job page 1.8 s, save and saved page 1.5 s each.
+- Actions feeds run 47287955913: ingest 4.4 min, embed 6 s. The full catalog load is bound by Turso writes at about 5,000 jobs
+  per 2.25 min.
+
+**Open.**
+- The catalog Postgres is in Tokyo while the function and both Turso databases are in Mumbai: the feed pays one
+  cross-region hop per Postgres stage.
+- Email alerts stay off until a non-AWS inbound path is chosen.
+- Supersedes DR-032's last open item (the user layer goes to Turso, not Postgres).
