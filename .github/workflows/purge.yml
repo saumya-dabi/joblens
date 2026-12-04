@@ -24,7 +24,6 @@ jobs:
       JOBLENS_DB_PATH: ${{ secrets.JOBLENS_DB_URL }}
       JOBLENS_DB_AUTH_TOKEN: ${{ secrets.JOBLENS_DB_AUTH_TOKEN }}
       JOBLENS_POSTHOG_DELETE_KEY: ${{ secrets.JOBLENS_POSTHOG_DELETE_KEY }}
-      JOBLENS_POSTHOG_PROJECT_ID: ${{ vars.JOBLENS_POSTHOG_PROJECT_ID }}
       JOBLENS_LOG_JSON: "1"
     steps:
       - uses: actions/checkout@v4
