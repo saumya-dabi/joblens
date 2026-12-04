@@ -246,8 +246,6 @@ def test_nvidia_failure_falls_through_to_gemini(conn):
     assert res is not None and res.model == "gemini:m1"
 
 
-def test_default_chain_leads_with_free_nemotron_and_keeps_gemini():
+def test_default_chain_is_nemotron_only():
     names = [s.name for s in parse_models(None)]
-    assert names[0].startswith("nvidia:nvidia/nemotron")
-    assert all(n.endswith(":free") for n in names if n.startswith("openrouter:"))
-    assert any(n.startswith("gemini:") for n in names) and any(n.startswith("gemini2:") for n in names)
+    assert names and all(n.startswith("nvidia:nvidia/nemotron") for n in names)

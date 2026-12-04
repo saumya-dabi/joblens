@@ -39,30 +39,14 @@ import httpx
 
 log = logging.getLogger("joblens.llm")
 
-# Order: NVIDIA's free Nemotron endpoints first, the same Nemotron models through OpenRouter's free tier second, then
-# the two free Gemini projects. Model ids checked against https://integrate.api.nvidia.com/v1/models and
-# https://openrouter.ai/api/v1/models on 2026-12-03. A provider without a key is skipped, so the chain still works
-# with any subset of NVIDIA_API_KEY / OPENROUTER_API_KEY / GEMINI_API_KEY / GOOGLE_API_KEY.
+# Nemotron only (Saumya, 2026-12-04): NVIDIA's free API Catalog endpoints, largest first. OpenRouter and Gemini are
+# no longer in the default chain; their providers stay supported through JOBLENS_LLM_MODELS. Model ids checked
+# against https://integrate.api.nvidia.com/v1/models on 2026-12-03. Without NVIDIA_API_KEY the chain is empty and AI
+# features return None (each caller's no-AI fallback applies).
 DEFAULT_MODELS = (
     "nvidia:nvidia/nemotron-3.5-super-vl-120b-a12b,"
     "nvidia:nvidia/nemotron-3-ultra-550b-a55b,"
-    "nvidia:nvidia/nemotron-3.5-lightning-30b-a3b,"
-    "openrouter:nvidia/nemotron-3.5-super-vl:free,"
-    "openrouter:nvidia/nemotron-3-ultra-550b-a55b:free,"
-    "openrouter:nvidia/nemotron-3.5-lightning:free,"
-    "openrouter:google/gemma-4-31b-it:free,"
-    "gemini:gemini-3.5-flash,"
-    "gemini2:gemini-3.5-flash,"
-    "gemini:gemini-3-flash-preview,"
-    "gemini2:gemini-3-flash-preview,"
-    "gemini:gemini-3.8-flash,"
-    "gemini2:gemini-3.8-flash,"
-    "gemini:gemini-3.1-flash-lite,"
-    "gemini2:gemini-3.1-flash-lite,"
-    "gemini:gemini-flash-lite-latest,"
-    "gemini2:gemini-flash-lite-latest,"
-    "gemini:gemini-3.5-flash-lite,"
-    "gemini2:gemini-3.5-flash-lite"
+    "nvidia:nvidia/nemotron-3.5-lightning-30b-a3b"
 )
 GEMINI_BASE = "https://generativelanguage.googleapis.com/v1beta"
 OPENROUTER_BASE = "https://openrouter.ai/api/v1"
