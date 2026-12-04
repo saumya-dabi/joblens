@@ -696,6 +696,9 @@ def main(argv: list[str] | None = None) -> int:
     from joblens.match.embed import add_embed_parser  # P4: `joblens embed` (fastembed is imported lazily)
 
     add_embed_parser(sub)
+    from joblens.catalog.sync import add_parser as add_catalog_parser  # DR-032 (psycopg imported lazily)
+
+    add_catalog_parser(sub)
     # P2 cleanup: `joblens resplit` and `joblens retain`; the feeds group run now ends with retain (after expire).
     from joblens.ingest import resplit, retention
 

@@ -326,29 +326,38 @@ def rank_all(
     index: VectorIndex | None = None,
     timing: dict[str, Any] | None = None,
     diversity: bool = True,
+    catalog: Any | None = None,
 ) -> list[RankedJob]:
     """Every scored candidate (usually 300-600), best first, diversified (see the module docstring; pass
-    diversity=False for the plain score order). rank() slices this."""
+    diversity=False for the plain score order). rank() slices this.
+
+    `catalog` (a joblens.catalog.backend.CatalogBackend) runs stage 1 and the row fetch on the slim served catalog
+    (Postgres + Turso, DR-032) instead of SQLite and the local vector index; JOBLENS_CATALOG=pg turns it on for
+    every call that passes neither `catalog` nor `index`. Stage 2 is the same code either way."""
     timing = timing if timing is not None else {}
     now = now or datetime.now(UTC)
     t0 = time.perf_counter()
+    if catalog is None and index is None:
+        from joblens.catalog.backend import catalog_enabled, get_backend
+
+        if catalog_enabled():
+            catalog = get_backend()
+    if catalog is not None:
+        index = catalog.request_index()
     index = index if index is not None else get_index()
     tq, title_q, body_q = _query_vectors(profile, prefs, index, embedder)
     timing["embed_ms"] = round((time.perf_counter() - t0) * 1000, 1)
-    cands = retrieve(
-        conn,
-        profile,
-        prefs,
-        index=index,
-        title_q=title_q,
-        body_q=body_q,
-        user_id=user_id,
-        now=now,
-        options=options,
-        timing=timing,
+    kw: dict[str, Any] = dict(
+        index=index, title_q=title_q, body_q=body_q, user_id=user_id, now=now, options=options, timing=timing
+    )
+    cands = (
+        catalog.retrieve(profile, prefs, **kw)
+        if catalog is not None
+        else retrieve(conn, profile, prefs, **kw)
     )
     t = time.perf_counter()
-    rows = fetch_jobs(conn, [c.job_id for c in cands])
+    ids = [c.job_id for c in cands]
+    rows = catalog.fetch_jobs(ids) if catalog is not None else fetch_jobs(conn, ids)
     timing["fetch_ms"] = round((time.perf_counter() - t) * 1000, 1)
     t = time.perf_counter()
     ctx = build_context(profile, prefs, now)
@@ -370,7 +379,10 @@ def rank_all(
     n_scored = len(out)
     if diversity:
         out = diversify(out)
-    attach_sources(conn, out)
+    if catalog is not None:
+        catalog.attach_sources(out)
+    else:
+        attach_sources(conn, out)
     timing["collapsed"] = n_scored - len(out)
     timing["score_ms"] = round((time.perf_counter() - t) * 1000, 1)
     timing["candidates"] = len(cands)

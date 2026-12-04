@@ -1,0 +1,254 @@
+"""CatalogBackend: what feed.rank_all needs from the catalog stores, in place of SQLite + the local vector index.
+
+- retrieve(): the BM25-style channel (title tsquery, strict then relaxed fill), the dense channel (Hamming distance on
+  title sign bits, best over the title query rows) and the local channel (dense within the user's cities), each with
+  the hard filters in SQL, fused by retrieve.rrf_fuse. Candidates carry EXACT title and description cosines from the
+  float16 vectors in Turso, so stage 2 scores them exactly as the SQLite path would.
+- fetch_jobs(): the raw job rows from Postgres plus description_text from Turso (stage 2 and the row-wise
+  re-check need it).
+- request_index(): a per-request TursoVectors with the two VectorIndex methods stage 2 calls (title_sims_for,
+  body_sims_for), cached so each job's vectors are read once per feed.
+- attach_sources(): the badges stored with the row.
+
+The description channel of the SQLite path (LOCAL_BODY_K) needs a scan of every description vector and has no
+slim equivalent; it is dropped (measured in evals/match/SLIM_DRIFT.md).
+"""
+
+from __future__ import annotations
+
+import os
+import threading
+import time
+from collections.abc import Iterable, Sequence
+from datetime import datetime
+from typing import Any
+
+import numpy as np
+
+from joblens.catalog import query as Q
+from joblens.catalog.sync import unpack_desc
+from joblens.catalog.turso import Turso
+from joblens.match.embed import DIM
+from joblens.match.retrieve import (
+    BM25_K,
+    BM25_RELAX,
+    DENSE_K,
+    LOCAL_K,
+    Candidate,
+    FeedOptions,
+    rrf_fuse,
+)
+from joblens.match.score import user_places
+from joblens.profile.models import Preferences, Profile
+
+LOOKUP_CHUNK = 400
+COUNT_TTL_S = 300.0
+JOB_COLS = (
+    "id, title, company_name, location_raw, city, region, country_code, workplace, employment_type, seniority,"
+    " salary_min, salary_max, salary_currency, salary_period, apply_url, canonical_url, posted_at, first_seen_at,"
+    " applicant_count"
+)
+
+
+def sign_bits(vec: np.ndarray) -> str:
+    """A unit vector's sign bits as a bit(384) literal ('1' = positive component)."""
+    return "".join("1" if x > 0 else "0" for x in np.asarray(vec, dtype=np.float32).reshape(-1))
+
+
+class TursoVectors:
+    """Duck-types the VectorIndex surface feed.rank_all uses, backed by Turso point lookups (one feed's worth)."""
+
+    def __init__(self, turso: Turso, n_jobs: int) -> None:
+        self.turso = turso
+        self._n = n_jobs
+        self._vecs: dict[int, tuple[np.ndarray | None, np.ndarray | None]] = {}
+
+    @property
+    def n_jobs(self) -> int:
+        return self._n
+
+    @property
+    def n_bodies(self) -> int:  # reported in timing only
+        return sum(1 for _, b in self._vecs.values() if b is not None)
+
+    def load(self, ids: Iterable[int]) -> None:
+        need = [int(i) for i in dict.fromkeys(ids) if int(i) not in self._vecs]
+        for k in range(0, len(need), LOOKUP_CHUNK):
+            chunk = need[k : k + LOOKUP_CHUNK]
+            res = self.turso.execute(
+                f"SELECT job_id, title, body FROM jvec WHERE job_id IN ({','.join('?' * len(chunk))})", *chunk
+            )
+            got = {int(r[0]): r for r in Turso.rows(res)}
+            for j in chunk:
+                r = got.get(j)
+                t = np.frombuffer(r[1], dtype=np.float16).astype(np.float32) if r and r[1] else None
+                b = np.frombuffer(r[2], dtype=np.float16).astype(np.float32) if r and r[2] else None
+                self._vecs[j] = (t, b)
+
+    def title_sims_for(self, ids: np.ndarray, Qm: np.ndarray) -> np.ndarray:
+        Qm = np.asarray(Qm, dtype=np.float32).reshape(-1, DIM)
+        ids = np.asarray(ids, dtype=np.int64)
+        self.load(ids.tolist())
+        out = np.full((ids.size, Qm.shape[0]), np.nan, dtype=np.float32)
+        for n, j in enumerate(ids.tolist()):
+            t = self._vecs.get(j, (None, None))[0]
+            if t is not None:
+                out[n] = t @ Qm.T
+        return out
+
+    def body_sims_for(self, ids: np.ndarray, q: np.ndarray) -> np.ndarray:
+        q = np.asarray(q, dtype=np.float32).reshape(-1)
+        ids = np.asarray(ids, dtype=np.int64)
+        self.load(ids.tolist())
+        out = np.full(ids.size, np.nan, dtype=np.float32)
+        for n, j in enumerate(ids.tolist()):
+            b = self._vecs.get(j, (None, None))[1]
+            if b is not None:
+                out[n] = float(b @ q)
+        return out
+
+
+class CatalogBackend:
+    def __init__(self, pg: Any, turso: Turso) -> None:
+        self.pg = pg
+        self.turso = turso
+        self._lock = threading.Lock()
+        self._count: tuple[float, int] = (0.0, 0)
+
+    # -- sizes ----------------------------------------------------------------------------------------------------
+    def n_jobs(self) -> int:
+        with self._lock:
+            at, n = self._count
+            if time.monotonic() - at > COUNT_TTL_S or not at:
+                n = int(self.pg.execute("SELECT count(*) FROM cjobs").fetchone()[0])
+                self._count = (time.monotonic(), n)
+            return n
+
+    def request_index(self) -> TursoVectors:
+        return TursoVectors(self.turso, self.n_jobs())
+
+    # -- stage 1 --------------------------------------------------------------------------------------------------
+    def _ids(self, sql: str, params: Sequence[Any]) -> list[int]:
+        return [int(r[0]) for r in self.pg.execute(sql, params).fetchall()]
+
+    def _keyword(self, tsq: str | None, where: str, params: list[Any], k: int) -> list[int]:
+        if not tsq:
+            return []
+        sql = (
+            "SELECT id FROM cjobs, to_tsquery('simple', %s) q"
+            f" WHERE {where} AND to_tsvector('simple', title) @@ q"
+            " ORDER BY ts_rank(to_tsvector('simple', title), q) DESC, id LIMIT %s"
+        )
+        return self._ids(sql, [tsq, *params, k])
+
+    def _dense(self, bits: list[str], where: str, params: list[Any], k: int) -> list[int]:
+        if not bits:
+            return []
+        dist = "LEAST(" + ", ".join(["title_bits <~> %s::bit(384)"] * len(bits)) + ")"
+        sql = f"SELECT id FROM cjobs WHERE {where} AND title_bits IS NOT NULL ORDER BY {dist}, id LIMIT %s"
+        return self._ids(sql, [*params, *bits, k])
+
+    def retrieve(
+        self,
+        profile: Profile,
+        prefs: Preferences,
+        *,
+        index: TursoVectors,
+        title_q: np.ndarray | None,
+        body_q: np.ndarray | None,
+        user_id: int | None = None,
+        now: datetime | None = None,
+        options: FeedOptions | None = None,
+        timing: dict[str, Any] | None = None,
+    ) -> list[Candidate]:
+        timing = timing if timing is not None else {}
+        where, params = Q.filter_sql(prefs, now=now, options=options)
+        t = time.perf_counter()
+        bm = self._keyword(Q.title_tsquery(profile, prefs), where, params, BM25_K)
+        if len(bm) < BM25_K and BM25_RELAX:
+            seen = set(bm)
+            extra = self._keyword(Q.relaxed_tsquery(profile, prefs), where, params, BM25_K)
+            bm += [j for j in extra if j not in seen][: BM25_K - len(bm)]
+        timing["bm25_ms"] = round((time.perf_counter() - t) * 1000, 1)
+        t = time.perf_counter()
+        dense_ids: list[int] = []
+        local_ids: list[int] = []
+        if title_q is not None:
+            bits = [sign_bits(r) for r in np.asarray(title_q, dtype=np.float32).reshape(-1, DIM)]
+            dense_ids = self._dense(bits, where, params, DENSE_K)
+            cities = sorted({c for c in user_places(profile, prefs)[0] if c})
+            if cities:
+                lwhere = f"{where} AND city_norm = ANY(%s) AND {Q.WP} <> 'remote'"
+                local_ids = self._dense(bits, lwhere, [*params, cities], LOCAL_K)
+        timing["dense_ms"] = round((time.perf_counter() - t) * 1000, 1)
+        cands = rrf_fuse(bm, dense_ids, local_ids=local_ids, body_ids=[])
+        ids = [c.job_id for c in cands]
+        t = time.perf_counter()
+        if title_q is not None and ids:
+            ts = index.title_sims_for(np.asarray(ids, dtype=np.int64), title_q)
+            bs = index.body_sims_for(np.asarray(ids, dtype=np.int64), body_q) if body_q is not None else None
+            for n, c in enumerate(cands):
+                if not np.all(np.isnan(ts[n])):
+                    c.title_sim = float(np.nanmax(ts[n]))
+                    if c.dense_rank is not None or c.local_rank is not None:
+                        c.dense = c.title_sim
+                if bs is not None and not np.isnan(bs[n]):
+                    c.body_sim = float(bs[n])
+        timing["vectors_ms"] = round((time.perf_counter() - t) * 1000, 1)
+        timing["allowed"] = None  # not counted on the catalog path (it would cost a scan)
+        return cands
+
+    # -- rows -----------------------------------------------------------------------------------------------------
+    def fetch_jobs(self, ids: list[int]) -> dict[int, dict[str, Any]]:
+        if not ids:
+            return {}
+        cur = self.pg.execute(f"SELECT {JOB_COLS} FROM cjobs WHERE id = ANY(%s)", (list(ids),))
+        names = [d[0] for d in cur.description]
+        rows = {int(r[0]): dict(zip(names, r, strict=True)) for r in cur.fetchall()}
+        for k in range(0, len(ids), LOOKUP_CHUNK):
+            chunk = [int(i) for i in ids[k : k + LOOKUP_CHUNK]]
+            res = self.turso.execute(
+                f"SELECT job_id, description_z FROM jdesc WHERE job_id IN ({','.join('?' * len(chunk))})",
+                *chunk,
+            )
+            for jid, blob in Turso.rows(res):
+                if int(jid) in rows:
+                    rows[int(jid)]["description_text"] = unpack_desc(blob)
+        for row in rows.values():
+            row.setdefault("description_text", None)
+            row["closed_at"] = None
+            row["owner_user_id"] = None
+        return rows
+
+    def attach_sources(self, items: list[Any]) -> None:
+        if not items:
+            return
+        got = {
+            int(i): (s, canon)
+            for i, s, canon in self.pg.execute(
+                "SELECT id, sources, canonical_url FROM cjobs WHERE id = ANY(%s)",
+                ([r.job_id for r in items],),
+            ).fetchall()
+        }
+        for r in items:
+            srcs, canon = got.get(r.job_id) or ([], None)
+            r.sources = [{"id": s["id"], "url": s.get("url", canon)} for s in srcs or []]
+
+
+_BACKEND: CatalogBackend | None = None
+_BACKEND_LOCK = threading.Lock()
+
+
+def catalog_enabled() -> bool:
+    return os.environ.get("JOBLENS_CATALOG", "").strip().lower() in {"1", "pg", "true", "on", "yes"}
+
+
+def get_backend() -> CatalogBackend:
+    """Process-wide backend from the environment (JOBLENS_CATALOG=pg plus the four store variables)."""
+    global _BACKEND
+    with _BACKEND_LOCK:
+        if _BACKEND is None:
+            from joblens.catalog.pg import connect
+
+            _BACKEND = CatalogBackend(connect(), Turso())
+        return _BACKEND

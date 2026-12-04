@@ -707,3 +707,40 @@ The chain was Gemini only (two free Google projects); the OpenRouter key had bee
   `<think>` block is stripped before parsing. Cache, cooldowns, the 600 calls/day cap and the kill switch are unchanged,
   and every feature still works without an LLM (DR-004).
 - `NVIDIA_API_KEY` and `GROQ_API_KEY` join `envsync.COPY`, so envpush can take them to the server.
+
+## DR-032: Slim served catalog on Supabase Postgres + Turso, for a serverless feed (2026-12-03, owner decision)
+**Context.** The owner wants JobLens off AWS and on Vercel at $0. The feed's stage 1 needs the whole open catalog
+(SQLite FTS5 plus about 1.1M float16 vectors in mmap'd `.npy` files), which no free serverless tier can hold in a
+function. Free stores checked on 2026-12-03: Supabase Postgres 500 MB per project, Turso 5 GB storage with 500M row
+reads a month, Cloudflare D1 500 MB per database. Turso as the search engine was ruled out (its vector index build
+locked the database for over 5 minutes on the sample). The owner chose a second Supabase project (Tokyo,
+`aws-0-ap-northeast-1`) and the slim design.
+
+**Decision.**
+- **Postgres `cjobs`**: the raw job columns (same names and text timestamps as SQLite `jobs`, so stage 2 sees the
+  same dicts), derived filter columns, a GIN index on `to_tsvector('simple', title)`, and `title_bits bit(384)`
+  (sign bits of the bge-small title vector). Stage 1 runs there: title keyword search (strict, then relaxed),
+  Hamming-distance title search, and the local (city) channel, each with every hard filter in SQL.
+- **Turso `jvec` / `jdesc`**: float16 title and description vectors and zlib-compressed descriptions, read by id for
+  the candidates only, so stage 2 scores with exact cosines.
+- **Dropped:** the description channel and description keyword matching (no slim equivalent).
+- `joblens catalog-sync` pushes the visible jobs by content hash. `feed.rank_all(catalog=...)` and
+  `JOBLENS_CATALOG=pg` switch the feed to the catalog path. Stage 2 is the same code on both paths.
+
+**Measured on the 54,430-job sample** (70 fictional eval profiles, `evals/match/compare_catalog.py`):
+- **Ranking:** catalog vs SQLite overlap@10 is 0.923 mean and 1.0 median. The SQLite top 1 stays in the catalog's
+  top 10 for 98.6% of profiles, and the top 3 for 96.7%. The simulation in SLIM_DRIFT.md predicted 0.933.
+- **Filter parity:** the live test (marker `supabase`) shows `filter_sql` selects the same jobs as `JobMeta.mask`.
+- **Size:** Postgres 699 B a job (after storing region words instead of country lists, dropping source URLs equal
+  to `canonical_url`, and an 8-byte hash), so about 450 MB at 640k jobs: inside the 500 MB tier, with little room.
+  Turso is about 3 KB a job compressed.
+- **Sync:** the first sync took 23 minutes, bound by Turso writes. A sync with no changes takes 9 s.
+- **Vercel preview** (project `joblens-catalog-preview`, region hnd1): warm server time 1.2-1.8 s, of which the
+  Postgres stages took about 100 ms. Turso (Mumbai, function in Tokyo) took 1.0-1.8 s.
+
+**Open.**
+- Move Turso to Tokyo, next to the function and Postgres.
+- Measure the real catalog size on EC2 (640k is an estimate).
+- Measure the Hamming scan at full size: it is a sequential scan, because `LEAST` over several queries cannot use
+  an HNSW index.
+- Move the SQLite user layer (sessions, profiles, saved jobs) to Postgres before the product itself can leave EC2.
