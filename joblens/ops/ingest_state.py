@@ -23,6 +23,7 @@ import sys
 from pathlib import Path
 
 from joblens.db import connect, migrate
+from joblens.ingest.freshness import visible_where
 
 FTS_DROP = (
     "DROP TRIGGER IF EXISTS jobs_ai",
@@ -64,6 +65,9 @@ def slim(src: Path, dst: Path) -> dict[str, int]:
     conn = connect(dst)
     migrate(conn)
     strip(conn)
+    conn.execute("PRAGMA journal_mode=DELETE")
+    conn.execute("PRAGMA journal_mode=OFF")  # a fresh file: no rollback journal doubling the disk it needs
+    conn.execute("PRAGMA synchronous=OFF")
     conn.execute("PRAGMA foreign_keys=OFF")
     base = {t: _count(conn, t) for t in USER_TABLES_MUST_BE_EMPTY}  # what migrate itself seeds
     conn.execute("ATTACH DATABASE ? AS s", (f"file:{src}?mode=ro",))
@@ -74,17 +78,24 @@ def slim(src: Path, dst: Path) -> dict[str, int]:
         if not cols:
             continue
         names = ", ".join(f'"{c}"' for c in cols)
+        exprs, params = names, ()
+        if table == "jobs" and "description_text" in cols:
+            # only visible jobs are served (and hashed into the catalog); the rest are kept for dedupe and closing,
+            # which never read the description, so it stays behind: most of the server DB's bytes
+            vis, params = visible_where()
+            exprs = ", ".join(
+                f"CASE WHEN {vis} THEN description_text END" if c == "description_text" else f'"{c}"' for c in cols
+            )
         if table == "source_runs" and "started_at" not in have:
             where = ""
-        cur = conn.execute(f'INSERT INTO main."{table}" ({names}) SELECT {names} FROM s."{table}" {where}')
+        cur = conn.execute(f'INSERT INTO main."{table}" ({names}) SELECT {exprs} FROM s."{table}" {where}', params)
         out[table] = cur.rowcount
         conn.commit()
     conn.execute("DETACH DATABASE s")
     for t in USER_TABLES_MUST_BE_EMPTY:
         if _count(conn, t) != base[t]:
             raise SystemExit(f"state gained rows of {t}; refusing")
-    conn.execute("PRAGMA journal_mode=DELETE")  # one self-contained file to pack
-    conn.execute("VACUUM")
+    conn.execute("PRAGMA journal_mode=DELETE")  # one self-contained file to pack (inserted fresh: no VACUUM needed)
     conn.close()
     return out
 
