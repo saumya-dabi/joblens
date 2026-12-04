@@ -31,6 +31,7 @@ from fastapi.responses import HTMLResponse, RedirectResponse, Response
 
 from joblens import analytics
 from joblens.analytics import identity
+from joblens.catalog.local import ensure_job
 from joblens.llm import LLMClient
 from joblens.match.jdfit import report as fit_report
 from joblens.match.jdfit.lines import ResumeLine, resume_lines
@@ -374,6 +375,7 @@ def _job_row(request: Request, job_id: int) -> dict[str, Any] | None:
     from joblens.jobs.detail import _sources
     from joblens.userjobs.store import can_view_job
 
+    ensure_job(_db(request), job_id)  # catalog mode (DR-033)
     row = _db(request).execute("SELECT * FROM jobs WHERE id = ?", (job_id,)).fetchone()
     if row is None:
         return None

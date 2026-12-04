@@ -17,6 +17,7 @@ from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
+from joblens.catalog.backend import catalog_enabled, get_backend
 from joblens.config import Settings
 from joblens.db import connect_readonly
 
@@ -169,7 +170,11 @@ class HealthProbe:
             supa = self._check_supa(conn)
             snap = self._snap
             if snap is None or time.monotonic() - snap.counted_at >= self.count_ttl_s:
-                n = conn.execute("SELECT COUNT(*) FROM jobs WHERE closed_at IS NULL").fetchone()[0]
+                n = (
+                    get_backend().n_jobs()  # catalog mode: the served catalog's size (DR-033)
+                    if catalog_enabled()
+                    else conn.execute("SELECT COUNT(*) FROM jobs WHERE closed_at IS NULL").fetchone()[0]
+                )
                 snap = HealthSnapshot(schema=schema, open_jobs=int(n), counted_at=time.monotonic(), supa=supa)
             else:
                 snap = HealthSnapshot(

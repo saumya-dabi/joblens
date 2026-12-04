@@ -13,6 +13,8 @@ import threading
 import time
 from typing import Any
 
+from joblens.catalog.backend import catalog_enabled, get_backend  # noqa: E402
+
 log = logging.getLogger("joblens.web")
 
 TTL_S = 600.0
@@ -20,7 +22,33 @@ _lock = threading.Lock()
 _cache: dict[str, tuple[float, dict[str, Any] | None]] = {}
 
 
+def _compute_catalog() -> dict[str, Any]:
+    """The same figures from the served catalog (DR-033): every row there is visible by construction."""
+    pg = get_backend().pg
+    visible, week, countries = pg.execute(
+        "SELECT count(*), count(*) FILTER (WHERE fresh_at >= now() - interval '7 days'),"
+        " count(DISTINCT country_code) FROM cjobs"
+    ).fetchone()
+    sources = [
+        r[0]
+        for r in pg.execute(
+            "SELECT DISTINCT s->>'id' FROM cjobs, jsonb_array_elements(sources) s ORDER BY 1"
+        ).fetchall()
+    ]
+    meta = pg.execute("SELECT updated_at FROM catalog_meta WHERE key = 'last_sync'").fetchone()
+    updated = meta[0].isoformat().replace("+00:00", "Z") if meta and meta[0] else None
+    return {
+        "open_jobs": int(visible),
+        "week_jobs": int(week),
+        "countries": int(countries),
+        "sources": sources,
+        "updated_at": updated,
+    }
+
+
 def _compute(conn: sqlite3.Connection) -> dict[str, Any]:
+    if catalog_enabled():
+        return _compute_catalog()
     visible = conn.execute(
         "SELECT COUNT(*) FROM jobs WHERE closed_at IS NULL"
         " AND COALESCE(posted_at, first_seen_at) >= strftime('%Y-%m-%dT%H:%M:%SZ', 'now', '-45 days')"
@@ -57,7 +85,7 @@ def index_stats(conn: sqlite3.Connection, key: str = "default") -> dict[str, Any
             return hit[1]
     try:
         value: dict[str, Any] | None = _compute(conn)
-    except sqlite3.Error:
+    except Exception:  # sqlite3 or, in catalog mode, psycopg
         log.exception("index stats failed")
         value = None
     with _lock:

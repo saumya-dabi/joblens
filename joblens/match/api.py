@@ -51,6 +51,7 @@ from fastapi import APIRouter, Depends, HTTPException, Query, Request
 from fastapi.responses import JSONResponse
 
 from joblens import analytics
+from joblens.catalog.local import ensure_jobs
 from joblens.llm import LLMClient
 from joblens.match import rerank_jobs
 from joblens.match.feed import RankedJob, filter_feed, pool_seniority, rank_feed
@@ -446,6 +447,7 @@ def get_rerank(profile_id: int, request: Request) -> dict[str, Any]:
         }
     meta: dict[int, Any] = {}
     if ids:
+        ensure_jobs(db, ids)  # catalog mode (DR-033)
         marks = ",".join("?" * len(ids))
         meta = {
             int(r[0]): r

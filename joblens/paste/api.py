@@ -32,6 +32,7 @@ from pydantic import BaseModel, Field, ValidationError
 
 from joblens import analytics
 from joblens.alerts.parse import job_ref, platform_for_host, unwrap_url
+from joblens.catalog.local import public_id_for_url
 from joblens.ingest.models import RawJob
 from joblens.ingest.normalize import canonical_url
 from joblens.paste.extract import Route, classify, fetch_ats, from_page
@@ -88,6 +89,9 @@ def index_lookup(conn: sqlite3.Connection, url: str) -> RawJob | None:
     variants = _url_variants(url)
     if not variants:
         return None
+    for v in variants:  # catalog mode: copy the public twin in first, then the query below finds it (DR-033)
+        if public_id_for_url(conn, v) is not None:
+            break
     marks = ",".join("?" * len(variants))
     row = conn.execute(
         "SELECT title, company_name, location_raw, canonical_url, apply_url FROM jobs WHERE canonical_url IN"

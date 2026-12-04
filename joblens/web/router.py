@@ -28,6 +28,7 @@ from pydantic import ValidationError
 
 from joblens import analytics
 from joblens.analytics import identity
+from joblens.catalog.local import ensure_job
 from joblens.match import api as match_api
 from joblens.match import rerank_jobs
 from joblens.match.jdfit.engine import CAP_MULTI_GAP, CAP_ONE_GAP
@@ -1595,6 +1596,7 @@ async def save_toggle(job_id: int, request: Request):
         # RA-2 (DR-014): the button names the job only when the caller may see it; anything else (another
         # session's private job, a missing id) gets the same "this job" label, so an id walk learns nothing.
         title = None
+        ensure_job(conn, job_id)  # catalog mode (DR-033)
         if userjobs_store.can_view_job(conn, job_id, owner.session_id, owner.user_id):
             title_row = conn.execute("SELECT title FROM jobs WHERE id = ?", (job_id,)).fetchone()
             title = title_row[0] if title_row else None
