@@ -100,8 +100,19 @@ def import_(src: Path, target: str, replace: bool) -> dict[str, int]:
         )
     ]
     if replace:
-        for t in tables:
-            dst.execute(f'DELETE FROM "{t}"')
+        # Children before parents: a remote libSQL connection does not keep `foreign_keys=OFF` between statements, so
+        # retry whatever a foreign key still holds until a pass empties nothing more.
+        left = list(tables)
+        while left:
+            held = []
+            for t in left:
+                try:
+                    dst.execute(f'DELETE FROM "{t}"')
+                except sqlite3.IntegrityError:
+                    held.append(t)
+            if len(held) == len(left):
+                raise SystemExit(f"cannot clear {held}: foreign keys from outside the user layer")
+            left = held
         if "jobs_fts" in {r[0] for r in dst.execute("SELECT name FROM sqlite_master")}:
             dst.execute("INSERT INTO jobs_fts(jobs_fts) VALUES ('delete-all')")
     elif dst.execute("SELECT count(*) FROM users").fetchone()[0]:
