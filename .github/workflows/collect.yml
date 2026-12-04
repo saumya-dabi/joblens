@@ -1,0 +1,153 @@
+# Job collection without a machine (off-AWS plan, step 5).
+#
+# Each run restores the collector state left by the previous run (a jobs-only SQLite + the vector store, see
+# joblens/ops/ingest_state.py), collects one source group, embeds the new jobs, pushes the diff to the served catalog
+# (Postgres + Turso, DR-032) and saves the new state. One state, so every run is serialised in one concurrency group;
+# a scheduled run that arrives while another is going waits (GitHub keeps the newest pending one).
+#
+# The first run needs the state exported from the server: set the repo secret STATE_URL (a short-lived link to
+# state.tar.zst) and dispatch with bootstrap=true. Later runs ignore it.
+name: collect
+
+on:
+  schedule:
+    - cron: "10 */2 * * *" # feeds, every 2 h (as the EC2 timer)
+    - cron: "20 1,13 * * *" # ats, twice a day (EC2: every 6 h; a run takes up to 3 h here)
+    - cron: "40 5 * * *" # workday, daily
+  workflow_dispatch:
+    inputs:
+      group:
+        type: choice
+        options: [feeds, ats, workday]
+        default: feeds
+      bootstrap:
+        description: "no saved state yet: start from secrets.STATE_URL"
+        type: boolean
+        default: false
+      max_minutes:
+        description: "collection time cap (default per group)"
+        type: string
+        default: ""
+
+concurrency:
+  group: collector-state
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+  actions: write # prune old state caches
+
+jobs:
+  collect:
+    # scheduled runs start once the repo variable COLLECT_ENABLED is 1 (set after the bootstrap run)
+    if: github.event_name == 'workflow_dispatch' || vars.COLLECT_ENABLED == '1'
+    runs-on: ubuntu-latest
+    timeout-minutes: 300
+    env:
+      JOBLENS_DB_PATH: ${{ github.workspace }}/state/joblens.db
+      JOBLENS_VECTORS_DIR: ${{ github.workspace }}/state/vectors
+      JOBLENS_LOG_LEVEL: WARNING
+      JOBLENS_LOG_JSON: "1"
+      PYTHONUNBUFFERED: "1"
+      CATALOG_DB_URL: ${{ secrets.CATALOG_DB_URL }}
+      CATALOG_DB_PASSWORD: ${{ secrets.CATALOG_DB_PASSWORD }}
+      TURSO_DATABASE_URL: ${{ secrets.TURSO_DATABASE_URL }}
+      TURSO_AUTH_TOKEN: ${{ secrets.TURSO_AUTH_TOKEN }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Pick the group
+        id: g
+        env:
+          SCHEDULE: ${{ github.event.schedule }}
+          IN_GROUP: ${{ inputs.group }}
+          IN_MAX: ${{ inputs.max_minutes }}
+        run: |
+          case "$SCHEDULE" in
+            "10 */2 * * *") g=feeds ;;
+            "20 1,13 * * *") g=ats ;;
+            "40 5 * * *") g=workday ;;
+            *) g="${IN_GROUP:-feeds}" ;;
+          esac
+          case "$g" in feeds) m=40 ;; ats) m=170 ;; workday) m=120 ;; esac
+          echo "group=$g" >> "$GITHUB_OUTPUT"
+          echo "max=${IN_MAX:-$m}" >> "$GITHUB_OUTPUT"
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+
+      - name: Install
+        run: pip install -r requirements.txt
+
+      - name: Embedding model cache
+        uses: actions/cache@v4
+        with:
+          path: models
+          key: fastembed-bge-small-v1
+
+      - name: Restore state
+        id: restore
+        uses: actions/cache/restore@v4
+        with:
+          path: state.tar.zst
+          key: state-${{ github.run_id }}
+          restore-keys: state-
+
+      - name: Bootstrap state
+        if: steps.restore.outputs.cache-matched-key == ''
+        env:
+          STATE_URL: ${{ secrets.STATE_URL }}
+          BOOTSTRAP: ${{ inputs.bootstrap }}
+        run: |
+          if [ "$BOOTSTRAP" != "true" ] || [ -z "$STATE_URL" ]; then
+            echo "::error::no saved state; export one from the server, set STATE_URL and dispatch with bootstrap=true"
+            exit 1
+          fi
+          curl -fsS --retry 3 -o state.tar.zst "$STATE_URL"
+
+      - name: Unpack
+        id: unpack
+        run: |
+          tar -I zstd -xf state.tar.zst
+          rm state.tar.zst
+          python -m joblens.cli migrate
+          python -m joblens.ops.ingest_state strip "$JOBLENS_DB_PATH"
+          python -m joblens.ops.ingest_state stats "$JOBLENS_DB_PATH"
+
+      - name: Collect ${{ steps.g.outputs.group }}
+        id: ingest
+        run: python -m joblens.cli ingest-group "${{ steps.g.outputs.group }}" --workers 6 --max-minutes "${{ steps.g.outputs.max }}"
+
+      - name: Embed new jobs
+        id: embed
+        run: python -m joblens.cli embed --threads 4
+
+      - name: Push to the catalog
+        id: sync
+        run: python -m joblens.cli catalog-sync
+
+      # Save whatever the run reached once the state was unpacked: the catalog sync is a diff, so a state ahead of
+      # the catalog catches up on the next run, while a lost state would re-collect everything since the last save.
+      - name: Pack state
+        if: always() && steps.unpack.outcome == 'success'
+        run: |
+          python -m joblens.ops.ingest_state stats "$JOBLENS_DB_PATH"
+          tar -I 'zstd -T0 -6' -cf state.tar.zst state
+          ls -l state.tar.zst
+
+      - name: Save state
+        if: always() && steps.unpack.outcome == 'success'
+        uses: actions/cache/save@v4
+        with:
+          path: state.tar.zst
+          key: state-${{ github.run_id }}
+
+      - name: Prune old states
+        if: always() && steps.unpack.outcome == 'success'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh cache list --key state- --sort created_at --order desc --limit 50 --json id --jq '.[2:][].id' \
+            | xargs -r -n1 gh cache delete

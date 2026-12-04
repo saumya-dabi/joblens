@@ -34,6 +34,7 @@ log = logging.getLogger(__name__)
 TURSO_BATCH = 200
 TURSO_THREADS = 2  # Turso serialises writes; more threads only queue (and time out)
 READ_CHUNK = 20_000
+WRITE_CHUNK = 5_000  # changed jobs per Turso-then-Postgres step
 
 
 class Store(Protocol):
@@ -232,14 +233,23 @@ def sync(
         rep.upserted, rep.deleted = len(changed_rows), len(gone)
         rep.secs = round(time.perf_counter() - t0, 1)
         return rep
-    t = time.perf_counter()
-    if turso_writes:
-        with ThreadPoolExecutor(max_workers=max(1, threads)) as ex:
-            list(ex.map(lambda b: _turso_put(turso, b), _batches(changed_blobs, TURSO_BATCH)))
-    rep.timing["turso_put_s"] = round(time.perf_counter() - t, 1)
-    t = time.perf_counter()
-    rep.upserted = store.upsert(changed_rows)
-    rep.timing["pg_upsert_s"] = round(time.perf_counter() - t, 1)
+    # In chunks, each one Turso then Postgres: a run stopped part-way (a CI time limit on the first full load) keeps
+    # what it finished, and the next run's diff resumes from there instead of starting over.
+    turso_s = pg_s = 0.0
+    with ThreadPoolExecutor(max_workers=max(1, threads)) as ex:
+        for lo in range(0, len(changed_rows), WRITE_CHUNK):
+            t = time.perf_counter()
+            if turso_writes:
+                blobs = changed_blobs[lo : lo + WRITE_CHUNK]
+                list(ex.map(lambda b: _turso_put(turso, b), _batches(blobs, TURSO_BATCH)))
+            turso_s += time.perf_counter() - t
+            t = time.perf_counter()
+            rep.upserted += store.upsert(changed_rows[lo : lo + WRITE_CHUNK])
+            pg_s += time.perf_counter() - t
+            if len(changed_rows) > WRITE_CHUNK:
+                say(f"written {min(lo + WRITE_CHUNK, len(changed_rows))} of {len(changed_rows)}")
+    rep.timing["turso_put_s"] = round(turso_s, 1)
+    rep.timing["pg_upsert_s"] = round(pg_s, 1)
     t = time.perf_counter()
     if gone:
         rep.deleted = store.delete(gone)
