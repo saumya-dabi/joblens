@@ -785,3 +785,17 @@ Actions minutes are free and collection can run on a schedule; email alerts off 
   cross-region hop per Postgres stage.
 - Email alerts stay off until a non-AWS inbound path is chosen.
 - Supersedes DR-032's last open item (the user layer goes to Turso, not Postgres).
+
+**Addendum (2026-12-04, cutover).** The first production deploy (11:41 UTC) timed out at full size (578,870
+jobs) and was rolled back to EC2 within about 10 minutes. Two full scans on the free-tier Postgres were the cause:
+the landing stats (about 100 s) and the dense title channel (16-19 s per channel, twice per feed). Fix (`bb28f90`):
+- `catalog-sync` records the landing figures in `catalog_meta` ('stats', from the collector's SQLite) and publishes
+  id + title sign bits + city to Turso (`jbits`, 71 chunks, about 30 MB; `joblens/catalog/bits.py`). The function
+  loads it once, ranks by Hamming distance in numpy, then applies the hard filters in Postgres by primary key.
+  Same ids as the SQL on all 6 checks. `catalog-sync --bits-only` rebuilds both from Postgres.
+- Production after the fix (joblens.club, times include about 1 s of CLI overhead): home 0.4 s, upload 4.1 s,
+  first feed on a cold instance 14.4 s, feed again 2.4 s, job page 2.4 s, save 1.6 s.
+- Cutover at 12:26 UTC: the user layer re-exported read-only and imported with matching counts on every table
+  (5 users, 10 sessions, 5 identities, 4 profiles, 91 private jobs). Purge and scheduled collection are on
+  (`USERDB_LIVE`, `COLLECT_ENABLED`). The first collection run on the new code took 8 minutes (1,049 upserted,
+  1,064 removed, bits republished).
