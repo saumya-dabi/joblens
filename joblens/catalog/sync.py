@@ -207,9 +207,11 @@ def sync(
     threads: int = TURSO_THREADS,
     progress: Callable[[str], None] | None = None,
     deadline: float | None = None,
+    collect: list[tuple[int, str, str]] | None = None,
 ) -> SyncReport:
     """`deadline` (time.monotonic()): stop between chunks once passed, leaving removals and last_sync for a later run;
-    what was written stays, and the next run's diff picks up the rest."""
+    what was written stays, and the next run's diff picks up the rest. `collect` receives (id, title_bits, city_norm)
+    of every visible job with a title vector, for the in-memory dense index (catalog/bits.py)."""
     rep = SyncReport()
     t0 = time.perf_counter()
     say = progress or (lambda m: log.info(m))
@@ -225,6 +227,8 @@ def sync(
         rep.visible += 1
         if row["title_bits"] is None:
             rep.no_title_vec += 1
+        elif collect is not None:
+            collect.append((jid, row["title_bits"], row["city_norm"]))
         if old.get(jid) == row["content_hash"]:
             rep.unchanged += 1
             continue
@@ -287,6 +291,11 @@ def add_parser(sub: Any) -> None:
         "--max-minutes", type=float, default=None, help="stop writing after this long (resume next run)"
     )
     p.add_argument(
+        "--bits-only",
+        action="store_true",
+        help="rebuild the in-memory dense index and the landing stats from the served catalog, nothing else",
+    )
+    p.add_argument(
         "--pg-only",
         action="store_true",
         help="write Postgres only (rebuild after a Postgres schema change; Turso must already hold the same jobs)",
@@ -295,18 +304,28 @@ def add_parser(sub: Any) -> None:
 
 
 def cmd_catalog_sync(args: Any) -> int:
+    from joblens.catalog import bits as bits_mod
     from joblens.catalog.pg import PgStore, connect
     from joblens.catalog.turso import Turso
     from joblens.config import get_settings
     from joblens.match.vectors import load_index
+    from joblens.web import stats as stats_mod
 
-    path = get_settings().db_path
-    conn = sqlite3.connect(f"file:{path}?mode=ro", uri=True)
     store = PgStore(connect())
     turso = Turso()
+    if args.bits_only:
+        out = {"bits": bits_mod.publish_from_pg(store.conn, turso)}
+        st = stats_mod.stats_from_pg(store.conn)
+        store.set_meta("stats", json.dumps(st))
+        out["stats"] = {k: v for k, v in st.items() if k != "sources"}
+        print(json.dumps(out))
+        return 0
+    path = get_settings().db_path
+    conn = sqlite3.connect(f"file:{path}?mode=ro", uri=True)
     if args.migrate:
         store.migrate()
         turso.migrate()
+    collect: list[tuple[int, str, str]] = []
     rep = sync(
         conn,
         load_index(),
@@ -317,8 +336,21 @@ def cmd_catalog_sync(args: Any) -> int:
         threads=args.threads,
         progress=print,
         deadline=None if args.max_minutes is None else time.monotonic() + args.max_minutes * 60,
+        collect=collect,
     )
     out = rep.as_dict()
+    if not args.dry_run and not rep.stopped:
+        # the landing page's figures, from the collector's own database (index-backed there, ~30 ms each)
+        st = stats_mod.compute_sqlite(conn) | {"open_jobs": rep.visible, "catalog_jobs": rep.visible}
+        store.set_meta("stats", json.dumps(st))
+        if rep.upserted or rep.deleted or bits_mod.current_gen(turso) is None:
+            ids = [c[0] for c in collect]
+            packed = (
+                np.stack([bits_mod.pack_str(c[1]) for c in collect])
+                if collect
+                else np.zeros((0, 48), np.uint8)
+            )
+            out["bits"] = bits_mod.publish(turso, ids, packed, [c[2] or None for c in collect])
     if not args.dry_run:
         out["pg_bytes"] = store.size_bytes()
     print(json.dumps(out))

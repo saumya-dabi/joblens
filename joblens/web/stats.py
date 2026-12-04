@@ -7,6 +7,7 @@ database (319k jobs): about 30 ms each. A failure returns None so the landing pa
 
 from __future__ import annotations
 
+import json
 import logging
 import sqlite3
 import threading
@@ -22,9 +23,18 @@ _lock = threading.Lock()
 _cache: dict[str, tuple[float, dict[str, Any] | None]] = {}
 
 
-def _compute_catalog() -> dict[str, Any]:
-    """The same figures from the served catalog (DR-033): every row there is visible by construction."""
+def _compute_catalog() -> dict[str, Any] | None:
+    """The figures catalog-sync recorded (DR-033): computed here they were full scans, about 100 s on the free tier."""
     pg = get_backend().pg
+    row = pg.execute("SELECT value FROM catalog_meta WHERE key = 'stats'").fetchone()
+    if not row:
+        return None
+    st = json.loads(row[0])
+    return {k: st.get(k) for k in ("open_jobs", "week_jobs", "countries", "sources", "updated_at")}
+
+
+def stats_from_pg(pg: Any) -> dict[str, Any]:
+    """The same figures by scanning the served catalog (slow: only for `catalog-sync --bits-only`)."""
     visible, week, countries = pg.execute(
         "SELECT count(*), count(*) FILTER (WHERE fresh_at >= now() - interval '7 days'),"
         " count(DISTINCT country_code) FROM cjobs"
@@ -43,12 +53,17 @@ def _compute_catalog() -> dict[str, Any]:
         "countries": int(countries),
         "sources": sources,
         "updated_at": updated,
+        "catalog_jobs": int(visible),
     }
 
 
-def _compute(conn: sqlite3.Connection) -> dict[str, Any]:
+def _compute(conn: sqlite3.Connection) -> dict[str, Any] | None:
     if catalog_enabled():
         return _compute_catalog()
+    return compute_sqlite(conn)
+
+
+def compute_sqlite(conn: sqlite3.Connection) -> dict[str, Any]:
     visible = conn.execute(
         "SELECT COUNT(*) FROM jobs WHERE closed_at IS NULL"
         " AND COALESCE(posted_at, first_seen_at) >= strftime('%Y-%m-%dT%H:%M:%SZ', 'now', '-45 days')"

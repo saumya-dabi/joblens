@@ -16,6 +16,7 @@ slim equivalent; it is dropped (measured in evals/match/SLIM_DRIFT.md).
 
 from __future__ import annotations
 
+import json
 import os
 import threading
 import time
@@ -26,6 +27,7 @@ from typing import Any
 import numpy as np
 
 from joblens.catalog import query as Q
+from joblens.catalog.bits import BitsCache, pack_vec
 from joblens.catalog.sync import unpack_desc
 from joblens.catalog.turso import Turso
 from joblens.match.embed import DIM
@@ -43,6 +45,8 @@ from joblens.profile.models import Preferences, Profile
 
 LOOKUP_CHUNK = 400
 COUNT_TTL_S = 300.0
+DENSE_POOL = 4000  # nearest ids ranked in memory before the Postgres filter (x5 once if too few survive)
+DENSE_POOL_MAX = 100_000
 JOB_COLS = (
     "id, title, company_name, location_raw, city, region, country_code, workplace, employment_type, seniority,"
     " salary_min, salary_max, salary_currency, salary_period, apply_url, canonical_url, posted_at, first_seen_at,"
@@ -114,13 +118,21 @@ class CatalogBackend:
         self.turso = turso
         self._lock = threading.Lock()
         self._count: tuple[float, int] = (0.0, 0)
+        self._bits = BitsCache()
 
     # -- sizes ----------------------------------------------------------------------------------------------------
     def n_jobs(self) -> int:
         with self._lock:
             at, n = self._count
             if time.monotonic() - at > COUNT_TTL_S or not at:
-                n = int(self.pg.execute("SELECT count(*) FROM cjobs").fetchone()[0])
+                # the size catalog-sync recorded (a cold count(*) scans the heap: seconds on the free tier)
+                row = self.pg.execute("SELECT value FROM catalog_meta WHERE key = 'stats'").fetchone()
+                got = json.loads(row[0]).get("catalog_jobs") if row else None
+                n = (
+                    int(got)
+                    if got is not None
+                    else int(self.pg.execute("SELECT count(*) FROM cjobs").fetchone()[0])
+                )
                 self._count = (time.monotonic(), n)
             return n
 
@@ -141,9 +153,34 @@ class CatalogBackend:
         )
         return self._ids(sql, [tsq, *params, k])
 
-    def _dense(self, bits: list[str], where: str, params: list[Any], k: int) -> list[int]:
+    def _dense(
+        self,
+        bits: list[str],
+        where: str,
+        params: list[Any],
+        k: int,
+        *,
+        qbits: list[np.ndarray] | None = None,
+        cities: list[str] | None = None,
+    ) -> list[int]:
         if not bits:
             return []
+        bix = self._bits.get(self.turso) if qbits is not None else None
+        if bix is not None and len(bix):
+            # In memory (catalog/bits.py): the nearest ids by Hamming distance, then the hard filters in Postgres by
+            # primary key. Same order as the SQL below; a filter that keeps fewer than k widens the pool.
+            rows = bix.city_rows(cities) if cities is not None else None
+            pool = len(bix) if rows is None else len(rows)
+            m = max(k * 8, DENSE_POOL)
+            while True:
+                cand = bix.nearest(qbits, m, rows)
+                if not cand:
+                    return []
+                ok = set(self._ids(f"SELECT id FROM cjobs WHERE id = ANY(%s) AND {where}", [cand, *params]))
+                out = [j for j in cand if j in ok][:k]
+                if len(out) >= k or m >= pool or m >= DENSE_POOL_MAX:
+                    return out
+                m *= 5
         dist = "LEAST(" + ", ".join(["title_bits <~> %s::bit(384)"] * len(bits)) + ")"
         sql = f"SELECT id FROM cjobs WHERE {where} AND title_bits IS NOT NULL ORDER BY {dist}, id LIMIT %s"
         return self._ids(sql, [*params, *bits, k])
@@ -174,12 +211,14 @@ class CatalogBackend:
         dense_ids: list[int] = []
         local_ids: list[int] = []
         if title_q is not None:
-            bits = [sign_bits(r) for r in np.asarray(title_q, dtype=np.float32).reshape(-1, DIM)]
-            dense_ids = self._dense(bits, where, params, DENSE_K)
+            qv = np.asarray(title_q, dtype=np.float32).reshape(-1, DIM)
+            bits = [sign_bits(r) for r in qv]
+            qbits = [pack_vec(r) for r in qv]
+            dense_ids = self._dense(bits, where, params, DENSE_K, qbits=qbits)
             cities = sorted({c for c in user_places(profile, prefs)[0] if c})
             if cities:
                 lwhere = f"{where} AND city_norm = ANY(%s) AND {Q.WP} <> 'remote'"
-                local_ids = self._dense(bits, lwhere, [*params, cities], LOCAL_K)
+                local_ids = self._dense(bits, lwhere, [*params, cities], LOCAL_K, qbits=qbits, cities=cities)
         timing["dense_ms"] = round((time.perf_counter() - t) * 1000, 1)
         cands = rrf_fuse(bm, dense_ids, local_ids=local_ids, body_ids=[])
         ids = [c.job_id for c in cands]
