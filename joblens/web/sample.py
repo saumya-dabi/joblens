@@ -106,12 +106,12 @@ def _fresh(entry: SampleFeed | None, now: float) -> bool:
 
 
 def _refresh_in_background(key: tuple, db_path: str) -> None:
-    import sqlite3
 
     def run() -> None:
         try:
-            conn = sqlite3.connect(f"file:{db_path}?mode=ro", uri=True, timeout=30, check_same_thread=False)
-            conn.row_factory = sqlite3.Row
+            from joblens.db import connect_readonly
+
+            conn = connect_readonly(db_path, busy_timeout_ms=30_000)  # a file or the Turso user DB
             try:
                 with _compute_lock:
                     entry = _compute(conn)

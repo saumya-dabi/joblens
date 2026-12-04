@@ -519,7 +519,9 @@ def get_meta(conn: sqlite3.Connection, ttl: float = META_TTL_S) -> JobMeta:
 
         def refresh() -> None:
             try:
-                rc = sqlite3.connect(f"file:{path}?mode=ro", uri=True, timeout=30)
+                from joblens.db import connect_readonly
+
+                rc = connect_readonly(path, busy_timeout_ms=30_000)
                 try:
                     _META[key] = JobMeta.load(rc)
                 finally:
@@ -691,8 +693,13 @@ class _RelaxedSearch:
     def _run(self) -> None:
         path, query, meta, mask, k = self._args
         try:
-            uri = f"file:{quote(path)}?mode=ro"
-            conn = sqlite3.connect(uri, uri=True, timeout=30, check_same_thread=False)
+            from joblens.db import connect_readonly, use_libsql
+
+            if use_libsql(path):
+                conn = connect_readonly(path)
+            else:
+                uri = f"file:{quote(path)}?mode=ro"
+                conn = sqlite3.connect(uri, uri=True, timeout=30, check_same_thread=False)
             with self._lock:
                 self._conn = conn
                 cancelled = self._cancelled

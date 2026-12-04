@@ -95,14 +95,14 @@ def _warm(data: bytes, as_of: tuple[int, int], db_path: str | None) -> None:
     # One throwaway ranking on its own read-only connection loads the per-database job metadata snapshot, the
     # vector index and the query embedding, so the first demo feed (and the first real upload) after a restart
     # doesn't pay for them.
-    import sqlite3
 
     from joblens.match.feed import pool_seniority, rank_feed
     from joblens.match.retrieve import FeedOptions
 
     try:
-        conn = sqlite3.connect(f"file:{db_path}?mode=ro", uri=True, timeout=30, check_same_thread=False)
-        conn.row_factory = sqlite3.Row
+        from joblens.db import connect_readonly
+
+        conn = connect_readonly(db_path, busy_timeout_ms=30_000)  # a file or the Turso user DB
         try:
             rank_feed(
                 conn, profile, prefs, links=[], options=FeedOptions(seniority=pool_seniority(prefs, None))

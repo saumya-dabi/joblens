@@ -491,7 +491,11 @@ def touch_session(db_path: Path | str, shared: sqlite3.Connection, session_id: s
     ingest's write lock, which would stall every request (QA-05). Instead a short-lived connection of its own with a
     TOUCH_BUSY_TIMEOUT_MS busy timeout, so a held write lock skips the touch quickly. A ":memory:" database can't be
     opened twice: it uses `shared`, which no other process can lock."""
-    if str(db_path) == ":memory:":
+    from joblens.db import use_libsql
+
+    if str(db_path) == ":memory:" or use_libsql(
+        db_path
+    ):  # Turso has no file lock to dodge: the shared client
         return touch(shared, session_id)
     conn = sqlite3.connect(
         f"file:{quote(str(Path(db_path).resolve()))}?mode=rw",  # never creates a database

@@ -51,6 +51,7 @@ from fastapi import APIRouter, Depends, HTTPException, Query, Request
 from fastapi.responses import JSONResponse
 
 from joblens import analytics
+from joblens import db as db_mod
 from joblens.catalog.local import ensure_jobs
 from joblens.llm import LLMClient
 from joblens.match import rerank_jobs
@@ -75,7 +76,7 @@ _local = threading.local()
 def _read_conn(request: Request) -> sqlite3.Connection:
     settings = request.app.state.settings
     path = str(settings.db_path)
-    if path == ":memory:":
+    if path == ":memory:" or db_mod.use_libsql(path):  # Turso: the shared client (no second file to open)
         return request.app.state.db
     conns = getattr(_local, "conns", None)
     if conns is None:

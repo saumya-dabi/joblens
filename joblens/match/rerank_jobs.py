@@ -317,7 +317,9 @@ def _run_job(
             for jid in ids:
                 on_result(jid, fallback(stage2[jid], note))
         elif ids:
-            ensure_jobs(work, ids)  # catalog mode: descriptions and match_cache rows need local copies (DR-033)
+            ensure_jobs(
+                work, ids
+            )  # catalog mode: descriptions and match_cache rows need local copies (DR-033)
             marks = ",".join("?" * len(ids))
             rows = {
                 int(r[0]): (r[0], r[1] or "", r[2] or "")
