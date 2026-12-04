@@ -1,10 +1,15 @@
+import os
 import sqlite3
 
 import pytest
 
 from joblens.db import available_migrations, connect, current_version, migrate
 
+SQLITE_ONLY = pytest.mark.skipif(
+    os.environ.get("JOBLENS_DB_DRIVER", "").lower() == "libsql", reason="SQLite file pragmas (WAL, busy_timeout)"
+)
 
+@SQLITE_ONLY
 def test_wal_and_foreign_keys(tmp_path):
     conn = connect(tmp_path / "a.db")
     assert conn.execute("PRAGMA journal_mode").fetchone()[0] == "wal"

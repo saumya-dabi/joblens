@@ -15,6 +15,7 @@ jl_sid cookie) with faked providers (tests.test_auth). All people, resumes and a
 from __future__ import annotations
 
 import logging
+import os
 import re
 import sqlite3
 import threading
@@ -32,6 +33,10 @@ from joblens.db import connect, migrate
 from joblens.profile.store import new_guest_session, session_for_token, token_hash, ts
 from tests.test_auth import db, fake, make_client, make_env  # noqa: F401 (fixture)
 from tests.test_multi_device import device_sign_in, feed_ok, make_report, upload, use
+
+SQLITE_ONLY = pytest.mark.skipif(
+    os.environ.get("JOBLENS_DB_DRIVER", "").lower() == "libsql", reason="SQLite file pragmas (WAL, busy_timeout)"
+)
 
 # sign-in time in the store tests; the session expires 2026-10-31 09:00
 T0 = datetime(2026, 10, 1, 9, 0, tzinfo=UTC)
@@ -409,6 +414,7 @@ def test_refused_request_never_touches_a_session(tmp_path, monkeypatch, fake):  
         assert expires_at(conn, sid) > ts(datetime.now(UTC) + timedelta(days=29))
 
 
+@SQLITE_ONLY
 def test_touch_tolerates_locked_db(tmp_path, monkeypatch, caplog, fake):  # noqa: F811
     """R7: while another connection holds the write lock (ingest writes for hours), the touch gives up after its own
     short busy timeout and the request still answers 200 in well under a second, with a debug log and no error.

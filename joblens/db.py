@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import os
 import sqlite3
 import threading
 from collections.abc import Iterator
@@ -85,7 +86,26 @@ class LockedConnection(sqlite3.Connection):
         return self.cursor().executescript(sql_script)
 
 
+def use_libsql(db_path: Path | str) -> bool:
+    """True when this database goes through the libSQL client (DR-033): a Turso URL, or JOBLENS_DB_DRIVER=libsql."""
+    from joblens import dbx
+
+    return dbx.is_remote(str(db_path)) or os.environ.get("JOBLENS_DB_DRIVER", "").lower() == "libsql"
+
+
+def _connect_libsql(db_path: Path | str) -> sqlite3.Connection:
+    from joblens import dbx
+
+    if not dbx.is_remote(str(db_path)) and str(db_path) != ":memory:":
+        Path(db_path).parent.mkdir(parents=True, exist_ok=True)
+    conn = dbx.connect(str(db_path))
+    conn.execute("PRAGMA foreign_keys=ON")
+    return conn  # type: ignore[return-value]
+
+
 def connect(db_path: Path | str) -> sqlite3.Connection:
+    if use_libsql(db_path):
+        return _connect_libsql(db_path)
     path = Path(db_path)
     if str(db_path) != ":memory:":
         path.parent.mkdir(parents=True, exist_ok=True)
@@ -115,6 +135,8 @@ def connect_readonly(db_path: Path | str, busy_timeout_ms: int = READ_BUSY_TIMEO
     mutex for each statement, including the busy-handler wait of a write blocked behind ingest's write lock (up to
     30 s), so any reader on it queues behind that write. A separate WAL reader never waits for writers, and the
     short busy timeout bounds the rare reader waits (WAL recovery) instead of stacking 30 s waits."""
+    if use_libsql(db_path):
+        return _connect_libsql(db_path)
     conn = sqlite3.connect(
         f"file:{quote(str(Path(db_path).resolve()))}?mode=ro",
         uri=True,
