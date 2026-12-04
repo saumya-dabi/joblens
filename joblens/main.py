@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import logging
+import os
 import time
 import uuid
 from contextlib import asynccontextmanager
@@ -32,10 +33,14 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     settings = settings or get_settings()
     setup_logging(settings.log_level, settings.log_json)
 
-    @asynccontextmanager
-    async def lifespan(app: FastAPI):
+    def startup(app: FastAPI) -> None:
+        """Open the database and the probes. Runs from the ASGI lifespan, or once at import on a serverless
+        platform whose runtime may not send lifespan events (deploy/vercel/app). JOBLENS_MIGRATE_ON_START=0 skips
+        the migration pass (run once at deploy instead): on a remote database it costs a round trip per migration."""
+        if getattr(app.state, "db", None) is not None:
+            return
         conn = connect(settings.db_path)
-        applied = migrate(conn)
+        applied = migrate(conn) if os.environ.get("JOBLENS_MIGRATE_ON_START", "1") != "0" else []
         app.state.db = conn
         app.state.health = HealthProbe(
             settings.db_path, conn, settings=settings
@@ -69,15 +74,21 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             # pre-check) in its own thread next to it, outside the memory guard.
             web_demo.claim_warm(_as_of())
         app.state.warmup = warmup.start_if_enabled(settings.db_path, demo_sample, demo_precheck)
+
+    @asynccontextmanager
+    async def lifespan(app: FastAPI):
+        startup(app)
         yield
         analytics.shutdown()
         app.state.health.close()
-        conn.close()
+        app.state.db.close()
+        app.state.db = None  # a later lifespan (tests reuse the app) opens a fresh connection
 
     # redirect_slashes=False: the slash redirect builds an absolute URL from Host and leaks the tunnel
     # host behind the Vercel proxy (S4).
     app = FastAPI(title="JobLens", version=__version__, lifespan=lifespan, redirect_slashes=False)
     app.state.settings = settings
+    app.state.startup = lambda: startup(app)
     app.include_router(profile_router)
     from joblens.match.api import router as feed_router  # P4 ranked feed
 

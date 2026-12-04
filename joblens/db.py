@@ -86,19 +86,30 @@ class LockedConnection(sqlite3.Connection):
         return self.cursor().executescript(sql_script)
 
 
+def _db_target(db_path: Path | str) -> str:
+    """The database target as a string; restores the '//' pathlib folds out of a URL ('libsql:/host' from
+    Settings.db_path, a Path) so JOBLENS_DB_PATH=libsql://... works unchanged."""
+    s = str(db_path)
+    for scheme in ("libsql:/", "https:/", "http:/", "wss:/", "ws:/"):
+        if s.startswith(scheme) and not s.startswith(scheme + "/"):
+            return scheme + "/" + s[len(scheme) :]
+    return s
+
+
 def use_libsql(db_path: Path | str) -> bool:
     """True when this database goes through the libSQL client (DR-033): a Turso URL, or JOBLENS_DB_DRIVER=libsql."""
     from joblens import dbx
 
-    return dbx.is_remote(str(db_path)) or os.environ.get("JOBLENS_DB_DRIVER", "").lower() == "libsql"
+    return dbx.is_remote(_db_target(db_path)) or os.environ.get("JOBLENS_DB_DRIVER", "").lower() == "libsql"
 
 
 def _connect_libsql(db_path: Path | str) -> sqlite3.Connection:
     from joblens import dbx
 
-    if not dbx.is_remote(str(db_path)) and str(db_path) != ":memory:":
-        Path(db_path).parent.mkdir(parents=True, exist_ok=True)
-    conn = dbx.connect(str(db_path))
+    target = _db_target(db_path)
+    if not dbx.is_remote(target) and target != ":memory:":
+        Path(target).parent.mkdir(parents=True, exist_ok=True)
+    conn = dbx.connect(target)
     conn.execute("PRAGMA foreign_keys=ON")
     return conn  # type: ignore[return-value]
 
