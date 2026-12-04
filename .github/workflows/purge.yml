@@ -1,0 +1,36 @@
+# Hourly guest-data purge (DR-008) and queued PostHog deletions, against the user database on Turso (DR-033).
+# Replaces joblens-purge.timer on EC2. Runs once the repo variable USERDB_LIVE is 1 (set at the cutover, when the
+# Vercel app owns the user data), so it never purges a database the server is still writing.
+name: purge
+
+on:
+  schedule:
+    - cron: "5 * * * *"
+  workflow_dispatch:
+
+concurrency:
+  group: purge
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  purge:
+    if: vars.USERDB_LIVE == '1'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      JOBLENS_DB_PATH: ${{ secrets.JOBLENS_DB_URL }}
+      JOBLENS_DB_AUTH_TOKEN: ${{ secrets.JOBLENS_DB_AUTH_TOKEN }}
+      JOBLENS_POSTHOG_DELETE_KEY: ${{ secrets.JOBLENS_POSTHOG_DELETE_KEY }}
+      JOBLENS_POSTHOG_PROJECT_ID: ${{ vars.JOBLENS_POSTHOG_PROJECT_ID }}
+      JOBLENS_LOG_JSON: "1"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - run: pip install -r requirements.txt
+      - run: python -m joblens.cli purge
