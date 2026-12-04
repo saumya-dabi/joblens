@@ -51,6 +51,7 @@ class Pipeline(Protocol):
 @dataclass
 class SyncReport:
     visible: int = 0
+    stopped: bool = False
     upserted: int = 0
     deleted: int = 0
     unchanged: int = 0
@@ -205,7 +206,10 @@ def sync(
     turso_writes: bool = True,
     threads: int = TURSO_THREADS,
     progress: Callable[[str], None] | None = None,
+    deadline: float | None = None,
 ) -> SyncReport:
+    """`deadline` (time.monotonic()): stop between chunks once passed, leaving removals and last_sync for a later run;
+    what was written stays, and the next run's diff picks up the rest."""
     rep = SyncReport()
     t0 = time.perf_counter()
     say = progress or (lambda m: log.info(m))
@@ -238,6 +242,12 @@ def sync(
     turso_s = pg_s = 0.0
     with ThreadPoolExecutor(max_workers=max(1, threads)) as ex:
         for lo in range(0, len(changed_rows), WRITE_CHUNK):
+            if deadline is not None and time.monotonic() > deadline:
+                rep.stopped = True
+                say(
+                    f"time budget reached after {rep.upserted} of {len(changed_rows)}; the next run continues"
+                )
+                break
             t = time.perf_counter()
             if turso_writes:
                 blobs = changed_blobs[lo : lo + WRITE_CHUNK]
@@ -250,6 +260,9 @@ def sync(
                 say(f"written {min(lo + WRITE_CHUNK, len(changed_rows))} of {len(changed_rows)}")
     rep.timing["turso_put_s"] = round(turso_s, 1)
     rep.timing["pg_upsert_s"] = round(pg_s, 1)
+    if rep.stopped:
+        rep.secs = round(time.perf_counter() - t0, 1)
+        return rep
     t = time.perf_counter()
     if gone:
         rep.deleted = store.delete(gone)
@@ -270,6 +283,9 @@ def add_parser(sub: Any) -> None:
     p.add_argument("--dry-run", action="store_true", help="diff only, write nothing")
     p.add_argument("--migrate", action="store_true", help="create the catalog tables first (idempotent)")
     p.add_argument("--threads", type=int, default=TURSO_THREADS)
+    p.add_argument(
+        "--max-minutes", type=float, default=None, help="stop writing after this long (resume next run)"
+    )
     p.add_argument(
         "--pg-only",
         action="store_true",
@@ -300,6 +316,7 @@ def cmd_catalog_sync(args: Any) -> int:
         turso_writes=not args.pg_only,
         threads=args.threads,
         progress=print,
+        deadline=None if args.max_minutes is None else time.monotonic() + args.max_minutes * 60,
     )
     out = rep.as_dict()
     if not args.dry_run:

@@ -8,6 +8,8 @@ from __future__ import annotations
 
 import base64
 import os
+import random
+import time
 from collections.abc import Sequence
 from typing import Any
 
@@ -21,6 +23,10 @@ TURSO_TABLES = (
 
 class TursoError(RuntimeError):
     pass
+
+
+RETRIES = 5  # attempts per pipeline on a dropped connection, 429 or 5xx (seen mid-load on 2026-12-04)
+RETRY_STATUS = {429, 500, 502, 503, 504}
 
 
 def _arg(v: Any) -> dict[str, Any]:
@@ -72,12 +78,32 @@ class Turso:
     def close(self) -> None:
         self._client.close()
 
+    sleep = staticmethod(time.sleep)
+
+    def _sleep(self, attempt: int) -> None:
+        self.sleep(min(30.0, 2.0**attempt) * (0.5 + random.random()))
+
     def pipeline(self, stmts: Sequence[tuple[str, Sequence[Any]]]) -> list[dict[str, Any]]:
         """Run statements in one HTTP request (not a transaction). Raises TursoError on the first failed one."""
         if not stmts:
             return []
         reqs = [{"type": "execute", "stmt": {"sql": s, "args": [_arg(a) for a in args]}} for s, args in stmts]
-        r = self._client.post(f"{self.base}/v2/pipeline", json={"requests": [*reqs, {"type": "close"}]})
+        body = {"requests": [*reqs, {"type": "close"}]}
+        # Retried whole: callers send upserts, deletes and reads, which are safe to repeat if a lost response had
+        # in fact been applied. Do not send a non-idempotent statement through here.
+        for attempt in range(RETRIES):
+            last = attempt == RETRIES - 1
+            try:
+                r = self._client.post(f"{self.base}/v2/pipeline", json=body)
+            except httpx.TransportError:
+                if last:
+                    raise
+                self._sleep(attempt)
+                continue
+            if r.status_code in RETRY_STATUS and not last:
+                self._sleep(attempt)
+                continue
+            break
         if r.status_code != 200:
             raise TursoError(f"HTTP {r.status_code} from Turso")
         out = []

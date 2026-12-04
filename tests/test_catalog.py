@@ -9,6 +9,7 @@ from __future__ import annotations
 import base64
 import json
 import os
+import time
 from datetime import UTC, datetime, timedelta
 from typing import Any
 
@@ -20,7 +21,7 @@ from joblens import db
 from joblens.catalog import query as Q
 from joblens.catalog import sync as S
 from joblens.catalog.backend import TursoVectors, sign_bits
-from joblens.catalog.turso import Turso, TursoError
+from joblens.catalog.turso import RETRIES, Turso, TursoError
 from joblens.match.retrieve import FeedOptions, JobMeta
 from joblens.match.vectors import DIM, VectorIndex
 from joblens.profile.models import Preferences, Profile
@@ -365,3 +366,45 @@ def test_live_filter_matches_jobmeta_mask(tmp_path):
     finally:
         store.delete([r["id"] for r in built])
         pg.close()
+
+
+@pytest.fixture(autouse=True)
+def _no_retry_sleep(monkeypatch):
+    monkeypatch.setattr(Turso, "sleep", staticmethod(lambda _s: None))
+
+
+def test_turso_retries_dropped_connections_and_5xx():
+    srv, calls = _FakeTursoServer(), {"n": 0}
+
+    def flaky(request: httpx.Request) -> httpx.Response:
+        calls["n"] += 1
+        if calls["n"] == 1:  # what Turso did 20,000 jobs into the first full load
+            raise httpx.RemoteProtocolError(
+                "Server disconnected without sending a response.", request=request
+            )
+        if calls["n"] == 2:
+            return httpx.Response(503)
+        return srv.handler(request)
+
+    t = Turso("libsql://fictional-db.turso.io", "tok-fictional", transport=httpx.MockTransport(flaky))
+    t.execute("INSERT OR REPLACE INTO jdesc (job_id, description_z) VALUES (?, ?)", 7, b"x")
+    assert calls["n"] == 3 and 7 in srv.tables["jdesc"]
+
+
+def test_turso_gives_up_after_its_retries():
+    srv = _FakeTursoServer()
+    srv.fail = True
+    with pytest.raises(TursoError):
+        srv.client().execute("SELECT 1")
+    assert len(srv.requests) == RETRIES
+
+
+def test_sync_stops_at_its_deadline_and_the_next_run_resumes(tmp_path):
+    conn = _db(tmp_path)
+    for i in (1, 2, 3):
+        _add(conn, i, title=f"Fictional Role {i}")
+    idx, store, srv = _index([1, 2, 3], set()), _FakeStore(), _FakeTursoServer()
+    rep = S.sync(conn, idx, store, srv.client(), threads=1, deadline=time.monotonic() - 1)
+    assert rep.stopped and rep.upserted == 0 and "last_sync" not in store.meta
+    rep = S.sync(conn, idx, store, srv.client(), threads=1)
+    assert not rep.stopped and rep.upserted == 3 and sorted(store.rows) == [1, 2, 3]

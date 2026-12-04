@@ -70,6 +70,7 @@ jobs:
             *) g="${IN_GROUP:-feeds}" ;;
           esac
           case "$g" in feeds) m=40 ;; ats) m=170 ;; workday) m=120 ;; esac
+          echo "JOB_T0=$(date +%s)" >> "$GITHUB_ENV"
           echo "group=$g" >> "$GITHUB_OUTPUT"
           echo "max=${IN_MAX:-$m}" >> "$GITHUB_OUTPUT"
 
@@ -126,7 +127,8 @@ jobs:
 
       - name: Push to the catalog
         id: sync
-        run: python -m joblens.cli catalog-sync
+        # stop writing by minute 270 of the 300-minute job, so the state is always packed and saved
+        run: python -m joblens.cli catalog-sync --max-minutes $(( 270 - ($(date +%s) - JOB_T0) / 60 ))
 
       # Save whatever the run reached once the state was unpacked: the catalog sync is a diff, so a state ahead of
       # the catalog catches up on the next run, while a lost state would re-collect everything since the last save.
