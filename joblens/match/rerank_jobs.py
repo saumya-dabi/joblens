@@ -32,6 +32,7 @@ from typing import Any
 
 from joblens import analytics
 from joblens.analytics import identity
+from joblens.catalog.local import ensure_jobs
 from joblens.llm import LLMClient
 from joblens.match.jdfit.lines import resume_lines, resume_sha256
 from joblens.match.jdfit.rerank import FitResult, fallback, load_cached, purge_rerank_cache, rerank
@@ -316,6 +317,7 @@ def _run_job(
             for jid in ids:
                 on_result(jid, fallback(stage2[jid], note))
         elif ids:
+            ensure_jobs(work, ids)  # catalog mode: descriptions and match_cache rows need local copies (DR-033)
             marks = ",".join("?" * len(ids))
             rows = {
                 int(r[0]): (r[0], r[1] or "", r[2] or "")

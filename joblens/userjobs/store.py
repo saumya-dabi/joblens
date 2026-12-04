@@ -19,6 +19,7 @@ import sqlite3
 from dataclasses import dataclass
 from typing import Any
 
+from joblens.catalog.local import next_private_id, public_id_for_url
 from joblens.db import transaction
 from joblens.ingest.dedupe import normalize_title
 from joblens.ingest.models import RawJob
@@ -137,6 +138,8 @@ def _link(
             " ORDER BY id LIMIT 1",
             (job.canonical_url,),
         ).fetchone()
+        if row is None and (pid := public_id_for_url(conn, job.canonical_url)) is not None:
+            row = (pid,)  # catalog mode: the public twin, copied in (DR-033)
         public = row is not None
     fp = fingerprint(job.company_name, job.title, job.city, job.country_code, job.workplace)
     priv_fp = f"{fp}:{owner.key}"
@@ -152,12 +155,13 @@ def _link(
         owner_uid, owner_sid = owner.job_owner_columns()
         cid = _company_id(conn, job)
         cur = conn.execute(
-            "INSERT INTO jobs(fingerprint, canonical_url, title, company_id, company_name, location_raw,"
+            "INSERT INTO jobs(id, fingerprint, canonical_url, title, company_id, company_name, location_raw,"
             " city, region, country_code, workplace, employment_type, seniority, salary_min, salary_max,"
             " salary_currency, salary_period, description_text, apply_url, posted_at, first_seen_at,"
             " last_seen_at, applicant_count, title_key, owner_user_id, owner_session_id)"
-            " VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
+            " VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
             (
+                next_private_id(conn),  # NULL: SQLite assigns it; catalog mode: the private range (DR-033)
                 priv_fp,
                 job.canonical_url,
                 job.title,

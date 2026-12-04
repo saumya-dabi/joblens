@@ -30,6 +30,7 @@ from typing import Any
 
 from starlette.requests import Request
 
+from joblens.catalog.local import ensure_job
 from joblens.db import transaction
 from joblens.profile import store as profile_store
 from joblens.profile.api import COOKIE
@@ -118,6 +119,7 @@ def save_job(
     _check_status(status)
     note = _clean_note(note)
     pred, args = owner.where()
+    ensure_job(conn, job_id)  # catalog mode: the saved row references a local copy (DR-033)
     with transaction(conn):
         _check_job(conn, owner, job_id)
         existing = conn.execute(

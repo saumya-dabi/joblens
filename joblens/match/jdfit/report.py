@@ -41,6 +41,7 @@ from datetime import UTC, datetime, timedelta
 from typing import Any
 
 from joblens import analytics
+from joblens.catalog.local import ensure_job
 from joblens.match.jdfit.engine import CAP_MULTI_GAP, CAP_ONE_GAP, CREDIT, WEIGHT, analyse
 from joblens.match.jdfit.lines import ResumeLine, resume_lines, resume_sha256
 from joblens.match.jdfit.rerank import load_cached, store, to_fit
@@ -118,6 +119,7 @@ def create(
 ) -> str:
     rid = secrets.token_urlsafe(12)
     purge_old(conn)
+    ensure_job(conn, job_id)  # catalog mode: fit_reports.job_id references a local copy (DR-033)
     conn.execute(
         "INSERT INTO fit_reports(id, session_id, user_id, profile_id, job_id, resume_source, title, company,"
         " source_url, jd_text, status, note, stage2_json, created_at, finished_at)"

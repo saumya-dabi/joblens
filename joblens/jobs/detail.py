@@ -33,6 +33,7 @@ from typing import Any
 
 import numpy as np
 
+from joblens.catalog.local import ensure_job
 from joblens.config import get_settings
 from joblens.ingest.freshness import VISIBLE_DAYS
 from joblens.match import embed as embed_mod
@@ -200,6 +201,7 @@ def job_detail(
     now: datetime | None = None,
 ) -> dict[str, Any] | None:
     now = now or datetime.now(UTC)
+    ensure_job(conn, job_id)  # catalog mode: copy the public job in on first view (DR-033)
     row = conn.execute(f"SELECT {JOB_COLS} FROM jobs WHERE id = ?", (job_id,)).fetchone()
     if row is None:
         return None
