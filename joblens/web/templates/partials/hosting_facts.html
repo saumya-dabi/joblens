@@ -1,24 +1,30 @@
 {#- Hosting facts for /privacy and /account (spec §7, ruling W5-R1). Two independent facts:
     - `hosting_region` (Settings.hosting_region, JOBLENS_HOSTING_REGION; 'oracle-india' until the Plan B cutover, then
-      'aws-mumbai' via envpush) drives ONLY the server and transit lines and the 7-day snapshot sentence.
+      'aws-mumbai' via envpush; 'vercel-turso' since DR-033) drives ONLY the server and transit lines and the 7-day snapshot sentence.
     - `supa_backup` (router._supa_backup: /healthz `supa.enabled`, i.e. the sync is configured AND the worker reported
       success within 30 min) drives every Supabase sentence. The cutover does not switch Supabase on. -#}
 {% macro server(region) -%}
-{%- if region == "aws-mumbai" -%}
+{%- if region == "vercel-turso" -%}
+Vercel's servers in Mumbai, India, with your data in a Turso database in Mumbai (hosted on Amazon Web Services)
+{%- elif region == "aws-mumbai" -%}
 a server we run on Amazon Web Services (AWS) in Mumbai, India
 {%- else -%}
 a server we run on Oracle Cloud in Mumbai, India
 {%- endif -%}
 {%- endmacro %}
 {% macro transit(region) -%}
-{%- if region == "aws-mumbai" -%}
+{%- if region == "vercel-turso" -%}
+The public job listings, which hold nothing about you, are read from a Supabase database in Tokyo, Japan.
+{%- elif region == "aws-mumbai" -%}
 Pages reach you through Vercel and Amazon CloudFront, which pass requests through and keep no copy of your profile.
 {%- else -%}
 Pages reach you through Vercel and a Cloudflare tunnel, which pass requests through and keep no copy of your profile.
 {%- endif -%}
 {%- endmacro %}
-{% macro backup(on) -%}
-{%- if on -%}
+{% macro backup(on, region="") -%}
+{%- if region == "vercel-turso" and not on -%}
+We do not keep a second copy of account data outside that database today.
+{%- elif on -%}
 For signed-in accounts we also keep an encrypted backup copy in Supabase (Ireland), so an account survives a server failure.
 {%- else -%}
 For signed-in accounts we are adding an encrypted backup copy in Supabase (Ireland), so an account survives a server failure. It is not switched on yet: today everything stays on that one server.
