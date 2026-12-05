@@ -311,3 +311,19 @@ def _common_privacy_facts(p: str) -> None:
     assert 'href="/delete"' in p and 'href="/account"' in p
     # the facts the earlier tasks pinned stay
     assert "Your resume file: never." in p and "Sell or share your data" in p
+
+
+def test_vercel_turso_hosting_copy_names_the_real_hosts(tmp_path):
+    """DR-033: on Vercel the pages name Vercel, Turso and the Tokyo catalog, and promise no backup that isn't there."""
+    with _client(tmp_path, region="vercel-turso") as c:
+        html = _main(c.get("/privacy").text)
+        assert "Vercel's servers in Mumbai" in html and "Turso database in Mumbai" in html
+        assert "Supabase database in Tokyo" in html and "do not keep a second copy" in html
+        assert "Oracle Cloud" not in html and "CloudFront" not in html and "Ireland" not in html
+        sign_in_as(c)
+        acct = _main(c.get("/account").text)
+        assert (
+            "Turso database in Mumbai" in acct
+            and "do not keep a second copy" in acct
+            and "Oracle" not in acct
+        )

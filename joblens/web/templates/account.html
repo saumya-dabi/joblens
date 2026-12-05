@@ -55,7 +55,7 @@
       {%- endif %}
       <li>{{ icon("key") }} <span>Your email, name and the sign-in methods above.</span></li>
     </ul>
-    <p>Signed-in data is kept until you delete it. It lives on {{ hosting.server(hosting_region) }}. {{ hosting.backup(supa_backup) }}</p>
+    <p>Signed-in data is kept until you delete it. It lives on {{ hosting.server(hosting_region) }}. {{ hosting.backup(supa_backup, hosting_region) }}</p>
     <p class="hint">The details, including what is encrypted: <a href="/privacy">Privacy</a>.</p>
   </section>
 

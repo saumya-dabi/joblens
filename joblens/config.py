@@ -87,7 +87,8 @@ class Settings(BaseSettings):
     require_secret: bool = Field(default=False, validation_alias="JOBLENS_REQUIRE_SECRET")
     # Where the app and its data run, for the privacy/account copy (templates: `hosting_region`). Oracle until the B11
     # cutover; EC2 gets `aws-mumbai` through joblens.ops.envpush. Unset or blank = oracle-india.
-    hosting_region: Literal["oracle-india", "aws-mumbai"] = Field(
+    # `vercel-turso` (DR-033, set in deploy/vercel/app/api/index.py): the app on Vercel in Mumbai, user data in Turso.
+    hosting_region: Literal["oracle-india", "aws-mumbai", "vercel-turso"] = Field(
         default="oracle-india", validation_alias="JOBLENS_HOSTING_REGION"
     )
 

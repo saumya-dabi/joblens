@@ -18,6 +18,7 @@ os.environ.setdefault("JOBLENS_WARMUP", "0")
 os.environ.setdefault("JOBLENS_MIGRATE_ON_START", "0")
 os.environ.setdefault("JOBLENS_ALERTS_INBOX", "0")
 os.environ.setdefault("JOBLENS_LOG_JSON", "1")
+os.environ.setdefault("JOBLENS_HOSTING_REGION", "vercel-turso")  # what /privacy and /account say (DR-033)
 
 BUNDLED_MODELS = Path(__file__).resolve().parent.parent / "models"
 TMP_MODELS = Path("/tmp/joblens-models")

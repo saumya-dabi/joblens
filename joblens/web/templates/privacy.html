@@ -35,7 +35,9 @@
   {%- if hosting_region == "aws-mumbai" %}
   <p>Daily disk snapshots of that server stay in the same AWS region for 7 days, so something you delete can stay in a snapshot for up to 7 days before it is gone for good.</p>
   {%- endif %}
-  {%- if supa_backup %}
+  {%- if hosting_region == "vercel-turso" and not supa_backup %}
+  <p>{{ hosting.backup(false, hosting_region) }} Vercel and Turso act as our processors: they hold and serve the data for us and may not use it for anything else.</p>
+  {%- elif supa_backup %}
   <p>{{ hosting.backup(true) }} Supabase acts as our processor: it holds that copy for us and may not use it for anything else. Guest data is never copied there.</p>
   {%- else %}
   <p>{{ hosting.backup(false) }} Once it is switched on, Supabase will act as our processor: it will hold that copy for us and may not use it for anything else. Guest data will never be copied there.</p>
