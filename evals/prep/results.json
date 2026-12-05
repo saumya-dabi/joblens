@@ -1,0 +1,1851 @@
+{
+ "model": "claude-haiku-5-5",
+ "at": "2026-12-05 09:22 UTC",
+ "packs": [
+  {
+   "id": "ai-pm-genai",
+   "ok": true,
+   "seconds": 12.4,
+   "usage": {
+    "input_tokens": 1970,
+    "output_tokens": 2597,
+    "cache_read_input_tokens": 0
+   },
+   "raw": 20,
+   "kept": 20,
+   "groups_missing": [],
+   "bad_line_ids": 0,
+   "with_resume_line": 16,
+   "role_why_grounded": 5,
+   "role": 6,
+   "questions": [
+    {
+     "group": "role",
+     "question": "Walk me through how you would take the copilot from discovery to launch, including how you would decide what it should answer and what it should refuse.",
+     "why": "The job description says 'You will own our LLM-powered copilot from discovery to launch', so the interviewer will probe end-to-end ownership.",
+     "resume_line": "L2",
+     "tip": "Describe the discovery, scoping, eval-gating and launch steps in order, and name the one shipped copilot as your evidence."
+    },
+    {
+     "group": "role",
+     "question": "How do you write evals for an LLM feature, and how do you measure hallucination and retrieval quality?",
+     "why": "The job description requires 'ability to write evals and reason about hallucination and retrieval quality'.",
+     "resume_line": "L4",
+     "tip": "Give concrete numbers: 400 labelled questions, weekly reviews with engineering, and the drop in wrong-answer rate from 9% to 3%."
+    },
+    {
+     "group": "role",
+     "question": "Tell me about a RAG feature you shipped. How did you chunk, retrieve and evaluate it?",
+     "why": "The job description requires having 'shipped at least one LLM/RAG feature to production', and the interviewer will want specifics.",
+     "resume_line": "L3",
+     "tip": "Name the stack (OpenAI API, pgvector, 18K chunks) and the outcome of 31% ticket deflection in the first quarter, and be clear about your own role versus engineering's."
+    },
+    {
+     "group": "role",
+     "question": "How do you work with engineers on architecture decisions such as APIs and vector databases?",
+     "why": "The job description asks for 'comfort working with engineers on architecture (APIs, vector databases)'.",
+     "resume_line": "L5",
+     "tip": "Describe how you wrote the REST invoicing API and webhook specs with the platform team and what you decided versus what they decided."
+    },
+    {
+     "group": "role",
+     "question": "How would you use SQL and product analytics to decide whether the copilot is working in production?",
+     "why": "The job description lists 'strong data skills (SQL, product analytics)' as a must-have.",
+     "resume_line": "L7",
+     "tip": "Explain the funnel analysis you ran in SQL and Metabase and how it led to the activation lift from 38% to 52%."
+    },
+    {
+     "group": "role",
+     "question": "Walk me through a migration or launch where you owned the test strategy and release checks.",
+     "why": "The job description expects you to take the copilot to launch, and the interviewer will test how you manage release risk.",
+     "resume_line": "L6",
+     "tip": "Explain how you migrated 1.2M invoice records with zero reconciliation breaks and what the release checklist covered."
+    },
+    {
+     "group": "behavioural",
+     "question": "Tell me about a time an AI feature gave wrong answers in production. What did you do?",
+     "why": "The job description stresses reasoning about hallucination, so the interviewer will likely ask how you handle failures.",
+     "resume_line": "L4",
+     "tip": "Use the STAR format and show how the weekly review cut the wrong-answer rate from 9% to 3%."
+    },
+    {
+     "group": "behavioural",
+     "question": "Describe a time you disagreed with engineering or leadership about priorities.",
+     "why": "Ownership of a copilot across engineers and stakeholders implies frequent trade-offs, and the interviewer will test your judgement.",
+     "resume_line": "L10",
+     "tip": "Show how you used quarterly planning and OKRs to resolve the disagreement and what you traded off."
+    },
+    {
+     "group": "behavioural",
+     "question": "Tell me about a time you led a cross-functional team without direct authority.",
+     "why": "The job requires working with engineers, and the interviewer will test how you lead people you do not manage.",
+     "resume_line": "L10",
+     "tip": "Describe the pod of 14 engineers, designers and operations managers and how you kept them aligned on quarterly goals."
+    },
+    {
+     "group": "behavioural",
+     "question": "Tell me about a time you turned an ambiguous problem into a clear recommendation.",
+     "why": "The role starts at discovery, so the interviewer will want to hear how you handle ambiguity.",
+     "resume_line": "L14",
+     "tip": "Use a steering-meeting example to show how you structured the problem and presented a recommendation to leadership."
+    },
+    {
+     "group": "company",
+     "question": "Why do you want to work on GenAI at Zoho specifically?",
+     "why": "The company brief has no public facts, so the interviewer will expect a clear, general motivation for this role.",
+     "resume_line": "L1",
+     "tip": "Connect your GenAI product focus and B2B background to the copilot role, and avoid claiming facts about Zoho that you have not verified."
+    },
+    {
+     "group": "company",
+     "question": "What do you know about our products and customers?",
+     "why": "The company brief found no public information, so the interviewer will check how much you researched.",
+     "resume_line": "",
+     "tip": "Be honest that public sources were limited, and ask a specific question about the copilot's users rather than stating facts."
+    },
+    {
+     "group": "company",
+     "question": "How would you position a GenAI copilot for B2B SaaS customers who are wary of data privacy?",
+     "why": "The role is for a Series B B2B SaaS product, and the interviewer will test your market and trust thinking.",
+     "resume_line": "L3",
+     "tip": "Relate the SME help-centre copilot rollout to customer trust and explain how you would address data handling concerns."
+    },
+    {
+     "group": "gaps",
+     "question": "Do you have experience as a product manager at a Series B startup or with 0-to-1 products?",
+     "why": "The job description lists '0 to 1 experience' and 'startup founding-team experience' as nice-to-haves, and the resume does not show a startup founding role.",
+     "resume_line": "L2",
+     "tip": "The resume does not show a founding-team role; say so honestly and point to the copilot you shipped from scratch as the closest 0-to-1 evidence."
+    },
+    {
+     "group": "gaps",
+     "question": "Your background is in services and marketplaces. How does that prepare you for a pure SaaS product?",
+     "why": "The job description lists 'B2B SaaS background' as nice-to-have, and the resume shows B2B SaaS only partly.",
+     "resume_line": "L5",
+     "tip": "Acknowledge that the SaaS experience is partial, then point to the public REST API and webhooks work with 140 integration partners as B2B SaaS-style experience."
+    },
+    {
+     "group": "gaps",
+     "question": "Do you have an engineering background, and how deep is your technical knowledge of model architecture?",
+     "why": "The job description lists 'engineering degree' as nice-to-have, and the interviewer may test how deep your model knowledge goes.",
+     "resume_line": "L18",
+     "tip": "Confirm the B.E. in Computer Engineering, then be honest that your depth is in product and evals rather than model training."
+    },
+    {
+     "group": "gaps",
+     "question": "Have you fine-tuned or trained models yourself?",
+     "why": "The resume shows LLM application work and prompt and eval design, but not model training, which the interviewer may probe.",
+     "resume_line": "L16",
+     "tip": "The resume does not show model training; say so honestly and describe your prompt and eval design work instead."
+    },
+    {
+     "group": "ask_them",
+     "question": "How is success for the copilot measured today, and which eval metrics does the team trust most?",
+     "why": "The job description requires writing evals, so asking how the team measures quality shows you can work on this from day one.",
+     "resume_line": "",
+     "tip": "Ask this early to show you think in measurable outcomes."
+    },
+    {
+     "group": "ask_them",
+     "question": "How does the product team work with the ML and platform engineers on architecture decisions?",
+     "why": "The job description stresses working with engineers on architecture (APIs, vector databases), so the answer shows how the role runs day to day.",
+     "resume_line": "",
+     "tip": "Listen for who owns the retrieval design and how often product and engineering review it together."
+    },
+    {
+     "group": "ask_them",
+     "question": "What does the first six months look like for the person in this role, and what is the biggest open problem on the copilot?",
+     "why": "The role owns the copilot from discovery to launch, so asking about its current state shows you are thinking about ownership.",
+     "resume_line": "",
+     "tip": "Ask this near the end to show you are ready to own the outcome."
+    }
+   ]
+  },
+  {
+   "id": "technical-pm-platform",
+   "ok": true,
+   "seconds": 16.4,
+   "usage": {
+    "input_tokens": 2231,
+    "output_tokens": 3197,
+    "cache_read_input_tokens": 0
+   },
+   "raw": 23,
+   "kept": 23,
+   "groups_missing": [],
+   "bad_line_ids": 0,
+   "with_resume_line": 20,
+   "role_why_grounded": 6,
+   "role": 7,
+   "questions": [
+    {
+     "group": "role",
+     "question": "Walk me through how you would own the internal platform services roadmap for Freshworks' API surface, from discovery to release.",
+     "why": "The job description requires you to 'own internal platform services and public REST APIs', so the interviewer will probe how you run that end to end.",
+     "resume_line": "L5",
+     "tip": "Describe a concrete API you specified with the platform team, the discovery steps you took, and how adoption was measured, then tie it to Freshworks' platform scope."
+    },
+    {
+     "group": "role",
+     "question": "How do you write a technical spec for a backend or API change so that engineers can build from it without a long clarification loop?",
+     "why": "The job description requires 'ability to read code and write technical specs', and this is a standard check of that skill.",
+     "resume_line": "L5",
+     "tip": "Name the sections you always include (endpoints, error handling, webhook retry behaviour, versioning) and give one example from the invoicing API work."
+    },
+    {
+     "group": "role",
+     "question": "Tell me about a data migration you owned. How did you define success and avoid data loss?",
+     "why": "The job description lists 'data migration or data-quality ownership' as a requirement, so expect a direct question on it.",
+     "resume_line": "L6",
+     "tip": "Lead with the 1.2M-record migration to the AWS ledger service, the zero-reconciliation-break result, and the test strategy and release checklist you defined."
+    },
+    {
+     "group": "role",
+     "question": "How do you set test strategy and release quality criteria for a backend product before a release goes out?",
+     "why": "The preferred qualifications name 'test strategy and release quality', and the interviewer will want to hear how you approach it.",
+     "resume_line": "L6",
+     "tip": "Describe the release checklist and reconciliation checks you used, and explain how you agreed exit criteria with engineering and QA."
+    },
+    {
+     "group": "role",
+     "question": "Have you worked hands-on with AWS services, and how did you use them in a product?",
+     "why": "The job description requires 'working with AWS', so the interviewer will check your depth beyond stakeholder work.",
+     "resume_line": "L17",
+     "tip": "Name the services you have used (S3, Lambda, Postgres, pgvector) and be specific about what you configured or verified yourself."
+    },
+    {
+     "group": "role",
+     "question": "How comfortable are you writing Python or SQL to answer product questions or validate data?",
+     "why": "The preferred qualifications list 'Python or SQL hands-on', so the interviewer may ask you to walk through a query or script.",
+     "resume_line": "L7",
+     "tip": "Give a real example of a SQL funnel analysis you ran and what it changed, and be honest about how deep your Python work goes (pandas)."
+    },
+    {
+     "group": "role",
+     "question": "Tell me about a time you shipped a backend or API product. What did you learn about versioning and backward compatibility?",
+     "why": "The job description requires 'experience shipping backend/API products', so expect a question on a specific launch.",
+     "resume_line": "L5",
+     "tip": "Focus on the public REST invoicing API and webhooks, the partner adoption path to 140 integrations, and one trade-off you made."
+    },
+    {
+     "group": "behavioural",
+     "question": "Describe a time you disagreed with engineering about scope or timing. How did you resolve it?",
+     "why": "A Technical PM at Freshworks works across platform engineering, so the interviewer will test how you handle tension with engineers.",
+     "resume_line": "L10",
+     "tip": "Use a STAR structure and show that you listened to engineering constraints and then made a clear decision with trade-offs stated."
+    },
+    {
+     "group": "behavioural",
+     "question": "Tell me about a time you led a cross-functional team without direct authority.",
+     "why": "The role depends on coordinating platform, design and operations, so the interviewer will look for evidence of influence.",
+     "resume_line": "L10",
+     "tip": "Describe the 14-person pod, how you ran quarterly planning and OKRs, and the measurable outcome."
+    },
+    {
+     "group": "behavioural",
+     "question": "Describe a product decision you made with incomplete data. How did you decide and what happened?",
+     "why": "The job involves making platform decisions under ambiguity, and the interviewer will want to see judgement.",
+     "resume_line": "L4",
+     "tip": "Explain the evidence you had, the decision, and how you monitored it afterwards, using the 9% to 3% wrong-answer reduction as a grounded example."
+    },
+    {
+     "group": "behavioural",
+     "question": "Tell me about a time a launch went wrong. What did you do?",
+     "why": "Release quality is a preferred requirement, so the interviewer will probe how you handle failures.",
+     "resume_line": "L6",
+     "tip": "Be candid about a real problem, explain how the checklist and reconciliation checks caught or prevented issues, and state what you changed afterwards."
+    },
+    {
+     "group": "company",
+     "question": "Why do you want to work on platform and API products at Freshworks specifically?",
+     "why": "The company brief says Freshworks builds SaaS products for customer and employee service teams, so the interviewer will expect you to connect your interest to that focus.",
+     "resume_line": "L1",
+     "tip": "Connect your B2B SaaS and GenAI background to Freshworks' AI-enabled service platform without overstating what you know about its internals."
+    },
+    {
+     "group": "company",
+     "question": "How would you see the platform serving products like Freshdesk and Freshservice together?",
+     "why": "The brief names Freshdesk, Freshservice, Freshsales and Freshchat, so the interviewer will check whether you understand a shared platform across products.",
+     "resume_line": "L17",
+     "tip": "Keep the answer at the level of shared APIs and data services, and ask a clarifying question rather than assuming the internal architecture."
+    },
+    {
+     "group": "company",
+     "question": "What do you know about Freshworks' AI-enabled service direction, and where could a platform PM add value?",
+     "why": "The brief says the platform centres on AI-enabled customer and employee service experiences, so the interviewer may test your awareness of it.",
+     "resume_line": "L3",
+     "tip": "Link your RAG copilot work (31% ticket deflection) to platform concerns like retrieval, evaluation and APIs, and keep claims about Freshworks to what you can source."
+    },
+    {
+     "group": "company",
+     "question": "Freshworks reported 14% year-over-year revenue growth and passed $1 billion in ARR. How would you think about platform priorities in that context?",
+     "why": "The brief's recent news gives these figures, and the interviewer may ask how you would prioritise at that scale.",
+     "resume_line": "L10",
+     "tip": "Discuss prioritisation with OKRs and measurable adoption metrics, and do not make claims about the company's strategy beyond the brief."
+    },
+    {
+     "group": "company",
+     "question": "Freshworks lists customers such as American Express and Sony on its older company page. How would you design APIs for enterprise customers at that scale?",
+     "why": "The brief names large enterprise customers, so the interviewer may ask how you would serve them through public APIs.",
+     "resume_line": "L5",
+     "tip": "Mention partner adoption, versioning and webhook reliability from the invoicing API work, and note that the customer list comes from an older page."
+    },
+    {
+     "group": "gaps",
+     "question": "You have not described owning a platform with thousands of enterprise API consumers. How would you handle that?",
+     "why": "The job description asks for 'experience shipping backend/API products', and your resume shows API work at a smaller partner scale (140 integration partners).",
+     "resume_line": "L5",
+     "tip": "Say honestly that your API experience is at partner scale, then explain how you would apply the same spec and adoption discipline to a larger consumer base."
+    },
+    {
+     "group": "gaps",
+     "question": "Your resume does not show you owning internal platform services. What is your experience there?",
+     "why": "The job description says 'own internal platform services', and the resume shows product ownership of customer-facing features more than internal services.",
+     "resume_line": "L17",
+     "tip": "Say the resume does not show internal platform ownership directly, then point to your work with the platform team on the invoicing API and the AWS ledger migration."
+    },
+    {
+     "group": "gaps",
+     "question": "Have you worked in Mumbai or in an India-based product team before?",
+     "why": "The job is based in Mumbai, and the resume does not state location history or local team experience.",
+     "resume_line": "L18",
+     "tip": "Be direct about your location and any relocation plans, and mention your Pune engineering background as a relevant point of familiarity with the Indian tech ecosystem."
+    },
+    {
+     "group": "gaps",
+     "question": "Your resume does not mention a formal PM title for the full five years. How do you see your PM experience against the 2-5 year requirement?",
+     "why": "The job requires '2-5 years as PM or technical PM', and the resume describes about 5 years across several roles including consulting.",
+     "resume_line": "L1",
+     "tip": "State your product-specific years clearly, separate product roles from consulting work, and avoid inflating the title history."
+    },
+    {
+     "group": "ask_them",
+     "question": "How does the platform team split ownership between internal services and public APIs, and who makes the final call on API changes?",
+     "why": "The job description pairs internal platform services with public REST APIs, so the split of responsibility is a fair thing to clarify.",
+     "resume_line": "",
+     "tip": "Ask this early to understand decision rights and whether the role includes spec sign-off."
+    },
+    {
+     "group": "ask_them",
+     "question": "How does the team measure release quality today, and what would success look like in the first six months?",
+     "why": "The job description lists test strategy and release quality as preferred, so asking about current measures shows you take that seriously.",
+     "resume_line": "",
+     "tip": "Listen for the existing metrics and any gaps, and use the answer to shape how you would contribute in the role."
+    },
+    {
+     "group": "ask_them",
+     "question": "Which data migrations or data-quality efforts are planned for the next year, and what constraints do they face?",
+     "why": "The job description requires data migration or data-quality ownership, so the upcoming work is likely central to the role.",
+     "resume_line": "",
+     "tip": "Ask for specifics on scope and risk so you can judge fit and show you are thinking ahead."
+    }
+   ]
+  },
+  {
+   "id": "fintech-lending-pm",
+   "ok": true,
+   "seconds": 13.7,
+   "usage": {
+    "input_tokens": 2126,
+    "output_tokens": 2769,
+    "cache_read_input_tokens": 0
+   },
+   "raw": 22,
+   "kept": 22,
+   "groups_missing": [],
+   "bad_line_ids": 0,
+   "with_resume_line": 14,
+   "role_why_grounded": 6,
+   "role": 7,
+   "questions": [
+    {
+     "group": "role",
+     "question": "Walk me through how you would own the merchant credit journey for SME lending, from application to disbursal.",
+     "why": "The job description says 'Own the merchant credit journey', so the interviewer will expect a clear end-to-end ownership view.",
+     "resume_line": "",
+     "tip": "Structure your answer by stage (acquisition, underwriting handoff, approval, disbursal, repayment) and name the metrics you would track at each stage, being clear that the lending domain is new to you."
+    },
+    {
+     "group": "role",
+     "question": "Tell me about a time you improved a funnel or conversion using data.",
+     "why": "The must-have requirement is 'experience improving funnels and conversion with data'.",
+     "resume_line": "L7",
+     "tip": "Give the baseline, the SQL and Metabase analysis you ran, the redesign, and the result (activation 38% to 52%)."
+    },
+    {
+     "group": "role",
+     "question": "How would you work with risk, operations and engineering on a product change that affects credit decisions?",
+     "why": "The must-have requirement is 'work with risk, ops and engineering'.",
+     "resume_line": "L12",
+     "tip": "Describe how you launched partner KYC and background checks with risk and operations, and how you kept each function's constraints visible in planning."
+    },
+    {
+     "group": "role",
+     "question": "How do you run experiments and decide what to ship when the data is noisy?",
+     "why": "The role involves conversion improvement, and the resume shows A/B testing experience the interviewer will probe.",
+     "resume_line": "L11",
+     "tip": "Explain the hypothesis, the success metric, and the guardrails you set, using the booking-flow test where repeat booking rose from 22% to 30%."
+    },
+    {
+     "group": "role",
+     "question": "Describe a B2B product you have built and how you handled integrations or customer adoption.",
+     "why": "The must-have requirement is 'B2B or fintech product experience'.",
+     "resume_line": "L5",
+     "tip": "Cover the spec process with the platform team and how you drove adoption to 140 partners."
+    },
+    {
+     "group": "role",
+     "question": "Have you worked on a product with a regulated or financial workflow, such as invoicing, payments or ledgers?",
+     "why": "The job is for an NBFC-backed fintech, so the interviewer will check for financial-workflow exposure.",
+     "resume_line": "L6",
+     "tip": "Describe the migration of 1.2M invoice records to the ledger service with zero reconciliation breaks and the test and release discipline you applied."
+    },
+    {
+     "group": "role",
+     "question": "How would you use AI or GenAI in a lending product, given the risk constraints?",
+     "why": "The brief names Infosys AI offerings such as NIA, and the candidate's resume is focused on GenAI products.",
+     "resume_line": "L4",
+     "tip": "Explain how you built labelled eval sets and weekly hallucination reviews, and map that discipline to credit decisioning, where errors are costlier."
+    },
+    {
+     "group": "behavioural",
+     "question": "Tell me about a time you managed stakeholders with conflicting priorities.",
+     "why": "The must-have requirement is 'stakeholder management'.",
+     "resume_line": "L10",
+     "tip": "Use the pod of 14 engineers, designers and operations managers, and show how quarterly planning and OKRs resolved trade-offs."
+    },
+    {
+     "group": "behavioural",
+     "question": "Tell me about a time you had to influence a decision without authority.",
+     "why": "Product roles in lending depend on cross-functional influence, and the interviewer will test this.",
+     "resume_line": "L14",
+     "tip": "Explain how you turned ambiguous client questions into recommendations and presented them to leadership in steering meetings."
+    },
+    {
+     "group": "behavioural",
+     "question": "Describe a time a launch went wrong or a metric moved the wrong way. What did you do?",
+     "why": "Product interviews commonly test ownership under failure, and the job asks for ownership of a live journey.",
+     "resume_line": "L4",
+     "tip": "Describe how the weekly review cut the wrong-answer rate from 9% to 3%, and be specific about what you changed."
+    },
+    {
+     "group": "behavioural",
+     "question": "How did you improve the quality of a supply or partner base?",
+     "why": "The interviewer may connect partner quality to SME merchant quality in lending.",
+     "resume_line": "L9",
+     "tip": "Explain the rating tiers, payout bonuses and no-show penalties, and the improvement from 71% to 88% on-time completion."
+    },
+    {
+     "group": "company",
+     "question": "Why do you want to work at Infosys, and why this SME lending role in particular?",
+     "why": "The brief describes Infosys as a consulting, technology and digital services firm, and the role is an NBFC-backed fintech product, so the interviewer will test fit.",
+     "resume_line": "L13",
+     "tip": "Connect your consulting and retail-banking analysis to digital lending, and be honest that you are interested in the fintech product side rather than the parent company's full range."
+    },
+    {
+     "group": "company",
+     "question": "Infosys offers Finacle digital banking solutions. How would you think about this role's relationship to banking technology?",
+     "why": "The brief names Finacle among Infosys's products, so the interviewer may ask how you see the fit.",
+     "resume_line": "L13",
+     "tip": "Use only what you know about the product; the brief does not describe how Finacle relates to this lending role, so ask rather than assume."
+    },
+    {
+     "group": "company",
+     "question": "Infosys serves clients in finance and insurance. What would you want to learn about these clients before shaping the lending roadmap?",
+     "why": "The brief says Infosys serves clients in finance and insurance sectors, which the interviewer may use to test market understanding.",
+     "resume_line": "L13",
+     "tip": "Reference your market-sizing and competitive analysis of 12 vendors for retail-banking clients as a method you would reuse."
+    },
+    {
+     "group": "gaps",
+     "question": "Do you have hands-on experience with credit underwriting?",
+     "why": "Nice to have: 'knowledge of credit underwriting'. The resume does not show this.",
+     "resume_line": "",
+     "tip": "Say honestly that your resume does not show credit underwriting work, then describe your closest experience with risk and KYC checks and how you would ramp up quickly."
+    },
+    {
+     "group": "gaps",
+     "question": "Have you worked with bureau data or GST data?",
+     "why": "Nice to have: 'bureau data, GST data'. The resume shows neither.",
+     "resume_line": "",
+     "tip": "State plainly that you have not used bureau or GST data in production, and explain how you would learn these data sources and their limits."
+    },
+    {
+     "group": "gaps",
+     "question": "Have you used CRM or collections tooling?",
+     "why": "Nice to have: 'experience with CRM or collections tooling'. The resume does not name any such tool.",
+     "resume_line": "",
+     "tip": "Acknowledge that the resume does not show CRM or collections tools, and point to your payment-reminder redesign as the nearest related work."
+    },
+    {
+     "group": "gaps",
+     "question": "Have you owned a lending or credit product end to end, with the P&L and risk metrics that come with it?",
+     "why": "The must-have requirement is '3+ years in product' and the resume shows product work but not lending products.",
+     "resume_line": "L1",
+     "tip": "Be honest that your product experience is in SaaS, marketplaces and GenAI rather than lending, then show how the ownership and metric discipline transfer."
+    },
+    {
+     "group": "ask_them",
+     "question": "How does the product team split ownership of credit decisions between product, risk and engineering?",
+     "why": "The job requires working with risk, ops and engineering, so this question shows you understand the operating model.",
+     "resume_line": "",
+     "tip": "Ask this early and listen for how decision rights and escalations work."
+    },
+    {
+     "group": "ask_them",
+     "question": "Which conversion and credit metrics does the team review each week, and how are they set?",
+     "why": "The role centres on funnels, conversion and the credit journey, so the metrics show what success looks like.",
+     "resume_line": "",
+     "tip": "Ask for the actual metrics and targets, then compare them with the funnel work you have done."
+    },
+    {
+     "group": "ask_them",
+     "question": "How is the SME lending product positioned within the NBFC partnership, and what does the roadmap look like for the next year?",
+     "why": "The job description says the product is NBFC-backed, and the brief has no details on the partnership or roadmap.",
+     "resume_line": "",
+     "tip": "Ask open questions; the brief has no public facts on this, so do not state any."
+    },
+    {
+     "group": "ask_them",
+     "question": "What does success look like in the first six months in this role?",
+     "why": "A standard closing question that lets you test expectations against the must-have requirements.",
+     "resume_line": "",
+     "tip": "Listen for the specific scope of the merchant credit journey and whether you would own it or share it."
+    }
+   ]
+  },
+  {
+   "id": "marketplace-pm",
+   "ok": true,
+   "seconds": 15.5,
+   "usage": {
+    "input_tokens": 1863,
+    "output_tokens": 3075,
+    "cache_read_input_tokens": 0
+   },
+   "raw": 22,
+   "kept": 22,
+   "groups_missing": [],
+   "bad_line_ids": 0,
+   "with_resume_line": 18,
+   "role_why_grounded": 8,
+   "role": 8,
+   "questions": [
+    {
+     "group": "role",
+     "question": "How would you design an incentive programme to improve the reliability of service partners on our marketplace?",
+     "why": "The job requires 'experience designing incentive or quality programmes for partners', so the interviewer will probe this directly.",
+     "resume_line": "L9",
+     "tip": "Walk through the rating tiers, payout bonuses and no-show penalties, then state the result: on-time completion rose from 71% to 88%, and explain how you balanced incentives against partner churn."
+    },
+    {
+     "group": "role",
+     "question": "Which metrics would you track to tell whether the supply side of the marketplace is healthy, and how would you act on them?",
+     "why": "The job asks for 'strong metrics orientation (retention, repeat rate)', so expect a question on the partner-side metric tree.",
+     "resume_line": "L11",
+     "tip": "Name a small set of partner and customer metrics, link them to repeat rate, and give the A/B result where the 60-day repeat booking rate rose from 22% to 30%."
+    },
+    {
+     "group": "role",
+     "question": "How have you led a cross-functional team of engineers, designers and operations people toward a shared goal?",
+     "why": "The job requires 'leading cross-functional pods', and the interviewer will check how you run mixed teams.",
+     "resume_line": "L10",
+     "tip": "Describe the pod of 14 across engineering, design and operations, and explain how you ran quarterly planning and OKRs and resolved trade-offs between teams."
+    },
+    {
+     "group": "role",
+     "question": "How do you decide which partner-side features to build first when operations, engineering and partners all want different things?",
+     "why": "The job calls for owning the partner side of a two-sided marketplace, which means prioritising across competing stakeholders.",
+     "resume_line": "L8",
+     "tip": "Explain how you managed the supply side for 9,000 professionals across 6 cities, and describe a prioritisation call and how you justified it with data."
+    },
+    {
+     "group": "role",
+     "question": "How would you use AI features to improve the experience for partners or customers on a consumer marketplace?",
+     "why": "The nice-to-have asks for 'AI features in consumer apps', and the interviewer may want to see your current GenAI work applied to a marketplace.",
+     "resume_line": "L3",
+     "tip": "Describe the RAG support copilot and its 31% ticket deflection, then explain how the same evaluation discipline would apply to a marketplace feature. Be clear that the copilot was for SME customers, not a marketplace."
+    },
+    {
+     "group": "role",
+     "question": "How do you measure whether an AI feature is working well enough to ship?",
+     "why": "The job's AI nice-to-have and its metrics orientation together make evaluation design a likely topic.",
+     "resume_line": "L4",
+     "tip": "Describe the 400-question labelled eval set and weekly reviews, and state the drop in wrong-answer rate from 9% to 3%."
+    },
+    {
+     "group": "role",
+     "question": "Tell me how you have used SQL and funnel analysis to find where users drop off and what to change.",
+     "why": "Metrics orientation is a must-have, so the interviewer will probe your hands-on analysis skills.",
+     "resume_line": "L7",
+     "tip": "Explain the SQL and Metabase funnel work and the redesign that lifted activation from 38% to 52%, stating the steps you took rather than just the outcome."
+    },
+    {
+     "group": "role",
+     "question": "How would you design partner onboarding and verification so that quality is protected without slowing supply growth?",
+     "why": "The job asks for partner-side quality, and onboarding with verification is a central part of that.",
+     "resume_line": "L12",
+     "tip": "Explain how you worked with risk and operations to launch KYC and background checks, and how you would balance verification strictness with conversion."
+    },
+    {
+     "group": "behavioural",
+     "question": "Tell me about a time a partner incentive you designed had unintended effects.",
+     "why": "The job asks for experience designing incentive programmes, and interviewers often test for learning from failure.",
+     "resume_line": "L9",
+     "tip": "Use a clear situation, action and result structure. If you have not seen unintended effects, describe how you would detect and correct them, and do not invent a story."
+    },
+    {
+     "group": "behavioural",
+     "question": "Describe a time you had to make a decision with incomplete or ambiguous data.",
+     "why": "The brief lists no company facts, so the interviewer will likely test how you handle ambiguity more generally.",
+     "resume_line": "L14",
+     "tip": "Describe turning an ambiguous client question into a recommendation and presenting it to leadership, and say what you did to reduce the uncertainty."
+    },
+    {
+     "group": "behavioural",
+     "question": "Tell me about a time you disagreed with engineering or operations about a launch.",
+     "why": "Leading cross-functional pods requires managing disagreement, and the interviewer will want evidence of how you handle it.",
+     "resume_line": "L6",
+     "tip": "Use the billing migration example: explain how you defined the test strategy and release checklist, and how you reached a launch decision with zero reconciliation breaks."
+    },
+    {
+     "group": "behavioural",
+     "question": "Tell me about a project where you owned an integration or platform work end to end.",
+     "why": "The role asks for a PM who can work across technical and business teams, so the interviewer may probe platform experience.",
+     "resume_line": "L5",
+     "tip": "Describe writing the REST invoicing API and webhook specs with the platform team and driving adoption to 140 integration partners."
+    },
+    {
+     "group": "behavioural",
+     "question": "Describe a time you changed a team's direction because the data showed something different from what they expected.",
+     "why": "Metrics orientation is a must-have, and the interviewer will want evidence that data changed your decisions.",
+     "resume_line": "L11",
+     "tip": "Explain the Amplitude experiments on booking and rebooking flows and how the results changed what you prioritised."
+    },
+    {
+     "group": "company",
+     "question": "Why do you want to work on a consumer services marketplace in Gurugram?",
+     "why": "The brief found no public information about the company, so the interviewer will expect you to explain your own motivation for this type of business.",
+     "resume_line": "L8",
+     "tip": "Connect your supply-side marketplace experience to this role, and do not state facts about the company since the brief contains none. Ask about its market and stage instead."
+    },
+    {
+     "group": "company",
+     "question": "What do you know about our market, and how would you position us against competitors?",
+     "why": "No company information was found, so the interviewer will test whether you can reason about the market from first principles.",
+     "resume_line": "L13",
+     "tip": "Use your market-sizing and competitive analysis work on 12 vendors as a method. Say clearly that you have not researched this company and frame your answer as a structured approach."
+    },
+    {
+     "group": "gaps",
+     "question": "You have not worked on a consumer marketplace before, so how would you ramp up on our supply-side problems?",
+     "why": "The job requires '2+ years PM experience in marketplaces or consumer apps', and the resume shows a marketplace only through L8, which is a services marketplace.",
+     "resume_line": "L8",
+     "tip": "The resume does show two years or more of marketplace supply work, so state it directly. Explain the services marketplace experience and how it transfers to consumer apps."
+    },
+    {
+     "group": "gaps",
+     "question": "Your recent work is B2B and GenAI. How do you see that transferring to consumer apps?",
+     "why": "The job asks for consumer app experience, and the resume is mostly B2B SaaS and consulting, so the interviewer may probe this gap.",
+     "resume_line": "L1",
+     "tip": "The resume does not show a consumer app launch of your own. Be honest about that, then point to the marketplace supply work and the funnel and experiment skills that transfer."
+    },
+    {
+     "group": "gaps",
+     "question": "Tell me about your experience with recommendation or matching systems.",
+     "why": "The role is about the partner side of a marketplace, and matching is a common requirement, but the resume does not show matching work.",
+     "resume_line": "L11",
+     "tip": "The resume does not show matching or recommendation systems. Say so plainly, and describe the booking and rebooking experiments as the closest related work."
+    },
+    {
+     "group": "ask_them",
+     "question": "How do you currently define a healthy partner on the supply side, and which metric matters most to the team?",
+     "why": "The job stresses metrics such as retention and repeat rate, so asking how they measure partner health shows you understand the role.",
+     "resume_line": "",
+     "tip": "Ask this early and listen for whether they have a clear partner north-star metric or are still defining one."
+    },
+    {
+     "group": "ask_them",
+     "question": "What does the product team's current pod structure look like, and where does supply-side work sit within it?",
+     "why": "The job requires leading cross-functional pods, so understanding the team structure helps you judge the fit.",
+     "resume_line": "",
+     "tip": "Ask how many engineers, designers and operations partners support the supply side, and how decisions are made across them."
+    },
+    {
+     "group": "ask_them",
+     "question": "Where is the company in its AI roadmap, and would AI features for partners or customers be a priority for this role?",
+     "why": "The job lists AI features in consumer apps as a nice-to-have, so asking about it shows interest and clarifies scope.",
+     "resume_line": "",
+     "tip": "Ask whether AI work is already live, in discovery or still planned, and how the evaluation and quality standards would be set."
+    },
+    {
+     "group": "ask_them",
+     "question": "What is the biggest supply-side problem the team expects to solve in the next two quarters?",
+     "why": "Asking about near-term priorities helps you understand the job's scope and lets you show you have thought about the problem.",
+     "resume_line": "",
+     "tip": "Listen for specific problems such as partner churn, quality or supply gaps by city, and follow up with a question about how success would be measured."
+    }
+   ]
+  },
+  {
+   "id": "sr-ai-pm-10y",
+   "ok": true,
+   "seconds": 15.0,
+   "usage": {
+    "input_tokens": 1841,
+    "output_tokens": 3185,
+    "cache_read_input_tokens": 0
+   },
+   "raw": 24,
+   "kept": 24,
+   "groups_missing": [],
+   "bad_line_ids": 0,
+   "with_resume_line": 19,
+   "role_why_grounded": 4,
+   "role": 7,
+   "questions": [
+    {
+     "group": "role",
+     "question": "Walk me through how you would evaluate an LLM-based product before and after launch.",
+     "why": "The job asks for AI/ML platform product leadership, and the resume's strongest AI evidence is the eval programme for the copilot.",
+     "resume_line": "L4",
+     "tip": "Explain the 400-question labelled eval set, the weekly hallucination and retrieval reviews, and how the wrong-answer rate fell from 9% to 3%."
+    },
+    {
+     "group": "role",
+     "question": "How did you design the architecture and product scope for your RAG support copilot?",
+     "why": "The job centres on AI/ML platform products, and the resume describes a RAG system built on OpenAI API and pgvector.",
+     "resume_line": "L3",
+     "tip": "Cover the stack (OpenAI API, pgvector, 18K help-centre chunks), the 2,300 SME customers and the 31% ticket deflection in the first quarter."
+    },
+    {
+     "group": "role",
+     "question": "How would you prioritise a roadmap for an AI platform serving many internal and external teams?",
+     "why": "The role is a Principal PM for an AI platform, and the resume shows roadmapping and OKR work but at smaller scale.",
+     "resume_line": "L10",
+     "tip": "Describe quarterly planning and OKRs across a 14-person cross-functional pod, and tie prioritisation to measurable outcomes."
+    },
+    {
+     "group": "role",
+     "question": "Have you written API specifications for developers? How did you drive adoption?",
+     "why": "A platform PM role typically requires developer-facing product work, and the resume shows API ownership.",
+     "resume_line": "L5",
+     "tip": "Cite the REST invoicing API and webhooks you specified with the platform team and the growth to 140 integration partners."
+    },
+    {
+     "group": "role",
+     "question": "Tell me about a large data migration you owned. How did you protect data integrity?",
+     "why": "Platform roles often involve reliability and migration risk, and the resume shows a migration with zero breaks.",
+     "resume_line": "L6",
+     "tip": "Explain how you defined the test strategy and release checklist for 1.2M invoice records and achieved zero reconciliation breaks."
+    },
+    {
+     "group": "role",
+     "question": "How do you use data to decide what to build? Give an example.",
+     "why": "The job expects data-driven product decisions, and the resume shows analytics and experimentation work.",
+     "resume_line": "L7",
+     "tip": "Describe the SQL and Metabase funnel analysis that led to the payment-reminder redesign and the activation lift from 38% to 52%."
+    },
+    {
+     "group": "role",
+     "question": "Describe an A/B experiment you ran and what you learned from it.",
+     "why": "The job expects product experimentation discipline, and the resume shows A/B testing in Amplitude.",
+     "resume_line": "L11",
+     "tip": "Give the setup, the metric (60-day repeat booking rate rising from 22% to 30%), and what the result changed in the product."
+    },
+    {
+     "group": "behavioural",
+     "question": "Tell me about a time you had to align engineering, design and operations on a difficult decision.",
+     "why": "The job needs cross-functional leadership, and the resume shows leading a pod of 14 across functions.",
+     "resume_line": "L10",
+     "tip": "Use a specific situation, your decision process and the outcome, and keep the focus on how you influenced people without direct authority."
+    },
+    {
+     "group": "behavioural",
+     "question": "Tell me about a time you worked with a risk or compliance team on a launch.",
+     "why": "Enterprise AI platforms require risk governance, and the resume shows partnering with risk on KYC checks.",
+     "resume_line": "L12",
+     "tip": "Explain how you brought risk and operations requirements into the PRD early and what you launched as a result."
+    },
+    {
+     "group": "behavioural",
+     "question": "Tell me about a time an AI feature underperformed. What did you do?",
+     "why": "The role centres on AI products, and the resume shows work reducing wrong answers from 9% to 3%.",
+     "resume_line": "L4",
+     "tip": "Describe how the weekly hallucination reviews surfaced the failure modes and how you tracked the fix through to the lower error rate."
+    },
+    {
+     "group": "behavioural",
+     "question": "Describe a time you had to make a decision with incomplete or ambiguous information.",
+     "why": "Principal PM roles require handling ambiguity, and the resume shows turning ambiguous client questions into recommendations.",
+     "resume_line": "L14",
+     "tip": "Explain how you structured the problem, what assumptions you made and how you validated them with client leadership."
+    },
+    {
+     "group": "behavioural",
+     "question": "Tell me about a time you changed a partner or customer behaviour through incentives.",
+     "why": "The job values product judgement across marketplace and ecosystem dynamics, and the resume shows partner incentive design.",
+     "resume_line": "L9",
+     "tip": "Cover the rating tiers, payout bonuses and no-show penalties, and the rise in on-time completion from 71% to 88%."
+    },
+    {
+     "group": "behavioural",
+     "question": "How did you handle a time you disagreed with engineering leadership on scope or timing?",
+     "why": "Principal PMs must influence senior technical stakeholders, and the job describes a platform team environment.",
+     "resume_line": "L6",
+     "tip": "Use a concrete example where you held a firm quality bar, such as the release checklist for the ledger migration, and explain how you reached agreement."
+    },
+    {
+     "group": "behavioural",
+     "question": "Tell me about a time you took a product from zero to production.",
+     "why": "The job requires shipping AI/ML platform products, and the resume shows a copilot taken to production.",
+     "resume_line": "L2",
+     "tip": "Walk through discovery, the decision to ship, the production rollout and the ongoing evaluation ownership."
+    },
+    {
+     "group": "company",
+     "question": "Why do you want to work at a global enterprise software company in Bengaluru on an AI platform?",
+     "why": "The company brief found no public information, so the question is general and the candidate should ask about the company directly.",
+     "resume_line": "L3",
+     "tip": "Connect your interest to shipping a RAG product to enterprise-like customers and say what you want to build at platform scale, without stating unverified company facts."
+    },
+    {
+     "group": "company",
+     "question": "What do you know about our AI platform strategy and the customers it serves?",
+     "why": "The interviewer will likely test preparation, and the company brief returned nothing, so the candidate has no public facts to cite.",
+     "resume_line": "",
+     "tip": "Be honest that public sources gave you little, then show you have researched the market in general terms and ask focused questions instead."
+    },
+    {
+     "group": "company",
+     "question": "How would you position an AI platform against competing vendors?",
+     "why": "The job asks for a Principal PM on an AI platform, and the resume shows competitive analysis of 12 vendors.",
+     "resume_line": "L13",
+     "tip": "Describe the market-sizing and competitive analysis of 12 vendors for the retail-banking lending roadmaps and how it shaped positioning."
+    },
+    {
+     "group": "gaps",
+     "question": "You need 10+ years of product management and 5+ years leading AI/ML platform products. Your experience looks shorter and more recent. How do you respond to that?",
+     "why": "The job requires '10+ years of product management, including 5+ years leading AI/ML platform products', while the resume shows about 5 years of full-time experience (L1) and GenAI work only recently.",
+     "resume_line": "L1",
+     "tip": "State your roughly 5 years plainly, then show depth through the copilot you shipped to production and its eval ownership rather than claiming more years than you have."
+    },
+    {
+     "group": "gaps",
+     "question": "Have you ever managed a team of product managers?",
+     "why": "The job lists 'experience managing a team of PMs' as a must-have, and the resume shows no direct people management of PMs.",
+     "resume_line": "L10",
+     "tip": "The resume does not show managing PMs; say so directly, then describe leading a cross-functional pod of 14 and running quarterly planning and OKRs as the closest evidence."
+    },
+    {
+     "group": "gaps",
+     "question": "Tell me about a product you took to $50M+ ARR. What was your role in that growth?",
+     "why": "The job requires a 'track record of products with $50M+ ARR', and no resume line gives revenue figures.",
+     "resume_line": "",
+     "tip": "The resume shows no ARR figures; be honest about that, and point to measurable outcomes you can cite such as the 31% ticket deflection or activation lift from 38% to 52%."
+    },
+    {
+     "group": "gaps",
+     "question": "Describe your experience with enterprise sales cycles. How did you work with sales teams on large deals?",
+     "why": "The job requires 'deep enterprise sales cycle experience', and the resume's customers are mainly SMEs and marketplace partners.",
+     "resume_line": "L14",
+     "tip": "The resume does not show deep enterprise sales cycles; acknowledge it and describe presenting recommendations to client leadership in steering meetings as the nearest relevant experience."
+    },
+    {
+     "group": "ask_them",
+     "question": "Which AI platform products are you most focused on in the next 12 months, and what does success look like?",
+     "why": "The role is for a Principal PM on an AI platform, so the interviewer's priorities define the job.",
+     "resume_line": "",
+     "tip": "Ask this early to learn the scope and let you connect your experience to their goals."
+    },
+    {
+     "group": "ask_them",
+     "question": "How is the Principal PM team structured, and how many PMs would I manage?",
+     "why": "The job requires experience managing a team of PMs, so the scope of that responsibility matters.",
+     "resume_line": "",
+     "tip": "Ask this to clarify the people-management expectation before you discuss your fit."
+    },
+    {
+     "group": "ask_them",
+     "question": "How does the team measure the business impact of AI features, such as cost, quality and enterprise adoption?",
+     "why": "The job requires a track record of products with $50M+ ARR, so the interviewer will care about how impact is measured.",
+     "resume_line": "",
+     "tip": "Ask this to show you think in outcomes and to understand how success is judged in this role."
+    }
+   ]
+  },
+  {
+   "id": "ml-scientist",
+   "ok": true,
+   "seconds": 11.0,
+   "usage": {
+    "input_tokens": 1845,
+    "output_tokens": 2013,
+    "cache_read_input_tokens": 0
+   },
+   "raw": 13,
+   "kept": 13,
+   "groups_missing": [],
+   "bad_line_ids": 0,
+   "with_resume_line": 7,
+   "role_why_grounded": 5,
+   "role": 5,
+   "questions": [
+    {
+     "group": "role",
+     "question": "Walk me through how you would fine-tune an open-weight language model for a domain-specific NLP task in PyTorch.",
+     "why": "The job requires '4+ years training and fine-tuning deep learning models in PyTorch', so the interviewer will test hands-on modelling depth.",
+     "resume_line": "",
+     "tip": "The resume shows no PyTorch training. Be honest about that, then describe the steps you would take (data curation, LoRA or full fine-tune, eval split, metrics) and tie them to the eval work you did in L4."
+    },
+    {
+     "group": "role",
+     "question": "How would you set up a distributed training run across multiple GPUs, and what would you check when it underperforms?",
+     "why": "The job asks for 'experience with distributed training on GPUs', which the resume does not show.",
+     "resume_line": "",
+     "tip": "Say plainly that you have not run distributed GPU training yourself. Explain what you understand (data vs model parallelism, throughput and memory bottlenecks) and what you would learn first."
+    },
+    {
+     "group": "role",
+     "question": "How do you evaluate an LLM system so you can tell whether a change really improved it?",
+     "why": "The role centres on applied NLP evaluation, and you have run an offline eval programme for a production copilot.",
+     "resume_line": "L4",
+     "tip": "Lead with the 400-question labelled set and the weekly hallucination and retrieval reviews, then give the drop in wrong-answer rate from 9% to 3%."
+    },
+    {
+     "group": "role",
+     "question": "Tell me how you designed the retrieval side of your RAG system: chunking, embeddings and ranking.",
+     "why": "The job asks for applied NLP work, and the resume names RAG with pgvector over 18K help-centre chunks.",
+     "resume_line": "L3",
+     "tip": "Describe the architecture you actually owned and the trade-offs you made. Do not claim model training you did not do; say you worked with engineers on the pipeline."
+    },
+    {
+     "group": "role",
+     "question": "Have you worked on RLHF or preference tuning, and how would you collect preference data for it?",
+     "why": "The nice-to-have list names 'RLHF experience', which the resume does not show.",
+     "resume_line": "",
+     "tip": "Be candid that you have not run RLHF. You can describe how you already build labelled eval sets and reviewer guidelines, which is the closest related work."
+    },
+    {
+     "group": "behavioural",
+     "question": "Tell me about a time you had to push back on a launch because quality was not good enough.",
+     "why": "Senior applied roles weigh judgement on quality trade-offs, and your copilot work involved weekly hallucination reviews with engineering.",
+     "resume_line": "L4",
+     "tip": "Use a clear situation, the specific quality threshold you held to, and the outcome. The wrong-answer rate change is your evidence."
+    },
+    {
+     "group": "behavioural",
+     "question": "Describe a project where the requirements were ambiguous and you had to define the success metric yourself.",
+     "why": "Applied scientist roles expect you to frame open-ended problems, and your resume shows defining metrics in ambiguous settings.",
+     "resume_line": "L11",
+     "tip": "Explain how you chose the metric, ran the experiment, and what you did when results were unclear. The repeat booking lift is a concrete example."
+    },
+    {
+     "group": "behavioural",
+     "question": "Tell me about a time you worked with engineers and researchers who disagreed with your approach.",
+     "why": "The role is cross-functional at an AI lab, and your resume shows leading a 14-person pod.",
+     "resume_line": "L10",
+     "tip": "Show how you resolved disagreement through data or planning rhythm, not authority."
+    },
+    {
+     "group": "company",
+     "question": "Why do you want to work on applied NLP research at this lab rather than in a product role?",
+     "why": "The candidate's background is product management and the role is a research-adjacent scientist position, so the interviewer will probe motivation.",
+     "resume_line": "L2",
+     "tip": "Connect your shift from product to hands-on GenAI work with your ownership of the copilot's evaluation, and be specific about the research you want to do."
+    },
+    {
+     "group": "company",
+     "question": "What do you know about this lab's AI products and the market it serves?",
+     "why": "The company brief found nothing in public sources, so you cannot rely on prepared facts about the company.",
+     "resume_line": "",
+     "tip": "Do not invent company facts. Say you could not find public information, then ask targeted questions about its products and customers."
+    },
+    {
+     "group": "gaps",
+     "question": "You have a PhD or MS requirement. Do you have a graduate degree and publications at NeurIPS or ACL?",
+     "why": "The job lists 'PhD or MS in Computer Science/ML' and 'publications at top ML venues (NeurIPS, ACL)' as must-haves, and the resume shows a B.E. in Computer Engineering and no publications.",
+     "resume_line": "L18",
+     "tip": "State the B.E. and that you have no graduate degree or publications. Offer your shipped production LLM work as the alternative evidence, and do not overstate it."
+    },
+    {
+     "group": "ask_them",
+     "question": "Which of your current NLP models are trained in-house, and what does the typical training and fine-tuning stack look like?",
+     "why": "The job requires PyTorch fine-tuning and GPU training, so you need to know how much hands-on modelling the role involves.",
+     "resume_line": "",
+     "tip": "Ask this early to learn whether the role is mostly training or mostly applied evaluation and integration."
+    },
+    {
+     "group": "ask_them",
+     "question": "How does the team measure whether a model is ready to ship, and who owns that decision?",
+     "why": "The role is applied and senior, so the interviewer will expect you to care about release criteria and ownership.",
+     "resume_line": "",
+     "tip": "Listen for whether evaluation sits with scientists, product, or a separate team, and tie your follow-up to your own eval programme."
+    }
+   ]
+  },
+  {
+   "id": "hardware-pm",
+   "ok": true,
+   "seconds": 14.8,
+   "usage": {
+    "input_tokens": 1836,
+    "output_tokens": 2906,
+    "cache_read_input_tokens": 0
+   },
+   "raw": 21,
+   "kept": 21,
+   "groups_missing": [],
+   "bad_line_ids": 0,
+   "with_resume_line": 14,
+   "role_why_grounded": 8,
+   "role": 9,
+   "questions": [
+    {
+     "group": "role",
+     "question": "Walk me through how you would plan a chip tape-out cycle from requirements to silicon sign-off as the product owner.",
+     "why": "The job requires 'experience with chip tape-out cycles and silicon validation', so the interviewer will probe whether you understand this cycle.",
+     "resume_line": "L6",
+     "tip": "Be honest that your resume shows release management for software migrations, not silicon, and explain how you would transfer the same gating, test-strategy and checklist discipline to tape-out milestones."
+    },
+    {
+     "group": "role",
+     "question": "How do you define and track silicon validation success criteria with the hardware and test teams?",
+     "why": "The must-have asks for 'silicon validation' experience, which the resume does not directly show.",
+     "resume_line": "L4",
+     "tip": "Connect your eval-set design and weekly quality reviews (400 labelled questions, wrong-answer rate cut from 9% to 3%) to defining measurable pass/fail criteria, and say plainly that the domain differs."
+    },
+    {
+     "group": "role",
+     "question": "How do you work with contract manufacturers on yield, lead times and capacity commitments?",
+     "why": "The job requires 'working with contract manufacturers and supply chain', and the resume shows no hardware supplier work.",
+     "resume_line": "L8",
+     "tip": "Say the resume does not show contract manufacturing; cite managing 9,000 external partners and their quality and on-time metrics as the closest transferable supplier-management experience."
+    },
+    {
+     "group": "role",
+     "question": "Tell me how you would balance a customer's feature request against a fixed silicon schedule and a limited wafer or capacity budget.",
+     "why": "Hardware product decisions are constrained by fixed tape-out dates, which the job description implies through its tape-out requirement.",
+     "resume_line": "L10",
+     "tip": "Describe how you ran quarterly planning and OKRs across a 14-person cross-functional pod to make trade-offs explicit and get decisions made on time."
+    },
+    {
+     "group": "role",
+     "question": "What is your experience with automotive-grade qualification such as AEC-Q100 or PPAP, and how would you plan for it?",
+     "why": "The nice-to-have asks for 'automotive-grade qualification experience', which the resume does not show.",
+     "resume_line": "",
+     "tip": "Admit you have no automotive qualification experience and state you would learn the standards with the qualification engineers rather than guess."
+    },
+    {
+     "group": "role",
+     "question": "Describe how you would write requirements for a chip so that design, verification and firmware teams can each act on them.",
+     "why": "A product manager for semiconductors must turn requirements into specs, and the job description's must-have covers the product management role itself.",
+     "resume_line": "L5",
+     "tip": "Use your experience writing technical specs for the REST invoicing API and webhooks with the platform team as evidence that you can write specs engineers trust."
+    },
+    {
+     "group": "role",
+     "question": "Do you have an electrical engineering background, and how do you use it day to day?",
+     "why": "The job requires an 'electrical engineering degree', and the resume lists a computer engineering degree.",
+     "resume_line": "L18",
+     "tip": "State that your degree is in computer engineering, not electrical engineering, then name the hardware-adjacent coursework or work that is closest and explain how you build technical depth."
+    },
+    {
+     "group": "role",
+     "question": "How do you measure the success of a hardware product after it reaches customers?",
+     "why": "Product managers are expected to define metrics, and your analytics experience is strongest in software funnels.",
+     "resume_line": "L11",
+     "tip": "Explain how you used A/B tests in Amplitude and funnel analysis to define outcome metrics, then say how you would adapt those ideas to field returns and yield data."
+    },
+    {
+     "group": "role",
+     "question": "How would you use SQL and data analysis to track product quality across production lots?",
+     "why": "The resume shows SQL and Metabase analysis, which may be tested against manufacturing data.",
+     "resume_line": "L7",
+     "tip": "Describe your SQL funnel analysis on onboarding and how you turned it into a fix, then say you would apply the same method to lot-level quality data."
+    },
+    {
+     "group": "behavioural",
+     "question": "Tell me about a time you had to make a launch decision with incomplete data and a hard deadline.",
+     "why": "Tape-out and launch timing is fixed in hardware, so interviewers test how candidates decide under deadline pressure.",
+     "resume_line": "L6",
+     "tip": "Use the 1.2M invoice migration as a STAR story: state the situation, the release gate you defined, and the zero-reconciliation-break outcome."
+    },
+    {
+     "group": "behavioural",
+     "question": "Describe a time you had to influence engineers who disagreed with your product priorities.",
+     "why": "Semiconductor PMs work across hardware, firmware and validation teams with no direct authority, so influence is a likely focus.",
+     "resume_line": "L4",
+     "tip": "Explain how weekly reviews with engineering on hallucination and retrieval quality moved the wrong-answer rate from 9% to 3%, showing you used shared data to align people."
+    },
+    {
+     "group": "behavioural",
+     "question": "Tell me about a time a quality problem from a partner or supplier threatened a delivery, and what you did.",
+     "why": "The job requires working with contract manufacturers and supply chain, so the interviewer will look for supplier-quality judgement.",
+     "resume_line": "L9",
+     "tip": "Describe the rating tiers, incentive and no-show penalty programme and how it raised on-time completion from 71% to 88%, and link it to managing supplier quality."
+    },
+    {
+     "group": "behavioural",
+     "question": "Describe a time you worked with a cross-functional team under a strict schedule.",
+     "why": "Hardware launches depend on coordinating many functions, and the job expects that discipline.",
+     "resume_line": "L10",
+     "tip": "Describe running a 14-person pod with quarterly planning and OKRs, and name one concrete trade-off you made."
+    },
+    {
+     "group": "company",
+     "question": "Why do you want to work on semiconductor hardware rather than your current GenAI and software products?",
+     "why": "The candidate's resume is focused on GenAI and SaaS, and the job is in semiconductor hardware, so the interviewer will ask about motivation.",
+     "resume_line": "L2",
+     "tip": "Give a specific reason tied to hardware, such as the appeal of physical product constraints, and avoid suggesting that software experience is just a stepping stone."
+    },
+    {
+     "group": "company",
+     "question": "What do you know about our products and our position in the semiconductor market?",
+     "why": "The company brief found nothing in public sources, so the interviewer will test whether you researched them directly.",
+     "resume_line": "",
+     "tip": "Be honest that you could not find public information on the company, then ask a specific question about its product segment rather than inventing facts."
+    },
+    {
+     "group": "company",
+     "question": "Why Bengaluru, and what do you know about this team's role in the wider product organisation?",
+     "why": "The job is posted in Bengaluru and the team's scope is not described in the brief.",
+     "resume_line": "",
+     "tip": "Say you would like to understand the team's remit and how it sits relative to design and manufacturing, and show interest in the local engineering base."
+    },
+    {
+     "group": "gaps",
+     "question": "You have about 5 years of experience, but most of it is software and services. How do you meet the 5+ years in semiconductor or hardware product management requirement?",
+     "why": "The must-have requires '5+ years in semiconductor or hardware product management' and the resume shows none in hardware.",
+     "resume_line": "L1",
+     "tip": "Be direct that the resume shows no hardware product management, and make the case for transferable years in technical B2B product work rather than overstating your background."
+    },
+    {
+     "group": "ask_them",
+     "question": "Where does this product sit in the tape-out schedule, and what milestones matter most for the next 12 months?",
+     "why": "Asking about the schedule shows you understand the tape-out requirement in the job description.",
+     "resume_line": "",
+     "tip": "Ask this early to show you take the hardware cycle seriously and to learn which milestones the role owns."
+    },
+    {
+     "group": "ask_them",
+     "question": "How does the product team work with contract manufacturers and the supply chain, and who owns yield decisions?",
+     "why": "The job requires working with contract manufacturers and supply chain, so clarifying ownership is useful.",
+     "resume_line": "",
+     "tip": "Ask who makes the final call on yield and capacity trade-offs so you understand the decision rights before you join."
+    },
+    {
+     "group": "ask_them",
+     "question": "Which automotive-grade qualification programmes is the team currently working through, and how is the product team involved?",
+     "why": "The nice-to-have asks for automotive-grade qualification, so this question shows interest without claiming experience.",
+     "resume_line": "",
+     "tip": "Ask this to learn about the qualification workload, and say you want to build that knowledge quickly."
+    },
+    {
+     "group": "ask_them",
+     "question": "What does success look like for this role in the first six months?",
+     "why": "A good closing question shows you want clear expectations, which helps in any hardware role.",
+     "resume_line": "",
+     "tip": "Listen for specific milestones and use the answer to frame how you would start."
+    }
+   ]
+  },
+  {
+   "id": "product-strategy-consult",
+   "ok": true,
+   "seconds": 13.6,
+   "usage": {
+    "input_tokens": 1845,
+    "output_tokens": 2795,
+    "cache_read_input_tokens": 0
+   },
+   "raw": 21,
+   "kept": 21,
+   "groups_missing": [],
+   "bad_line_ids": 0,
+   "with_resume_line": 17,
+   "role_why_grounded": 8,
+   "role": 8,
+   "questions": [
+    {
+     "group": "role",
+     "question": "Walk me through how you would turn an ambiguous client problem into a product roadmap for a digital lending or AI product.",
+     "why": "The must-have requirement is 'experience translating ambiguous client problems into product roadmaps', so this is the core question to expect.",
+     "resume_line": "L14",
+     "tip": "Describe a concrete sequence: framing the problem, discovery, prioritising options, and presenting a recommendation to client leadership, using the steering-meeting experience as evidence."
+    },
+    {
+     "group": "role",
+     "question": "Tell me about a time you had to present a recommendation to senior client stakeholders who disagreed with it.",
+     "why": "The must-have requirement is 'client-facing communication', and the resume shows steering-meeting presentations to client leadership.",
+     "resume_line": "L14",
+     "tip": "Give the situation, how you handled the pushback with evidence, and the outcome, keeping the answer specific rather than general."
+    },
+    {
+     "group": "role",
+     "question": "How would you run market and competitive research for a new AI product offering?",
+     "why": "The must-have requirement lists 'market and competitive research', and the resume shows 12-vendor competitive analyses.",
+     "resume_line": "L13",
+     "tip": "Explain your method (defining the segment, sizing the market, selecting vendors, comparing capabilities and pricing) and tie it to the 12-vendor lending analysis."
+    },
+    {
+     "group": "role",
+     "question": "How have you worked with AI or GenAI solutions in production, and how did you know they were working?",
+     "why": "The must-have requirement is 'familiarity with AI/GenAI solutions', and this is a digital and AI practice.",
+     "resume_line": "L3",
+     "tip": "Name the architecture (RAG, OpenAI API, pgvector), the scale, and the measured result of 31% ticket deflection."
+    },
+    {
+     "group": "role",
+     "question": "How do you evaluate whether an LLM feature is good enough to ship?",
+     "why": "The role is in an AI practice and the requirement stresses familiarity with AI/GenAI solutions, so evaluation design is a likely technical probe.",
+     "resume_line": "L4",
+     "tip": "Describe the labelled eval set, the weekly hallucination and retrieval reviews, and the drop in wrong-answer rate from 9% to 3%."
+    },
+    {
+     "group": "role",
+     "question": "Tell me about a product roadmap you built and how you prioritised it.",
+     "why": "The must-have requirement is 'translating ambiguous client problems into product roadmaps', and the candidate should show how they prioritised work.",
+     "resume_line": "L10",
+     "tip": "Cover how you ran quarterly planning and OKRs with a cross-functional team and how trade-offs were decided."
+    },
+    {
+     "group": "role",
+     "question": "How do you use data such as funnels, cohorts or experiments to decide what to build?",
+     "why": "The job focuses on product strategy, and the candidate's resume shows analytics work that a consultant would be asked to explain.",
+     "resume_line": "L7",
+     "tip": "Describe the SQL and Metabase funnel analysis, the redesign it led to, and the activation lift from 38% to 52%."
+    },
+    {
+     "group": "role",
+     "question": "Have you helped define the technical requirements for an API or integration product?",
+     "why": "The role centres on product strategy for digital products, and interviewers often probe technical product depth.",
+     "resume_line": "L5",
+     "tip": "Explain your part in writing the REST API and webhook specs with the platform team and the adoption to 140 partners."
+    },
+    {
+     "group": "behavioural",
+     "question": "Describe a time you had to influence engineers or stakeholders who did not report to you.",
+     "why": "The candidate led a cross-functional pod without direct authority, which is a common behavioural probe for product roles.",
+     "resume_line": "L10",
+     "tip": "Use a specific example from leading 14 engineers, designers and operations managers and name the mechanism you used, such as OKRs or planning."
+    },
+    {
+     "group": "behavioural",
+     "question": "Tell me about a launch that had significant risk and how you managed it.",
+     "why": "The candidate ran a 1.2M record migration with zero reconciliation breaks, which interviewers often ask about in behavioural rounds.",
+     "resume_line": "L6",
+     "tip": "Explain how you defined the test strategy and release checklist, and how you managed the migration risk."
+    },
+    {
+     "group": "behavioural",
+     "question": "Tell me about a time an experiment or a plan did not work out as expected.",
+     "why": "Consulting and product interviews routinely ask about failure and learning, and the resume contains experimentation work.",
+     "resume_line": "L11",
+     "tip": "Choose a real example, state what you expected and what happened, and say what you changed; do not invent a failure if none was involved."
+    },
+    {
+     "group": "behavioural",
+     "question": "Describe a time you worked with a risk or compliance team on a constraint.",
+     "why": "The candidate partnered with risk and operations on KYC checks, which fits a consulting interviewer's interest in constraint handling.",
+     "resume_line": "L12",
+     "tip": "Explain the constraint, how you aligned risk and operations, and the launch outcome."
+    },
+    {
+     "group": "company",
+     "question": "Why do you want to join a digital and AI practice in consulting rather than stay in a product role?",
+     "why": "The job is a consulting role in a digital and AI practice in Mumbai, so the interviewer will want to know the motivation for the switch.",
+     "resume_line": "L1",
+     "tip": "Connect your product and consulting background to the wish to advise several clients on AI products, without making claims about the firm itself."
+    },
+    {
+     "group": "company",
+     "question": "What do you know about our practice and the clients we work with?",
+     "why": "The company brief found no public information, so the candidate must rely on the job description alone and should say so.",
+     "resume_line": "",
+     "tip": "Be honest that you could not find public information, then refer to what the job description says about the digital and AI practice and its Mumbai base."
+    },
+    {
+     "group": "gaps",
+     "question": "Have you worked in a formal consulting firm with the billing and staffing structure that comes with it?",
+     "why": "The must-have requirement lists consulting experience, and the resume shows consulting-style client work but no named consulting firm.",
+     "resume_line": "L13",
+     "tip": "The resume does not show a formal consulting firm role; say that your consulting work was client-facing strategy work and describe it concretely."
+    },
+    {
+     "group": "gaps",
+     "question": "Have you prototyped solutions yourself, for example in code or no-code tools?",
+     "why": "Hands-on prototyping is listed as a nice-to-have, and the resume shows no explicit prototyping work beyond specs and Figma.",
+     "resume_line": "L17",
+     "tip": "The resume does not clearly show prototyping; mention Figma and any hands-on Python or LLM work honestly, and say which you would build next."
+    },
+    {
+     "group": "gaps",
+     "question": "You have an engineering degree; are you from a top institute, and how does that matter to this role?",
+     "why": "The nice-to-have requirement names an engineering degree from a top institute, and the resume shows a B.E. from a regional college.",
+     "resume_line": "L18",
+     "tip": "State the degree plainly and point to the technical work it supported, such as shipping the RAG copilot, rather than arguing about institute rankings."
+    },
+    {
+     "group": "gaps",
+     "question": "How much experience do you have in the fintech or banking domain?",
+     "why": "The job focuses on digital lending clients, and the resume shows only one banking-related consulting project.",
+     "resume_line": "L13",
+     "tip": "The resume shows one banking-related project for two retail-banking clients; be honest about the depth of that domain experience and point to transferable risk and KYC work."
+    },
+    {
+     "group": "ask_them",
+     "question": "Which kinds of client problems does the digital and AI practice see most often, and what does a typical engagement look like?",
+     "why": "The company brief found nothing public, so asking about the practice's work is the best way to learn about the company.",
+     "resume_line": "",
+     "tip": "Ask this early to learn the practice's focus and whether it leans toward strategy, build or both."
+    },
+    {
+     "group": "ask_them",
+     "question": "How does the team measure success on an AI engagement once a client has a product in production?",
+     "why": "The role requires familiarity with AI/GenAI solutions, and asking about outcome measures shows you think about evaluation.",
+     "resume_line": "",
+     "tip": "Ask this after you describe your eval work so the question connects naturally to your experience."
+    },
+    {
+     "group": "ask_them",
+     "question": "What does a consultant's first 90 days look like here, and who would I work with most closely?",
+     "why": "The role is a new consulting hire in Mumbai, so the candidate needs to understand the onboarding and team structure.",
+     "resume_line": "",
+     "tip": "Listen for the mix of client work, internal practice work and mentoring, and ask follow-up questions about it."
+    }
+   ]
+  },
+  {
+   "id": "ios-engineer",
+   "ok": true,
+   "seconds": 14.5,
+   "usage": {
+    "input_tokens": 1816,
+    "output_tokens": 2735,
+    "cache_read_input_tokens": 0
+   },
+   "raw": 20,
+   "kept": 20,
+   "groups_missing": [],
+   "bad_line_ids": 0,
+   "with_resume_line": 14,
+   "role_why_grounded": 5,
+   "role": 7,
+   "questions": [
+    {
+     "group": "role",
+     "question": "How would you structure a Swift and SwiftUI app so that state, navigation and networking stay testable?",
+     "why": "The job requires 'building iOS apps in Swift and SwiftUI', and the resume shows no iOS app work, so the interviewer will probe architecture knowledge.",
+     "resume_line": "",
+     "tip": "Describe a concrete architecture pattern you know (such as MVVM with a view model per screen and protocol-injected services) and say honestly that your hands-on iOS building has been limited."
+    },
+    {
+     "group": "role",
+     "question": "Walk me through how you would use Core Data with background contexts and concurrency without blocking the main thread.",
+     "why": "The must-have asks for 'deep knowledge of Core Data, concurrency', which the resume does not cover.",
+     "resume_line": "",
+     "tip": "Explain the main-context versus background-context split, merge policies and async/await usage, and be clear that this is knowledge you are ready to apply rather than something shown in your resume."
+    },
+    {
+     "group": "role",
+     "question": "How do you profile and fix performance problems in an iOS app, for example scroll jank or memory growth?",
+     "why": "The job asks for 'performance profiling' and the resume lists no iOS profiling experience.",
+     "resume_line": "",
+     "tip": "Name the tools you would use (Instruments, Time Profiler, Allocations, MetricKit) and the steps you would follow, and state plainly that this is an area you would be building on at the job."
+    },
+    {
+     "group": "role",
+     "question": "How do you write unit and UI tests with XCTest, and what do you choose not to test?",
+     "why": "The job requires 'unit and UI testing with XCTest', and the resume only shows test strategy for a data migration, not XCTest.",
+     "resume_line": "L6",
+     "tip": "Connect your test strategy and release checklist for the 1.2M-record migration to the same thinking on test pyramids, then acknowledge you have not written XCTest suites yourself."
+    },
+    {
+     "group": "role",
+     "question": "Tell me about an App Store app you have published. What was your role in the release?",
+     "why": "The must-have requires 'published apps on the App Store', which the resume does not show.",
+     "resume_line": "L2",
+     "tip": "Be direct that you have not published an iOS app; then describe the production release and evaluation work you did on the LLM copilot as the closest relevant shipping experience."
+    },
+    {
+     "group": "role",
+     "question": "How would you design a payments or ledger feature in a fintech app so that it stays correct when the network is unreliable?",
+     "why": "The role is fintech and the resume shows a ledger migration with zero reconciliation breaks, which is directly relevant.",
+     "resume_line": "L6",
+     "tip": "Use the migration as evidence that you care about correctness and reconciliation, and explain idempotency and retry handling as your approach."
+    },
+    {
+     "group": "role",
+     "question": "How do you consume REST APIs and webhooks from a mobile client, including versioning and error handling?",
+     "why": "The resume shows REST API and webhook specs, which the interviewer may use to check mobile-side integration knowledge.",
+     "resume_line": "L5",
+     "tip": "Explain that you wrote the specs for the public invoicing API and webhooks, so you know the contract from the producer side, and then describe the client-side handling you would apply."
+    },
+    {
+     "group": "behavioural",
+     "question": "Tell me about a time you shipped something under a tight deadline and had to cut scope.",
+     "why": "A senior role in a fintech team will weigh judgement under pressure, and the resume has several launches to draw on.",
+     "resume_line": "L3",
+     "tip": "Use the STAR format and pick the copilot launch, naming what you cut, why, and the result of 31% ticket deflection in the first quarter."
+    },
+    {
+     "group": "behavioural",
+     "question": "Describe a disagreement with engineering about quality or risk and how you resolved it.",
+     "why": "The job is senior, and the resume shows work with engineering on hallucination reviews and risk teams on KYC.",
+     "resume_line": "L4",
+     "tip": "Describe how the weekly hallucination and retrieval reviews moved the wrong-answer rate from 9% to 3%, and stay focused on the reasoning rather than the conflict."
+    },
+    {
+     "group": "behavioural",
+     "question": "Tell me about a time you led people who did not report to you.",
+     "why": "The role is senior and the resume shows leading a cross-functional pod, which the interviewer will probe.",
+     "resume_line": "L10",
+     "tip": "Describe the pod of 14 people, how you ran quarterly planning and OKRs without line authority, and one thing you would now do differently."
+    },
+    {
+     "group": "behavioural",
+     "question": "How did you handle a major mistake or an incident in production?",
+     "why": "Fintech interviewers look for ownership of incidents, and the migration and copilot work give relevant examples.",
+     "resume_line": "L6",
+     "tip": "Explain how you protected the zero-reconciliation-break result and what checks you added, and be honest about any issue that occurred."
+    },
+    {
+     "group": "company",
+     "question": "Why do you want to work on a fintech product in Pune?",
+     "why": "The job is for a fintech company in Pune, and the brief found no public company facts, so the answer must rest on the role and your background.",
+     "resume_line": "L13",
+     "tip": "Link your work on retail-banking digital lending analysis and the invoicing ledger to the fintech domain, without claiming knowledge of this company."
+    },
+    {
+     "group": "company",
+     "question": "What do you know about our product and the customers we serve?",
+     "why": "The company brief found nothing, so the interviewer will check whether you researched them.",
+     "resume_line": "",
+     "tip": "Say you could not find public information, then ask about the product and customers and show how you would frame your iOS work around them."
+    },
+    {
+     "group": "company",
+     "question": "Where do you see mobile fintech heading over the next two years?",
+     "why": "A fintech interviewer is likely to ask about the market, and the brief gives no facts to rely on.",
+     "resume_line": "L13",
+     "tip": "Give a short view grounded in your banking market-sizing and vendor analysis of 12 competitors, and avoid stating facts about this company."
+    },
+    {
+     "group": "gaps",
+     "question": "You have no App Store app listed. Can you show that you can ship a native iOS app?",
+     "why": "The must-have requires 'published apps on the App Store', and the resume does not show any published iOS app.",
+     "resume_line": "L2",
+     "tip": "Say honestly that the resume does not show a published iOS app; then point to the production copilot and the public API you shipped, and offer to walk through a sample app or your Xcode work."
+    },
+    {
+     "group": "gaps",
+     "question": "You have about five years of experience. How much of that is building iOS apps in Swift and SwiftUI?",
+     "why": "The must-have requires '5+ years building iOS apps in Swift and SwiftUI', and the resume shows about 5 years of product management with no iOS development.",
+     "resume_line": "L1",
+     "tip": "State clearly that your five years have been in product and GenAI rather than iOS engineering, and do not count product work as iOS years."
+    },
+    {
+     "group": "gaps",
+     "question": "Your background is product management. Why should we hire you as an engineer?",
+     "why": "The job is an engineering role, and the resume shows a product manager with 'about 5 years of full-time experience'.",
+     "resume_line": "L16",
+     "tip": "Be honest that you are moving from product into engineering, then point to your Python, SQL and LLM application work as evidence of hands-on technical skill."
+    },
+    {
+     "group": "ask_them",
+     "question": "How is the iOS team structured, and how do you split work between feature delivery and platform or performance work?",
+     "why": "The role is senior and includes performance profiling and concurrency, so the interviewer will expect you to ask about ownership.",
+     "resume_line": "",
+     "tip": "Ask this early to learn how much of the role is feature work versus platform ownership, and listen for how they handle technical debt."
+    },
+    {
+     "group": "ask_them",
+     "question": "What does success look like for this role in the first six months?",
+     "why": "A senior hire is expected to have clear goals, and this question shows that you plan around outcomes.",
+     "resume_line": "",
+     "tip": "Ask this near the end and use the answer to shape your follow-up note."
+    },
+    {
+     "group": "ask_them",
+     "question": "How does the team test iOS releases today, and where do XCTest UI tests fit into the pipeline?",
+     "why": "The job requires 'unit and UI testing with XCTest', so asking about the current test setup shows you take quality seriously.",
+     "resume_line": "L6",
+     "tip": "Connect your release-checklist work on the migration to the question and ask how the team balances speed with release confidence."
+    }
+   ]
+  },
+  {
+   "id": "growth-pm-d2c",
+   "ok": true,
+   "seconds": 13.6,
+   "usage": {
+    "input_tokens": 1840,
+    "output_tokens": 2857,
+    "cache_read_input_tokens": 0
+   },
+   "raw": 21,
+   "kept": 21,
+   "groups_missing": [],
+   "bad_line_ids": 0,
+   "with_resume_line": 14,
+   "role_why_grounded": 5,
+   "role": 5,
+   "questions": [
+    {
+     "group": "role",
+     "question": "Walk me through how you would design and run an A/B test for a checkout or reactivation flow for a D2C brand, from hypothesis to decision.",
+     "why": "The job requires \"experiment design and A/B testing\", so the interviewer will likely probe the full test process.",
+     "resume_line": "L11",
+     "tip": "Name the hypothesis, primary metric and guardrails, sample-size reasoning, and how you read results, then cite the Amplitude booking test and the 22% to 30% repeat-rate lift."
+    },
+    {
+     "group": "role",
+     "question": "Which lifecycle or retention programmes would you build first for a D2C customer base, and how would you measure them?",
+     "why": "The must-have list names \"lifecycle/retention programmes\" as a core requirement.",
+     "resume_line": "L7",
+     "tip": "Explain the funnel-led approach, then give the payment-reminder redesign that lifted activation from 38% to 52%, and note that the lifecycle work was in a SaaS context."
+    },
+    {
+     "group": "role",
+     "question": "How would you use SQL and tools like Mixpanel, PostHog or Amplitude to find where customers drop off in a purchase funnel?",
+     "why": "The job asks for \"strong SQL and analytics (Mixpanel/PostHog/Amplitude)\" and the resume shows only Amplitude and Metabase.",
+     "resume_line": "L7",
+     "tip": "Describe your funnel and cohort method concretely, and say you have used Amplitude and Metabase, not Mixpanel or PostHog, and that you pick up new tools quickly."
+    },
+    {
+     "group": "role",
+     "question": "How do you work with performance marketing teams on acquisition, and how do you keep growth experiments from conflicting with paid campaigns?",
+     "why": "The job requires \"performance marketing collaboration\", which the resume does not directly show.",
+     "resume_line": "L10",
+     "tip": "Describe cross-functional planning and OKRs with the 14-person pod, and be honest that your collaboration with paid marketing has been indirect."
+    },
+    {
+     "group": "role",
+     "question": "Describe how you would prioritise growth experiments when traffic and engineering capacity are limited.",
+     "why": "A growth PM at a D2C brand must choose among many ideas, and the role calls for \"experiment design\" under constraints.",
+     "resume_line": "L10",
+     "tip": "Use a simple impact-versus-effort framework and mention quarterly planning and OKRs with the cross-functional pod."
+    },
+    {
+     "group": "behavioural",
+     "question": "Tell me about a time an experiment result surprised you or failed. What did you do next?",
+     "why": "Experiment-heavy growth roles routinely ask how a candidate handles negative or ambiguous results.",
+     "resume_line": "L4",
+     "tip": "Use the eval-set work, where weekly reviews uncovered the retrieval issues and cut the wrong-answer rate from 9% to 3%, to show evidence-led iteration."
+    },
+    {
+     "group": "behavioural",
+     "question": "Describe a time you influenced a team that did not report to you to change priorities.",
+     "why": "Growth work depends on engineering, design and marketing, and the interviewer will test influence without authority.",
+     "resume_line": "L9",
+     "tip": "Explain how you aligned operations and risk teams on the partner incentive programme, which raised on-time completion from 71% to 88%."
+    },
+    {
+     "group": "behavioural",
+     "question": "Tell me about a time you had to make a decision with incomplete data.",
+     "why": "Early-stage D2C teams often lack clean data, so the interviewer may test judgement under uncertainty.",
+     "resume_line": "L14",
+     "tip": "Describe turning ambiguous questions into recommendations for client leadership and how you stated your assumptions clearly."
+    },
+    {
+     "group": "behavioural",
+     "question": "Describe a time you had to ship a feature under a tight deadline, and how you balanced speed with quality.",
+     "why": "Growth roles value fast iteration, and the resume shows delivery under deadline pressure.",
+     "resume_line": "L6",
+     "tip": "Use the 1.2M-record migration with zero reconciliation breaks to show how you set a test strategy and release checklist without slowing delivery."
+    },
+    {
+     "group": "company",
+     "question": "Why do you want to work on a D2C consumer brand in Mumbai specifically?",
+     "why": "The job describes a D2C consumer brand in Mumbai, and the company brief found no public information to draw on.",
+     "resume_line": "",
+     "tip": "Connect your interest to consumer-facing growth and retention work, and ask about the brand's customers, without claiming facts about the company."
+    },
+    {
+     "group": "company",
+     "question": "What do you know about our customers and how they buy from us?",
+     "why": "A D2C interviewer will expect you to know the brand, but the company brief found no public sources.",
+     "resume_line": "",
+     "tip": "Say you could not find public information, so you would like to hear about the customer base and buying patterns, and show how you would research them."
+    },
+    {
+     "group": "company",
+     "question": "How would you grow repeat purchases for a consumer brand competing in a crowded market?",
+     "why": "The company brief is empty, so the interviewer will likely test general D2C growth thinking.",
+     "resume_line": "L11",
+     "tip": "Frame the answer around rebooking and repeat-rate work, citing the 60-day repeat rate lift from 22% to 30%, and adapt it to product purchases."
+    },
+    {
+     "group": "gaps",
+     "question": "Do you have experience with D2C or e-commerce products?",
+     "why": "The nice-to-have list asks for \"D2C or e-commerce background\", and the resume shows only B2B, marketplace and consulting work.",
+     "resume_line": "L8",
+     "tip": "Say honestly that the resume shows no D2C or e-commerce role, then point to the two-sided marketplace supply-side work as the closest transferable experience."
+    },
+    {
+     "group": "gaps",
+     "question": "You have less than the 3 years of growth or product experience we ask for in growth roles. How do you see that?",
+     "why": "The must-have requires \"3+ years in growth or product roles\", and the resume's product experience is about five years but spans several domains.",
+     "resume_line": "L1",
+     "tip": "State your roughly five years of full-time product experience directly and explain how the growth-specific work fits within it."
+    },
+    {
+     "group": "gaps",
+     "question": "Your recent work is GenAI and B2B SaaS. How would you translate that into consumer growth?",
+     "why": "The job is consumer-focused, while the resume is mostly B2B SaaS and GenAI, so the interviewer may test the transition.",
+     "resume_line": "L2",
+     "tip": "Acknowledge the shift honestly, then connect the eval and funnel discipline from the copilot work to consumer experimentation."
+    },
+    {
+     "group": "gaps",
+     "question": "Have you worked directly with a performance marketing team on paid acquisition?",
+     "why": "The must-have requires \"performance marketing collaboration\", which the resume does not show.",
+     "resume_line": "",
+     "tip": "Say the resume does not show direct paid-acquisition work and explain how you have worked with risk and operations teams on cross-functional launches instead."
+    },
+    {
+     "group": "gaps",
+     "question": "Have you used Mixpanel or PostHog?",
+     "why": "The job names Mixpanel and PostHog, while the resume lists only Amplitude and Metabase.",
+     "resume_line": "L16",
+     "tip": "Say you have used Amplitude and Metabase, that the tools share core funnel and cohort concepts, and that you could ramp up on the others quickly."
+    },
+    {
+     "group": "ask_them",
+     "question": "What does success look like for this role in its first six months?",
+     "why": "It shows you want clear accountability, and the interviewer is likely to care about measurable growth outcomes.",
+     "resume_line": "",
+     "tip": "Ask for specific metrics and how they are measured, then relate them to your funnel and retention experience."
+    },
+    {
+     "group": "ask_them",
+     "question": "How is the growth team organised, and how does it work with performance marketing and engineering?",
+     "why": "The job requires collaboration with performance marketing, so the team structure affects how you would work.",
+     "resume_line": "",
+     "tip": "Ask this early to learn who owns experiments and how decisions are made, so you can judge fit."
+    },
+    {
+     "group": "ask_them",
+     "question": "Which experimentation and analytics tools does the team use today, and how mature is the testing culture?",
+     "why": "The job names Mixpanel, PostHog and Amplitude, so the interviewer's stack and maturity matter to you.",
+     "resume_line": "",
+     "tip": "Ask about the current stack and test velocity, and mention your Amplitude experience to show you can adapt."
+    },
+    {
+     "group": "ask_them",
+     "question": "What is the biggest growth problem the brand is trying to solve this year?",
+     "why": "The company brief is empty, so asking directly about current priorities gives you the context you lack.",
+     "resume_line": "",
+     "tip": "Listen for the problem and tie your answer to a relevant example from your funnel or retention work."
+    }
+   ]
+  }
+ ],
+ "briefs": [
+  {
+   "company": "Zoho",
+   "ok": true,
+   "seconds": 10.6,
+   "usage": {
+    "web_searches": 3,
+    "output_tokens": 883,
+    "cache_read_input_tokens": 0,
+    "input_tokens": 35381
+   },
+   "sections": [
+    {
+     "heading": "What they do",
+     "text": "Not found in public sources."
+    },
+    {
+     "heading": "Products and customers",
+     "text": "Not found in public sources."
+    },
+    {
+     "heading": "Size and stage",
+     "text": "Not found in public sources."
+    },
+    {
+     "heading": "Recent news",
+     "text": "Not found in public sources."
+    },
+    {
+     "heading": "Hiring and interviews",
+     "text": "Not found in public sources."
+    }
+   ],
+   "sources": [
+    {
+     "url": "https://www.glassdoor.sg/Interview/Zoho-Product-Manager-Interview-Questions-EI_IE328604.0,4_KO5,20.htm",
+     "title": "Zoho Product Manager Interview Questions"
+    },
+    {
+     "url": "https://www.glassdoor.com/Interview/Zoho-Product-Manager-Interview-Questions-EI_IE328604.0,4_KO5,20.htm",
+     "title": "Zoho Product Manager Interview Questions"
+    },
+    {
+     "url": "https://www.glassdoor.co.in/Interview/Zoho-Product-Manager-Interview-Questions-EI_IE328604.0,4_KO5,20.htm",
+     "title": "Zoho Product Manager Interview Questions"
+    },
+    {
+     "url": "https://www.glassdoor.co.in/Interview/Zoho-Product-Designer-Interview-Questions-EI_IE328604.0,4_KO5,21.htm",
+     "title": "Zoho Product Designer Interview Questions"
+    },
+    {
+     "url": "https://business.beyondtools.com/beta-media/zoho-product-marketer-interview-process-and-pdf-guide-1764799073",
+     "title": "Zoho Product Marketer Interview: Process & PDF Guide"
+    },
+    {
+     "url": "https://www.glassdoor.co.in/Interview/Zoho-Product-Marketing-Interview-Questions-EI_IE328604.0,4_KO5,22.htm",
+     "title": "Zoho Product Marketing Interview Questions"
+    },
+    {
+     "url": "https://www.glassdoor.co.in/Interview/Zoho-Product-Marketing-Associate-Interview-Questions-EI_IE328604.0,4_KO5,32.htm",
+     "title": "Zoho Product Marketing Associate Interview Questions"
+    },
+    {
+     "url": "https://www.glassdoor.com/Interview/Zoho-Product-Marketing-Associate-Interview-Questions-EI_IE328604.0,4_KO5,32.htm",
+     "title": "Zoho Product Marketing Associate Interview Experience & Questions"
+    }
+   ],
+   "https_only": true
+  },
+  {
+   "company": "Freshworks",
+   "ok": true,
+   "seconds": 21.7,
+   "usage": {
+    "web_searches": 3,
+    "output_tokens": 2903,
+    "cache_read_input_tokens": 0,
+    "input_tokens": 50698
+   },
+   "sections": [
+    {
+     "heading": "What they do",
+     "text": "Freshworks, founded in 2010 and publicly traded as NASDAQ: FRSH, builds software-as-a-service products for customer and employee service teams. Its platform centers on AI-enabled customer and employee service experiences."
+    },
+    {
+     "heading": "Products and customers",
+     "text": "Its products include Freshdesk for customer support and Freshservice for IT and employee service management, with Freshsales for CRM and Freshchat for messaging. An older company page names American Express, Bridgestone, Databricks, Fila, Nucor, and Sony among its customers."
+    },
+    {
+     "heading": "Size and stage",
+     "text": "A TrueUp profile puts headcount at about 5,000 people, while a ZoomInfo profile gives a range of 1K to 5K employees, so sources disagree. The company is listed on Nasdaq under FRSH."
+    },
+    {
+     "heading": "Recent news",
+     "text": "Freshworks reported total revenues of $245.4 million for the third quarter of 2026, representing 14% year-over-year growth. After the quarter closed, it reached over $1 billion in annual recurring revenue."
+    },
+    {
+     "heading": "Hiring and interviews",
+     "text": "A TrueUp profile lists about 100 open jobs. No public details on the interview process or Product Manager hiring were found in public sources."
+    }
+   ],
+   "sources": [
+    {
+     "url": "https://www.zoominfo.com/c/freshworks-inc/345992952",
+     "title": "Freshworks - Overview, News & Similar companies"
+    },
+    {
+     "url": "https://www.trueup.io/co/freshworks",
+     "title": "Freshworks - Company Profile"
+    },
+    {
+     "url": "https://www.linkedin.com/company/freshworks-inc/",
+     "title": "Freshworks"
+    },
+    {
+     "url": "https://www.financecharts.com/stocks/FRSH/profile",
+     "title": "Freshworks (FRSH) Company Profile, History, Products & Services"
+    },
+    {
+     "url": "https://pitchbook.com/profiles/company/53432-65",
+     "title": "Freshworks 2026 Company Profile: Stock Performance & Earnings"
+    },
+    {
+     "url": "https://tracxn.com/d/companies/freshworks/__sdAZPpDewSJI0KHSB8Kbvoh4RqMCxNc5877OX-oMnfI",
+     "title": "Freshworks - 2026 Company Profile, Team, Funding, Competitors & Financials - Tracxn"
+    },
+    {
+     "url": "https://factrail.ai/organizations/freshworks",
+     "title": "Freshworks \u2014 overview"
+    },
+    {
+     "url": "https://corpdigest.com/company/freshworks",
+     "title": "Freshworks: Founded 2010, $838.8M Revenue (FY2025)"
+    }
+   ],
+   "https_only": true
+  },
+  {
+   "company": "Infosys",
+   "ok": true,
+   "seconds": 19.6,
+   "usage": {
+    "web_searches": 3,
+    "output_tokens": 2339,
+    "cache_read_input_tokens": 0,
+    "input_tokens": 45519
+   },
+   "sections": [
+    {
+     "heading": "What they do",
+     "text": "Infosys, founded in 1981, provides consulting, technology, outsourcing and digital services and software, with its registered office in Bengaluru (SEC Form 20-F; BCC Research profile)."
+    },
+    {
+     "heading": "Products and customers",
+     "text": "Its named offerings include NIA, an AI-powered automation platform, Panaya SaaS solutions, EdgeVerse intelligent process automation, Finacle digital banking solutions, and Skava, and it serves clients in manufacturing, finance, insurance and other sectors (BCC Research profile)."
+    },
+    {
+     "heading": "Size and stage",
+     "text": "It is listed on the NYSE and Indian exchanges and had a market capitalization of about $72.35 billion according to BCC Research; headcount and revenue figures were not found in public sources."
+    },
+    {
+     "heading": "Recent news",
+     "text": "Not found in public sources."
+    },
+    {
+     "heading": "Hiring and interviews",
+     "text": "Not found in public sources."
+    }
+   ],
+   "sources": [
+    {
+     "url": "https://www.sec.gov/Archives/edgar/data/0001067491/000156459018016985/infy-20f_20180331.htm",
+     "title": "Infosys Ltd - Form 20-F - FY2018"
+    },
+    {
+     "url": "https://www.bccresearch.com/company-index/profile/infosys-ltd",
+     "title": "Infosys Ltd. Profile - Business Structure, Industry & Snapshot"
+    },
+    {
+     "url": "https://www.sec.gov/Archives/edgar/data/0001067491/000106749110000046/exv99w11.htm",
+     "title": "INFOSYS TECHNOLOGIES LTD - Form 6-K - FY2010"
+    },
+    {
+     "url": "https://www.sec.gov/Archives/edgar/data/1067491/000156459019022837/infy-20f_20190331.htm",
+     "title": "Infosys Ltd - Form 20-F - FY2019"
+    },
+    {
+     "url": "https://www.sec.gov/Archives/edgar/data/0001067491/000106749113000008/index.htm",
+     "title": "Infosys Ltd - Form 6-K - FY2012"
+    },
+    {
+     "url": "https://www.sec.gov/Archives/edgar/data/1067491/000156459021032573/infy-20f_20210331.htm",
+     "title": "Infosys Ltd - Form 20-F - FY2021"
+    },
+    {
+     "url": "https://www.sec.gov/Archives/edgar/data/1067491/000095017023028187/infy-20230331.htm",
+     "title": "Infosys Ltd - Form 20-F - FY2023"
+    },
+    {
+     "url": "https://www.sec.gov/Archives/edgar/data/1067491/000156459022023521/infy-20f_20220331.htm",
+     "title": "Infosys Ltd - Form 20-F - FY2022"
+    }
+   ],
+   "https_only": true
+  }
+ ]
+}

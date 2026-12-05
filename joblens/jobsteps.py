@@ -33,6 +33,7 @@ _TABLES = {
     "fit_reports": ("id", "status IN ('queued', 'running')", "lease_until", "attempts"),
     "rerank_jobs": ("profile_id", "status IN ('queued', 'running')", "lease_until", "attempts"),
     "profiles": ("id", "llm_status = 'pending'", "llm_lease_until", "llm_attempts"),  # the AI resume read
+    "interview_preps": ("id", "status IN ('queued', 'running')", "lease_until", "attempts"),  # DR-035
 }
 
 

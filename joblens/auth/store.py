@@ -544,6 +544,8 @@ def delete_user_data(conn: sqlite3.Connection, uid: int) -> dict[str, int]:
             "DELETE FROM fit_reports WHERE user_id = ? OR session_id IN (SELECT id FROM sessions WHERE user_id = ?)",
             (uid, uid),
         ).rowcount
+        # interview prep packs (DR-035; the users-row cascade would take them too)
+        conn.execute("DELETE FROM interview_preps WHERE user_id = ?", (uid,))
         cache, rerank = _drop_profile_cache(conn, pids)
         marks = ",".join("?" * len(pids))
         profiles = conn.execute(f"DELETE FROM profiles WHERE id IN ({marks})", pids).rowcount if pids else 0

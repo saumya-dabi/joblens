@@ -107,6 +107,9 @@ def create_app(settings: Settings | None = None) -> FastAPI:
 
     for r in (auth_router, alerts_router, alerts_inbox_router, pairing_router, paste_router):
         app.include_router(r)
+    from joblens.web.prep import router as prep_router  # DR-035 interview prep
+
+    app.include_router(prep_router)
     # PostHog B6: the same-origin UX beacon (POST /api/ux).
     from joblens.analytics.beacon import router as ux_router
 

@@ -1,0 +1,39 @@
+{% extends "base.html" %}
+{% from "_macros.html" import icon %}
+{% block title %}Interview prep: {{ (pack.title if pack is defined and pack else job.title) or "job" }} · JobLens{% endblock %}
+{% block robots %}<meta name="robots" content="noindex">{% endblock %}
+{% block head %}<link rel="stylesheet" href="{{ static('fit.css') }}">{% endblock %}
+{% block main %}
+<div class="wrap fit-page prep-page">
+  {% if job %}<p class="crumbs"><a href="/jobs/{{ job.id }}">{{ icon("arrow", cls="icon-xs flip") }} Back to the job</a></p>{% endif %}
+  <header class="page-head fit-head">
+    <h1 class="h1">Interview prep</h1>
+    {% if start %}
+    <p class="lead"><strong>{{ job.title }}</strong>{% if job.company_name %} at {{ job.company_name }}{% endif %}</p>
+    {% else %}
+    <p class="lead"><strong>{{ pack.title or "This job" }}</strong>{% if pack.company %} at {{ pack.company }}{% endif %}</p>
+    {% endif %}
+  </header>
+  {% if start %}
+  <div class="fit-narrow">
+    {% if error %}<p class="banner banner-warn" role="alert">{{ error }}</p>{% endif %}
+    {% if existing %}<p class="banner banner-info"><span>You have a pack for this job made without AI. <a href="/prep/{{ existing.id }}">Open it</a>, or make it again below.</span></p>{% endif %}
+    <form class="panel fit-start check-form" method="post" action="/jobs/{{ job.id }}/prep">
+      <p class="check-intro">You get a short brief on the company, with links to the pages it came from, and the questions this interviewer is most likely to ask: about the role, how you work, the company, the gaps in your resume, and questions for you to ask them. Each question says why it is likely.</p>
+      {% if resume_ai %}
+      <label class="check"><input type="checkbox" name="resume" value="1" checked> <span>Use my resume, so each question points to the line to answer from</span></label>
+      {% else %}
+      <p class="fineprint">No resume with the AI step on was found for your account, so the questions will come from the job description and the company only. <a href="/start">Upload a resume</a> to get answers tied to your own lines.</p>
+      {% endif %}
+      <div class="check-actions">
+        <button class="btn btn-primary btn-lg" type="submit"{% if limits.left <= 0 %} disabled{% endif %}>{{ icon("lens") }} Make my prep pack</button>
+        <p class="fineprint prep-count">{{ limits.used }} of {{ limits.limit }} free packs used. Opening a pack you already made is always free.</p>
+      </div>
+      <p class="fineprint">What is sent: the job description, the company name{% if resume_ai %} and, if the box is ticked, your resume lines{% endif %} go to Anthropic's Claude API, which also searches the web for the company. <a href="/privacy#prep">Details</a>.{% if tracked not in applying %} Making the pack moves this job to Applied in your tracker.{% endif %}</p>
+    </form>
+  </div>
+  {% else %}
+  {% include "partials/prep_body.html" %}
+  {% endif %}
+</div>
+{% endblock %}

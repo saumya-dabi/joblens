@@ -13,6 +13,7 @@
         {% if r.closed %}<p class="tag tag-closed">Posting closed</p>{% endif %}
         <p class="tcard-age">{{ icon("clock", cls="icon-xs") }} {{ STATUS_LABELS[s] }} {{ age_label(r.updated_at) }}</p>
         {% if r.note %}<p class="tcard-note">{{ r.note }}</p>{% endif %}
+        {% if s in ("applied", "interview", "offer") %}<p class="tcard-prep"><a href="/jobs/{{ r.job_id }}/prep">Prepare for the interview</a></p>{% endif %}
         <div class="tcard-bar">
         <form class="tcard-move" method="post" action="/tracker/{{ r.job_id }}"
               hx-patch="/tracker/{{ r.job_id }}" hx-trigger="change" hx-target="#board" hx-swap="outerHTML">

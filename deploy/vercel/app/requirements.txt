@@ -13,4 +13,5 @@ fastembed>=0.4
 numpy>=2.0
 psycopg[binary]>=3.2
 posthog>=7.83,<8
+anthropic>=1.0  # interview prep, the one paid AI call (joblens/prep, DR-035; imported lazily)
 libsql==0.1.11
