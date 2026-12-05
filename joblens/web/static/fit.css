@@ -308,3 +308,20 @@
 .fit-page-start { max-width: calc(760px + 2 * var(--gutter)); }
 .fit-page-start .fit-narrow { max-width: none; }
 /* ===== end layout pass: fit start page ===== */
+
+/* Interview prep (DR-035): the company brief and the grouped questions. Uses the report page's panels and type. */
+.prep-pack > .panel + .panel { margin-top: var(--s5); }
+.prep-facts { margin: var(--s4) 0; display: grid; gap: var(--s3); }
+.prep-facts dt { font-weight: 600; }
+.prep-facts dd { margin: 0; color: var(--ink-2); max-width: 70ch; }
+.prep-sources { margin: var(--s2) 0 0; padding-left: 1.2em; font-size: 0.9375rem; }
+.prep-sources a { overflow-wrap: anywhere; }
+.prep-group { margin: var(--s6) 0 var(--s2); font-size: 1.0625rem; }
+.prep-list { margin: 0; padding-left: 1.4em; display: grid; gap: var(--s4); }
+.prep-q p { margin: 0 0 var(--s1); max-width: 72ch; }
+.prep-ask { font-weight: 600; }
+.prep-why, .prep-line, .prep-tip { color: var(--ink-2); font-size: 0.9375rem; }
+.prep-k { font-weight: 600; color: var(--ink); margin-right: 0.35em; }
+.prep-line { border-left: 2px solid var(--rule-strong); padding-left: var(--s3); }
+.prep-count { margin-top: var(--s4); }
+.tcard-prep, .scard-prep { font-size: 0.9375rem; }

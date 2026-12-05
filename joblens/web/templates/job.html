@@ -79,6 +79,7 @@
         <h2 class="h2" id="cta-h">Tailored bullets and gap talking points</h2>
         <p>The full fit report rewrites your five most relevant bullets in this job's words (a rule rejects any rewrite that adds a number) and gives one honest talking point for each gap.</p>
         <a class="btn btn-secondary fit-report-link" href="/jobs/{{ job.id }}/fit">{{ icon("lens") }} Full fit report</a>
+        <a class="btn btn-quiet" href="/jobs/{{ job.id }}/prep">Prepare for the interview</a>
       </section>
       {% else %}
       <section class="panel state fm-empty{% if sc and (fit or profile_id) %} has-estimate{% endif %}" id="evidence" aria-labelledby="ev-h">

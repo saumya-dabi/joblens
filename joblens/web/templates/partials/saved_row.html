@@ -53,6 +53,7 @@
     </form>
   </div>
   {% if r.note %}<p class="scard-note-text">{{ r.note }}</p>{% endif %}
+  {% if r.status in ("applied", "interview", "offer") %}<p class="scard-prep"><a href="/jobs/{{ r.job_id }}/prep">Prepare for the interview</a></p>{% endif %}
 </li>
 {% else %}
 <li class="scard scard-gone" id="saved-row-{{ job_id }}">Removed.</li>

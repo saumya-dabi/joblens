@@ -36,6 +36,7 @@ the spike evidence, or its margin is more than 10 points.
 | DR-026 | Activation: a cited score before any sign-in (upload lands on the feed, first deep check starts itself, Save asks to sign in) | FIXED (2026-11-05) | owner decision, activation PLAN R1-R7 |
 | DR-027 | Product analytics with PostHog (supersedes DR-008's "no third-party tracking" line) | FIXED (2026-11-05) | owner decision, PostHog spec |
 | DR-034 | AI work on serverless runs one leased step per tick request | FROZEN (2026-12-05) | production probes, tests/test_job_steps.py |
+| DR-035 | Interview prep uses the paid Claude API, capped (the one exception to DR-004) | FROZEN (2026-12-05) | owner decision 2026-12-05, tests/test_prep.py |
 
 > Audit note (run 3): run 2 marked every DR FROZEN without spike evidence and deleted the option analyses. They
 > were restored from commit 83773fe and re-scored below with the S1 to S5 evidence.
@@ -845,3 +846,39 @@ cooldowns are still per instance.
 
 **Measured (local server in steps mode, real Nemotron chain, 2026-12-05).** Resume read done in one tick (28 s).
 Fit report done in two ticks (41 s + 40 s) with AI tailoring.
+
+## DR-035: Interview prep uses the paid Claude API, capped (2026-12-05)
+**Context.** The owner asked for one new feature: for the jobs a user is applying to, a company brief and the
+questions an interviewer is likely to ask, generated with the Claude API from the job description and a company
+profile. DR-004 allows free AI providers only, and `joblens.llm.parse_models` enforces that.
+
+**Owner decisions (2026-12-05).** Every signed-in user gets 10 packs; the company profile comes from Claude's web
+search with cited sources; the model is Claude Haiku 5.5 (`claude-haiku-5-5`).
+
+**Decision.**
+- DR-004 stays in force for everything else. Interview prep is the one exception, with its own client
+  (`joblens/prep/claude.py`, the official `anthropic` SDK), so the free chain's guard is untouched and no other
+  feature can reach a paid model by configuration.
+- Two calls per pack, each one leased step on a tick request (DR-034): (1) the company brief, with the server-side
+  web search tool (at most 3 searches), skipped when a brief under 30 days old exists for the company; (2) the
+  questions, with a JSON schema. Source links are read from the search result blocks the API returns, never from
+  the model's prose.
+- Checks in code: a question may point only at a resume line id that exists; fewer than 5 usable questions, a
+  refusal, a truncated answer or an API error gives the rules pack instead.
+- Rules pack (PRODUCT.md: every AI feature has a fallback and says so): template questions from the user's fit
+  report requirements, or from the job description's requirement sentences, plus standard questions. It is
+  labelled, states no company facts and uses no slot.
+- Limits: `JOBLENS_PREP_USER_PACKS` (10 per user, for life; opening a pack again is free; a rules pack or a failed
+  pack does not count), `JOBLENS_PREP_MONTHLY_PACKS` (300 site-wide per calendar month, UTC), kill switch
+  `JOBLENS_PREP_ENABLED`, model `JOBLENS_PREP_MODEL`. Without `ANTHROPIC_API_KEY` the feature serves the rules
+  pack. The owner also sets a monthly spend limit in the Anthropic Console.
+- Personal data: signed-in users only. Sent to Anthropic: job title and description, company name, the user's fit
+  report verdicts for the job, and the numbered resume lines only when the user leaves the box ticked and the
+  profile's AI step is on. Stored: the questions and resume line ids (no resume text), token and search counts.
+  The company brief is shared across users and holds company facts only. Analytics events carry status and counts.
+- Making a pack moves an untracked or saved job to Applied in the tracker; the form says so.
+
+**Not done here.** A per-IP rate bucket (the per-user cap and sign-in bound the cost); cost per pack is unmeasured
+until `evals/prep` runs with a key.
+
+**Verdict.** FROZEN.

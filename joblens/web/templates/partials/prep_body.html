@@ -1,0 +1,68 @@
+{% from "_macros.html" import icon %}
+<section id="prep-pack" class="prep-pack prep-st-{{ st }}"{% if active %} hx-get="/prep/{{ pack.id }}/status" hx-trigger="every 2s" hx-swap="outerHTML" data-tick="/prep/{{ pack.id }}/tick"{% endif %}>
+{% if active %}
+  <div class="panel fit-progress" aria-busy="true">
+    <p class="fit-progress-msg" role="status">Looking up {{ pack.company or "the company" }} on the web, then writing the questions from the job description. Usually under a minute; this page updates by itself.</p>
+    <div class="skel-map" aria-hidden="true">
+      <div class="skel-col">{% for w in [92, 78, 86, 70, 81] %}<span class="skel skel-tile skel-w{{ w }}"></span>{% endfor %}</div>
+      <div class="skel-col skel-col-lines">{% for w in [84, 72, 90] %}<span class="skel skel-line skel-w{{ w }}"></span>{% endfor %}</div>
+    </div>
+  </div>
+{% elif st == "error" %}
+  <div class="panel state state-error" role="status">
+    <h2 class="h2">The pack stopped early</h2>
+    <p>Make it again from <a href="/jobs/{{ pack.job_id }}/prep">the job's prep page</a>. It did not use one of your free packs.</p>
+  </div>
+{% else %}
+  {% if fallback_note %}
+  <div class="panel state state-fallback" role="status">
+    <h2 class="h2">Standard questions, made without AI</h2>
+    <p>{{ fallback_note }}</p>
+    <form class="state-actions" method="post" action="/jobs/{{ pack.job_id }}/prep">
+      <input type="hidden" name="resume" value="1">
+      <button class="btn btn-secondary" type="submit">Try again with AI</button>
+    </form>
+  </div>
+  {% endif %}
+
+  {% if from_ai %}
+  <section class="panel prep-brief" aria-labelledby="brief-h">
+    <h2 class="h2" id="brief-h">About {{ (brief.name if brief else pack.company) or "the company" }}</h2>
+    {% if brief and brief.sections %}
+    <dl class="prep-facts">
+      {% for s in brief.sections %}<div><dt>{{ s.heading }}</dt><dd>{{ s.text }}</dd></div>{% endfor %}
+    </dl>
+    {% if brief.sources %}
+    <p class="sub">Written by AI from these pages on {{ brief.fetched_at[:10] }}. Check anything you plan to quote.</p>
+    <ul class="prep-sources">
+      {% for src in brief.sources %}<li><a href="{{ src.url }}" rel="noopener nofollow" target="_blank">{{ src.title or src.url }}<span class="visually-hidden"> (opens in a new tab)</span></a></li>{% endfor %}
+    </ul>
+    {% else %}
+    <p class="sub">Written by AI on {{ brief.fetched_at[:10] }}. The search returned no pages we can link, so treat these lines as unverified.</p>
+    {% endif %}
+    {% else %}
+    <p>We found little public information about this company, so the company questions below are general. Read the company's own site before the interview.</p>
+    {% endif %}
+  </section>
+  {% endif %}
+
+  <section class="panel prep-questions" aria-labelledby="q-h">
+    <h2 class="h2" id="q-h">{{ n_questions }} questions to prepare</h2>
+    <p class="sub">{% if from_ai %}Written by AI from the job description{% if used_resume %} and your resume{% endif %}. They are likely questions, not a promise: an interviewer can ask anything.{% else %}Built from the job description with fixed templates.{% endif %}</p>
+    {% for g in groups %}
+    <h3 class="prep-group">{{ g.label }}</h3>
+    <ol class="prep-list">
+      {% for q in g.questions %}
+      <li class="prep-q">
+        <p class="prep-ask">{{ q.question }}</p>
+        {% if q.why %}<p class="prep-why"><span class="prep-k">Why it is likely</span> {{ q.why }}</p>{% endif %}
+        {% if q.line_text %}<p class="prep-line"><span class="prep-k">Answer from your resume</span> {{ q.line_text }}</p>{% endif %}
+        {% if q.tip %}<p class="prep-tip"><span class="prep-k">Tip</span> {{ q.tip }}</p>{% endif %}
+      </li>
+      {% endfor %}
+    </ol>
+    {% endfor %}
+  </section>
+  <p class="fineprint prep-count">{{ limits.used }} of {{ limits.limit }} free packs used. <a href="/tracker">Open your tracker</a></p>
+{% endif %}
+</section>
