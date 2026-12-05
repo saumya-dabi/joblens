@@ -373,7 +373,7 @@ def test_client_company_brief_resumes_a_paused_turn():
     b = PrepClient(client=sdk).company_brief("Fictional Co", "Product Manager")
     assert b is not None and b.sources == [{"url": "https://a.example/x", "title": "X"}]
     assert b.sections[0] == {"heading": "What they do", "text": "Fictional things."}
-    assert sdk.calls[0]["tools"][0]["type"] == "web_search_20260318"
+    assert sdk.calls[0]["tools"][0]["type"] == "web_search_20250305"
     assert sdk.calls[1]["messages"][-1]["role"] == "assistant" and b.usage["input_tokens"] == 10
 
 
