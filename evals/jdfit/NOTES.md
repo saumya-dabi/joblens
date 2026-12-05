@@ -50,3 +50,11 @@ that appear in the requirement or the resume, and the eval also tailors the 4 lo
 actually exercised (21 gaps in the run reported above). OpenRouter answered HTTP 401 for both runs and
 `gemini-3-flash-preview` was out of daily quota, so every call used `gemini-flash-lite-latest`; a stronger or weaker
 model may invent numbers more often, which the guard rejects (the report then shows the original line).
+
+**Nemotron with reasoning off (2026-12-05, DR-036).** The report above is a `--fresh --no-uncached` run on the
+NVIDIA chain with `chat_template_kwargs.enable_thinking = false` (now the default in `joblens/llm.py`). Against the
+same chain with reasoning on (2026-12-04: 10/10 bands, Spearman 0.85, about 130 s for run 1) it gives 10/10 bands,
+Spearman 0.843 and 14.3 s for run 1. A single-call probe on the first JD measured 12.4 s to 2.4 s (extract) and
+34.0 s to 4.7 s (match) on `nemotron-3.5-super-vl-120b`. One run each, so treat the accuracy as "no visible loss on
+10 JDs", not as proven equal.
+

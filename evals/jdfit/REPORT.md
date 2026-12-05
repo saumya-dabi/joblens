@@ -2,7 +2,7 @@
 
 Ported from the JD Fit Engine (github.com/saumya-dabi, ai-portfolio/jdfit).
 
-Run: 2026-10-30 15:07 UTC | prompt jdfit-v3 | chain: gemini:gemini-3-flash-preview, gemini:gemini-flash-lite-latest, openrouter:google/gemma-4-31b-it:free, openrouter:nvidia/nemotron-3-ultra-550b-a55b:free
+Run: 2026-12-05 13:42 UTC | prompt jdfit-v3 | chain: nvidia:nvidia/nemotron-3.5-super-vl-120b-a12b, nvidia:nvidia/nemotron-3-ultra-550b-a55b, nvidia:nvidia/nemotron-3.5-lightning-30b-a3b
 Resume: Fictional persona: Priya Raman, AI product manager (synthetic test resume, not a real person). 10 synthetic JDs adapted from the original engine's labelled set; labels in
 `evals/jdfit/data.py` were set by hand before any run. Command: `.venv/bin/python -m evals.jdfit.eval`.
 
@@ -13,25 +13,25 @@ Resume: Fictional persona: Priya Raman, AI product manager (synthetic test resum
 - fallbacks: 0
 - band_accuracy: 10/10
 - band_accuracy_strict_primary_label: 9/10
-- spearman_vs_labels: 0.81
+- spearman_vs_labels: 0.843
 - credit_without_evidence: 0
-- credit_revoked_by_validation: 1
+- credit_revoked_by_validation: 2
 - revoked_no_valid_id: 0
-- revoked_no_overlap: 1
+- revoked_no_overlap: 2
 - must_gap_detection_non_fit: 4/4
 - tailor_fallbacks: 0
 - tailored_bullets_with_invented_numbers: 0/20
 - tailored_bullets_with_invented_numbers_all_8_jds: 0/40
 - tailored_bullets_shown_with_invented_numbers: 0/40
 - tailored_rewrites_rejected_by_guard: 0
-- gap_points: 21 for 21 gaps
-- gap_points_from_llm: 21
-- gap_points_replaced_by_guard: 0
+- gap_points: 23 for 23 gaps
+- gap_points_from_llm: 22
+- gap_points_replaced_by_guard: 1
 - gap_points_not_for_a_gap: 0
 - drift_run1_vs_run2_cached: {"pairs": 10, "mean_abs_score_diff": 0, "max_abs_score_diff": 0, "band_changes": 0}
-- drift_run1_vs_run3_uncached: {"pairs": 10, "mean_abs_score_diff": 0.4, "max_abs_score_diff": 4, "band_changes": 0}
-- run_seconds: {"run1": 137.3, "run2": 0.0, "run3": 147.9}
-- models_used: ["gemini:gemini-flash-lite-latest"]
+- drift_run1_vs_run3_uncached: skipped
+- run_seconds: {"run1": 14.3, "run2": 0.0, "run3": null}
+- models_used: ["nvidia:nvidia/nemotron-3.5-super-vl-120b-a12b"]
 
 Definitions: band accuracy counts a JD correct when run 1's band is one of its accepted labels (strict uses
 only the first label). Spearman is between run-1 scores and the mean label order (Low 0, Medium 1, High 2).
@@ -45,16 +45,16 @@ expected must-have gap group appears in the flagged must-have gaps. Drift: run 2
 
 | JD | Label | Scores (run1, run2, run3) | Band | OK | Capped | Reqs (must) | Revoked | Must-have gaps flagged |
 |---|---|---|---|---|---|---|---|---|
-| ai-pm-genai | High | 89, 89, 89 | High | yes | - | 9 (5) | 0 | - |
-| technical-pm-platform | High/Medium | 100, 100, 100 | High | yes | - | 7 (5) | 0 | - |
-| fintech-lending-pm | Medium/High | 92, 92, 88 | High | yes | - | 7 (5) | 0 | - |
-| marketplace-pm | High/Medium | 100, 100, 100 | High | yes | - | 5 (4) | 0 | - |
-| sr-ai-pm-10y | Low/Medium | 8, 8, 8 | Low | yes | - | 7 (5) | 0 | 10+ years of product management experience; Experience managing a team of PMs; Track record of products with $50M+ ARR;  |
-| ml-scientist | Low | 0, 0, 0 | Low | yes | - | 5 (4) | 0 | PhD or MS in Computer Science or ML; 4+ years training and fine-tuning deep learning models in PyTorch; Publications at  |
-| hardware-pm | Low | 11, 11, 11 | Low | yes | - | 5 (4) | 0 | 5+ years in semiconductor or hardware product management; Experience with chip tape-out cycles and silicon validation; W |
-| product-strategy-consult | High/Medium | 96, 96, 96 | High | yes | - | 7 (5) | 0 | - |
-| ios-engineer | Low | 0, 0, 0 | Low | yes | - | 5 (5) | 0 | 5+ years building iOS apps in Swift and SwiftUI; Published apps on the App Store; Deep knowledge of Core Data; Experienc |
-| growth-pm-d2c | Medium | 69, 69, 69 | Medium | yes | yes | 7 (6) | 1 | Experience with performance marketing collaboration |
+| ai-pm-genai | High | 86, 86 | High | yes | - | 9 (5) | 1 | - |
+| technical-pm-platform | High/Medium | 100, 100 | High | yes | - | 7 (5) | 0 | - |
+| fintech-lending-pm | Medium/High | 88, 88 | High | yes | - | 7 (5) | 0 | - |
+| marketplace-pm | High/Medium | 100, 100 | High | yes | - | 5 (4) | 0 | - |
+| sr-ai-pm-10y | Low/Medium | 8, 8 | Low | yes | - | 7 (5) | 0 | 10+ years of product management; experience managing a team of PMs; track record of products with $50M+ ARR; deep enterp |
+| ml-scientist | Low | 0, 0 | Low | yes | - | 5 (4) | 0 | PhD or MS in Computer Science/ML; 4+ years training and fine-tuning deep learning models in PyTorch; publications at top |
+| hardware-pm | Low | 0, 0 | Low | yes | - | 5 (4) | 0 | 5+ years in semiconductor or hardware product management; Experience with chip tape-out cycles and silicon validation; E |
+| product-strategy-consult | High/Medium | 92, 92 | High | yes | - | 7 (5) | 1 | - |
+| ios-engineer | Low | 0, 0 | Low | yes | - | 5 (5) | 0 | 5+ years building iOS apps in Swift and SwiftUI; Published apps on the App Store; Deep knowledge of Core Data; Deep know |
+| growth-pm-d2c | Medium | 69, 69 | Medium | yes | yes | 6 (5) | 0 | performance marketing collaboration |
 
 ## Tailoring (tailor-v1): top-5 bullets and gap talking points
 
@@ -69,24 +69,24 @@ the requirement nor the resume, or first-person experience claims, by a template
 |---|---|---|---|---|---|---|---|
 | technical-pm-platform | top | llm | 5/5 | 0 | 0 | 0 | 0 (0, 0) |
 | marketplace-pm | top | llm | 5/5 | 0 | 0 | 0 | 0 (0, 0) |
-| product-strategy-consult | top | llm | 5/5 | 0 | 0 | 0 | 0 (0, 0) |
+| product-strategy-consult | top | llm | 5/5 | 0 | 0 | 1 | 1 (1, 0) |
 | fintech-lending-pm | top | llm | 5/5 | 0 | 0 | 1 | 1 (1, 0) |
 | ios-engineer | low | llm | 5/5 | 0 | 0 | 5 | 5 (5, 0) |
+| hardware-pm | low | llm | 5/5 | 0 | 0 | 5 | 5 (4, 1) |
 | ml-scientist | low | llm | 5/5 | 0 | 0 | 5 | 5 (5, 0) |
 | sr-ai-pm-10y | low | llm | 5/5 | 0 | 0 | 6 | 6 (6, 0) |
-| hardware-pm | low | llm | 5/5 | 0 | 0 | 4 | 4 (4, 0) |
 
 Accepted rewrites, verbatim:
 
-- `Owned data migration of 1.2M invoice records from legacy billing to a new ledger service on AWS with zero reconciliation breaks, defining test strategy and release checklist.` (source: `Owned the migration of 1.2M invoice records from the legacy billing system to the new ledger service on AWS with zero reconciliation breaks, defining the test strategy and release checklist.`)
-- `Wrote technical specs for public REST invoicing APIs and webhooks with the platform team, driving adoption to 140 integration partners.` (source: `Wrote technical specs for the public REST invoicing API and webhooks with the platform team, and drove adoption to 140 integration partners.`)
+- `Owned migration of 1.2M invoice records from legacy billing to new ledger service on AWS with zero reconciliation breaks, defining test strategy and release checklist.` (source: `Owned the migration of 1.2M invoice records from the legacy billing system to the new ledger service on AWS with zero reconciliation breaks, defining the test strategy and release checklist.`)
+- `Shipped RAG-based support copilot using OpenAI API and pgvector to 2,300 SME customers, deflecting 31% of support tickets in first quarter.` (source: `Shipped a RAG-based support copilot (OpenAI API, pgvector, 18K help-centre chunks) to 2,300 SME customers, deflecting 31% of support tickets in its first quarter.`)
 
 Gap talking points, verbatim:
 
-- Knowledge of credit underwriting, bureau data or GST data: Say plainly that direct credit underwriting or bureau data experience is not on the resume, but point to market-sizing and competitive analyses for digital lending roadmaps and background-verification work with risk and operations teams. Suggest that domain knowledge will be quickly learned through collaboration with risk stakeholders. (llm)
-- 5+ years building iOS apps in Swift and SwiftUI: Say plainly that your professional background is in product management rather than dedicated iOS development. Point to your computer engineering degree as a foundational technical base, and express enthusiasm for transitioning your technical problem-solving skills into hands-on iOS engineering. (llm)
-- Published apps on the App Store: Acknowledge that you do not have apps published on the App Store on your resume. Focus instead on your track record of shipping software products like support copilots and platform features to production users, and discuss how you plan to apply that delivery rigor to mobile. (llm)
-- PhD or MS in Computer Science or ML: Say plainly that you hold a B.E. in Computer Engineering from the College of Engineering Pune, and emphasize your practical engineering background in building and evaluating applied AI systems. (llm)
+- hands-on prototyping: Say plainly that you have not built prototypes, then point to your work shipping an LLM support copilot to production and owning its evaluation programme. Suggest building a low-fidelity prototype in your next project to validate ideas before development. (llm)
+- knowledge of credit underwriting, bureau data, GST data: Say plainly that you have not worked directly with credit underwriting, bureau data, or GST data. Point to L13, where you built market-sizing and competitive analyses for retail-banking clients' digital lending roadmaps, and L12, where you partnered with risk and operations on partner KYC and background-verification checks. Suggest completing a short course on credit underwriting and reviewing public bureau and GST documentation to close the gap. (llm)
+- 5+ years building iOS apps in Swift and SwiftUI: Say plainly that your resume shows product management and backend work, not iOS development in Swift or SwiftUI. Point to your computer engineering degree and experience shipping production software. Suggest building and shipping a personal SwiftUI app to close the gap. (llm)
+- Published apps on the App Store: Say plainly that you have not published an app on the App Store. Point to shipping an LLM support copilot to 2,300 SME customers. Suggest submitting a simple SwiftUI app to the App Store to gain direct experience. (llm)
 
 ## Notes
 
@@ -140,3 +140,10 @@ that appear in the requirement or the resume, and the eval also tailors the 4 lo
 actually exercised (21 gaps in the run reported above). OpenRouter answered HTTP 401 for both runs and
 `gemini-3-flash-preview` was out of daily quota, so every call used `gemini-flash-lite-latest`; a stronger or weaker
 model may invent numbers more often, which the guard rejects (the report then shows the original line).
+
+**Nemotron with reasoning off (2026-12-05, DR-036).** The report above is a `--fresh --no-uncached` run on the
+NVIDIA chain with `chat_template_kwargs.enable_thinking = false` (now the default in `joblens/llm.py`). Against the
+same chain with reasoning on (2026-12-04: 10/10 bands, Spearman 0.85, about 130 s for run 1) it gives 10/10 bands,
+Spearman 0.843 and 14.3 s for run 1. A single-call probe on the first JD measured 12.4 s to 2.4 s (extract) and
+34.0 s to 4.7 s (match) on `nemotron-3.5-super-vl-120b`. One run each, so treat the accuracy as "no visible loss on
+10 JDs", not as proven equal.

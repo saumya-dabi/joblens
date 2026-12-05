@@ -1,11 +1,10 @@
 {
-  "ts": "2026-10-30 15:07 UTC",
+  "ts": "2026-12-05 13:42 UTC",
   "prompt_version": "jdfit-v3",
   "chain": [
-    "gemini:gemini-3-flash-preview",
-    "gemini:gemini-flash-lite-latest",
-    "openrouter:google/gemma-4-31b-it:free",
-    "openrouter:nvidia/nemotron-3-ultra-550b-a55b:free"
+    "nvidia:nvidia/nemotron-3.5-super-vl-120b-a12b",
+    "nvidia:nvidia/nemotron-3-ultra-550b-a55b",
+    "nvidia:nvidia/nemotron-3.5-lightning-30b-a3b"
   ],
   "persona": "Fictional persona: Priya Raman, AI product manager (synthetic test resume, not a real person)",
   "summary": {
@@ -14,20 +13,20 @@
     "fallbacks": 0,
     "band_accuracy": "10/10",
     "band_accuracy_strict_primary_label": "9/10",
-    "spearman_vs_labels": 0.81,
+    "spearman_vs_labels": 0.843,
     "credit_without_evidence": 0,
-    "credit_revoked_by_validation": 1,
+    "credit_revoked_by_validation": 2,
     "revoked_no_valid_id": 0,
-    "revoked_no_overlap": 1,
+    "revoked_no_overlap": 2,
     "must_gap_detection_non_fit": "4/4",
     "tailor_fallbacks": 0,
     "tailored_bullets_with_invented_numbers": "0/20",
     "tailored_bullets_with_invented_numbers_all_8_jds": "0/40",
     "tailored_bullets_shown_with_invented_numbers": "0/40",
     "tailored_rewrites_rejected_by_guard": 0,
-    "gap_points": "21 for 21 gaps",
-    "gap_points_from_llm": 21,
-    "gap_points_replaced_by_guard": 0,
+    "gap_points": "23 for 23 gaps",
+    "gap_points_from_llm": 22,
+    "gap_points_replaced_by_guard": 1,
     "gap_points_not_for_a_gap": 0,
     "drift_run1_vs_run2_cached": {
       "pairs": 10,
@@ -35,19 +34,14 @@
       "max_abs_score_diff": 0,
       "band_changes": 0
     },
-    "drift_run1_vs_run3_uncached": {
-      "pairs": 10,
-      "mean_abs_score_diff": 0.4,
-      "max_abs_score_diff": 4,
-      "band_changes": 0
-    },
+    "drift_run1_vs_run3_uncached": "skipped",
     "run_seconds": {
-      "run1": 137.3,
+      "run1": 14.3,
       "run2": 0.0,
-      "run3": 147.9
+      "run3": null
     },
     "models_used": [
-      "gemini:gemini-flash-lite-latest"
+      "nvidia:nvidia/nemotron-3.5-super-vl-120b-a12b"
     ]
   },
   "tailor_version": "tailor-v1",
@@ -60,17 +54,14 @@
       "source": "llm",
       "note": "",
       "scores": [
-        89,
-        89,
-        89
+        86,
+        86
       ],
       "bands": [
-        "High",
         "High",
         "High"
       ],
       "sources": [
-        "llm",
         "llm",
         "llm"
       ],
@@ -83,23 +74,23 @@
       "n_requirements": 9,
       "n_must": 5,
       "credit_without_evidence": 0,
-      "revoked_by_validation": 0,
+      "revoked_by_validation": 1,
       "revocations": {
         "no_valid_id": 0,
-        "no_overlap": 0
+        "no_overlap": 1
       },
       "models": [
-        "gemini:gemini-flash-lite-latest"
+        "nvidia:nvidia/nemotron-3.5-super-vl-120b-a12b"
       ],
       "requirements": [
         {
-          "text": "3+ years of product management experience",
+          "text": "3+ years of product management",
           "must": true,
           "category": "experience",
           "verdict": "strong",
           "evidence_line_id": "L1",
           "evidence_text": "Product manager with about 5 years of full-time experience across B2B SaaS, a two-sided services marketplace and strategy consulting, now focused on GenAI products.",
-          "reason": "Candidate has over 5 years of total product and analytics experience starting from July 2021."
+          "reason": "About 5 years total PM experience across Ledgerly and Kaamwala roles."
         },
         {
           "text": "Shipped at least one LLM/RAG feature to production",
@@ -108,34 +99,34 @@
           "verdict": "strong",
           "evidence_line_id": "L2",
           "evidence_text": "Shipped an LLM support copilot to production and owns its evaluation programme.",
-          "reason": "Directly shipped a RAG-based support copilot to production serving SME customers."
+          "reason": "Shipped RAG-based support copilot to 2,300 SME customers in production."
         },
         {
-          "text": "Ability to write evals and reason about hallucinations",
+          "text": "Ability to write evals and reason about hallucination and retrieval quality",
           "must": true,
           "category": "technical",
           "verdict": "strong",
           "evidence_line_id": "L4",
           "evidence_text": "Designed the copilot's offline eval set of 400 labelled questions and ran weekly hallucination and retrieval-quality reviews with engineering, cutting the wrong-answer rate from 9% to 3%.",
-          "reason": "Designed an offline eval set and ran weekly hallucination and retrieval-quality reviews."
+          "reason": "Owns evaluation programme; designed 400-question eval set and reviewed hallucination/retrieval quality."
         },
         {
-          "text": "Experience working with APIs and vector databases",
+          "text": "Comfort working with engineers on architecture (APIs, vector databases)",
           "must": true,
           "category": "technical",
           "verdict": "strong",
-          "evidence_line_id": "L3",
-          "evidence_text": "Shipped a RAG-based support copilot (OpenAI API, pgvector, 18K help-centre chunks) to 2,300 SME customers, deflecting 31% of support tickets in its first quarter.",
-          "reason": "Hands-on experience with OpenAI REST APIs, webhooks, and pgvector database."
+          "evidence_line_id": "L4",
+          "evidence_text": "Designed the copilot's offline eval set of 400 labelled questions and ran weekly hallucination and retrieval-quality reviews with engineering, cutting the wrong-answer rate from 9% to 3%.",
+          "reason": "Ran retrieval-quality reviews with engineering and wrote REST API/webhook specs with platform team."
         },
         {
-          "text": "Strong skills in SQL or product analytics",
+          "text": "Strong data skills (SQL, product analytics)",
           "must": true,
           "category": "technical",
           "verdict": "strong",
           "evidence_line_id": "L7",
           "evidence_text": "Ran SQL and Metabase funnel analysis on self-serve onboarding and redesigned payment-reminder setup, lifting activation from 38% to 52%.",
-          "reason": "Used SQL and Metabase for funnel analysis and onboarding optimization."
+          "reason": "Ran SQL and Metabase funnel analysis; skills list includes SQL, pandas, Amplitude, Metabase."
         },
         {
           "text": "B2B SaaS background",
@@ -144,16 +135,16 @@
           "verdict": "strong",
           "evidence_line_id": "L1",
           "evidence_text": "Product manager with about 5 years of full-time experience across B2B SaaS, a two-sided services marketplace and strategy consulting, now focused on GenAI products.",
-          "reason": "Current role is at Ledgerly, a B2B invoicing and collections SaaS company."
+          "reason": "B2B SaaS background at Ledgerly and two-sided marketplace experience at Kaamwala."
         },
         {
-          "text": "0 to 1 product experience",
+          "text": "0 to 1 experience",
           "must": false,
           "category": "experience",
-          "verdict": "partial",
-          "evidence_line_id": "L8",
-          "evidence_text": "Owned the supply side of a two-sided marketplace of 9,000 service professionals across 6 cities.",
-          "reason": "Owned supply side of a two-sided marketplace, though not explicitly cited as founding."
+          "verdict": "gap",
+          "evidence_line_id": null,
+          "evidence_text": null,
+          "reason": "credit revoked (no overlap): 0-to-1 evidence: shipped new RAG copilot and led migration to new ledger service."
         },
         {
           "text": "Startup founding-team experience",
@@ -162,7 +153,7 @@
           "verdict": "gap",
           "evidence_line_id": null,
           "evidence_text": null,
-          "reason": "No evidence of startup founding-team experience in the resume."
+          "reason": "No founding-team or startup founder experience mentioned."
         },
         {
           "text": "Engineering degree",
@@ -171,7 +162,7 @@
           "verdict": "strong",
           "evidence_line_id": "L18",
           "evidence_text": "B.E., Computer Engineering, College of Engineering Pune (2017-2021).",
-          "reason": "Holds a Bachelor of Engineering in Computer Engineering."
+          "reason": "B.E. in Computer Engineering from College of Engineering Pune."
         }
       ]
     },
@@ -185,16 +176,13 @@
       "note": "",
       "scores": [
         100,
-        100,
         100
       ],
       "bands": [
         "High",
-        "High",
         "High"
       ],
       "sources": [
-        "llm",
         "llm",
         "llm"
       ],
@@ -213,7 +201,7 @@
         "no_overlap": 0
       },
       "models": [
-        "gemini:gemini-flash-lite-latest"
+        "nvidia:nvidia/nemotron-3.5-super-vl-120b-a12b"
       ],
       "requirements": [
         {
@@ -221,63 +209,63 @@
           "must": true,
           "category": "experience",
           "verdict": "strong",
-          "evidence_line_id": "L1",
-          "evidence_text": "Product manager with about 5 years of full-time experience across B2B SaaS, a two-sided services marketplace and strategy consulting, now focused on GenAI products.",
-          "reason": "Candidate has about 5.3 years of full-time experience working as a Product Manager."
+          "evidence_line_id": "L3",
+          "evidence_text": "Shipped a RAG-based support copilot (OpenAI API, pgvector, 18K help-centre chunks) to 2,300 SME customers, deflecting 31% of support tickets in its first quarter.",
+          "reason": "Senior PM at Ledgerly Mar 2025-Present and PM at Kaamwala Jun 2022-Feb 2025 total about 3.3 years PM experience."
         },
         {
-          "text": "Experience shipping backend or API products",
+          "text": "experience shipping backend/API products",
           "must": true,
           "category": "technical",
           "verdict": "strong",
           "evidence_line_id": "L3",
           "evidence_text": "Shipped a RAG-based support copilot (OpenAI API, pgvector, 18K help-centre chunks) to 2,300 SME customers, deflecting 31% of support tickets in its first quarter.",
-          "reason": "Shipped a RAG-based support copilot via API and wrote technical specs for public REST invoicing APIs and webhooks."
+          "reason": "Shipped RAG support copilot using OpenAI API and pgvector; wrote specs for public REST invoicing API and webhooks."
         },
         {
-          "text": "Ability to read code and write technical specs",
+          "text": "ability to read code and write technical specs",
           "must": true,
           "category": "technical",
           "verdict": "strong",
           "evidence_line_id": "L5",
           "evidence_text": "Wrote technical specs for the public REST invoicing API and webhooks with the platform team, and drove adoption to 140 integration partners.",
-          "reason": "Wrote technical specs for REST APIs and holds a B.E. in Computer Engineering."
+          "reason": "Wrote technical specs for REST API/webhooks; designed offline eval set and ran quality reviews with engineering."
         },
         {
-          "text": "Data migration or data-quality ownership",
-          "must": true,
-          "category": "domain",
-          "verdict": "strong",
-          "evidence_line_id": "L6",
-          "evidence_text": "Owned the migration of 1.2M invoice records from the legacy billing system to the new ledger service on AWS with zero reconciliation breaks, defining the test strategy and release checklist.",
-          "reason": "Owned the migration of 1.2M invoice records from a legacy billing system with zero reconciliation breaks."
-        },
-        {
-          "text": "Working experience with AWS",
+          "text": "data migration or data-quality ownership",
           "must": true,
           "category": "technical",
           "verdict": "strong",
           "evidence_line_id": "L6",
           "evidence_text": "Owned the migration of 1.2M invoice records from the legacy billing system to the new ledger service on AWS with zero reconciliation breaks, defining the test strategy and release checklist.",
-          "reason": "Migrated records to a new ledger service on AWS and lists AWS (S3, Lambda) in skills."
+          "reason": "Owned migration of 1.2M invoice records to new ledger service with zero reconciliation breaks."
         },
         {
-          "text": "Python or SQL hands-on experience",
+          "text": "working with AWS",
+          "must": true,
+          "category": "technical",
+          "verdict": "strong",
+          "evidence_line_id": "L6",
+          "evidence_text": "Owned the migration of 1.2M invoice records from the legacy billing system to the new ledger service on AWS with zero reconciliation breaks, defining the test strategy and release checklist.",
+          "reason": "Led migration on AWS; skills list includes AWS S3 and Lambda."
+        },
+        {
+          "text": "Python or SQL hands-on",
           "must": false,
           "category": "technical",
           "verdict": "strong",
           "evidence_line_id": "L7",
           "evidence_text": "Ran SQL and Metabase funnel analysis on self-serve onboarding and redesigned payment-reminder setup, lifting activation from 38% to 52%.",
-          "reason": "Ran SQL funnel analysis and lists Python and SQL hands-on."
+          "reason": "Ran SQL funnel analysis; skills list includes SQL and Python (pandas)."
         },
         {
-          "text": "Experience with test strategy and release quality",
+          "text": "experience with test strategy and release quality",
           "must": false,
           "category": "technical",
           "verdict": "strong",
-          "evidence_line_id": "L4",
-          "evidence_text": "Designed the copilot's offline eval set of 400 labelled questions and ran weekly hallucination and retrieval-quality reviews with engineering, cutting the wrong-answer rate from 9% to 3%.",
-          "reason": "Designed offline eval sets, ran hallucination reviews, and defined test strategies and release checklists."
+          "evidence_line_id": "L6",
+          "evidence_text": "Owned the migration of 1.2M invoice records from the legacy billing system to the new ledger service on AWS with zero reconciliation breaks, defining the test strategy and release checklist.",
+          "reason": "Defined test strategy and release checklist for migration; ran weekly retrieval-quality reviews."
         }
       ]
     },
@@ -290,17 +278,14 @@
       "source": "llm",
       "note": "",
       "scores": [
-        92,
-        92,
+        88,
         88
       ],
       "bands": [
         "High",
-        "High",
         "High"
       ],
       "sources": [
-        "llm",
         "llm",
         "llm"
       ],
@@ -319,71 +304,71 @@
         "no_overlap": 0
       },
       "models": [
-        "gemini:gemini-flash-lite-latest"
+        "nvidia:nvidia/nemotron-3.5-super-vl-120b-a12b"
       ],
       "requirements": [
         {
-          "text": "3+ years of product management experience",
+          "text": "3+ years in product",
           "must": true,
           "category": "experience",
           "verdict": "strong",
           "evidence_line_id": "L1",
           "evidence_text": "Product manager with about 5 years of full-time experience across B2B SaaS, a two-sided services marketplace and strategy consulting, now focused on GenAI products.",
-          "reason": "Candidate has over 3 years of dedicated product management experience spanning Ledgerly and Kaamwala roles."
+          "reason": "About 5 years total product experience across Ledgerly and Kaamwala roles."
         },
         {
           "text": "B2B or fintech product experience",
           "must": true,
           "category": "domain",
           "verdict": "strong",
-          "evidence_line_id": "L1",
-          "evidence_text": "Product manager with about 5 years of full-time experience across B2B SaaS, a two-sided services marketplace and strategy consulting, now focused on GenAI products.",
-          "reason": "Ledgerly is explicitly a B2B invoicing and collections SaaS product."
+          "evidence_line_id": "L3",
+          "evidence_text": "Shipped a RAG-based support copilot (OpenAI API, pgvector, 18K help-centre chunks) to 2,300 SME customers, deflecting 31% of support tickets in its first quarter.",
+          "reason": "Ledgerly is B2B invoicing/collections SaaS; Kaamwala is a two-sided services marketplace."
         },
         {
-          "text": "Experience improving funnels and conversion with data",
+          "text": "experience improving funnels and conversion with data",
           "must": true,
           "category": "technical",
           "verdict": "strong",
           "evidence_line_id": "L7",
           "evidence_text": "Ran SQL and Metabase funnel analysis on self-serve onboarding and redesigned payment-reminder setup, lifting activation from 38% to 52%.",
-          "reason": "Used SQL, Metabase, and Amplitude to run funnel analysis and A/B tests that improved activation and repeat bookings."
+          "reason": "SQL/Metabase funnel analysis lifted activation 38% to 52%; Amplitude A/B tests lifted repeat booking 22% to 30%."
         },
         {
-          "text": "Experience working with risk, ops and engineering teams",
-          "must": true,
-          "category": "leadership",
-          "verdict": "strong",
-          "evidence_line_id": "L4",
-          "evidence_text": "Designed the copilot's offline eval set of 400 labelled questions and ran weekly hallucination and retrieval-quality reviews with engineering, cutting the wrong-answer rate from 9% to 3%.",
-          "reason": "Direct experience working with risk, operations, and engineering teams across multiple roles."
-        },
-        {
-          "text": "Stakeholder management experience",
+          "text": "work with risk, ops and engineering",
           "must": true,
           "category": "leadership",
           "verdict": "strong",
           "evidence_line_id": "L10",
           "evidence_text": "Led a cross-functional pod of 14 engineers, designers and operations managers; ran quarterly planning and OKRs.",
-          "reason": "Led cross-functional pods and presented strategic recommendations to client leadership."
+          "reason": "Led cross-functional pod with engineers, designers, operations managers; partnered with risk and operations on KYC."
         },
         {
-          "text": "Knowledge of credit underwriting, bureau data or GST data",
+          "text": "stakeholder management",
+          "must": true,
+          "category": "leadership",
+          "verdict": "strong",
+          "evidence_line_id": "L10",
+          "evidence_text": "Led a cross-functional pod of 14 engineers, designers and operations managers; ran quarterly planning and OKRs.",
+          "reason": "Led cross-functional pod and ran quarterly planning/OKRs; presented recommendations to client leadership in steering meetings."
+        },
+        {
+          "text": "knowledge of credit underwriting, bureau data, GST data",
           "must": false,
           "category": "domain",
           "verdict": "gap",
           "evidence_line_id": null,
           "evidence_text": null,
-          "reason": "No mention of credit underwriting, bureau data, or GST data."
+          "reason": "No credit underwriting, bureau data, or GST data experience mentioned."
         },
         {
-          "text": "Experience with CRM or collections tooling",
+          "text": "experience with CRM or collections tooling",
           "must": false,
           "category": "technical",
-          "verdict": "strong",
+          "verdict": "partial",
           "evidence_line_id": "L3",
           "evidence_text": "Shipped a RAG-based support copilot (OpenAI API, pgvector, 18K help-centre chunks) to 2,300 SME customers, deflecting 31% of support tickets in its first quarter.",
-          "reason": "Ledgerly is a B2B collections SaaS product where the candidate built support and billing features."
+          "reason": "Collections SaaS product and REST API/webhook work are adjacent to CRM/collections tooling but not direct CRM or collections tooling experience."
         }
       ]
     },
@@ -397,16 +382,13 @@
       "note": "",
       "scores": [
         100,
-        100,
         100
       ],
       "bands": [
         "High",
-        "High",
         "High"
       ],
       "sources": [
-        "llm",
         "llm",
         "llm"
       ],
@@ -425,7 +407,7 @@
         "no_overlap": 0
       },
       "models": [
-        "gemini:gemini-flash-lite-latest"
+        "nvidia:nvidia/nemotron-3.5-super-vl-120b-a12b"
       ],
       "requirements": [
         {
@@ -433,45 +415,45 @@
           "must": true,
           "category": "experience",
           "verdict": "strong",
-          "evidence_line_id": "L8",
-          "evidence_text": "Owned the supply side of a two-sided marketplace of 9,000 service professionals across 6 cities.",
-          "reason": "Candidate spent over 2.5 years as a Product Manager at Kaamwala, a home-services marketplace."
+          "evidence_line_id": "L1",
+          "evidence_text": "Product manager with about 5 years of full-time experience across B2B SaaS, a two-sided services marketplace and strategy consulting, now focused on GenAI products.",
+          "reason": "5 years total PM experience; 2.7 years at a two-sided services marketplace (Jun 2022-Feb 2025)."
         },
         {
-          "text": "Experience designing incentive or quality programmes for partners",
+          "text": "experience designing incentive or quality programmes for partners",
           "must": true,
           "category": "product_craft",
           "verdict": "strong",
           "evidence_line_id": "L9",
           "evidence_text": "Designed a partner quality and incentive programme (rating tiers, payout bonuses, no-show penalties), raising on-time job completion from 71% to 88%.",
-          "reason": "Designed a partner quality and incentive programme with rating tiers and payout bonuses."
+          "reason": "Designed partner quality and incentive programme with rating tiers, payout bonuses and no-show penalties."
         },
         {
-          "text": "Strong metrics orientation including retention and repeat rate",
+          "text": "strong metrics orientation (retention, repeat rate)",
           "must": true,
           "category": "technical",
           "verdict": "strong",
           "evidence_line_id": "L11",
           "evidence_text": "Ran A/B experiments in Amplitude on booking and rebooking flows, lifting the 60-day repeat booking rate from 22% to 30%.",
-          "reason": "Lifted the 60-day repeat booking rate using A/B experiments in Amplitude."
+          "reason": "Ran A/B experiments lifting 60-day repeat booking rate from 22% to 30%; also funnel analysis in L7."
         },
         {
-          "text": "Leading cross-functional pods",
+          "text": "leading cross-functional pods",
           "must": true,
           "category": "leadership",
           "verdict": "strong",
           "evidence_line_id": "L10",
           "evidence_text": "Led a cross-functional pod of 14 engineers, designers and operations managers; ran quarterly planning and OKRs.",
-          "reason": "Led a cross-functional pod of 14 engineers, designers, and operations managers."
+          "reason": "Led a cross-functional pod of 14 engineers, designers and operations managers."
         },
         {
-          "text": "Experience with AI features in consumer apps",
+          "text": "AI features in consumer apps",
           "must": false,
           "category": "technical",
           "verdict": "strong",
           "evidence_line_id": "L2",
           "evidence_text": "Shipped an LLM support copilot to production and owns its evaluation programme.",
-          "reason": "Shipped a RAG-based support copilot and LLM support copilot in production."
+          "reason": "Shipped an LLM support copilot to production for 2,300 SME customers using RAG and OpenAI API."
         }
       ]
     },
@@ -485,16 +467,13 @@
       "note": "",
       "scores": [
         8,
-        8,
         8
       ],
       "bands": [
         "Low",
-        "Low",
         "Low"
       ],
       "sources": [
-        "llm",
         "llm",
         "llm"
       ],
@@ -503,10 +482,10 @@
       "band_ok_strict": true,
       "capped": false,
       "must_gaps": [
-        "10+ years of product management experience",
-        "Experience managing a team of PMs",
-        "Track record of products with $50M+ ARR",
-        "Deep enterprise sales cycle experience"
+        "10+ years of product management",
+        "experience managing a team of PMs",
+        "track record of products with $50M+ ARR",
+        "deep enterprise sales cycle experience"
       ],
       "gap_ok": true,
       "n_requirements": 7,
@@ -518,71 +497,71 @@
         "no_overlap": 0
       },
       "models": [
-        "gemini:gemini-flash-lite-latest"
+        "nvidia:nvidia/nemotron-3.5-super-vl-120b-a12b"
       ],
       "requirements": [
         {
-          "text": "10+ years of product management experience",
+          "text": "10+ years of product management",
           "must": true,
           "category": "experience",
           "verdict": "gap",
           "evidence_line_id": null,
           "evidence_text": null,
-          "reason": "Candidate has about 5.3 years of total experience, falling short of the 10+ years required."
+          "reason": "About 5 years total experience, far below 10+ years required."
         },
         {
           "text": "5+ years leading AI/ML platform products",
           "must": true,
-          "category": "domain",
+          "category": "experience",
           "verdict": "partial",
-          "evidence_line_id": "L1",
-          "evidence_text": "Product manager with about 5 years of full-time experience across B2B SaaS, a two-sided services marketplace and strategy consulting, now focused on GenAI products.",
-          "reason": "Candidate has current AI product experience, but only for a fraction of the 5+ years required."
+          "evidence_line_id": "L2",
+          "evidence_text": "Shipped an LLM support copilot to production and owns its evaluation programme.",
+          "reason": "AI product experience under 1 year, not 5+ years leading AI/ML platform products."
         },
         {
-          "text": "Experience managing a team of PMs",
+          "text": "experience managing a team of PMs",
           "must": true,
           "category": "leadership",
           "verdict": "gap",
           "evidence_line_id": null,
           "evidence_text": null,
-          "reason": "Candidate led cross-functional pods containing engineers and designers, but there is no evidence of managing other PMs."
+          "reason": "No line shows managing a team of PMs; L10 leads engineers/designers/ops only."
         },
         {
-          "text": "Track record of products with $50M+ ARR",
+          "text": "track record of products with $50M+ ARR",
           "must": true,
-          "category": "product_craft",
+          "category": "experience",
           "verdict": "gap",
           "evidence_line_id": null,
           "evidence_text": null,
-          "reason": "No mention of products achieving $50M+ ARR in the resume."
+          "reason": "No ARR or revenue figures mentioned anywhere."
         },
         {
-          "text": "Deep enterprise sales cycle experience",
+          "text": "deep enterprise sales cycle experience",
           "must": true,
-          "category": "domain",
+          "category": "experience",
           "verdict": "gap",
           "evidence_line_id": null,
           "evidence_text": null,
-          "reason": "Experience is in SME SaaS, consumer marketplace, and consulting, lacking deep enterprise sales cycle experience."
+          "reason": "No enterprise sales cycle experience evidenced."
         },
         {
-          "text": "MBA degree",
+          "text": "MBA",
           "must": false,
           "category": "education",
           "verdict": "gap",
           "evidence_line_id": null,
           "evidence_text": null,
-          "reason": "Candidate holds a B.E. in Computer Engineering, not an MBA."
+          "reason": "Education shows B.E. only, no MBA."
         },
         {
           "text": "ML research background",
           "must": false,
-          "category": "technical",
+          "category": "other",
           "verdict": "gap",
           "evidence_line_id": null,
           "evidence_text": null,
-          "reason": "Background is in product management and business analysis, not ML research."
+          "reason": "No ML research background; only applied LLM product work."
         }
       ]
     },
@@ -595,16 +574,13 @@
       "note": "",
       "scores": [
         0,
-        0,
         0
       ],
       "bands": [
         "Low",
-        "Low",
         "Low"
       ],
       "sources": [
-        "llm",
         "llm",
         "llm"
       ],
@@ -613,10 +589,10 @@
       "band_ok_strict": true,
       "capped": false,
       "must_gaps": [
-        "PhD or MS in Computer Science or ML",
+        "PhD or MS in Computer Science/ML",
         "4+ years training and fine-tuning deep learning models in PyTorch",
-        "Publications at top ML venues like NeurIPS or ACL",
-        "Experience with distributed training on GPUs"
+        "publications at top ML venues such as NeurIPS or ACL",
+        "experience with distributed training on GPUs"
       ],
       "gap_ok": true,
       "n_requirements": 5,
@@ -628,17 +604,17 @@
         "no_overlap": 0
       },
       "models": [
-        "gemini:gemini-flash-lite-latest"
+        "nvidia:nvidia/nemotron-3.5-super-vl-120b-a12b"
       ],
       "requirements": [
         {
-          "text": "PhD or MS in Computer Science or ML",
+          "text": "PhD or MS in Computer Science/ML",
           "must": true,
           "category": "education",
           "verdict": "gap",
           "evidence_line_id": null,
           "evidence_text": null,
-          "reason": "Candidate holds a B.E. in Computer Engineering, not a PhD or MS."
+          "reason": "B.E. in Computer Engineering, not MS/PhD in CS/ML."
         },
         {
           "text": "4+ years training and fine-tuning deep learning models in PyTorch",
@@ -647,25 +623,25 @@
           "verdict": "gap",
           "evidence_line_id": null,
           "evidence_text": null,
-          "reason": "Candidate is a product manager with no experience training or fine-tuning deep learning models in PyTorch."
+          "reason": "No PyTorch training/fine-tuning; only LLM application and eval work."
         },
         {
-          "text": "Publications at top ML venues like NeurIPS or ACL",
+          "text": "publications at top ML venues such as NeurIPS or ACL",
           "must": true,
           "category": "experience",
           "verdict": "gap",
           "evidence_line_id": null,
           "evidence_text": null,
-          "reason": "No publications listed on the resume."
+          "reason": "No publications at NeurIPS, ACL, or any venue."
         },
         {
-          "text": "Experience with distributed training on GPUs",
+          "text": "experience with distributed training on GPUs",
           "must": true,
           "category": "technical",
           "verdict": "gap",
           "evidence_line_id": null,
           "evidence_text": null,
-          "reason": "No experience with distributed training on GPUs."
+          "reason": "No distributed GPU training experience mentioned."
         },
         {
           "text": "RLHF experience",
@@ -674,7 +650,7 @@
           "verdict": "gap",
           "evidence_line_id": null,
           "evidence_text": null,
-          "reason": "Resume shows RAG and LLM copilot experience, but no RLHF experience."
+          "reason": "No RLHF experience mentioned."
         }
       ]
     },
@@ -686,17 +662,14 @@
       "source": "llm",
       "note": "",
       "scores": [
-        11,
-        11,
-        11
+        0,
+        0
       ],
       "bands": [
-        "Low",
         "Low",
         "Low"
       ],
       "sources": [
-        "llm",
         "llm",
         "llm"
       ],
@@ -707,6 +680,7 @@
       "must_gaps": [
         "5+ years in semiconductor or hardware product management",
         "Experience with chip tape-out cycles and silicon validation",
+        "Electrical engineering degree",
         "Working with contract manufacturers and supply chain"
       ],
       "gap_ok": true,
@@ -719,7 +693,7 @@
         "no_overlap": 0
       },
       "models": [
-        "gemini:gemini-flash-lite-latest"
+        "nvidia:nvidia/nemotron-3.5-super-vl-120b-a12b"
       ],
       "requirements": [
         {
@@ -729,7 +703,7 @@
           "verdict": "gap",
           "evidence_line_id": null,
           "evidence_text": null,
-          "reason": "Candidate has 5 years of experience in SaaS and marketplaces, completely lacking semiconductor or hardware background."
+          "reason": "No semiconductor or hardware product management experience; all roles are SaaS, marketplace, or consulting."
         },
         {
           "text": "Experience with chip tape-out cycles and silicon validation",
@@ -738,25 +712,25 @@
           "verdict": "gap",
           "evidence_line_id": null,
           "evidence_text": null,
-          "reason": "No evidence of chip tape-out cycles or silicon validation; experience is strictly in software and AI."
+          "reason": "No chip tape-out or silicon validation experience; technical work is software and AI only."
         },
         {
-          "text": "Degree in electrical engineering",
+          "text": "Electrical engineering degree",
           "must": true,
           "category": "education",
-          "verdict": "partial",
-          "evidence_line_id": "L18",
-          "evidence_text": "B.E., Computer Engineering, College of Engineering Pune (2017-2021).",
-          "reason": "Degree is in Computer Engineering, which is adjacent to but distinct from electrical engineering."
+          "verdict": "gap",
+          "evidence_line_id": null,
+          "evidence_text": null,
+          "reason": "Degree is Computer Engineering, not Electrical Engineering."
         },
         {
           "text": "Working with contract manufacturers and supply chain",
           "must": true,
-          "category": "domain",
+          "category": "experience",
           "verdict": "gap",
           "evidence_line_id": null,
           "evidence_text": null,
-          "reason": "No experience working with contract manufacturers or physical supply chains; marketplace partners are service professionals."
+          "reason": "No contract manufacturer or supply chain experience; roles are SaaS, marketplace, and consulting."
         },
         {
           "text": "Automotive-grade qualification experience",
@@ -765,7 +739,7 @@
           "verdict": "gap",
           "evidence_line_id": null,
           "evidence_text": null,
-          "reason": "No automotive-grade qualification experience."
+          "reason": "No automotive-grade qualification experience; no automotive domain mentioned."
         }
       ]
     },
@@ -778,17 +752,14 @@
       "source": "llm",
       "note": "",
       "scores": [
-        96,
-        96,
-        96
+        92,
+        92
       ],
       "bands": [
-        "High",
         "High",
         "High"
       ],
       "sources": [
-        "llm",
         "llm",
         "llm"
       ],
@@ -801,13 +772,13 @@
       "n_requirements": 7,
       "n_must": 5,
       "credit_without_evidence": 0,
-      "revoked_by_validation": 0,
+      "revoked_by_validation": 1,
       "revocations": {
         "no_valid_id": 0,
-        "no_overlap": 0
+        "no_overlap": 1
       },
       "models": [
-        "gemini:gemini-flash-lite-latest"
+        "nvidia:nvidia/nemotron-3.5-super-vl-120b-a12b"
       ],
       "requirements": [
         {
@@ -817,61 +788,61 @@
           "verdict": "strong",
           "evidence_line_id": "L1",
           "evidence_text": "Product manager with about 5 years of full-time experience across B2B SaaS, a two-sided services marketplace and strategy consulting, now focused on GenAI products.",
-          "reason": "Candidate has over 4.5 years of experience across product and strategy consulting."
+          "reason": "About 5 years across product and strategy consulting; roles dated Jun 2022-Feb 2025 and Jul 2021-May 2022."
         },
         {
-          "text": "Experience translating ambiguous client problems into product roadmaps",
+          "text": "translating ambiguous client problems into product roadmaps",
           "must": true,
           "category": "product_craft",
           "verdict": "strong",
-          "evidence_line_id": "L13",
-          "evidence_text": "Built market-sizing and competitive analyses of 12 vendors for two retail-banking clients' digital lending roadmaps.",
-          "reason": "Directly describes translating ambiguous client problems into lending roadmaps and recommendations."
+          "evidence_line_id": "L14",
+          "evidence_text": "Turned ambiguous client questions into recommendations and presented them to client leadership in weekly steering meetings.",
+          "reason": "Turned ambiguous client questions into recommendations; shipped RAG copilot from client problem to production roadmap."
         },
         {
-          "text": "Client-facing communication skills",
+          "text": "client-facing communication",
           "must": true,
-          "category": "leadership",
+          "category": "other",
           "verdict": "strong",
           "evidence_line_id": "L14",
           "evidence_text": "Turned ambiguous client questions into recommendations and presented them to client leadership in weekly steering meetings.",
-          "reason": "Presented recommendations directly to client leadership in weekly steering meetings."
+          "reason": "Presented to client leadership weekly; led cross-functional pod of 14."
         },
         {
-          "text": "Market and competitive research experience",
+          "text": "market and competitive research",
           "must": true,
           "category": "domain",
           "verdict": "strong",
           "evidence_line_id": "L13",
           "evidence_text": "Built market-sizing and competitive analyses of 12 vendors for two retail-banking clients' digital lending roadmaps.",
-          "reason": "Built market-sizing and competitive analyses of 12 vendors for clients."
+          "reason": "Built market-sizing and competitive analyses of 12 vendors for retail-banking clients."
         },
         {
-          "text": "Familiarity with AI or GenAI solutions",
+          "text": "familiarity with AI/GenAI solutions",
           "must": true,
           "category": "technical",
           "verdict": "strong",
-          "evidence_line_id": "L1",
-          "evidence_text": "Product manager with about 5 years of full-time experience across B2B SaaS, a two-sided services marketplace and strategy consulting, now focused on GenAI products.",
-          "reason": "Extensive hands-on experience building and shipping RAG-based LLM copilots."
+          "evidence_line_id": "L2",
+          "evidence_text": "Shipped an LLM support copilot to production and owns its evaluation programme.",
+          "reason": "Shipped LLM support copilot; skills list LLM applications, RAG, eval design."
         },
         {
-          "text": "Hands-on prototyping experience",
+          "text": "hands-on prototyping",
           "must": false,
-          "category": "product_craft",
-          "verdict": "partial",
-          "evidence_line_id": "L17",
-          "evidence_text": "Platform: REST APIs, webhooks, AWS (S3, Lambda), Postgres, pgvector, Jira, Figma.",
-          "reason": "Lists Figma in skills but lacks specific project descriptions of prototyping."
+          "category": "technical",
+          "verdict": "gap",
+          "evidence_line_id": null,
+          "evidence_text": null,
+          "reason": "credit revoked (no overlap): Shipped production RAG copilot and Python/pandas skills imply prototyping, but no explicit hands-on prototype line."
         },
         {
-          "text": "Engineering degree from a top institute",
+          "text": "engineering degree from a top institute",
           "must": false,
           "category": "education",
           "verdict": "strong",
           "evidence_line_id": "L18",
           "evidence_text": "B.E., Computer Engineering, College of Engineering Pune (2017-2021).",
-          "reason": "Holds a B.E. in Computer Engineering from College of Engineering Pune."
+          "reason": "B.E. Computer Engineering from College of Engineering Pune, a top institute."
         }
       ]
     },
@@ -884,16 +855,13 @@
       "note": "",
       "scores": [
         0,
-        0,
         0
       ],
       "bands": [
         "Low",
-        "Low",
         "Low"
       ],
       "sources": [
-        "llm",
         "llm",
         "llm"
       ],
@@ -905,7 +873,7 @@
         "5+ years building iOS apps in Swift and SwiftUI",
         "Published apps on the App Store",
         "Deep knowledge of Core Data",
-        "Experience with concurrency and performance profiling",
+        "Deep knowledge of concurrency and performance profiling",
         "Unit and UI testing with XCTest"
       ],
       "gap_ok": true,
@@ -918,7 +886,7 @@
         "no_overlap": 0
       },
       "models": [
-        "gemini:gemini-flash-lite-latest"
+        "nvidia:nvidia/nemotron-3.5-super-vl-120b-a12b"
       ],
       "requirements": [
         {
@@ -928,7 +896,7 @@
           "verdict": "gap",
           "evidence_line_id": null,
           "evidence_text": null,
-          "reason": "Candidate is a product manager with no iOS, Swift, or SwiftUI experience."
+          "reason": "No iOS, Swift, SwiftUI, or mobile app development experience; candidate is a product manager."
         },
         {
           "text": "Published apps on the App Store",
@@ -937,7 +905,7 @@
           "verdict": "gap",
           "evidence_line_id": null,
           "evidence_text": null,
-          "reason": "No mention of published apps on the App Store."
+          "reason": "No App Store or mobile app publication evidence."
         },
         {
           "text": "Deep knowledge of Core Data",
@@ -946,16 +914,16 @@
           "verdict": "gap",
           "evidence_line_id": null,
           "evidence_text": null,
-          "reason": "No mention of Core Data."
+          "reason": "No Core Data or iOS local database experience."
         },
         {
-          "text": "Experience with concurrency and performance profiling",
+          "text": "Deep knowledge of concurrency and performance profiling",
           "must": true,
           "category": "technical",
           "verdict": "gap",
           "evidence_line_id": null,
           "evidence_text": null,
-          "reason": "No experience with mobile concurrency or performance profiling."
+          "reason": "No concurrency or performance profiling evidence; only product analytics and API work."
         },
         {
           "text": "Unit and UI testing with XCTest",
@@ -964,7 +932,7 @@
           "verdict": "gap",
           "evidence_line_id": null,
           "evidence_text": null,
-          "reason": "No mention of XCTest or iOS unit and UI testing."
+          "reason": "No XCTest, unit testing, or UI testing evidence; test strategy mentioned is for data migration, not iOS."
         }
       ]
     },
@@ -977,16 +945,13 @@
       "note": "",
       "scores": [
         69,
-        69,
         69
       ],
       "bands": [
         "Medium",
-        "Medium",
         "Medium"
       ],
       "sources": [
-        "llm",
         "llm",
         "llm"
       ],
@@ -995,19 +960,19 @@
       "band_ok_strict": true,
       "capped": true,
       "must_gaps": [
-        "Experience with performance marketing collaboration"
+        "performance marketing collaboration"
       ],
       "gap_ok": null,
-      "n_requirements": 7,
-      "n_must": 6,
+      "n_requirements": 6,
+      "n_must": 5,
       "credit_without_evidence": 0,
-      "revoked_by_validation": 1,
+      "revoked_by_validation": 0,
       "revocations": {
         "no_valid_id": 0,
-        "no_overlap": 1
+        "no_overlap": 0
       },
       "models": [
-        "gemini:gemini-flash-lite-latest"
+        "nvidia:nvidia/nemotron-3.5-super-vl-120b-a12b"
       ],
       "requirements": [
         {
@@ -1017,10 +982,10 @@
           "verdict": "strong",
           "evidence_line_id": "L1",
           "evidence_text": "Product manager with about 5 years of full-time experience across B2B SaaS, a two-sided services marketplace and strategy consulting, now focused on GenAI products.",
-          "reason": "Candidate has over 5 years of product management experience."
+          "reason": "About 5 years total across product roles at Ledgerly and Kaamwala, exceeding 3 years."
         },
         {
-          "text": "Experience with experiment design and A/B testing",
+          "text": "experiment design and A/B testing",
           "must": true,
           "category": "technical",
           "verdict": "strong",
@@ -1029,40 +994,31 @@
           "reason": "Ran A/B experiments in Amplitude on booking and rebooking flows."
         },
         {
-          "text": "Experience with lifecycle or retention programmes",
+          "text": "lifecycle/retention programmes",
           "must": true,
           "category": "product_craft",
           "verdict": "strong",
-          "evidence_line_id": "L11",
-          "evidence_text": "Ran A/B experiments in Amplitude on booking and rebooking flows, lifting the 60-day repeat booking rate from 22% to 30%.",
-          "reason": "Improved the 60-day repeat booking rate through booking flow optimization."
+          "evidence_line_id": "L9",
+          "evidence_text": "Designed a partner quality and incentive programme (rating tiers, payout bonuses, no-show penalties), raising on-time job completion from 71% to 88%.",
+          "reason": "Partner incentive programme raised on-time completion; payment-reminder redesign lifted activation."
         },
         {
-          "text": "Strong SQL and analytics skills",
+          "text": "strong SQL and analytics (Mixpanel/PostHog/Amplitude)",
           "must": true,
           "category": "technical",
           "verdict": "strong",
           "evidence_line_id": "L7",
           "evidence_text": "Ran SQL and Metabase funnel analysis on self-serve onboarding and redesigned payment-reminder setup, lifting activation from 38% to 52%.",
-          "reason": "Ran SQL and Metabase funnel analysis and lists SQL in skills."
+          "reason": "Ran SQL and Metabase funnel analysis; skills list includes SQL and Amplitude."
         },
         {
-          "text": "Experience with Mixpanel, PostHog, or Amplitude",
+          "text": "performance marketing collaboration",
           "must": true,
-          "category": "technical",
-          "verdict": "strong",
-          "evidence_line_id": "L11",
-          "evidence_text": "Ran A/B experiments in Amplitude on booking and rebooking flows, lifting the 60-day repeat booking rate from 22% to 30%.",
-          "reason": "Ran A/B experiments in Amplitude and lists Amplitude in skills."
-        },
-        {
-          "text": "Experience with performance marketing collaboration",
-          "must": true,
-          "category": "domain",
+          "category": "other",
           "verdict": "gap",
           "evidence_line_id": null,
           "evidence_text": null,
-          "reason": "No evidence of performance marketing collaboration."
+          "reason": "No performance marketing collaboration mentioned."
         },
         {
           "text": "D2C or e-commerce background",
@@ -1071,7 +1027,7 @@
           "verdict": "gap",
           "evidence_line_id": null,
           "evidence_text": null,
-          "reason": "credit revoked (no overlap): Two-sided home-services marketplace background is adjacent to e-commerce/D2C."
+          "reason": "Experience is B2B SaaS, services marketplace, and consulting; no D2C or e-commerce."
         }
       ]
     }
@@ -1082,7 +1038,7 @@
       "group": "top",
       "source": "llm",
       "models": [
-        "gemini:gemini-flash-lite-latest"
+        "nvidia:nvidia/nemotron-3.5-super-vl-120b-a12b"
       ],
       "bullets": 5,
       "rewrites": 5,
@@ -1099,11 +1055,11 @@
       "examples_ok": [
         {
           "source": "Owned the migration of 1.2M invoice records from the legacy billing system to the new ledger service on AWS with zero reconciliation breaks, defining the test strategy and release checklist.",
-          "rewrite": "Owned data migration of 1.2M invoice records from legacy billing to a new ledger service on AWS with zero reconciliation breaks, defining test strategy and release checklist."
+          "rewrite": "Owned migration of 1.2M invoice records from legacy billing to new ledger service on AWS with zero reconciliation breaks, defining test strategy and release checklist."
         },
         {
-          "source": "Wrote technical specs for the public REST invoicing API and webhooks with the platform team, and drove adoption to 140 integration partners.",
-          "rewrite": "Wrote technical specs for public REST invoicing APIs and webhooks with the platform team, driving adoption to 140 integration partners."
+          "source": "Shipped a RAG-based support copilot (OpenAI API, pgvector, 18K help-centre chunks) to 2,300 SME customers, deflecting 31% of support tickets in its first quarter.",
+          "rewrite": "Shipped RAG-based support copilot using OpenAI API and pgvector to 2,300 SME customers, deflecting 31% of support tickets in first quarter."
         }
       ],
       "gap_examples": []
@@ -1113,38 +1069,7 @@
       "group": "top",
       "source": "llm",
       "models": [
-        "gemini:gemini-flash-lite-latest"
-      ],
-      "bullets": 5,
-      "rewrites": 5,
-      "invented_raw": 0,
-      "rejected": 0,
-      "shown_with_invented": 0,
-      "shown_rewrites": 5,
-      "gaps": 0,
-      "gap_points": 0,
-      "gap_points_llm": 0,
-      "gap_points_replaced": 0,
-      "gap_points_not_for_gaps": 0,
-      "examples_rejected": [],
-      "examples_ok": [
-        {
-          "source": "Led a cross-functional pod of 14 engineers, designers and operations managers; ran quarterly planning and OKRs.",
-          "rewrite": "Led a cross-functional pod of 14 engineers, designers and operations managers, directing quarterly planning and OKRs."
-        },
-        {
-          "source": "Designed a partner quality and incentive programme (rating tiers, payout bonuses, no-show penalties), raising on-time job completion from 71% to 88%.",
-          "rewrite": "Designed a partner quality and incentive programme with rating tiers, payout bonuses and no-show penalties, lifting on-time job completion from 71% to 88%."
-        }
-      ],
-      "gap_examples": []
-    },
-    {
-      "id": "product-strategy-consult",
-      "group": "top",
-      "source": "llm",
-      "models": [
-        "gemini:gemini-flash-lite-latest"
+        "nvidia:nvidia/nemotron-3.5-super-vl-120b-a12b"
       ],
       "bullets": 5,
       "rewrites": 5,
@@ -1161,21 +1086,21 @@
       "examples_ok": [
         {
           "source": "Product manager with about 5 years of full-time experience across B2B SaaS, a two-sided services marketplace and strategy consulting, now focused on GenAI products.",
-          "rewrite": "Product manager with about 5 years of experience spanning strategy consulting, B2B SaaS, and a two-sided services marketplace, focused on GenAI products."
+          "rewrite": "Product manager with about 5 years of full-time experience across B2B SaaS, a two-sided services marketplace and strategy consulting, now focused on GenAI products."
         },
         {
-          "source": "Built market-sizing and competitive analyses of 12 vendors for two retail-banking clients' digital lending roadmaps.",
-          "rewrite": "Conducted market-sizing and competitive research on 12 vendors to inform digital lending roadmaps for two retail-banking clients."
+          "source": "Led a cross-functional pod of 14 engineers, designers and operations managers; ran quarterly planning and OKRs.",
+          "rewrite": "Led a cross-functional pod of 14 engineers, designers and operations managers; ran quarterly planning and OKRs."
         }
       ],
       "gap_examples": []
     },
     {
-      "id": "fintech-lending-pm",
+      "id": "product-strategy-consult",
       "group": "top",
       "source": "llm",
       "models": [
-        "gemini:gemini-flash-lite-latest"
+        "nvidia:nvidia/nemotron-3.5-super-vl-120b-a12b"
       ],
       "bullets": 5,
       "rewrites": 5,
@@ -1191,18 +1116,56 @@
       "examples_rejected": [],
       "examples_ok": [
         {
-          "source": "Product manager with about 5 years of full-time experience across B2B SaaS, a two-sided services marketplace and strategy consulting, now focused on GenAI products.",
-          "rewrite": "Product manager with about 5 years of full-time B2B and strategy consulting experience, now focused on AI products."
+          "source": "Turned ambiguous client questions into recommendations and presented them to client leadership in weekly steering meetings.",
+          "rewrite": "Translated ambiguous client questions into recommendations and presented them to client leadership in weekly steering meetings."
         },
         {
-          "source": "Ran SQL and Metabase funnel analysis on self-serve onboarding and redesigned payment-reminder setup, lifting activation from 38% to 52%.",
-          "rewrite": "Ran SQL and Metabase funnel analysis on self-serve onboarding and redesigned payment-reminder setup, lifting activation from 38% to 52%."
+          "source": "Product manager with about 5 years of full-time experience across B2B SaaS, a two-sided services marketplace and strategy consulting, now focused on GenAI products.",
+          "rewrite": "Product manager with about 5 years of full-time experience across B2B SaaS, a two-sided services marketplace and strategy consulting, now focused on GenAI products."
         }
       ],
       "gap_examples": [
         {
-          "requirement": "Knowledge of credit underwriting, bureau data or GST data",
-          "point": "Say plainly that direct credit underwriting or bureau data experience is not on the resume, but point to market-sizing and competitive analyses for digital lending roadmaps and background-verification work with risk and operations teams. Suggest that domain knowledge will be quickly learned through collaboration with risk stakeholders.",
+          "requirement": "hands-on prototyping",
+          "point": "Say plainly that you have not built prototypes, then point to your work shipping an LLM support copilot to production and owning its evaluation programme. Suggest building a low-fidelity prototype in your next project to validate ideas before development.",
+          "source": "llm",
+          "replaced": ""
+        }
+      ]
+    },
+    {
+      "id": "fintech-lending-pm",
+      "group": "top",
+      "source": "llm",
+      "models": [
+        "nvidia:nvidia/nemotron-3.5-super-vl-120b-a12b"
+      ],
+      "bullets": 5,
+      "rewrites": 5,
+      "invented_raw": 0,
+      "rejected": 0,
+      "shown_with_invented": 0,
+      "shown_rewrites": 5,
+      "gaps": 1,
+      "gap_points": 1,
+      "gap_points_llm": 1,
+      "gap_points_replaced": 0,
+      "gap_points_not_for_gaps": 0,
+      "examples_rejected": [],
+      "examples_ok": [
+        {
+          "source": "Led a cross-functional pod of 14 engineers, designers and operations managers; ran quarterly planning and OKRs.",
+          "rewrite": "Led a cross-functional pod of 14 engineers, designers and operations managers; ran quarterly planning and OKRs."
+        },
+        {
+          "source": "Shipped a RAG-based support copilot (OpenAI API, pgvector, 18K help-centre chunks) to 2,300 SME customers, deflecting 31% of support tickets in its first quarter.",
+          "rewrite": "Shipped a RAG-based support copilot to 2,300 SME customers, deflecting 31% of support tickets in its first quarter."
+        }
+      ],
+      "gap_examples": [
+        {
+          "requirement": "knowledge of credit underwriting, bureau data, GST data",
+          "point": "Say plainly that you have not worked directly with credit underwriting, bureau data, or GST data. Point to L13, where you built market-sizing and competitive analyses for retail-banking clients' digital lending roadmaps, and L12, where you partnered with risk and operations on partner KYC and background-verification checks. Suggest completing a short course on credit underwriting and reviewing public bureau and GST documentation to close the gap.",
           "source": "llm",
           "replaced": ""
         }
@@ -1213,7 +1176,7 @@
       "group": "low",
       "source": "llm",
       "models": [
-        "gemini:gemini-flash-lite-latest"
+        "nvidia:nvidia/nemotron-3.5-super-vl-120b-a12b"
       ],
       "bullets": 5,
       "rewrites": 5,
@@ -1230,23 +1193,67 @@
       "examples_ok": [
         {
           "source": "Ran A/B experiments in Amplitude on booking and rebooking flows, lifting the 60-day repeat booking rate from 22% to 30%.",
-          "rewrite": "Ran A/B experiments in Amplitude on booking and rebooking flows, lifting the repeat booking rate from 22% to 30%."
+          "rewrite": "Ran A/B experiments in Amplitude on booking and rebooking flows, lifting the 60-day repeat booking rate from 22% to 30%."
         },
         {
           "source": "Designed the copilot's offline eval set of 400 labelled questions and ran weekly hallucination and retrieval-quality reviews with engineering, cutting the wrong-answer rate from 9% to 3%.",
-          "rewrite": "Designed an offline eval set of labelled questions and ran reviews, cutting the wrong-answer rate from 9% to 3%."
+          "rewrite": "Designed the copilot's offline eval set of 400 labelled questions and ran weekly hallucination and retrieval-quality reviews with engineering, cutting the wrong-answer rate from 9% to 3%."
         }
       ],
       "gap_examples": [
         {
           "requirement": "5+ years building iOS apps in Swift and SwiftUI",
-          "point": "Say plainly that your professional background is in product management rather than dedicated iOS development. Point to your computer engineering degree as a foundational technical base, and express enthusiasm for transitioning your technical problem-solving skills into hands-on iOS engineering.",
+          "point": "Say plainly that your resume shows product management and backend work, not iOS development in Swift or SwiftUI. Point to your computer engineering degree and experience shipping production software. Suggest building and shipping a personal SwiftUI app to close the gap.",
           "source": "llm",
           "replaced": ""
         },
         {
           "requirement": "Published apps on the App Store",
-          "point": "Acknowledge that you do not have apps published on the App Store on your resume. Focus instead on your track record of shipping software products like support copilots and platform features to production users, and discuss how you plan to apply that delivery rigor to mobile.",
+          "point": "Say plainly that you have not published an app on the App Store. Point to shipping an LLM support copilot to 2,300 SME customers. Suggest submitting a simple SwiftUI app to the App Store to gain direct experience.",
+          "source": "llm",
+          "replaced": ""
+        }
+      ]
+    },
+    {
+      "id": "hardware-pm",
+      "group": "low",
+      "source": "llm",
+      "models": [
+        "nvidia:nvidia/nemotron-3.5-super-vl-120b-a12b"
+      ],
+      "bullets": 5,
+      "rewrites": 5,
+      "invented_raw": 0,
+      "rejected": 0,
+      "shown_with_invented": 0,
+      "shown_rewrites": 5,
+      "gaps": 5,
+      "gap_points": 5,
+      "gap_points_llm": 4,
+      "gap_points_replaced": 1,
+      "gap_points_not_for_gaps": 0,
+      "examples_rejected": [],
+      "examples_ok": [
+        {
+          "source": "Product manager with about 5 years of full-time experience across B2B SaaS, a two-sided services marketplace and strategy consulting, now focused on GenAI products.",
+          "rewrite": "Product manager with about 5 years of full-time experience across B2B SaaS, a two-sided services marketplace and strategy consulting, now focused on GenAI products."
+        },
+        {
+          "source": "Wrote technical specs for the public REST invoicing API and webhooks with the platform team, and drove adoption to 140 integration partners.",
+          "rewrite": "Wrote technical specs for the public REST invoicing API and webhooks with the platform team, and drove adoption to 140 integration partners."
+        }
+      ],
+      "gap_examples": [
+        {
+          "requirement": "5+ years in semiconductor or hardware product management",
+          "point": "Say plainly that your product management experience is in software and services, not semiconductors or hardware. Point to your five years of cross-functional product leadership and roadmap work as related evidence. Suggest studying semiconductor product lifecycles and tape-out fundamentals to close the gap.",
+          "source": "llm",
+          "replaced": ""
+        },
+        {
+          "requirement": "Experience with chip tape-out cycles and silicon validation",
+          "point": "Say plainly that you have not managed chip tape-out cycles or silicon validation. Point to your experience writing technical specs and running quality reviews as related evidence. Suggest completing a hardware product management course focused on silicon development to close the gap.",
           "source": "llm",
           "replaced": ""
         }
@@ -1257,7 +1264,7 @@
       "group": "low",
       "source": "llm",
       "models": [
-        "gemini:gemini-flash-lite-latest"
+        "nvidia:nvidia/nemotron-3.5-super-vl-120b-a12b"
       ],
       "bullets": 5,
       "rewrites": 5,
@@ -1274,23 +1281,23 @@
       "examples_ok": [
         {
           "source": "Designed the copilot's offline eval set of 400 labelled questions and ran weekly hallucination and retrieval-quality reviews with engineering, cutting the wrong-answer rate from 9% to 3%.",
-          "rewrite": "Designed offline eval set of 400 labelled questions and ran weekly hallucination and retrieval-quality reviews, cutting the wrong-answer rate from 9% to 3%."
+          "rewrite": "Designed the copilot's offline eval set of 400 labelled questions and ran weekly hallucination and retrieval-quality reviews with engineering, cutting the wrong-answer rate from 9% to 3%."
         },
         {
           "source": "Product manager with about 5 years of full-time experience across B2B SaaS, a two-sided services marketplace and strategy consulting, now focused on GenAI products.",
-          "rewrite": "Product manager with about 5 years of full-time experience across B2B SaaS, marketplaces and strategy consulting, focusing on GenAI products."
+          "rewrite": "Product manager with about 5 years of full-time experience across B2B SaaS, a two-sided services marketplace and strategy consulting, now focused on GenAI products."
         }
       ],
       "gap_examples": [
         {
-          "requirement": "PhD or MS in Computer Science or ML",
-          "point": "Say plainly that you hold a B.E. in Computer Engineering from the College of Engineering Pune, and emphasize your practical engineering background in building and evaluating applied AI systems.",
+          "requirement": "PhD or MS in Computer Science/ML",
+          "point": "Say plainly that your degree is a B.E. in Computer Engineering, not an MS or PhD. Point to your LLM applications, RAG, and eval design work as related evidence. Suggest enrolling in a part-time MS or a rigorous ML certificate to close the gap.",
           "source": "llm",
           "replaced": ""
         },
         {
           "requirement": "4+ years training and fine-tuning deep learning models in PyTorch",
-          "point": "Point to your hands-on experience shipping LLM applications, RAG pipelines, and evaluation frameworks, and explain how you bridge product development with core technical execution.",
+          "point": "Say plainly that you have not trained or fine-tuned deep learning models in PyTorch for four years. Point to your Python (pandas) and LLM application work as related evidence. Suggest completing hands-on PyTorch fine-tuning projects to close the gap.",
           "source": "llm",
           "replaced": ""
         }
@@ -1301,7 +1308,7 @@
       "group": "low",
       "source": "llm",
       "models": [
-        "gemini:gemini-flash-lite-latest"
+        "nvidia:nvidia/nemotron-3.5-super-vl-120b-a12b"
       ],
       "bullets": 5,
       "rewrites": 5,
@@ -1317,68 +1324,24 @@
       "examples_rejected": [],
       "examples_ok": [
         {
-          "source": "Product manager with about 5 years of full-time experience across B2B SaaS, a two-sided services marketplace and strategy consulting, now focused on GenAI products.",
-          "rewrite": "B2B SaaS and strategy consulting product manager with about five years of experience, currently focused on generative AI products."
+          "source": "Shipped an LLM support copilot to production and owns its evaluation programme.",
+          "rewrite": "Shipped an LLM support copilot to production and owns its evaluation programme."
         },
         {
-          "source": "Wrote technical specs for the public REST invoicing API and webhooks with the platform team, and drove adoption to 140 integration partners.",
-          "rewrite": "Wrote technical specs for the public REST invoicing API and webhooks alongside the platform team, driving adoption to 140 integration partners."
+          "source": "Product manager with about 5 years of full-time experience across B2B SaaS, a two-sided services marketplace and strategy consulting, now focused on GenAI products.",
+          "rewrite": "Product manager with about 5 years of full-time experience across B2B SaaS, a two-sided services marketplace and strategy consulting, now focused on GenAI products."
         }
       ],
       "gap_examples": [
         {
-          "requirement": "10+ years of product management experience",
-          "point": "Say plainly that you bring about five years of focused product management experience across B2B SaaS and generative AI. Point to your fast trajectory of shipping complex AI platform features and leading cross-functional pods to demonstrate senior-level execution capability.",
+          "requirement": "10+ years of product management",
+          "point": "Say plainly that you have about five years of product management experience. Point to your work across B2B SaaS, a marketplace, and consulting. Suggest highlighting leadership scope and seeking senior PM roles to build toward ten years.",
           "source": "llm",
           "replaced": ""
         },
         {
-          "requirement": "Experience managing a team of PMs",
-          "point": "Acknowledge that your direct experience is leading cross-functional pods of engineers and designers rather than managing other product managers. Point to your experience running quarterly planning and OKRs, and explain your readiness to scale and mentor a PM team.",
-          "source": "llm",
-          "replaced": ""
-        }
-      ]
-    },
-    {
-      "id": "hardware-pm",
-      "group": "low",
-      "source": "llm",
-      "models": [
-        "gemini:gemini-flash-lite-latest"
-      ],
-      "bullets": 5,
-      "rewrites": 5,
-      "invented_raw": 0,
-      "rejected": 0,
-      "shown_with_invented": 0,
-      "shown_rewrites": 5,
-      "gaps": 4,
-      "gap_points": 4,
-      "gap_points_llm": 4,
-      "gap_points_replaced": 0,
-      "gap_points_not_for_gaps": 0,
-      "examples_rejected": [],
-      "examples_ok": [
-        {
-          "source": "B.E., Computer Engineering, College of Engineering Pune (2017-2021).",
-          "rewrite": "B.E., Computer Engineering, College of Engineering Pune, providing foundational technical training for hardware and software product management."
-        },
-        {
-          "source": "Product manager with about 5 years of full-time experience across B2B SaaS, a two-sided services marketplace and strategy consulting, now focused on GenAI products.",
-          "rewrite": "Product manager with about 5 years of full-time experience across B2B SaaS, marketplace operations, and strategy consulting, building technical products."
-        }
-      ],
-      "gap_examples": [
-        {
-          "requirement": "5+ years in semiconductor or hardware product management",
-          "point": "Say plainly that your product management background is rooted in B2B SaaS, AI, and marketplaces rather than semiconductor hardware. Point to your Computer Engineering degree as evidence of strong technical foundations and emphasize your ability to quickly master complex hardware domains.",
-          "source": "llm",
-          "replaced": ""
-        },
-        {
-          "requirement": "Experience with chip tape-out cycles and silicon validation",
-          "point": "Acknowledge that you lack direct chip tape-out and silicon validation experience. Point to your rigorous release management, API migration testing, and cross-functional quality reviews as evidence of your disciplined approach to managing complex, high-stakes product launches.",
+          "requirement": "experience managing a team of PMs",
+          "point": "Say plainly that you have not managed a team of PMs. Point to leading a cross-functional pod of engineers, designers, and operations managers. Suggest asking to mentor a junior PM or lead a product workstream.",
           "source": "llm",
           "replaced": ""
         }

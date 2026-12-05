@@ -1,0 +1,66 @@
+{% extends "base.html" %}
+{# Interview prep index (DR-035): the nav's entry to the feature. A guest sees what it is and a sign-in button; a
+   signed-in user sees the packs made, the tracked jobs without one and the free packs left. #}
+{% from "_macros.html" import icon %}
+{% block title %}Interview prep · JobLens{% endblock %}
+{% block description %}A company brief with its sources and the questions you are likely to be asked, for the jobs you are applying to. Free for 10 jobs when you sign in.{% endblock %}
+{% block robots %}{% if authed %}<meta name="robots" content="noindex">{% endif %}{% endblock %}
+{% block head %}<link rel="stylesheet" href="{{ static('fit.css') }}">{% endblock %}
+{% block main %}
+<div class="wrap"><div class="pagehead">
+  <div>
+    <h1 class="h1">Interview prep</h1>
+    <p class="lede">For a job you are applying to: a short brief on the company, with links to where it came from, and the questions you are likely to be asked, each with the reason it is likely.</p>
+  </div>
+  {% if authed %}<div class="pagehead-side"><p class="prep-left"><strong>{{ limits.left }}</strong> of {{ limits.limit }} free packs left</p></div>{% endif %}
+</div></div>
+<div class="wrap prep-index">
+  {% if not authed %}
+  <section class="state" aria-labelledby="prep-signin-h">
+    <h2 class="h2" id="prep-signin-h">Sign in to make a prep pack</h2>
+    <p>Interview prep is free for 10 jobs when you sign in. Each pack has about 20 questions in five groups: the role, how you work, the company, the gaps in your resume, and questions for you to ask them.</p>
+    <div class="state-actions">
+      <a class="btn btn-primary" href="/signin?next={{ signin_next|urlencode }}" data-signin data-next="{{ signin_next }}">Sign in</a>
+      <a class="btn btn-secondary" href="/jobs/sample">Browse the sample feed</a>
+    </div>
+  </section>
+  {% else %}
+  {% if packs %}
+  <section class="panel" aria-labelledby="prep-packs-h">
+    <h2 class="h2" id="prep-packs-h">Your packs</h2>
+    <ul class="prep-rows">
+      {% for p in packs %}
+      <li>
+        <a class="prep-row-title" href="/prep/{{ p.id }}">{{ p.title or "Job" }}</a>
+        <span class="prep-row-co">{% if p.company %}{{ p.company }} · {% endif %}{% if p.status in active %}being written{% elif p.status == "done" %}made {{ age_label(p.created_at) }}{% elif p.status == "fallback" %}standard questions, no pack used{% else %}did not finish, no pack used{% endif %}</span>
+      </li>
+      {% endfor %}
+    </ul>
+  </section>
+  {% endif %}
+  {% if tracked %}
+  <section class="panel" aria-labelledby="prep-tracked-h">
+    <h2 class="h2" id="prep-tracked-h">Jobs in your tracker</h2>
+    <ul class="prep-rows">
+      {% for r in tracked %}
+      <li>
+        <a class="prep-row-title" href="/jobs/{{ r.job_id }}">{{ r.title }}</a>
+        <span class="prep-row-co">{{ r.company_name }} · {{ STATUS_LABELS.get(r.status, r.status) }}</span>
+        <a class="btn btn-secondary btn-sm" href="/jobs/{{ r.job_id }}/prep">Prepare<span class="visually-hidden"> for {{ r.title }}</span></a>
+      </li>
+      {% endfor %}
+    </ul>
+  </section>
+  {% endif %}
+  <section class="state" aria-labelledby="prep-how-h">
+    <h2 class="h2" id="prep-how-h">{% if packs or tracked %}Prepare for another job{% else %}Make your first pack{% endif %}</h2>
+    <p>Open any job and choose <strong>Prepare for the interview</strong>. The button is on every job page, in the feed's side panel, and on each card in your tracker. A pack takes about a minute to write.</p>
+    <div class="state-actions">
+      {% if nav_profile_id %}<a class="btn btn-primary" href="/p/{{ nav_profile_id }}/feed">Go to your feed</a>{% else %}<a class="btn btn-primary" href="/start">{{ icon("upload") }} Upload a resume</a>{% endif %}
+      <a class="btn btn-secondary" href="/tracker">Open the tracker</a>
+    </div>
+    <p class="hint">Opening a pack you already made is always free. <a href="/privacy#prep">What is sent to the AI</a>.</p>
+  </section>
+  {% endif %}
+</div>
+{% endblock %}

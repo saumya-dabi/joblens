@@ -138,6 +138,7 @@ def test_top_bar_is_the_paper_bar_with_lockup_nav_and_menu_disclosure(plain):  #
         "Check a JD",
         "Saved",
         "Tracker",
+        "Interview prep",
         "Connect",
     ]
     menu = bar.split('<details class="menu-m">', 1)[1].split("</details>", 1)[0]
@@ -159,6 +160,7 @@ def test_app_nav_shows_feed_for_a_profile_and_the_landing_keeps_its_own_nav(env,
         "Check a JD",
         "Saved",
         "Tracker",
+        "Interview prep",
         "Connect",
     ]
     assert (
@@ -168,6 +170,7 @@ def test_app_nav_shows_feed_for_a_profile_and_the_landing_keeps_its_own_nav(env,
     assert [_text(a) for a in re.findall(r"<a [^>]*>.*?</a>", home)] == [
         "How the score works",
         "Check a JD",
+        "Interview prep",
         "Privacy",
     ]
 

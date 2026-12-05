@@ -70,6 +70,13 @@ JSON_MODE_PROVIDERS = ("openrouter", "omniroute", "groq")
 JSON_ONLY_SYSTEM = "Answer with exactly one JSON object and nothing else: no prose, no code fences."
 # 60 s since DR-034: the Nemotron chain answers a tailoring prompt in about 40 s (measured 2026-12-05).
 CALL_TIMEOUT_S = 60.0
+NVIDIA_THINKING_ENV = "JOBLENS_NVIDIA_THINKING"
+
+
+def nvidia_thinking() -> bool:
+    """Whether NVIDIA calls leave the model's reasoning pass on (JOBLENS_NVIDIA_THINKING=1). Off by default."""
+    return os.environ.get(NVIDIA_THINKING_ENV, "0").strip().lower() in ("1", "true", "yes", "on")
+
 
 COOLDOWN_429_S = 60.0
 COOLDOWN_DAILY_S = 3600.0
@@ -309,6 +316,10 @@ class LLMClient:
             "temperature": temperature,
             "messages": [{"role": "user", "content": prompt}],
         }
+        if spec.provider == "nvidia" and not nvidia_thinking():
+            # Nemotron reasons before it answers unless told not to: 12 to 34 s a call with it, 2 to 5 s without
+            # (measured 2026-12-05 on the jdfit prompts, same labelled-set accuracy; evals/jdfit/NOTES.md).
+            payload["chat_template_kwargs"] = {"enable_thinking": False}
         if spec.provider in JSON_MODE_PROVIDERS:
             payload["response_format"] = {"type": "json_object"}
         else:

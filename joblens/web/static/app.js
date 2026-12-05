@@ -265,20 +265,47 @@
      200 means "still running, tick again", anything else ends the loop. One loop per URL; a failed request ends its
      loop and the panel's next 2 s poll swap starts a new one. */
   var ticking = {};
+  /* The work must not stop when its page is left (2026-12-05: a deep check stalled the moment its owner opened
+     another page). Active tick URLs are kept for the tab in sessionStorage and every JobLens page resumes them,
+     until the server answers anything but 200. Only same-origin paths this script stored are ever posted to. */
+  var TICK_KEY = "jl_ticks";
+  function savedTicks() {
+    try {
+      var v = JSON.parse(window.sessionStorage.getItem(TICK_KEY) || "[]");
+      return Array.isArray(v) ? v.filter(function (u) { return typeof u === "string" && /^\/[a-z0-9\/_-]+\/tick$/i.test(u); }).slice(0, 8) : [];
+    } catch (e) { return []; }
+  }
+  function keepTick(url, on) {
+    try {
+      var v = savedTicks().filter(function (u) { return u !== url; });
+      if (on) v.push(url);
+      window.sessionStorage.setItem(TICK_KEY, JSON.stringify(v));
+    } catch (e) { /* private mode: the loop still runs on this page */ }
+  }
   function tickLoop(url) {
     if (ticking[url] || !window.fetch) return;
     ticking[url] = true;
+    keepTick(url, true);
+    var fails = 0;
     (function next() {
+      var t0 = Date.now();
       window.fetch(url, { method: "POST", credentials: "same-origin" }).then(function (r) {
-        if (r.status === 200) { window.setTimeout(next, 600); return; }
+        // a quick 200 means another request holds the step (or it is waiting): ask again in 3 s, not at once
+        if (r.status === 200) { fails = 0; window.setTimeout(next, Date.now() - t0 < 1500 ? 3000 : 600); return; }
+        if (r.status >= 500 && ++fails < 4) { window.setTimeout(next, 3000); return; }  // a step killed by the platform
         delete ticking[url];
-      }, function () { delete ticking[url]; });
+        keepTick(url, false);
+      }, function () {
+        if (++fails < 4) { window.setTimeout(next, 3000); return; }  // offline for a moment: the next page resumes it
+        delete ticking[url];
+      });
     })();
   }
   function scanTicks() {
     var els = document.querySelectorAll("[data-tick]");
     for (var i = 0; i < els.length; i++) tickLoop(els[i].getAttribute("data-tick"));
   }
+  (function resumeTicks() { var v = savedTicks(); for (var i = 0; i < v.length; i++) tickLoop(v[i]); })();
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", scanTicks); else scanTicks();
   document.addEventListener("htmx:afterSettle", scanTicks);
 

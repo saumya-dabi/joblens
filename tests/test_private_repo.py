@@ -227,6 +227,16 @@ def test_connect_takes_the_extension_version_from_the_manifest(client, tmp_path,
     assert "<code>joblens-extension-9.8.7</code>" in html
 
 
+def test_connect_renders_without_the_extension_folder(client, tmp_path, monkeypatch):
+    """The Vercel deploy ships only the joblens package: no extension/manifest.json (the /connect 500 of 2026-12-05).
+    The version then comes from the zip in static/extension/."""
+    monkeypatch.setattr(web_router, "EXTENSION_MANIFEST", tmp_path / "missing" / "manifest.json")
+    r = client.get("/connect")
+    assert r.status_code == 200, r.text[:300]
+    version = json.loads((EXT / "manifest.json").read_text())["version"]
+    assert f"Download the extension (v{version}, zip)" in r.text
+
+
 # ------------------------------------------------------------------------------------------------ the zip
 
 

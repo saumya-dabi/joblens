@@ -38,8 +38,13 @@
     {% elif active %}
       <div class="deep-live" aria-live="polite" role="status">
         <h2 id="deep-h" class="deep-h">Deep check</h2>
-        <p><strong>{{ n_done }} of {{ n_total }}</strong> checked. Reading your top {{ n_total }} against your resume&hellip; Results land on the cards as they finish.</p>
+        {% if not n_total %}
+        <p><strong>Getting ready.</strong> Reading your resume and ranking the jobs first&hellip; The check takes a few minutes and keeps going while you browse JobLens.</p>
+        <progress max="10" value="0" aria-label="Deep check progress">Getting ready</progress>
+        {% else %}
+        <p><strong>{{ n_done }} of {{ n_total }}</strong> checked. Reading your top {{ n_total }} against your resume&hellip; Results land on the cards as they finish, and the check keeps going while you browse JobLens.</p>
         <progress max="{{ n_total or 10 }}" value="{{ n_done }}" aria-label="Deep check progress">{{ n_done }} of {{ n_total }}</progress>
+        {% endif %}
       </div>
     {% elif st in ("done", "partial") %}
       <div role="status">
@@ -91,7 +96,7 @@
     <a class="btn btn-secondary{{ ' btn-sm' if st != 'none' else '' }}" href="/demo" rel="nofollow">Try the interactive demo</a>
     {% endif %}
     {% elif active %}
-    <button class="btn btn-secondary" type="button" aria-busy="true" disabled>{%- set left = [n_total - n_done, 1]|max -%}Checking {{ left }} {{ "job" if left == 1 else "jobs" }}&hellip;</button>
+    <button class="btn btn-secondary" type="button" aria-busy="true" disabled>{%- set left = [n_total - n_done, 1]|max -%}{% if not n_total %}Getting ready&hellip;{% else %}Checking {{ left }} {{ "job" if left == 1 else "jobs" }}&hellip;{% endif %}</button>
     <span class="spinner" aria-hidden="true"></span>
     {% endif %}
   </div>

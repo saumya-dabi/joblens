@@ -68,6 +68,16 @@ def ids_for_jobs(conn: sqlite3.Connection, user_id: int | None, job_ids: list[in
     return {int(r[0]): str(r[1]) for r in rows}
 
 
+def list_for_user(conn: sqlite3.Connection, user_id: int, limit: int = 50) -> list[dict[str, Any]]:
+    """The user's packs, newest first, without their bodies (the /prep index)."""
+    rows = conn.execute(
+        "SELECT id, job_id, title, company, status, note, created_at FROM interview_preps WHERE user_id = ?"
+        " ORDER BY created_at DESC, id DESC LIMIT ?",
+        (user_id, int(limit)),
+    )
+    return [dict(r) for r in rows]
+
+
 def used(conn: sqlite3.Connection, user_id: int) -> int:
     marks = ",".join("?" * len(COUNTED))
     return int(

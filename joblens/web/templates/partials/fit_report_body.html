@@ -215,6 +215,7 @@
         <textarea id="track-note" name="note" rows="3" maxlength="2000" placeholder="Referral, recruiter name, next step…">{{ saved_note or "" }}</textarea>
       </form>
       <p class="hint"><a class="rail-link" href="/tracker">Open the tracker</a></p>
+      {% if rep.job_id %}<p class="hint"><a class="rail-link" href="/jobs/{{ rep.job_id }}/prep">Prepare for the interview</a></p>{% endif %}
       {% elif rep.job_id or (job is defined and job) %}
       <p>Save it (top of the page) to add it to your tracker, with a stage and a note. Guest data is kept for 24 hours.</p>
       {% else %}

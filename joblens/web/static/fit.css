@@ -325,3 +325,11 @@
 .prep-line { border-left: 2px solid var(--rule-strong); padding-left: var(--s3); }
 .prep-count { margin-top: var(--s4); }
 .tcard-prep, .scard-prep { font-size: 0.9375rem; }
+/* Interview prep index (/prep): pack and tracked-job rows. */
+.prep-index > * + * { margin-top: var(--s5); }
+.prep-left { margin: 0; color: var(--ink-2); }
+.prep-rows { list-style: none; margin: var(--s3) 0 0; padding: 0; }
+.prep-rows li { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--s2) var(--s4); padding: var(--s3) 0; border-top: 1px solid var(--rule); }
+.prep-rows li:first-child { border-top: 0; }
+.prep-row-title { font-weight: 600; }
+.prep-row-co { color: var(--ink-2); font-size: 0.9375rem; flex: 1 1 14rem; }

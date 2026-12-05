@@ -435,6 +435,11 @@ async def callback(
 
     def fail(code_: str, message: str, nxt: str = "/") -> Response:
         analytics.track("signin_failed", request=request, props={"provider": p.id, "reason": code_})
+        # the reason in the server log too: a 400 here with no trace could not be explained on 2026-12-05
+        log.info(
+            "sign-in failed",
+            extra={"provider": p.id, "reason": code_, "provider_error": (error or "")[:60] or None},
+        )
         resp = _error(request, 400, code_, "Sign-in didn't complete", message, (nxt, "Back to JobLens"))
         _clear_state(resp)
         return resp

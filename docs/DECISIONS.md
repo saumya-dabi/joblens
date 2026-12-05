@@ -37,6 +37,7 @@ the spike evidence, or its margin is more than 10 points.
 | DR-027 | Product analytics with PostHog (supersedes DR-008's "no third-party tracking" line) | FIXED (2026-11-05) | owner decision, PostHog spec |
 | DR-034 | AI work on serverless runs one leased step per tick request | FROZEN (2026-12-05) | production probes, tests/test_job_steps.py |
 | DR-035 | Interview prep uses the paid Claude API, capped (the one exception to DR-004) | FROZEN (2026-12-05) | owner decision 2026-12-05, tests/test_prep.py |
+| DR-036 | Production repair: Nemotron reasoning off, work survives page changes, static files on the CDN, interview prep in the nav | FROZEN (2026-12-05) | evals/jdfit/REPORT.md, production logs 2026-12-05 |
 
 > Audit note (run 3): run 2 marked every DR FROZEN without spike evidence and deleted the option analyses. They
 > were restored from commit 83773fe and re-scored below with the S1 to S5 evidence.
@@ -882,5 +883,34 @@ search with cited sources; the model is Claude Haiku 5.5 (`claude-haiku-5-5`).
 
 **Not done here.** A per-IP rate bucket (the per-user cap and sign-in bound the cost); cost per pack is unmeasured
 until `evals/prep` runs with a key.
+
+**Verdict.** FROZEN.
+
+## DR-036: Production repair pass (2026-12-05)
+
+**What was wrong (production logs and a signed-in walk, 2026-12-05).** The owner's first real session after the
+move to Vercel: a 17.5 s first feed, a 500 on `/connect`, a deep check that ran one 59 s step and then stalled, and
+no way to find interview prep. Nothing behind sign-in had been exercised on production before.
+
+**Decision.**
+- **Nemotron reasoning off** (`joblens/llm.py`, `chat_template_kwargs.enable_thinking = false` on NVIDIA calls;
+  `JOBLENS_NVIDIA_THINKING=1` turns it back on). The reasoning pass was most of every call: 12 to 34 s with it, 2 to
+  5 s without, on the real extract and match prompts. Labelled set after the change: 10/10 bands, Spearman 0.843
+  (0.85 with reasoning), 0 credit without evidence, 4/4 gap detection, 0/40 invented numbers, 10 jobs in 14 s
+  instead of about 130 s (`evals/jdfit/REPORT.md`). The AI resume read uses the same client; its own eval was not
+  rerun.
+- **Work survives a page change** (`static/app.js`): active tick URLs are kept per tab in sessionStorage and every
+  page resumes them; a quick 200 (another request holds the step) waits 3 s instead of 0.6 s. Before, leaving the
+  feed stopped the deep check for good, because on Vercel only tick requests do work (DR-034).
+- **Static files on the CDN** (`deploy/vercel/app/build.sh` copies `joblens/web/static` to `public/static`;
+  cache headers in `vercel.json` mirror `web.static_cache_control`). A page view was about ten function calls,
+  several of them cold starts on fresh instances; it is now one.
+- **`/connect`** no longer needs `extension/manifest.json`, which the Vercel bundle does not ship: the version
+  falls back to the zip in `static/extension/`.
+- **Interview prep is findable**: a `/prep` page in the nav (packs made, tracked jobs without one, packs left; a
+  guest sees what it is and a sign-in button), and the link on every job page, the feed's side panel, the fit
+  report, saved and tracker cards (Saved stage included) and the landing page. Before, the only links sat behind a
+  finished deep check or an Applied job.
+- Logs: one `feed ranked` line with stage timings per uncached ranking, and the reason on a failed sign-in.
 
 **Verdict.** FROZEN.
