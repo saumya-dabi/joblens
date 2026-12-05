@@ -159,19 +159,34 @@ class BitsIndex:
         codes = [self.code[c] for c in cities if c in self.code]
         return np.flatnonzero(np.isin(self.cc, codes)) if codes else np.zeros(0, dtype=np.int64)
 
+    def _dist(self, qbits: Sequence[np.ndarray], rows: np.ndarray | None) -> np.ndarray:
+        """Min Hamming distance of each row (or each of `rows`) to any query."""
+        sub = self.bits if rows is None else self.bits[rows]
+        count = getattr(np, "bitwise_count", None)
+        if count is not None and sub.flags.c_contiguous:
+            # eight bytes at a time (numpy 2): several times faster than the byte table on 560K rows
+            wide = sub.view(np.uint64)
+            d: np.ndarray | None = None
+            for q in qbits:
+                qw = np.ascontiguousarray(np.asarray(q, dtype=np.uint8)).view(np.uint64)
+                x = count(np.bitwise_xor(wide, qw)).sum(axis=1, dtype=np.uint16)
+                d = x if d is None else np.minimum(d, x)
+        else:
+            d = None
+            for q in qbits:
+                x = _POP[np.bitwise_xor(sub, np.asarray(q, dtype=np.uint8))].sum(axis=1, dtype=np.uint16)
+                d = x if d is None else np.minimum(d, x)
+        assert d is not None
+        return d
+
     def nearest(self, qbits: Sequence[np.ndarray], m: int, rows: np.ndarray | None = None) -> list[int]:
         """Job ids by min Hamming distance to any query, then id (as the SQL ORDER BY), at most m."""
         if not qbits or not len(self.ids):
             return []
-        sub = self.bits if rows is None else self.bits[rows]
         ids = self.ids if rows is None else self.ids[rows]
         if not len(ids):
             return []
-        d: np.ndarray | None = None
-        for q in qbits:
-            x = _POP[np.bitwise_xor(sub, np.asarray(q, dtype=np.uint8))].sum(axis=1, dtype=np.uint16)
-            d = x if d is None else np.minimum(d, x)
-        assert d is not None
+        d = self._dist(qbits, rows)
         if m < len(ids):
             # keep every row tied with the m-th distance, so the id tie-break matches SQL exactly
             cut = np.partition(d, m - 1)[m - 1]

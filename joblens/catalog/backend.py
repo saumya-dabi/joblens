@@ -17,6 +17,7 @@ slim equivalent; it is dropped (measured in evals/match/SLIM_DRIFT.md).
 from __future__ import annotations
 
 import json
+import logging
 import os
 import threading
 import time
@@ -45,6 +46,7 @@ from joblens.profile.models import Preferences, Profile
 
 LOOKUP_CHUNK = 400
 COUNT_TTL_S = 300.0
+log = logging.getLogger("joblens.catalog")
 DENSE_POOL = 4000  # nearest ids ranked in memory before the Postgres filter (x5 once if too few survive)
 DENSE_POOL_MAX = 100_000
 JOB_COLS = (
@@ -172,13 +174,33 @@ class CatalogBackend:
             rows = bix.city_rows(cities) if cities is not None else None
             pool = len(bix) if rows is None else len(rows)
             m = max(k * 8, DENSE_POOL)
+            # Rank once, to the widest pool this search may reach; each round then filters only the ids it has not
+            # asked Postgres about yet. (Before 2026-12-05 every widening ranked all 560K rows again and sent the
+            # whole pool back to Postgres: most of a 14 s first feed.) The first m of `order` is nearest(qbits, m).
+            t0 = time.perf_counter()
+            order = bix.nearest(qbits, min(pool, max(m, DENSE_POOL_MAX)), rows)
+            rank_ms = round((time.perf_counter() - t0) * 1000, 1)
+            if not order:
+                return []
+            ok: set[int] = set()
+            asked = rounds = 0
             while True:
-                cand = bix.nearest(qbits, m, rows)
-                if not cand:
-                    return []
-                ok = set(self._ids(f"SELECT id FROM cjobs WHERE id = ANY(%s) AND {where}", [cand, *params]))
-                out = [j for j in cand if j in ok][:k]
+                fresh = order[asked:m]
+                if fresh:
+                    rounds += 1
+                    ok.update(
+                        self._ids(f"SELECT id FROM cjobs WHERE id = ANY(%s) AND {where}", [fresh, *params])
+                    )
+                asked = max(asked, min(m, len(order)))
+                out = [j for j in order[:m] if j in ok][:k]
                 if len(out) >= k or m >= pool or m >= DENSE_POOL_MAX:
+                    log.info(
+                        "dense search",
+                        extra={
+                            "rank_ms": rank_ms, "total_ms": round((time.perf_counter() - t0) * 1000, 1),
+                            "rounds": rounds, "asked": asked, "kept": len(out), "local": cities is not None,
+                        },
+                    )  # fmt: skip
                     return out
                 m *= 5
         dist = "LEAST(" + ", ".join(["title_bits <~> %s::bit(384)"] * len(bits)) + ")"

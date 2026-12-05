@@ -228,9 +228,17 @@ class PrepClient:
             return None
         # with web search the answer comes as several text blocks (one per cited span): they join with no separator
         text = "".join(b.text for b in resp.content if getattr(b, "type", None) == "text")
-        sections = parse_brief(text)
+        # a line the model could not support says "Not found in public sources.": it is dropped, not shown
+        sections = [s for s in parse_brief(text) if not s["text"].lower().startswith("not found")]
         sources = sources_from(content)
-        if not sections:
+        if not sections or not sources:
+            # nothing found, or facts with no page behind them (2026-12-05: a real company came back as five
+            # "not found" lines with no search results). Not a brief: the caller retries once, and never keeps it.
+            log.info(
+                "company brief empty",
+                extra={"sections": len(sections), "sources": len(sources), "usage": usage},
+            )
+            self.last_stop = "empty"
             return None
         return Brief(sections, sources, usage)
 

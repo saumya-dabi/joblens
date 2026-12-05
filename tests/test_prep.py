@@ -211,9 +211,27 @@ def test_no_brief_still_gives_questions(signed):
     fake = FakePrep(brief=False)
     client, _, _ = signed(fake)
     pid = start(client)
-    tick_all(client, pid)
+    assert tick_all(client, pid) == 2  # the brief is tried twice, then the questions go ahead without it
     html = client.get(f"/prep/{pid}").text
     assert "little public information" in html and "Nothing was found in public sources." in fake.prompts[0]
+    assert fake.company_calls == 2
+
+
+def test_a_brief_with_no_sources_or_no_facts_is_not_a_brief():
+    """2026-12-05, production: a real company came back as five 'Not found' lines and no pages. Never shown or kept."""
+    search = NS(type="web_search_tool_result", content=[NS(url="https://a.example/x", title="X")])
+    lines = "What they do: Not found in public sources.\nRecent news: Not found in public sources."
+    assert (
+        PrepClient(client=FakeSDK([resp("end_turn", search, NS(type="text", text=lines))])).company_brief("F")
+        is None
+    )
+    no_pages = resp("end_turn", NS(type="text", text="What they do: Fictional things."))
+    assert PrepClient(client=FakeSDK([no_pages])).company_brief("F") is None
+    mixed = resp(
+        "end_turn", search, NS(type="text", text="What they do: Fictional things.\nRecent news: Not found.")
+    )
+    b = PrepClient(client=FakeSDK([mixed])).company_brief("F")
+    assert b is not None and [s["heading"] for s in b.sections] == ["What they do"]
 
 
 # ------------------------------------------------------------------------------------------------ fallback, limits

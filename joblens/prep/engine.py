@@ -223,6 +223,14 @@ def advance(
                 if made is not None:
                     store.put_brief(conn, company, made.sections, made.sources, client.model)
                     usage["company"] = made.usage
+                elif not partial.get("c_tries"):
+                    # one more try on the next tick: an empty or failed search is often a one-off
+                    partial = {**partial, "c_tries": 1, "usage": usage}
+                    conn.execute(
+                        "UPDATE interview_preps SET partial_json = ? WHERE id = ?", (json.dumps(partial), pid)
+                    )
+                    jobsteps.release(conn, "interview_preps", pid)
+                    return True
                 # no brief (nothing found, or the call failed) is not fatal: the questions step says so
             partial = {**partial, "company_done": True, "usage": usage}
             conn.execute(
