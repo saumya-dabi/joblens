@@ -42,7 +42,15 @@ COPY: tuple[tuple[str, str], ...] = (
     ("request_budget", ""),
 )
 
-USER_TABLES_MUST_BE_EMPTY = ("users", "identities", "sessions", "profiles", "saved_jobs", "user_jobs", "fit_reports")
+USER_TABLES_MUST_BE_EMPTY = (
+    "users",
+    "identities",
+    "sessions",
+    "profiles",
+    "saved_jobs",
+    "user_jobs",
+    "fit_reports",
+)
 
 
 def strip(conn: sqlite3.Connection) -> None:
@@ -84,18 +92,23 @@ def slim(src: Path, dst: Path) -> dict[str, int]:
             # which never read the description, so it stays behind: most of the server DB's bytes
             vis, params = visible_where()
             exprs = ", ".join(
-                f"CASE WHEN {vis} THEN description_text END" if c == "description_text" else f'"{c}"' for c in cols
+                f"CASE WHEN {vis} THEN description_text END" if c == "description_text" else f'"{c}"'
+                for c in cols
             )
         if table == "source_runs" and "started_at" not in have:
             where = ""
-        cur = conn.execute(f'INSERT INTO main."{table}" ({names}) SELECT {exprs} FROM s."{table}" {where}', params)
+        cur = conn.execute(
+            f'INSERT INTO main."{table}" ({names}) SELECT {exprs} FROM s."{table}" {where}', params
+        )
         out[table] = cur.rowcount
         conn.commit()
     conn.execute("DETACH DATABASE s")
     for t in USER_TABLES_MUST_BE_EMPTY:
         if _count(conn, t) != base[t]:
             raise SystemExit(f"state gained rows of {t}; refusing")
-    conn.execute("PRAGMA journal_mode=DELETE")  # one self-contained file to pack (inserted fresh: no VACUUM needed)
+    conn.execute(
+        "PRAGMA journal_mode=DELETE"
+    )  # one self-contained file to pack (inserted fresh: no VACUUM needed)
     conn.close()
     return out
 

@@ -31,7 +31,9 @@ class _Pg:
             hits = [(j["id"],) for j in self.jobs.values() if j["canonical_url"] == params[0]]
             return _Cur(hits)
         ids = params[0]
-        return _Cur([(i, [{"id": "greenhouse"}], self.jobs[i]["canonical_url"]) for i in ids if i in self.jobs])
+        return _Cur(
+            [(i, [{"id": "greenhouse"}], self.jobs[i]["canonical_url"]) for i in ids if i in self.jobs]
+        )
 
 
 class _Backend:
@@ -42,7 +44,9 @@ class _Backend:
 
     def fetch_jobs(self, ids: list[int]) -> dict[int, dict[str, Any]]:
         self.fetched.append(list(ids))
-        return {i: dict(self.jobs[i], description_text="Build data pipelines.") for i in ids if i in self.jobs}
+        return {
+            i: dict(self.jobs[i], description_text="Build data pipelines.") for i in ids if i in self.jobs
+        }
 
 
 JOB = {
@@ -78,7 +82,9 @@ def backend(monkeypatch):
 
 def test_missing_public_job_is_copied_once(conn, backend):
     assert local.ensure_jobs(conn, [4242, 9999]) == {4242}
-    row = conn.execute("SELECT title, fingerprint, description_text, owner_user_id, posted_at FROM jobs").fetchone()
+    row = conn.execute(
+        "SELECT title, fingerprint, description_text, owner_user_id, posted_at FROM jobs"
+    ).fetchone()
     assert row["title"] == "Data Engineer" and row["fingerprint"] == "catalog:4242"
     assert row["description_text"] == "Build data pipelines." and row["owner_user_id"] is None
     assert row["posted_at"] == "2026-12-01T00:00:00Z"
@@ -102,7 +108,8 @@ def test_public_twin_by_url_and_private_ids(conn, backend):
     assert local.public_id_for_url(conn, "https://nowhere.example/x") is None
     assert local.next_private_id(conn) == local.PRIVATE_ID_BASE
     conn.execute(
-        "INSERT INTO jobs (id, fingerprint, title, company_name) VALUES (?, 'p1', 't', 'c')", (local.PRIVATE_ID_BASE,)
+        "INSERT INTO jobs (id, fingerprint, title, company_name) VALUES (?, 'p1', 't', 'c')",
+        (local.PRIVATE_ID_BASE,),
     )
     assert local.next_private_id(conn) == local.PRIVATE_ID_BASE + 1
 

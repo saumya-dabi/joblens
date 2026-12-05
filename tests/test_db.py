@@ -6,8 +6,10 @@ import pytest
 from joblens.db import available_migrations, connect, current_version, migrate
 
 SQLITE_ONLY = pytest.mark.skipif(
-    os.environ.get("JOBLENS_DB_DRIVER", "").lower() == "libsql", reason="SQLite file pragmas (WAL, busy_timeout)"
+    os.environ.get("JOBLENS_DB_DRIVER", "").lower() == "libsql",
+    reason="SQLite file pragmas (WAL, busy_timeout)",
 )
+
 
 @SQLITE_ONLY
 def test_wal_and_foreign_keys(tmp_path):

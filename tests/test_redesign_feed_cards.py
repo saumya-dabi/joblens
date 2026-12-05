@@ -4,6 +4,7 @@ Fictional data only.
 
 from __future__ import annotations
 
+import os
 import re
 from pathlib import Path
 
@@ -227,9 +228,14 @@ def page_file(html: str, tmp_path: Path, name: str) -> Path:
 
 @pytest.fixture(scope="module")
 def chrome():
-    from scripts.scorecard_cdp import Browser, Page
+    from scripts.scorecard_cdp import Browser, NoBrowser, Page
 
-    b = Browser()
+    if os.environ.get("JOBLENS_BROWSER_TESTS", "1") == "0":
+        pytest.skip("browser tests are switched off (JOBLENS_BROWSER_TESTS=0)")
+    try:
+        b = Browser()
+    except NoBrowser as exc:
+        pytest.skip(str(exc))
     try:
         yield Page(b.port)
     finally:

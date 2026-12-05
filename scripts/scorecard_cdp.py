@@ -33,11 +33,28 @@ def _free_port() -> int:
         return s.getsockname()[1]
 
 
+class NoBrowser(RuntimeError):
+    """No Chromium or Chrome was found on this machine (the browser tests skip on it)."""
+
+
 def _chrome() -> str:
-    cands = sorted(Path.home().glob(".cache/ms-playwright/chromium-*/chrome-linux*/chrome"))
-    if not cands:
-        raise RuntimeError("no Playwright Chromium under ~/.cache/ms-playwright")
-    return str(cands[-1])
+    """The browser to drive: $JOBLENS_CHROME, else the newest Playwright Chromium (Linux or macOS cache), else a
+    Chromium or Chrome on PATH."""
+    named = os.environ.get("JOBLENS_CHROME", "").strip()
+    if named:
+        if not Path(named).is_file():
+            raise NoBrowser(f"JOBLENS_CHROME points at {named}, which is not a file")
+        return named
+    home = Path.home()
+    cands = sorted(home.glob(".cache/ms-playwright/chromium-*/chrome-linux*/chrome"))
+    cands += sorted(home.glob("Library/Caches/ms-playwright/chromium-*/chrome-mac*/*.app/Contents/MacOS/*"))
+    if cands:
+        return str(cands[-1])
+    for name in ("chromium", "chromium-browser", "google-chrome", "google-chrome-stable"):
+        found = shutil.which(name)
+        if found:
+            return found
+    raise NoBrowser("no Chromium found: set JOBLENS_CHROME or install the Playwright Chromium")
 
 
 class Browser:

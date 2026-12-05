@@ -1,10 +1,12 @@
 PY ?= .venv/bin/python
 PORT ?= 8710
+# the interpreter `make venv` builds from (Python 3.12, DR-007)
+PYTHON ?= python3.12
 
 .PHONY: venv check lint test fmt migrate run ext-test ext-zip scorecard deploy
 
 venv:
-	/usr/bin/python3.12 -m venv .venv
+	$(PYTHON) -m venv .venv
 	$(PY) -m pip install -q -U pip
 	$(PY) -m pip install -q -r requirements.txt
 	$(PY) -m pip install -q -e . --no-deps
