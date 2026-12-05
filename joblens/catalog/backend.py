@@ -47,6 +47,24 @@ from joblens.profile.models import Preferences, Profile
 LOOKUP_CHUNK = 400
 COUNT_TTL_S = 300.0
 log = logging.getLogger("joblens.catalog")
+# Columns of the covering index cjobs_filter_x (schema.sql). A hard filter that reads only these is answered from
+# the 42 MB index alone; the same lookup by primary key reads rows scattered over the 344 MB table, 2 to 4 s when
+# they are cold (measured 2026-12-05, 6000 ids: 3.9 s by key, 0.96 s from the index, same rows).
+_OUTSIDE_FILTER_INDEX = ("title", "company_name", "sal_cur", "sal_top", "sources")
+
+
+def _pool_filter_sql(where: str) -> str:
+    """The dense pool's hard-filter query. `(id + 0)` is the index's key: it keeps the planner off the primary key,
+    which it otherwise prefers."""
+    key = "id" if any(col in where for col in _OUTSIDE_FILTER_INDEX) else "(id + 0)"
+    return f"SELECT id FROM cjobs WHERE {key} = ANY(%s::bigint[]) AND {where}"
+
+
+def _id_array(ids: Sequence[int]) -> str:
+    """A bigint[] literal: one text parameter instead of thousands of adapted integers (0.25 s less per call)."""
+    return "{" + ",".join(str(int(i)) for i in ids) + "}"
+
+
 DENSE_POOL = 4000  # nearest ids ranked in memory before the Postgres filter (doubled while too few survive)
 DENSE_POOL_MAX = 100_000
 JOB_COLS = (
@@ -188,9 +206,7 @@ class CatalogBackend:
                 fresh = order[asked:m]
                 if fresh:
                     rounds += 1
-                    ok.update(
-                        self._ids(f"SELECT id FROM cjobs WHERE id = ANY(%s) AND {where}", [fresh, *params])
-                    )
+                    ok.update(self._ids(_pool_filter_sql(where), [_id_array(fresh), *params]))
                 asked = max(asked, min(m, len(order)))
                 out = [j for j in order[:m] if j in ok][:k]
                 if len(out) >= k or m >= pool or m >= DENSE_POOL_MAX:
