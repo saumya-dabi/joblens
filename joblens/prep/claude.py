@@ -15,12 +15,18 @@ import json
 import logging
 import os
 import re
+import time
 from dataclasses import dataclass, field
 from typing import Any
 
 log = logging.getLogger("joblens.prep.claude")
 
 DEFAULT_MODEL = "claude-haiku-5-5"
+WORKSPACE_ENV = "JOBLENS_PREP_WORKSPACE_ID"
+BRIEF_MAX_TOKENS = 6000
+BRIEF_RESUME_UNDER_S = (
+    40.0  # a paused search turn is resumed only this early in the step (the step is one request)
+)
 WEB_SEARCH_TOOL = {"type": "web_search_20260318", "name": "web_search", "max_uses": 3}
 BRIEF_HEADINGS = (
     "What they do",
@@ -155,10 +161,14 @@ class PrepClient:
         model: str = DEFAULT_MODEL,
         client: Any | None = None,
         timeout_s: float = 45.0,
+        workspace_id: str | None = None,
     ) -> None:
         self.model = model
         self._client = client
         self.timeout_s = timeout_s
+        self.last_stop: str | None = None  # how the last company brief call ended (diagnostics, evals)
+        # An organisation-level key belongs to no workspace: the API then wants the workspace named on each request.
+        self.workspace_id = (workspace_id or os.environ.get(WORKSPACE_ENV, "")).strip() or None
         self.enabled = bool(enabled) and (client is not None or bool(os.environ.get("ANTHROPIC_API_KEY")))
 
     @classmethod
@@ -166,13 +176,15 @@ class PrepClient:
         return cls(
             enabled=bool(getattr(settings, "prep_enabled", True)),
             model=str(getattr(settings, "prep_model", DEFAULT_MODEL)),
+            workspace_id=getattr(settings, "prep_workspace_id", None),
         )
 
     def _sdk(self) -> Any:
         if self._client is None:
             import anthropic  # imported here: the app starts without the package when prep is off
 
-            self._client = anthropic.Anthropic(timeout=self.timeout_s, max_retries=1)
+            headers = {"anthropic-workspace-id": self.workspace_id} if self.workspace_id else None
+            self._client = anthropic.Anthropic(timeout=self.timeout_s, max_retries=1, default_headers=headers)
         return self._client
 
     def _create(self, **kw: Any) -> Any | None:
@@ -192,21 +204,30 @@ class PrepClient:
         messages: list[dict[str, Any]] = [{"role": "user", "content": ask}]
         usage: dict[str, int] = {}
         content: list[Any] = []
+        started = time.monotonic()
+        self.last_stop = None
         for _ in range(3):  # a paused server-tool turn is resumed by sending the conversation back
             resp = self._create(
-                max_tokens=2000, system=BRIEF_SYSTEM, tools=[WEB_SEARCH_TOOL], messages=messages
+                max_tokens=BRIEF_MAX_TOKENS,  # thinking and the search turns count too: 2000 cut briefs short
+                system=BRIEF_SYSTEM,
+                tools=[WEB_SEARCH_TOOL],
+                output_config={"effort": "low"},
+                messages=messages,
             )
             if resp is None:
+                self.last_stop = "api error"
                 return None
+            self.last_stop = resp.stop_reason
             usage = _add(usage, _usage(resp))
             content += list(resp.content or [])
-            if resp.stop_reason != "pause_turn":
+            if resp.stop_reason != "pause_turn" or time.monotonic() - started > BRIEF_RESUME_UNDER_S:
                 break
             messages = [messages[0], {"role": "assistant", "content": resp.content}]
         if resp.stop_reason != "end_turn":
             log.info("company brief not finished", extra={"stop_reason": resp.stop_reason})
             return None
-        text = "\n".join(b.text for b in resp.content if getattr(b, "type", None) == "text")
+        # with web search the answer comes as several text blocks (one per cited span): they join with no separator
+        text = "".join(b.text for b in resp.content if getattr(b, "type", None) == "text")
         sections = parse_brief(text)
         sources = sources_from(content)
         if not sections:

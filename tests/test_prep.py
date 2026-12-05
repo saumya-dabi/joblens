@@ -321,7 +321,11 @@ def test_client_questions_request_shape_and_stop_reasons():
 def test_client_company_brief_resumes_a_paused_turn():
     search = NS(type="web_search_tool_result", content=[NS(url="https://a.example/x", title="X")])
     paused = resp("pause_turn", search)
-    done = resp("end_turn", NS(type="text", text="What they do: Fictional things.\nRecent news: None found."))
+    done = resp(
+        "end_turn",
+        NS(type="text", text="What they do: Fictional"),  # a cited span ends mid-sentence
+        NS(type="text", text=" things.\nRecent news: None found."),
+    )
     sdk = FakeSDK([paused, done])
     b = PrepClient(client=sdk).company_brief("Fictional Co", "Product Manager")
     assert b is not None and b.sources == [{"url": "https://a.example/x", "title": "X"}]
@@ -353,3 +357,13 @@ def test_clean_questions_dedupes_and_orders():
     ids = {ln.id for ln in resume_lines(RESUME)}
     out = engine.clean_questions(answers() + answers(), ids)
     assert len(out) == 6 and [q["group"] for q in out][-1] == "company"
+
+
+def test_client_names_the_workspace_for_an_organisation_key(monkeypatch):
+    monkeypatch.setenv("ANTHROPIC_API_KEY", "fake-key-for-tests")
+    monkeypatch.delenv("JOBLENS_PREP_WORKSPACE_ID", raising=False)
+    assert PrepClient()._sdk().default_headers.get("anthropic-workspace-id") is None
+    c = PrepClient(workspace_id=" wrkspc_fictional ")
+    assert c._sdk().default_headers["anthropic-workspace-id"] == "wrkspc_fictional"
+    monkeypatch.setenv("JOBLENS_PREP_WORKSPACE_ID", "wrkspc_env")
+    assert PrepClient().workspace_id == "wrkspc_env"

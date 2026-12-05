@@ -31,6 +31,8 @@ class Settings(BaseSettings):
     # Interview prep (DR-035): the one paid AI feature. Off without ANTHROPIC_API_KEY (the rules pack is served).
     prep_enabled: bool = Field(default=True, validation_alias="JOBLENS_PREP_ENABLED")
     prep_model: str = Field(default="claude-haiku-5-5", validation_alias="JOBLENS_PREP_MODEL")
+    # Only for an organisation-level API key (one that belongs to no workspace): the workspace its calls run in.
+    prep_workspace_id: str | None = Field(default=None, validation_alias="JOBLENS_PREP_WORKSPACE_ID")
     prep_user_packs: int = Field(default=10, validation_alias="JOBLENS_PREP_USER_PACKS")
     prep_monthly_packs: int = Field(default=300, validation_alias="JOBLENS_PREP_MONTHLY_PACKS")
     source_linkedin_guest: bool = Field(default=True, validation_alias="SOURCE_LINKEDIN_GUEST")

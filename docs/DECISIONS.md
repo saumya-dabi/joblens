@@ -872,6 +872,8 @@ search with cited sources; the model is Claude Haiku 5.5 (`claude-haiku-5-5`).
   pack does not count), `JOBLENS_PREP_MONTHLY_PACKS` (300 site-wide per calendar month, UTC), kill switch
   `JOBLENS_PREP_ENABLED`, model `JOBLENS_PREP_MODEL`. Without `ANTHROPIC_API_KEY` the feature serves the rules
   pack. The owner also sets a monthly spend limit in the Anthropic Console.
+  `JOBLENS_PREP_WORKSPACE_ID` names the workspace when the key is an organisation-level key (2026-12-05: the
+  owner's key is one; the API rejects its calls without the `anthropic-workspace-id` header).
 - Personal data: signed-in users only. Sent to Anthropic: job title and description, company name, the user's fit
   report verdicts for the job, and the numbered resume lines only when the user leaves the box ticked and the
   profile's AI step is on. Stored: the questions and resume line ids (no resume text), token and search counts.

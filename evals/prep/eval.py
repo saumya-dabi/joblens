@@ -102,7 +102,7 @@ def run_brief(client: PrepClient, company: str) -> dict:
     b = client.company_brief(company, "Product Manager")
     secs = round(time.monotonic() - t, 1)
     if b is None:
-        return {"company": company, "ok": False, "seconds": secs}
+        return {"company": company, "ok": False, "seconds": secs, "stopped": client.last_stop}
     return {
         "company": company,
         "ok": bool(b.sections),
@@ -134,6 +134,8 @@ def report(res: dict) -> str:
         f" with sources: {sum(1 for b in briefs if b.get('sources'))}/{len(briefs)}",
         f"- web searches per brief: {[b.get('usage', {}).get('web_searches') for b in briefs]};"
         f" brief seconds: {[b['seconds'] for b in briefs]}",
+        f"- briefs that failed, and how the call ended: {[(b['company'], b.get('stopped')) for b in briefs if not b.get('ok')]}",
+        f"- input tokens per brief: {[b.get('usage', {}).get('input_tokens') for b in briefs]}",
         "",
         "## Company briefs",
     ]
