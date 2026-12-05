@@ -1,6 +1,6 @@
 {% if llm == "pending" %}
 <div class="banner banner-info" id="llm-banner"
-     hx-get="/p/{{ profile_id }}/status" hx-trigger="every 2s" hx-swap="outerHTML" role="status">
+     hx-get="/p/{{ profile_id }}/status" hx-trigger="every 2s" hx-swap="outerHTML" role="status"{% if bg_steps() %} data-tick="/api/profile/{{ profile_id }}/tick"{% endif %}>
   <span class="spinner" aria-hidden="true"></span>
   <p><strong>Refining your profile with the AI step.</strong> This usually takes 10 to 30 seconds. Your preferences are editable now; the profile fields unlock when it's done. You can also <a href="/p/{{ profile_id }}/feed">go straight to your jobs</a>.</p>
 </div>

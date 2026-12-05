@@ -17,6 +17,8 @@ job-alert feeds, and ranks them against an uploaded resume with explainable, evi
 - API: port 8710, health at `/healthz`. `redirect_slashes=False`, `Cache-Control: no-store` on dynamic responses,
   client IP from `X-Vercel-Forwarded-For` (DR-002 requirements from spike S4).
 - Long work runs in the background and the browser polls; no request may take longer than 120 s; no SSE.
+  On Vercel nothing runs between requests, so AI work runs one bounded step per tick request
+  (`JOBLENS_BACKGROUND=steps`, `joblens/jobsteps.py`, DR-034). New long work must follow that pattern.
 - Logging: JSON lines on stdout (`joblens/logging.py`).
 - Checks: `make check` (ruff check, ruff format --check, pytest) must pass before every commit.
 - Secrets come from the environment. Never commit them.

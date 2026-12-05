@@ -48,7 +48,7 @@ from collections import OrderedDict
 from typing import Annotated, Any
 
 from fastapi import APIRouter, Depends, HTTPException, Query, Request
-from fastapi.responses import JSONResponse
+from fastapi.responses import JSONResponse, Response
 
 from joblens import analytics
 from joblens import db as db_mod
@@ -384,6 +384,14 @@ def start_rerank(
             },
         )
 
+    # steps mode (DR-034) keeps the filters with the row: the tick that ranks rebuilds this ranking from them
+    params = {
+        "max_age_days": max_age_days,
+        "remote": bool(remote),
+        "seniority": seniority,
+        "source": source,
+        "min_fit": min_fit,
+    }
     try:
         if fallback_reason:
             started, st = rerank_jobs.start(
@@ -392,6 +400,7 @@ def start_rerank(
                 rank_fn=_rerank_fn(profile_id, row, sid, opts, min_fit),
                 client=llm,
                 fallback_reason=fallback_reason,
+                params=params,
             )
         else:
             started, st = rerank_jobs.start(
@@ -399,6 +408,7 @@ def start_rerank(
                 profile_id,
                 rank_fn=_rerank_fn(profile_id, row, sid, opts, min_fit),
                 client=llm,
+                params=params,
             )
     except rerank_jobs.Busy:
         requested("busy", None)
@@ -429,6 +439,45 @@ def start_rerank(
         "poll_after_ms": 2000,
     }
     return JSONResponse(body, status_code=202)
+
+
+@router.post("/feed/{profile_id}/rerank/tick")
+def tick_rerank(
+    profile_id: int, request: Request, llm: Annotated[LLMClient, Depends(get_llm_client)]
+) -> Response:
+    """Steps mode (DR-034): the feed posts this while its deep check is queued or running, and each tick that gets
+    the check's lease runs one bounded step. 200 = still running, tick again; 286 = nothing (more) to do."""
+    from joblens import jobsteps
+
+    sid, row = _owned_row(request, profile_id)
+    if not jobsteps.steps_mode():
+        return Response(status_code=286)
+    p = rerank_jobs.step_params(request.app.state.db, profile_id)
+    if p is None:
+        return Response(status_code=286)
+    if row["llm_status"] == "pending":
+        # the first check starts right after the upload: run the AI resume read first, so the check ranks the
+        # merged profile (the thread job waits for it instead). This tick's step is the read; the next one ranks.
+        profile_api.advance_llm_merge(_db_opener(request), profile_id, llm, profile_api._as_of())
+        rerank_jobs.mark_waited(request.app.state.db, profile_id)
+        return Response(status_code=200)
+    try:
+        opts = FeedOptions(
+            max_age_days=p.get("max_age_days"),
+            remote_only=bool(p.get("remote")),
+            seniority=_parse_seniority(p.get("seniority")),
+            source=p.get("source"),
+        )
+        min_fit = float(p.get("min_fit") or 0)
+    except (HTTPException, TypeError, ValueError):
+        opts, min_fit = FeedOptions(), 0.0
+    active = rerank_jobs.advance(
+        _db_opener(request),
+        profile_id,
+        rank_fn=_rerank_fn(profile_id, row, sid, opts, min_fit),
+        client=llm,
+    )
+    return Response(status_code=200 if active else 286)
 
 
 @router.get("/feed/{profile_id}/rerank")

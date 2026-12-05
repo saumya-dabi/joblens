@@ -1,7 +1,8 @@
 """JobLens on Vercel (DR-033): the real FastAPI app as one Python function.
 
 Public jobs come from the served catalog (Postgres `cjobs` + Turso `jvec`/`jdesc`, DR-032); people's data from the
-Turso user database (JOBLENS_DB_PATH=libsql://..., joblens.dbx). No background workers: collection runs on GitHub
+Turso user database (JOBLENS_DB_PATH=libsql://..., joblens.dbx). No background workers: fit reports and deep checks
+run one bounded step per tick request (JOBLENS_BACKGROUND=steps, joblens.jobsteps, DR-034), collection runs on GitHub
 Actions, email alerts are off, the ranking warm-up and the start-up migration pass are off (migrations run once at
 deploy). Built into a deploy folder by ../build.sh.
 """
@@ -18,6 +19,7 @@ os.environ.setdefault("JOBLENS_WARMUP", "0")
 os.environ.setdefault("JOBLENS_MIGRATE_ON_START", "0")
 os.environ.setdefault("JOBLENS_ALERTS_INBOX", "0")
 os.environ.setdefault("JOBLENS_LOG_JSON", "1")
+os.environ.setdefault("JOBLENS_BACKGROUND", "steps")  # DR-034: no thread outlives its request here
 
 BUNDLED_MODELS = Path(__file__).resolve().parent.parent / "models"
 TMP_MODELS = Path("/tmp/joblens-models")

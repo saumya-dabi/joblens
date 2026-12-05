@@ -260,6 +260,28 @@
     b.removeAttribute("aria-busy");
   });
 
+  /* steps mode (DR-034): on serverless hosting no work runs between requests, so an active fit report or deep check
+     carries data-tick and this loop posts to it. Each tick runs one bounded step on the server (up to about 70 s);
+     200 means "still running, tick again", anything else ends the loop. One loop per URL; a failed request ends its
+     loop and the panel's next 2 s poll swap starts a new one. */
+  var ticking = {};
+  function tickLoop(url) {
+    if (ticking[url] || !window.fetch) return;
+    ticking[url] = true;
+    (function next() {
+      window.fetch(url, { method: "POST", credentials: "same-origin" }).then(function (r) {
+        if (r.status === 200) { window.setTimeout(next, 600); return; }
+        delete ticking[url];
+      }, function () { delete ticking[url]; });
+    })();
+  }
+  function scanTicks() {
+    var els = document.querySelectorAll("[data-tick]");
+    for (var i = 0; i < els.length; i++) tickLoop(els[i].getAttribute("data-tick"));
+  }
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", scanTicks); else scanTicks();
+  document.addEventListener("htmx:afterSettle", scanTicks);
+
   /* the deep-check panel swaps itself (start, then every poll): keep keyboard focus inside it instead of on <body> */
   var deepHadFocus = false;
   document.addEventListener("htmx:beforeSwap", function (e) {

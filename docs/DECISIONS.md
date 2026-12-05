@@ -35,6 +35,7 @@ the spike evidence, or its margin is more than 10 points.
 | DR-024 | Direction "Cited": citation token, verdict by shape + word + colour, lens blue accent | FIXED (2026-10-31) | owner approved |
 | DR-026 | Activation: a cited score before any sign-in (upload lands on the feed, first deep check starts itself, Save asks to sign in) | FIXED (2026-11-05) | owner decision, activation PLAN R1-R7 |
 | DR-027 | Product analytics with PostHog (supersedes DR-008's "no third-party tracking" line) | FIXED (2026-11-05) | owner decision, PostHog spec |
+| DR-034 | AI work on serverless runs one leased step per tick request | FROZEN (2026-12-05) | production probes, tests/test_job_steps.py |
 
 > Audit note (run 3): run 2 marked every DR FROZEN without spike evidence and deleted the option analyses. They
 > were restored from commit 83773fe and re-scored below with the S1 to S5 evidence.
@@ -799,3 +800,48 @@ the landing stats (about 100 s) and the dense title channel (16-19 s per channel
   (5 users, 10 sessions, 5 identities, 4 profiles, 91 private jobs). Purge and scheduled collection are on
   (`USERDB_LIVE`, `COLLECT_ENABLED`). The first collection run on the new code took 8 minutes (1,049 upserted,
   1,064 removed, bits republished).
+
+## DR-034: AI work on serverless runs one leased step per tick request (2026-12-05)
+**Context.** After the move to Vercel (DR-033) every AI feature that worked "in the background" stopped finishing.
+The fit report, the feed's deep check and the AI resume read all handed their work to a thread or a Starlette
+background task after the response. A serverless function is frozen once its response is sent, and the next poll
+can land on another instance.
+
+**Evidence (joblens.club, 2026-12-05, fictional inputs).**
+- A fit report with the sample resume stayed `running` and was shown as `error (stale)` at 249 s; its polls were
+  answered by different instances.
+- An uploaded text resume stayed at `llm: pending` for the 150 s the probe waited.
+- The free Nemotron chain takes 16 to 40 s per call (resume parse 28 s, requirements 16 s, match 25 s, tailoring
+  40 s), so the old budgets (100 s + 50 s for a report, 90 s for a deep check) never fitted one 60 s function call.
+
+**Options.**
+- **A. Keep the threads and raise the function limit.** Does not help: the thread is frozen with the instance.
+- **B. A queue plus a worker (a cron job or a second service).** Works, but adds a paid or always-on part, which
+  DR-033 just removed.
+- **C. Step per tick (chosen).** The page already polls. While a row is active the page also posts a "tick"; each
+  tick that gets the row's lease runs one bounded step inside the request, and the result of every step is stored.
+
+**Decision.** C.
+- `joblens/jobsteps.py`: the lease is one conditional `UPDATE` (atomic on SQLite and Turso); `attempts` counts the
+  leases, so a row whose steps keep dying ends as an error and never hangs. `JOBLENS_BACKGROUND=steps` turns it on
+  (set in `deploy/vercel/app/api/index.py`); the thread path stays the default for a long-lived server and the
+  existing tests.
+- Steps: the resume read is one step; a fit report is the fit (requirements + match), then the tailoring; a deep
+  check is the ranking, then as many of the top N as fit in a step, with unfinished jobs checked again by the next
+  tick (finished model calls are cached).
+- Routes: `POST /api/profile/{id}/tick`, `POST /fit/{rid}/tick`, `POST /api/feed/{id}/rerank/tick`; 200 means
+  "still running, tick again", 286 means nothing more to do. Owner checks as on the status routes.
+- The page script (`app.js`) loops on the `data-tick` URL of an active panel, one loop per URL.
+- A model call is now cut to the caller's deadline, and a call cut that way does not put the model in cooldown.
+- Limits: step budget 65 s, per-call timeout 60 s (was 40 s), function `maxDuration` 120 s (was 60 s), lease 135 s.
+  Vercel's documented maximum on the Hobby plan with fluid compute is 300 s ("Configuring Maximum Duration for
+  Vercel Functions", vercel.com/docs, read 2026-12-05).
+- Migration 0022 adds the lease columns. It only adds columns, so the previous deployment keeps working on the
+  migrated database.
+
+**Costs.** Work only moves while a page of its owner is open (a closed page continues on the next visit). A browser
+without JavaScript gets no AI result in steps mode, as it got no polling before. The rate limiter and the model
+cooldowns are still per instance.
+
+**Measured (local server in steps mode, real Nemotron chain, 2026-12-05).** Resume read done in one tick (28 s).
+Fit report done in two ticks (41 s + 40 s) with AI tailoring.

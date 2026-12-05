@@ -38,7 +38,7 @@ from starlette.concurrency import run_in_threadpool
 from starlette.datastructures import UploadFile
 from starlette.formparsers import MultiPartException, MultiPartParser
 
-from joblens import analytics
+from joblens import analytics, jobsteps
 from joblens.analytics import identity
 from joblens.db import connect
 from joblens.llm import LLMClient
@@ -210,6 +210,70 @@ def run_llm_merge(
             conn.close()
 
 
+LLM_MERGE_TRIES = 2  # steps mode (DR-034): leases the AI resume read may take before it ends as failed
+
+
+def advance_llm_merge(
+    open_conn: Callable[[], tuple[sqlite3.Connection, bool]],
+    profile_id: int,
+    client: LLMClient,
+    as_of: tuple[int, int],
+) -> bool:
+    """One tick of the AI resume read in steps mode (DR-034): run it when the lease is free. True while the read is
+    still pending (the page keeps ticking), False once it is done, failed or the profile is gone."""
+    conn, close = open_conn()
+    try:
+        row = conn.execute(
+            "SELECT llm_status, llm_attempts, llm_lease_until, resume_text, profile_json FROM profiles"
+            " WHERE id = ?",
+            (profile_id,),
+        ).fetchone()
+        if row is None or row["llm_status"] != "pending":
+            return False
+        last_try = int(row["llm_attempts"] or 0) + 1 >= LLM_MERGE_TRIES
+        if int(row["llm_attempts"] or 0) >= LLM_MERGE_TRIES:
+            if jobsteps.lease_live(row["llm_lease_until"]):
+                return True  # its last step is still running
+            store.finish_llm_merge(conn, profile_id, None, None, {"error": "stale"})
+            return False
+        if not jobsteps.take_lease(conn, "profiles", profile_id):
+            return True  # another tick is running the read
+        t0 = time.monotonic()
+        outcome = "failed"
+        owner = analytics.lazy(lambda: identity.for_profile(conn, profile_id))  # never stops the merge
+        with analytics.bind(owner):
+            try:
+                text = row["resume_text"] or ""
+                rules_profile = Profile.model_validate_json(row["profile_json"])
+                llm_profile, meta = parse_with_llm(
+                    text, client, conn=conn, as_of=as_of, deadline_s=jobsteps.STEP_BUDGET_S
+                )
+                if llm_profile is None and not last_try and not client.all_cooling() and client.enabled:
+                    jobsteps.release(conn, "profiles", profile_id)
+                    return True  # cut off by the step's budget: the next tick tries once more
+                merged = merge(rules_profile, llm_profile, text) if llm_profile is not None else None
+                prefs = default_preferences(merged) if merged is not None else None
+                store.finish_llm_merge(conn, profile_id, merged, prefs, meta)
+                outcome = "hybrid" if merged is not None else "failed"
+                log.info(
+                    "profile llm merge",
+                    extra={"profile_id": profile_id, "ok": merged is not None, "model": meta.get("model")},
+                )
+            except Exception:
+                log.exception("profile llm merge failed", extra={"profile_id": profile_id})
+                with contextlib.suppress(Exception):  # best effort
+                    store.finish_llm_merge(conn, profile_id, None, None, {"error": "exception"})
+            analytics.track(
+                "resume_parsed", props={"outcome": outcome, "seconds": round(time.monotonic() - t0, 1)}
+            )
+        jobsteps.release(conn, "profiles", profile_id)
+        invalidate_feeds(profile_id)  # rankings cached for the rules-only profile are out of date now
+        return False
+    finally:
+        if close:
+            conn.close()
+
+
 def _set_cookie(response: Response, token: str) -> None:
     # Host-only (no Domain), Secure, HttpOnly, SameSite=Lax, Path=/ (DR-002 requirement 3); 24 h like the data.
     response.set_cookie(
@@ -306,7 +370,7 @@ async def upload_profile(
         resume_text=extracted.text,
         use_llm=use_llm,
     )
-    if llm_on:
+    if llm_on and not jobsteps.steps_mode():  # steps mode: the page's ticks run it (advance_llm_merge)
         background.add_task(
             run_llm_merge, _db_opener(request), profile_id, extracted.text, rules_profile, llm, as_of
         )
@@ -354,6 +418,21 @@ async def get_profile(profile_id: int, request: Request) -> dict[str, Any]:
     if row is None:
         raise HTTPException(404, "Profile not found.")
     return store.row_payload(row)
+
+
+@router.post("/profile/{profile_id}/tick")
+def tick_profile(
+    profile_id: int, request: Request, llm: Annotated[LLMClient, Depends(get_llm_client)]
+) -> Response:
+    """Steps mode (DR-034): the profile page posts this while the AI resume read is pending, and the tick that
+    gets the lease runs it. 200 = still pending, tick again; 286 = nothing (more) to do."""
+    sid = _session_or_401(request)
+    if store.get_profile_row(request.app.state.db, profile_id, sid) is None:
+        raise HTTPException(404, "Profile not found.")
+    if not jobsteps.steps_mode():
+        return Response(status_code=286)
+    pending = advance_llm_merge(_db_opener(request), profile_id, llm, _as_of())
+    return Response(status_code=200 if pending else 286)
 
 
 def invalidate_feeds(profile_id: int) -> None:

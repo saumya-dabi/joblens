@@ -665,6 +665,44 @@ def report_page(rid: str, request: Request):
     )
 
 
+@router.post("/fit/{rid}/tick")
+def report_tick(
+    rid: str, request: Request, llm: Annotated[LLMClient, Depends(profile_api.get_llm_client)]
+) -> Response:
+    """Steps mode (DR-034): the report page posts this while the report is queued or running, and each tick that
+    gets the report's lease runs one bounded step. 200 = still running, tick again; 286 = nothing (more) to do."""
+    from joblens import jobsteps
+
+    rep = _get_owned(request, rid)
+    if rep is None or not jobsteps.steps_mode():
+        return Response(status_code=286)
+    # a report that used up its leases reads as a stale error while its row is still active: advance() ends it
+    if rep["status"] not in fit_report.ACTIVE and rep.get("note") != "stale":
+        return Response(status_code=286)
+    conn, close = profile_api._db_opener(request)()
+    try:
+        years: float | None = None
+        if rep.get("resume_source") == "sample" or not rep.get("profile_id"):
+            years = _sample().profile.total_years
+        else:
+            row = conn.execute(
+                "SELECT profile_json FROM profiles WHERE id = ?", (rep["profile_id"],)
+            ).fetchone()
+            if row is not None:
+                years = Profile.model_validate(json.loads(row[0])).total_years
+        active = fit_report.advance(
+            conn,
+            rid,
+            client=llm,
+            resume_text=_resume_text_for(conn, rep) or "",
+            candidate_years=years,
+        )
+    finally:
+        if close:
+            conn.close()
+    return Response(status_code=200 if active else 286)
+
+
 @router.get("/fit/{rid}/status", response_class=HTMLResponse)
 def report_status(rid: str, request: Request) -> Response:
     if not is_htmx(request):

@@ -13,6 +13,10 @@ Lifecycle (no request waits for the LLM; the page polls, DR-013 pattern):
   tailoring), partial (AI fit, rule-based tailoring), fallback (no AI fit: 'llm unavailable') or error.
 - Each status poll is a cheap read. A queued/running row older than STALE_S with no worker in this process is
   reported as an error (its worker died with a restart) and can be run again.
+- On serverless hosting (JOBLENS_BACKGROUND=steps, DR-034) no thread outlives its request, so start() does nothing
+  and the page's tick requests call advance(): each tick that gets the row's lease runs one step (the fit, then the
+  tailoring), bounded by joblens.jobsteps.STEP_BUDGET_S. A row whose steps keep dying ends as an error after
+  MAX_ATTEMPTS leases.
 
 Storage: table fit_reports (migrations 0012, 0013). A guest report is owned by its session (the 24 h guest purge and
 delete-my-data remove it with the session; purge_old drops guest reports after KEEP_DAYS). A report made while
@@ -40,7 +44,7 @@ from concurrent.futures import wait as futures_wait
 from datetime import UTC, datetime, timedelta
 from typing import Any
 
-from joblens import analytics
+from joblens import analytics, jobsteps
 from joblens.catalog.local import ensure_job
 from joblens.match.jdfit.engine import CAP_MULTI_GAP, CAP_ONE_GAP, CREDIT, WEIGHT, analyse
 from joblens.match.jdfit.lines import ResumeLine, resume_lines, resume_sha256
@@ -60,6 +64,9 @@ KEEP_DAYS = 7
 MAX_JD_CHARS = 20_000
 ACTIVE = ("queued", "running")
 TS = "%Y-%m-%dT%H:%M:%SZ"
+# steps mode (DR-034): leases one report may take, and fit steps that may come back empty before the fallback
+MAX_ATTEMPTS = 5
+FIT_TRIES = 2
 
 OpenConn = Callable[[], tuple[sqlite3.Connection, bool]]
 
@@ -166,9 +173,19 @@ def get(conn: sqlite3.Connection, rid: str) -> dict[str, Any] | None:
             out[k[:-5]] = json.loads(out[k]) if out[k] else default
         except (TypeError, ValueError):
             out[k[:-5]] = default
-    if out["status"] in ACTIVE and not is_active(rid) and _age_s(out["created_at"]) >= STALE_S:
+    if out["status"] in ACTIVE and _is_stale(out):
         out["status"], out["note"] = "error", out["note"] or "stale"
     return out
+
+
+def _is_stale(row: dict[str, Any]) -> bool:
+    """An active row nobody will finish. Threads: its worker died with a restart. Steps: it used up its leases
+    (a report left alone is not stale: the next tick continues it)."""
+    if jobsteps.steps_mode():
+        return int(row.get("attempts") or 0) >= MAX_ATTEMPTS and not jobsteps.lease_live(
+            row.get("lease_until")
+        )
+    return not is_active(row["id"]) and _age_s(row["created_at"]) >= STALE_S
 
 
 def owns(conn: sqlite3.Connection, rep: dict[str, Any], session_id: str | None) -> bool:
@@ -208,7 +225,10 @@ def start(
     job_id: int | None = None,
     candidate_years: float | None = None,
 ) -> None:
-    """Queue the AI run for a 'queued' report row. Raises Busy when MAX_ACTIVE runs are pending here."""
+    """Queue the AI run for a 'queued' report row. Raises Busy when MAX_ACTIVE runs are pending here.
+    In steps mode the row stays queued and the page's ticks run it (advance)."""
+    if jobsteps.steps_mode():
+        return
     with _lock:
         if rid in _active:
             return
@@ -363,6 +383,169 @@ def _finish(
         "UPDATE fit_reports SET status = ?, note = ?, result_json = ?, llm_keys_json = ?, finished_at = ? WHERE id = ?",
         (status, note, json.dumps(result) if result else None, json.dumps(sorted(keys)), _now(), rid),
     )
+
+
+# ---------------------------------------------------------------------------------------------- steps (DR-034)
+
+
+def advance(
+    conn: sqlite3.Connection,
+    rid: str,
+    *,
+    client: Any,
+    resume_text: str,
+    candidate_years: float | None = None,
+) -> bool:
+    """One tick of a report in steps mode: run the next step when the lease is free. True while the report is
+    still queued or running (the page keeps ticking), False once it has an end state or is gone."""
+    row = conn.execute(
+        "SELECT status, attempts, lease_until, title, jd_text, job_id, partial_json, created_at"
+        " FROM fit_reports WHERE id = ?",
+        (rid,),
+    ).fetchone()
+    if row is None or row["status"] not in ACTIVE:
+        return False
+    partial = _partial(row["partial_json"])
+    if int(row["attempts"] or 0) >= MAX_ATTEMPTS:
+        if jobsteps.lease_live(row["lease_until"]):
+            return True  # its last step is still running
+        _end_steps(conn, rid, "error", "stale", None, set(partial.get("keys") or []))
+        _track_steps(conn, rid, row["created_at"], "error", None, None)
+        return False
+    if not jobsteps.take_lease(conn, "fit_reports", rid):
+        return True  # another tick is running a step
+    recorder = _KeyRecorder(conn)
+    keys = set(partial.get("keys") or [])
+    try:
+        out = _step(conn, rid, row, partial, recorder, keys, client, resume_text, candidate_years)
+    except Exception as exc:
+        log.exception("fit report step failed", extra={"report": rid})
+        out = ("error", type(exc).__name__, None, None)
+        try:
+            _end_steps(conn, rid, "error", type(exc).__name__, None, keys | recorder.keys)
+        except Exception:
+            log.exception("fit report: could not record the error", extra={"report": rid})
+    if out is None:
+        jobsteps.release(conn, "fit_reports", rid)
+        return True
+    status, _note, score, tailoring = out
+    _track_steps(conn, rid, row["created_at"], status, score, tailoring)
+    return False
+
+
+def _partial(raw: str | None) -> dict[str, Any]:
+    try:
+        out = json.loads(raw) if raw else {}
+    except (TypeError, ValueError):
+        out = {}
+    return out if isinstance(out, dict) else {}
+
+
+def _step(
+    conn: sqlite3.Connection,
+    rid: str,
+    row: Any,
+    partial: dict[str, Any],
+    recorder: _KeyRecorder,
+    keys: set[str],
+    client: Any,
+    resume_text: str,
+    candidate_years: float | None,
+) -> tuple[str, str | None, int | None, str | None] | None:
+    """Run the fit step, then (in a later tick unless the fit was quick) the tailoring step. None while the report
+    goes on, else its end (status, note, score, tailoring source), already written."""
+    t0 = time.monotonic()
+    title, jd_text, job_id = row["title"] or "", row["jd_text"] or "", row["job_id"]
+    conn.execute(
+        "UPDATE fit_reports SET status = 'running', started_at = COALESCE(started_at, ?) WHERE id = ?",
+        (_now(), rid),
+    )
+    lines = resume_lines(resume_text)
+    fit: dict[str, Any] | None = partial.get("fit")
+    if fit is None:
+        if not lines:
+            _end_steps(conn, rid, "fallback", "empty resume", None, keys)
+            return "fallback", "empty resume", None, None
+        rsha = resume_sha256(resume_text)
+        if job_id is not None and getattr(client, "enabled", True):
+            hit = load_cached(conn, rsha, [job_id], lines).get(job_id)
+            if hit is not None:
+                hit.cached = True
+                fit = hit.to_dict()
+        if fit is None:
+            a = analyse(
+                client,
+                title,
+                jd_text,
+                lines,
+                conn=recorder,
+                candidate_years=candidate_years,
+                deadline=t0 + jobsteps.STEP_BUDGET_S,
+            )
+            if a is not None:
+                fit = to_fit(a).to_dict()
+                if job_id is not None:
+                    store(conn, rsha, job_id, a)
+        keys |= recorder.keys
+        if fit is None:
+            tries = int(partial.get("fit_tries") or 0) + 1
+            cooling = getattr(client, "all_cooling", lambda: False)()
+            if tries >= FIT_TRIES or cooling or not getattr(client, "enabled", True):
+                _end_steps(conn, rid, "fallback", "llm unavailable", None, keys)
+                return "fallback", "llm unavailable", None, None
+            # the requirements are cached by now: the next tick usually only has the match call left
+            _save_partial(conn, rid, {"fit_tries": tries, "keys": sorted(keys)})
+            return None
+        _save_partial(conn, rid, {"fit": fit, "keys": sorted(keys)})
+        if time.monotonic() - t0 > jobsteps.CONTINUE_UNDER_S:
+            return None
+    t = tailor(
+        client,
+        title,
+        fit["requirements"],
+        lines,
+        conn=recorder,
+        jd_text=jd_text,
+        deadline_s=max(5.0, min(TAILOR_BUDGET_S, jobsteps.STEP_BUDGET_S - (time.monotonic() - t0))),
+    )
+    keys |= recorder.keys
+    status = "done" if t.source == "llm" else "partial"
+    _end_steps(conn, rid, status, t.note or None, {"fit": fit, "tailor": t.to_dict()}, keys)
+    log.info(
+        "fit report finished",
+        extra={"report": rid, "score": fit["score"], "tailor": t.source, "invented": t.raw_invented},
+    )
+    return status, t.note or None, int(fit["score"]), t.source
+
+
+def _save_partial(conn: sqlite3.Connection, rid: str, partial: dict[str, Any]) -> None:
+    conn.execute("UPDATE fit_reports SET partial_json = ? WHERE id = ?", (json.dumps(partial), rid))
+
+
+def _end_steps(
+    conn: sqlite3.Connection, rid: str, status: str, note: str | None, result: dict | None, keys: set[str]
+) -> None:
+    _finish(conn, rid, status, note, result, keys)
+    conn.execute("UPDATE fit_reports SET partial_json = NULL, lease_until = NULL WHERE id = ?", (rid,))
+
+
+def _track_steps(
+    conn: sqlite3.Connection,
+    rid: str,
+    created_at: str | None,
+    status: str,
+    score: int | None,
+    tailoring: str | None,
+) -> None:
+    owner, is_demo = _owner(conn, rid)
+    with analytics.bind(owner):
+        analytics.track(
+            "fit_report_completed",
+            props={
+                "status": status, "score": score, "tailoring": tailoring,
+                "seconds": round(min(_age_s(created_at), 3600.0), 1), "is_demo": is_demo,
+            },
+        )  # fmt: skip
 
 
 # ---------------------------------------------------------------------------------------------- view
