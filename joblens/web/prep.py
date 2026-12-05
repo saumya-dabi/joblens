@@ -2,6 +2,7 @@
 the questions an interviewer is likely to ask.
 
 Routes (server-rendered; the POST form works without JavaScript):
+  GET  /prep                  your packs, the jobs in your tracker you can prepare for, and how it works
   GET  /jobs/{job_id}/prep    start page (an existing AI pack opens straight away: reopening is free)
   POST /jobs/{job_id}/prep    make the pack, 303 -> /prep/{id}; moves the job to Applied in the tracker when it
                               was untracked or only saved
@@ -177,6 +178,44 @@ def _owned(request: Request, pid: str) -> dict[str, Any] | None:
     uid = _user_id(request)
     pack = store.get(_db(request), pid) if uid is not None else None
     return pack if pack is not None and pack["user_id"] == uid else None
+
+
+# ---------------------------------------------------------------------------------------------- index
+
+
+@router.get("/prep", response_class=HTMLResponse)
+def prep_index(request: Request):
+    """Where the feature lives in the nav: a guest sees what it is and a sign-in button; a signed-in user sees the
+    packs already made, the tracked jobs without one, and how many free packs are left."""
+    uid = _user_id(request)
+    if uid is None:
+        return render(request, "prep_index.html", page="prep", authed=False, signin_next="/prep")
+    conn = _db(request)
+    packs = store.list_for_user(conn, uid)
+    have = {int(p["job_id"]) for p in packs}
+    tracked: list[dict[str, Any]] = []
+    owner = _owner(request)
+    if owner is not None:
+        from joblens.tracker.store import list_saved
+
+        try:
+            tracked = [
+                r
+                for r in list_saved(conn, owner)
+                if r.get("status") in ("saved", *store.APPLYING) and int(r["job_id"]) not in have
+            ]
+        except sqlite3.Error:
+            log.exception("prep index: reading the tracker failed")
+    return render(
+        request,
+        "prep_index.html",
+        page="prep",
+        authed=True,
+        packs=packs,
+        tracked=tracked[:30],
+        limits=_limits(request, uid),
+        active=store.ACTIVE,
+    )
 
 
 # ---------------------------------------------------------------------------------------------- start

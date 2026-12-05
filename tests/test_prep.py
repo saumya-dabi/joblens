@@ -125,6 +125,31 @@ def test_guest_is_asked_to_sign_in(env):
     assert "Sign in to prepare" in client.get("/jobs/1/prep").text
 
 
+def test_prep_is_easy_to_find(signed):
+    """2026-12-05: the feature shipped with its only links behind a finished deep check or an Applied job, and its
+    owner could not find it. It is now in the nav, on every job page and on the landing page."""
+    client, _, _ = signed(FakePrep())
+    assert 'href="/prep"' in client.get("/tracker").text  # the nav, on any app page
+    job = client.get("/jobs/1").text
+    assert job.count('href="/jobs/1/prep"') == 1 and "Prepare for the interview" in job
+    index = client.get("/prep")
+    assert index.status_code == 200 and "10</strong> of 10 free packs left" in index.text
+    assert "Make your first pack" in index.text
+    pid = start(client)
+    assert tick_all(client, pid) >= 1
+    index = client.get("/prep").text
+    assert f'href="/prep/{pid}"' in index and "9</strong> of 10 free packs left" in index
+
+
+def test_prep_index_tells_a_guest_what_it_is(env):
+    make_client, _ = env
+    client, _, _ = make_client(FakeGemini())
+    r = client.get("/prep")
+    assert r.status_code == 200 and "Sign in to make a prep pack" in r.text
+    assert 'href="/signin?next=/prep"' in r.text
+    assert 'href="/prep"' in client.get("/").text  # the landing page names it
+
+
 def test_pack_is_written_in_two_ticks_and_counts_one_slot(signed):
     fake = FakePrep()
     client, uid, db = signed(fake)

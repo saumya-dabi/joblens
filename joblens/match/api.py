@@ -41,6 +41,7 @@ read-only connection; the vector index is a lazy per-process mmap singleton relo
 from __future__ import annotations
 
 import json
+import logging
 import sqlite3
 import threading
 import time
@@ -65,6 +66,7 @@ from joblens.userjobs.store import Owner, list_user_jobs
 from joblens.web import demo as web_demo
 
 router = APIRouter(prefix="/api", tags=["feed"])
+log = logging.getLogger("joblens.match")
 
 CACHE_TTL_S = 120.0
 YOUR_JOBS_MAX = 10
@@ -175,6 +177,10 @@ def ranked_pool(
         options=FeedOptions(seniority=pool_sen), timing=timing,
     )  # fmt: skip
     _cache_put(key, items, timing)
+    # one line per uncached ranking: which stage a slow first feed spent its time in (stage timings only)
+    log.info(
+        "feed ranked", extra={"timing": {k: v for k, v in timing.items() if isinstance(v, (int, float))}}
+    )
     return items, timing, False
 
 

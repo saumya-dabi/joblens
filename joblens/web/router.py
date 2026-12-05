@@ -502,8 +502,17 @@ EXTENSION_MANIFEST = HERE.parents[1] / "extension" / "manifest.json"
 
 
 def _extension_download() -> tuple[str, str]:
-    """(version, versioned /static URL of the zip) for the browser extension, read from extension/manifest.json."""
-    version = json.loads(EXTENSION_MANIFEST.read_text(encoding="utf-8"))["version"]
+    """(version, versioned /static URL of the zip) for the browser extension, read from extension/manifest.json.
+
+    A deploy that ships only the joblens package (Vercel, DR-033) has no extension/ folder: there the version comes
+    from the newest zip in static/extension/, so /connect never fails on a missing manifest."""
+    try:
+        version = str(json.loads(EXTENSION_MANIFEST.read_text(encoding="utf-8"))["version"])
+    except (OSError, ValueError, KeyError, TypeError):
+        zips = sorted((STATIC_DIR / "extension").glob("joblens-extension-*.zip"))
+        if not zips:
+            return "", ""
+        version = zips[-1].stem.removeprefix("joblens-extension-")
     return version, _static_url(f"extension/joblens-extension-{version}.zip")
 
 

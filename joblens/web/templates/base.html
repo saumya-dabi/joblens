@@ -46,10 +46,10 @@
     nav is How the score works, Check a JD, Privacy. The current page carries aria-current="page". -#}
 {%- macro nav_links(sheet=False) -%}
 {%- if page == "home" and not nav_profile_id -%}
-{%- set links = [("#how", "How the score works", none), ("/check", "Check a JD", none), ("/privacy", "Privacy", none)] -%}
+{%- set links = [("#how", "How the score works", none), ("/check", "Check a JD", none), ("/prep", "Interview prep", none), ("/privacy", "Privacy", none)] -%}
 {%- else -%}
 {%- set first = ("/p/" ~ nav_profile_id ~ "/feed", "Feed", "feed") if nav_profile_id else ("/start", "Upload resume", "start") -%}
-{%- set links = [first, ("/check", "Check a JD", "check"), ("/saved", "Saved", "saved"), ("/tracker", "Tracker", "tracker"), ("/connect", "Connect", "connect")] -%}
+{%- set links = [first, ("/check", "Check a JD", "check"), ("/saved", "Saved", "saved"), ("/tracker", "Tracker", "tracker"), ("/prep", "Interview prep", "prep"), ("/connect", "Connect", "connect")] -%}
 {%- endif -%}
 {%- for href, label, key in links -%}
 {%- set a -%}<a href="{{ href }}"{% if key and page == key %} aria-current="page"{% endif %}>{{ label }}</a>{%- endset -%}

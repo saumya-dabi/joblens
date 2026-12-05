@@ -32,6 +32,7 @@
       {% if job.apply_url %}<a class="btn btn-primary" href="{{ job.apply_url }}" rel="noopener nofollow" target="_blank" data-ux="apply_clicked" data-ux-job-id="{{ job.id }}" data-ux-from="pane" data-ux-fit-state="{{ 'checked' if fit and fit.requirements else ('estimate' if sc else 'none') }}" data-ux-score="{{ (fit.score if fit else sc.score)|round|int if (fit and fit.requirements) or sc else '' }}">Apply on the original site {{ icon("external") }}<span class="visually-hidden"> (opens in a new tab)</span></a>{% endif %}
       {% with job_id = job.id, status = saved_status, error = None, nxt = ("/p/" ~ profile_id ~ "/feed") if profile_id else page_url, title = job.title, variant = "text" %}{% include "partials/save_button.html" %}{% endwith %}
       <a class="btn btn-secondary pane-open" href="{{ page_url }}">Open the job page</a>
+      <a class="btn btn-quiet prep-link" href="/jobs/{{ job.id }}/prep" data-ux="prep_link_clicked" data-ux-from="pane">Prepare for the interview</a>
     </div>
   </header>
 
