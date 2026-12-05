@@ -36,4 +36,9 @@ CREATE INDEX IF NOT EXISTS cjobs_title_fts ON cjobs USING gin (to_tsvector('simp
 CREATE INDEX IF NOT EXISTS cjobs_fresh ON cjobs (fresh_at);
 CREATE INDEX IF NOT EXISTS cjobs_country ON cjobs (country_code);
 CREATE INDEX IF NOT EXISTS cjobs_sources ON cjobs USING gin (sources jsonb_path_ops);
+-- Covering index for the feed's hard filter over a pool of candidate ids (backend._pool_filter_sql, DR-036): the
+-- filter columns sit in the index, so the lookup never reads the table. Keyed on (id + 0) because the planner
+-- picks the primary key for a plain id lookup.
+CREATE INDEX IF NOT EXISTS cjobs_filter_x ON cjobs ((id + 0))
+  INCLUDE (id, fresh_at, country_code, workplace, employment_type, seniority, remote_regions);
 CREATE TABLE IF NOT EXISTS catalog_meta (key text PRIMARY KEY, value text NOT NULL, updated_at timestamptz NOT NULL DEFAULT now());

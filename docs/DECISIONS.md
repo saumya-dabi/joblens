@@ -919,7 +919,9 @@ no way to find interview prep. Nothing behind sign-in had been exercised on prod
 - **First feed (same day)**: the dense search ranks the bit index once per search and asks Postgres only about ids
   it has not asked about, widening by doubling. Ranking is now under 150 ms; what remains of a 17 s first feed for
   a new profile is cold row reads in the catalog Postgres (the same query drops from 1.9 s to 0.5 s once warm).
-  **Not fixed**: the real fix is to keep the filter columns in the in-memory index, so Postgres is asked only for
-  the rows shown.
+  Fix (same day): a covering index `cjobs_filter_x` on `(id + 0)` with the filter columns, and the pool filter
+  queries by that key, so Postgres answers from a 42 MB index and reads no table rows (6000 cold ids: 3.9 s by
+  primary key, 0.96 s from the index, same rows). Catalog database size 447 MB of the free tier's 500 MB: there
+  is room for this index and little else.
 
 **Verdict.** FROZEN.
