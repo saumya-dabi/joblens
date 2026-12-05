@@ -97,12 +97,15 @@ def parse_with_llm(
     *,
     conn: sqlite3.Connection | None = None,
     as_of: tuple[int, int] | None = None,
+    deadline_s: float | None = None,
 ) -> tuple[Profile | None, dict[str, Any]]:
-    """(profile, meta). profile is None when the LLM is disabled or every model failed; meta never holds text."""
+    """(profile, meta). profile is None when the LLM is disabled or every model failed; meta never holds text.
+    `deadline_s` bounds the whole chain (a serverless step, DR-034); None keeps the client's default."""
     if as_of is None:
         d = date.today()
         as_of = (d.year, d.month)
-    res = client.complete_json(build_prompt(text, as_of), conn=conn, kind="profile", validate=_valid)
+    limit = {} if deadline_s is None else {"deadline_s": deadline_s}
+    res = client.complete_json(build_prompt(text, as_of), conn=conn, kind="profile", validate=_valid, **limit)
     if res is None:
         return None, {"model": None, "prompt_version": PROMPT_VERSION}
     meta = {

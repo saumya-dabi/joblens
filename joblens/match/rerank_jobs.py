@@ -14,6 +14,12 @@ verdicts and line ids, never resume text) and are rehydrated with the evidence l
 resume text on read. The rerank_jobs row keeps per-job summaries (source, score, band, note) and the llm_cache keys
 the run wrote, so deleting the profile can delete those rows too (see profile.store._drop_profile_cache).
 A run that finishes after its profile was deleted purges what it wrote itself.
+
+Serverless hosting (JOBLENS_BACKGROUND=steps, DR-034): no thread outlives its request, so start() only writes the
+queued row (with the feed filters it was started with) and the page's tick requests call advance(). Each tick that
+gets the row's lease runs one step: first the ranking, then as many of the top N as fit in
+joblens.jobsteps.STEP_BUDGET_S. A job cut off by the step's budget is checked again by the next tick (its finished
+LLM calls are cached), until every job has a result, two steps in a row add no AI result, or MAX_ATTEMPTS leases.
 """
 
 from __future__ import annotations
@@ -30,7 +36,7 @@ from concurrent.futures import wait as futures_wait
 from datetime import UTC, datetime
 from typing import Any
 
-from joblens import analytics
+from joblens import analytics, jobsteps
 from joblens.analytics import identity
 from joblens.catalog.local import ensure_jobs
 from joblens.llm import LLMClient
@@ -55,6 +61,11 @@ ACTIVE = ("queued", "running")
 PROFILE_WAIT_S = 30.0
 PROFILE_POLL_S = 0.5
 TS = "%Y-%m-%dT%H:%M:%SZ"
+# steps mode (DR-034)
+MAX_ATTEMPTS = 8  # leases one check may take
+MAX_DRY_STEPS = 2  # steps in a row that add no AI result before the rest fall back
+RESTART_AFTER_S = 300.0  # an active check this old may be started again (its page was closed mid-run)
+RETRY_NOTES = ("time budget", "llm unavailable")
 
 OpenConn = Callable[[], tuple[sqlite3.Connection, bool]]
 RankFn = Callable[[sqlite3.Connection, Profile, Preferences, int | None], list[Any]]
@@ -138,10 +149,14 @@ def start(
     client: LLMClient | Any,
     top_n: int | None = None,
     fallback_reason: str | None = None,
+    params: dict[str, Any] | None = None,
 ) -> tuple[bool, dict[str, Any]]:
     """Queue a rerank for the profile unless one is already queued or running. Returns (started, status row).
-    Raises Busy when MAX_ACTIVE jobs are pending in this process. The caller has done the owner check."""
+    Raises Busy when MAX_ACTIVE jobs are pending in this process. The caller has done the owner check.
+    `params` are the feed filters of the request (steps mode keeps them for the rank step)."""
     n = top_n or top_n_setting()
+    if jobsteps.steps_mode():
+        return _start_steps(open_conn, profile_id, n, fallback_reason, params)
     with _lock:
         if profile_id in _active:
             started = False
@@ -398,6 +413,281 @@ def _cleanup_if_deleted(
     log.info("rerank job: profile deleted meanwhile; cleaned up", extra={"profile_id": profile_id})
 
 
+# ---------------------------------------------------------------------------------------------- steps (DR-034)
+
+
+def _start_steps(
+    open_conn: OpenConn,
+    profile_id: int,
+    top_n: int,
+    fallback_reason: str | None,
+    params: dict[str, Any] | None,
+) -> tuple[bool, dict[str, Any]]:
+    conn, close = open_conn()
+    try:
+        row = conn.execute(
+            "SELECT status, created_at, attempts FROM rerank_jobs WHERE profile_id = ?", (profile_id,)
+        ).fetchone()
+        if (
+            row is not None
+            and row["status"] in ACTIVE
+            and _age_s(row["created_at"]) < RESTART_AFTER_S
+            and int(row["attempts"] or 0) < MAX_ATTEMPTS
+        ):
+            return False, status_row(conn, profile_id) or {}
+        prof = conn.execute("SELECT resume_text_sha256 FROM profiles WHERE id = ?", (profile_id,)).fetchone()
+        if prof is None:
+            raise LookupError("profile gone")
+        kept = {**(params or {}), "fallback_reason": fallback_reason}
+        conn.execute(
+            "INSERT INTO rerank_jobs(profile_id, resume_text_sha256, status, top_n, created_at, params_json)"
+            " VALUES (?, ?, 'queued', ?, ?, ?) ON CONFLICT(profile_id) DO UPDATE SET"
+            " resume_text_sha256 = excluded.resume_text_sha256, status = 'queued', top_n = excluded.top_n,"
+            " job_ids_json = '[]', stage2_json = '{}', results_json = '{}', n_done = 0, n_total = 0,"
+            " error = NULL, created_at = excluded.created_at, started_at = NULL, finished_at = NULL,"
+            " params_json = excluded.params_json, attempts = 0, lease_until = NULL",
+            (profile_id, prof[0], top_n, _now(), json.dumps(kept)),
+        )
+        return True, status_row(conn, profile_id) or {}
+    finally:
+        if close:
+            conn.close()
+
+
+def step_params(conn: sqlite3.Connection, profile_id: int) -> dict[str, Any] | None:
+    """The filters an active check was started with (the tick route rebuilds its ranking from them), or None when
+    the profile has no queued or running check."""
+    row = conn.execute(
+        "SELECT status, params_json FROM rerank_jobs WHERE profile_id = ?", (profile_id,)
+    ).fetchone()
+    if row is None or row["status"] not in ACTIVE:
+        return None
+    return _json_dict(row["params_json"])
+
+
+def mark_waited(conn: sqlite3.Connection, profile_id: int) -> None:
+    """The check waited for the AI resume read: its rank step drops rankings cached for the pre-merge profile."""
+    row = conn.execute("SELECT params_json FROM rerank_jobs WHERE profile_id = ?", (profile_id,)).fetchone()
+    if row is None:
+        return
+    params = _json_dict(row[0])
+    if not params.get("waited"):
+        params["waited"] = True
+        conn.execute(
+            "UPDATE rerank_jobs SET params_json = ? WHERE profile_id = ?", (json.dumps(params), profile_id)
+        )
+
+
+def _json_dict(raw: str | None) -> dict[str, Any]:
+    try:
+        out = json.loads(raw) if raw else {}
+    except (TypeError, ValueError):
+        out = {}
+    return out if isinstance(out, dict) else {}
+
+
+def advance(open_conn: OpenConn, profile_id: int, *, rank_fn: RankFn, client: Any) -> bool:
+    """One tick of a deep check in steps mode: run the next step when the lease is free. True while the check is
+    still queued or running (the page keeps ticking), False once it has an end state or is gone."""
+    conn, close = open_conn()
+    try:
+        row = conn.execute("SELECT * FROM rerank_jobs WHERE profile_id = ?", (profile_id,)).fetchone()
+        if row is None or row["status"] not in ACTIVE:
+            return False
+        if int(row["attempts"] or 0) >= MAX_ATTEMPTS:
+            if jobsteps.lease_live(row["lease_until"]):
+                return True  # its last step is still running
+            _finish(conn, profile_id, "error", set(), "stale")
+            return False
+        params = _json_dict(row["params_json"])
+        if row["status"] == "queued" and _age_s(row["created_at"]) < PROFILE_WAIT_S:
+            read = conn.execute("SELECT llm_status FROM profiles WHERE id = ?", (profile_id,)).fetchone()
+            if read is not None and read[0] == "pending":
+                # the AI resume read is still merging: rank after it (as the thread job waits), see _run_job
+                if not params.get("waited"):
+                    params["waited"] = True
+                    conn.execute(
+                        "UPDATE rerank_jobs SET params_json = ? WHERE profile_id = ?",
+                        (json.dumps(params), profile_id),
+                    )
+                return True
+        if not jobsteps.take_lease(conn, "rerank_jobs", profile_id):
+            return True  # another tick is running a step
+        recorder = _KeyRecorder(conn)
+        text_sha: list[str | None] = [None]
+        try:
+            end = _step(conn, profile_id, dict(row), params, recorder, text_sha, rank_fn, client)
+        except Exception as exc:
+            log.exception("rerank step failed", extra={"profile_id": profile_id})
+            end = ("error", 0, 0)
+            try:
+                _finish(conn, profile_id, "error", recorder.keys, type(exc).__name__)
+            except Exception:
+                log.exception("rerank job: could not record the error", extra={"profile_id": profile_id})
+        finally:
+            _cleanup_if_deleted(conn, profile_id, text_sha[0], recorder.keys)
+        jobsteps.release(conn, "rerank_jobs", profile_id)
+        if end is None:
+            return True
+        _track_steps(open_conn, profile_id, row["created_at"], end)
+        return False
+    finally:
+        if close:
+            conn.close()
+
+
+def _step(
+    conn: sqlite3.Connection,
+    profile_id: int,
+    row: dict[str, Any],
+    params: dict[str, Any],
+    recorder: _KeyRecorder,
+    text_sha: list[str | None],
+    rank_fn: RankFn,
+    client: Any,
+) -> tuple[str, int, int] | None:
+    """The rank step (a queued row), then the Stage 3 step over the jobs without a result. None while the check
+    goes on, else its end (status, jobs, AI-scored jobs), already written."""
+    t0 = time.monotonic()
+    inp = store.get_rerank_inputs(conn, profile_id)
+    if inp is None:
+        return "error", 0, 0  # the profile is gone: _cleanup_if_deleted drops the row
+    text = inp["resume_text"] if inp["use_llm"] else None
+    text_sha[0] = resume_sha256(text) if text else None
+    profile = Profile.model_validate(json.loads(inp["profile_json"]))
+    ids = [int(j) for j in json.loads(row["job_ids_json"] or "[]")]
+    stage2 = {int(k): float(v) for k, v in json.loads(row["stage2_json"] or "{}").items()}
+    results: dict[int, dict[str, Any]] = {
+        int(k): v for k, v in json.loads(row["results_json"] or "{}").items()
+    }
+
+    def put(jid: int, fr: FitResult) -> None:
+        results[jid] = _summary(fr)
+        conn.execute(
+            "UPDATE rerank_jobs SET results_json = ?, n_done = ? WHERE profile_id = ?",
+            (json.dumps({str(k): v for k, v in results.items()}), len(results), profile_id),
+        )
+
+    def end() -> tuple[str, int, int]:
+        n_llm = sum(1 for v in results.values() if v["source"] == "llm")
+        status = "done" if n_llm == len(results) else ("fallback" if n_llm == 0 else "partial")
+        _finish(conn, profile_id, status, recorder.keys, None)
+        log.info(
+            "rerank job finished",
+            extra={"profile_id": profile_id, "status": status, "jobs": len(results), "llm": n_llm},
+        )
+        return status, len(results), n_llm
+
+    if row["status"] == "queued":
+        if params.get("waited"):
+            from joblens.match.api import invalidate_profile
+
+            invalidate_profile(profile_id)  # rank the merged profile, not a cached pre-merge ranking
+        prefs = Preferences.model_validate(json.loads(inp["preferences_json"] or "{}"))
+        conn.execute(
+            "UPDATE rerank_jobs SET status = 'running', started_at = ? WHERE profile_id = ?",
+            (_now(), profile_id),
+        )
+        ranked = rank_fn(conn, profile, prefs, inp["user_id"])[: int(row["top_n"])]
+        stage2 = {int(r.job_id): float(r.score) for r in ranked}
+        ids = list(stage2)
+        conn.execute(
+            "UPDATE rerank_jobs SET job_ids_json = ?, stage2_json = ?, n_total = ? WHERE profile_id = ?",
+            (json.dumps(ids), json.dumps(stage2), len(ids), profile_id),
+        )
+        reason = params.get("fallback_reason")
+        if not reason and text is None:
+            reason = "llm opted out" if not inp["use_llm"] else "no resume text"
+        if reason:
+            for jid in ids:
+                put(jid, fallback(stage2[jid], str(reason)))
+            return end()
+        if not ids:
+            return end()
+        if time.monotonic() - t0 > jobsteps.CONTINUE_UNDER_S:
+            return None  # the Stage 3 step gets a tick of its own
+    todo = [j for j in ids if j not in results]
+    if not todo or text is None:
+        for jid in todo:
+            put(jid, fallback(stage2.get(jid), "no resume text"))
+        return end()
+    ensure_jobs(conn, todo)  # catalog mode: descriptions and match_cache rows need local copies (DR-033)
+    marks = ",".join("?" * len(todo))
+    rows = {
+        int(r[0]): (r[0], r[1] or "", r[2] or "")
+        for r in conn.execute(f"SELECT id, title, description_text FROM jobs WHERE id IN ({marks})", todo)
+    }
+    for jid in todo:
+        if jid not in rows:
+            put(jid, fallback(stage2.get(jid), "job gone"))
+    held: dict[int, FitResult] = {}  # cut off by this step's budget: checked again by the next tick
+    new_llm = 0
+
+    def on_result(jid: int, fr: FitResult) -> None:
+        nonlocal new_llm
+        if fr.source != "llm" and fr.note in RETRY_NOTES:
+            held[jid] = fr
+            return
+        new_llm += fr.source == "llm"
+        put(jid, fr)
+
+    jobs = [rows[j] for j in todo if j in rows]
+    if jobs:
+        rerank(
+            recorder,  # type: ignore[arg-type]  # duck-typed connection that records llm_cache keys
+            text,
+            jobs,
+            stage2_scores=stage2,
+            top_n=len(jobs),
+            client=client,
+            candidate_years=profile.total_years,
+            on_result=on_result,
+            budget_s=max(5.0, jobsteps.STEP_BUDGET_S - (time.monotonic() - t0)),
+        )
+    _save_keys(conn, profile_id, recorder.keys)
+    if held:
+        dry = 0 if new_llm else int(params.get("dry") or 0) + 1
+        last_lease = int(row["attempts"] or 0) + 1 >= MAX_ATTEMPTS
+        cooling = getattr(client, "all_cooling", lambda: False)()
+        if dry < MAX_DRY_STEPS and not last_lease and not cooling:
+            params["dry"] = dry
+            conn.execute(
+                "UPDATE rerank_jobs SET params_json = ? WHERE profile_id = ?",
+                (json.dumps(params), profile_id),
+            )
+            return None
+        for jid, fr in held.items():
+            put(jid, fr)
+    return end()
+
+
+def _save_keys(conn: sqlite3.Connection, profile_id: int, keys: set[str]) -> None:
+    if not keys:
+        return
+    row = conn.execute("SELECT llm_keys_json FROM rerank_jobs WHERE profile_id = ?", (profile_id,)).fetchone()
+    if row is None:
+        return
+    conn.execute(
+        "UPDATE rerank_jobs SET llm_keys_json = ? WHERE profile_id = ?",
+        (json.dumps(sorted(set(json.loads(row[0] or "[]")) | keys)), profile_id),
+    )
+
+
+def _track_steps(
+    open_conn: OpenConn, profile_id: int, created_at: str | None, end: tuple[str, int, int]
+) -> None:
+    owner, is_demo = _owner(open_conn, profile_id)
+    status, jobs, ai_scored = end
+    with analytics.bind(owner):
+        analytics.track(
+            "deep_check_completed",
+            props={
+                "status": status, "jobs": jobs, "ai_scored": ai_scored,
+                "seconds": round(min(_age_s(created_at), 3600.0), 1), "is_demo": is_demo,
+            },
+        )  # fmt: skip
+
+
 # ---------------------------------------------------------------------------------------------- read
 
 
@@ -410,10 +700,19 @@ def status_row(conn: sqlite3.Connection, profile_id: int) -> dict[str, Any] | No
     if row is None:
         return None
     out = dict(row)
-    if out["status"] in ACTIVE and not is_active(profile_id) and _age_s(out["created_at"]) >= STALE_S:
+    if out["status"] in ACTIVE and _is_stale(conn, profile_id, out):
         out["status"] = "error"  # its worker died with a previous process; POST restarts it
         out["error"] = out["error"] or "stale"
     return out
+
+
+def _is_stale(conn: sqlite3.Connection, profile_id: int, row: dict[str, Any]) -> bool:
+    if not jobsteps.steps_mode():
+        return not is_active(profile_id) and _age_s(row["created_at"]) >= STALE_S
+    lease = conn.execute(
+        "SELECT attempts, lease_until FROM rerank_jobs WHERE profile_id = ?", (profile_id,)
+    ).fetchone()
+    return bool(lease) and int(lease[0] or 0) >= MAX_ATTEMPTS and not jobsteps.lease_live(lease[1])
 
 
 def fits_for(

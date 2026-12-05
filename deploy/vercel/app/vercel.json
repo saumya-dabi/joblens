@@ -3,7 +3,7 @@
   "regions": ["bom1"],
   "functions": {
     "api/index.py": {
-      "maxDuration": 60,
+      "maxDuration": 120,
       "memory": 2048,
       "includeFiles": "{joblens/**,models/**}"
     }

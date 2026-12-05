@@ -22,7 +22,7 @@
 <p class="tally"><span class="tally-80"><b>{{ s80 }}</b> strong {{ "fit" if s80 == 1 else "fits" }} (80+)</span>, <span class="tally-60"><b>{{ s60 }}</b> good (60-79)</span>, <span class="tally-tail"><span class="tally-low"><b>{{ slow }}</b> weak (&lt;60)</span>{% if scapped %} <span class="sep" aria-hidden="true">·</span> <span class="tally-capped"><b>{{ scapped }}</b> capped</span>{% endif %}</span></p>
 {%- endmacro -%}
 <section id="deep-check" class="deepbar deep deep-{{ st }} deep-row{% if limited %} deep-limit{% endif %}" aria-labelledby="deep-h"
-  {% if active and profile_id %}hx-get="/p/{{ profile_id }}/deep-check?ids={{ ids }}{% if fq %}&amp;{{ fq }}{% endif %}" hx-trigger="every 2s" hx-swap="outerHTML"{% endif %}>
+  {% if active and profile_id %}hx-get="/p/{{ profile_id }}/deep-check?ids={{ ids }}{% if fq %}&amp;{{ fq }}{% endif %}" hx-trigger="every 2s" hx-swap="outerHTML"{% if bg_steps() %} data-tick="/api/feed/{{ profile_id }}/rerank/tick"{% endif %}{% endif %}>
   <div class="deep-copy">
     {% if limited %}
       <div class="deep-limit-content" role="status">

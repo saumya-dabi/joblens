@@ -17,13 +17,20 @@ for w, h, mobile in ((1440, 900, False), (390, 844, True)):
         pane = False
         if not mobile:
             page.wait(
-                "location.pathname.startsWith('/jobs/') || !!document.querySelector('#job-pane .pane-open')", 45
+                "location.pathname.startsWith('/jobs/') || !!document.querySelector('#job-pane .pane-open')",
+                45,
             )
             if not page.eval("location.pathname.startsWith('/jobs/')"):
                 pane = True
                 page.click("#job-pane .pane-open")
         page.wait("location.pathname.startsWith('/jobs/') && document.readyState === 'complete'", 45)
-        print(w, "pane" if pane else "direct", page.eval("location.pathname + location.search"), "errors", page.errors())
+        print(
+            w,
+            "pane" if pane else "direct",
+            page.eval("location.pathname + location.search"),
+            "errors",
+            page.errors(),
+        )
     finally:
         page.close()
         br.close()

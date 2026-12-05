@@ -35,7 +35,8 @@ from tests.test_auth import db, fake, make_client, make_env  # noqa: F401 (fixtu
 from tests.test_multi_device import device_sign_in, feed_ok, make_report, upload, use
 
 SQLITE_ONLY = pytest.mark.skipif(
-    os.environ.get("JOBLENS_DB_DRIVER", "").lower() == "libsql", reason="SQLite file pragmas (WAL, busy_timeout)"
+    os.environ.get("JOBLENS_DB_DRIVER", "").lower() == "libsql",
+    reason="SQLite file pragmas (WAL, busy_timeout)",
 )
 
 # sign-in time in the store tests; the session expires 2026-10-31 09:00

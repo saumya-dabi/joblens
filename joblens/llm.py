@@ -68,7 +68,8 @@ GEMINI_PROVIDERS = ("gemini", "gemini2")
 # system message instead and the answer goes through parse_json_text (reasoning blocks stripped).
 JSON_MODE_PROVIDERS = ("openrouter", "omniroute", "groq")
 JSON_ONLY_SYSTEM = "Answer with exactly one JSON object and nothing else: no prose, no code fences."
-CALL_TIMEOUT_S = 40.0
+# 60 s since DR-034: the Nemotron chain answers a tailoring prompt in about 40 s (measured 2026-12-05).
+CALL_TIMEOUT_S = 60.0
 
 COOLDOWN_429_S = 60.0
 COOLDOWN_DAILY_S = 3600.0
@@ -265,15 +266,25 @@ class LLMClient:
         return httpx.Client(transport=self.transport, timeout=httpx.Timeout(self.timeout_s, connect=10.0))
 
     def _call(
-        self, client: httpx.Client, spec: ModelSpec, prompt: str, temperature: float
+        self,
+        client: httpx.Client,
+        spec: ModelSpec,
+        prompt: str,
+        temperature: float,
+        timeout_s: float | None = None,
     ) -> tuple[str, dict[str, int]]:
         """One provider call: (answer text, usage). usage has `http_status` and, when the provider reports them,
         `input_tokens` / `output_tokens` (Gemini `usageMetadata`, OpenAI-style `usage`)."""
         key = self.keys[spec.provider]
+        # a shorter read timeout for this call only, when the caller's deadline is nearer than the client's
+        extra: dict[str, Any] = (
+            {"timeout": httpx.Timeout(timeout_s, connect=min(10.0, timeout_s))} if timeout_s else {}
+        )
         if spec.provider in GEMINI_PROVIDERS:
             r = client.post(
                 f"{GEMINI_BASE}/models/{spec.model}:generateContent",
                 headers={"x-goog-api-key": key},
+                **extra,
                 json={
                     "contents": [{"role": "user", "parts": [{"text": prompt}]}],
                     "generationConfig": {"responseMimeType": "application/json", "temperature": temperature},
@@ -302,7 +313,7 @@ class LLMClient:
             payload["response_format"] = {"type": "json_object"}
         else:
             payload["messages"].insert(0, {"role": "system", "content": JSON_ONLY_SYSTEM})
-        r = client.post(f"{base}/chat/completions", headers=headers, json=payload)
+        r = client.post(f"{base}/chat/completions", headers=headers, json=payload, **extra)
         r.raise_for_status()
         body = r.json()
         text = body["choices"][0]["message"]["content"] or ""
@@ -377,10 +388,20 @@ class LLMClient:
                     _track_generation(trace_id, spec, kind, "cooling")
                     continue
                 t0 = time.perf_counter()
+                # The call may not outlive the caller's deadline (a serverless step has a hard time limit, DR-034).
+                left = max(1.0, deadline_s - (now - start))
+                cut_short = left < self.timeout_s
                 try:
-                    text, usage = self._call(client, spec, prompt, temperature)
+                    text, usage = self._call(
+                        client, spec, prompt, temperature, timeout_s=left if cut_short else None
+                    )
                 except (httpx.HTTPError, KeyError, IndexError, TypeError, ValueError) as exc:
                     secs, why = self._cooldown_for(exc)
+                    if cut_short and isinstance(exc, httpx.TimeoutException):
+                        secs, why = (
+                            0.0,
+                            "deadline reached",
+                        )  # our deadline, not the model's fault: no cooldown
                     if secs:
                         _cool(spec.name, secs, self.clock())
                     errors.append(f"{spec.name}: {why}")

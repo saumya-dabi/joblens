@@ -26,7 +26,7 @@ from fastapi.responses import FileResponse, HTMLResponse, PlainTextResponse, Red
 from fastapi.templating import Jinja2Templates
 from pydantic import ValidationError
 
-from joblens import analytics
+from joblens import analytics, jobsteps
 from joblens.analytics import identity
 from joblens.catalog.local import ensure_job
 from joblens.match import api as match_api
@@ -129,6 +129,9 @@ def pop_id(line_id: str, scope: str | None = None) -> str:
 
 
 templates.env.globals["pop_id"] = pop_id
+templates.env.globals["bg_steps"] = (
+    jobsteps.steps_mode
+)  # DR-034: active panels carry a tick URL in steps mode
 
 
 # ------------------------------------------------------------------------------------------------ helpers

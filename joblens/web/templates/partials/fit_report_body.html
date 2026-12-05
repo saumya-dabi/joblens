@@ -1,10 +1,10 @@
 {% from "_macros.html" import icon, verdict, token, meter, cbar %}
 {#- RA-8: links back to the job keep the profile this report read (?p=), when the session still owns it. -#}
 {%- set p_q = ("?p=" ~ profile_id) if profile_id is defined and profile_id else "" -%}
-<section id="fit-report" class="fit-report fit-st-{{ st }}"{% if active %} hx-get="/fit/{{ rep.id }}/status" hx-trigger="every 2s" hx-swap="outerHTML"{% endif %}>
+<section id="fit-report" class="fit-report fit-st-{{ st }}"{% if active %} hx-get="/fit/{{ rep.id }}/status" hx-trigger="every 2s" hx-swap="outerHTML"{% if bg_steps() %} data-tick="/fit/{{ rep.id }}/tick"{% endif %}{% endif %}>
 {% if active %}
   <div class="panel fit-progress" aria-busy="true">
-    <p class="fit-progress-msg" role="status">Reading the job against {{ resume_label }}: extracting the requirements, matching each one to a resume line, then rewriting your most relevant bullets. Usually under a minute; this page updates by itself.</p>
+    <p class="fit-progress-msg" role="status">Reading the job against {{ resume_label }}: extracting the requirements, matching each one to a resume line, then rewriting your most relevant bullets. Usually one to two minutes; this page updates by itself.</p>
     <div class="skel-map" aria-hidden="true">
       <div class="skel-col">{% for w in [92, 78, 86, 70, 81] %}<span class="skel skel-tile skel-w{{ w }}"></span>{% endfor %}</div>
       <div class="skel-col skel-col-lines">{% for w in [84, 72, 90] %}<span class="skel skel-line skel-w{{ w }}"></span>{% endfor %}</div>

@@ -96,7 +96,10 @@ def main() -> None:
             btn.click()
             for _ in range(90):
                 time.sleep(1)
-                if not page.query_selector("#deep-check [aria-busy=true]") and page.query_selector("form.deep-action, .deep-limit, .deep-done") is not None:
+                if (
+                    not page.query_selector("#deep-check [aria-busy=true]")
+                    and page.query_selector("form.deep-action, .deep-limit, .deep-done") is not None
+                ):
                     break
             time.sleep(1)
         page.goto(base + feed)
@@ -174,7 +177,10 @@ def main() -> None:
                 m = page.evaluate(METRICS)
                 m["bytes"] = out.stat().st_size
                 state["metrics"][f"{name}-{vp}"] = m
-                print(f"{name:14} {vp:5} h={m['height']:5} sw={m['scroll_width']}/{m['client_width']} small={len(m['small_targets'])} {m['bytes']//1024}KB", flush=True)
+                print(
+                    f"{name:14} {vp:5} h={m['height']:5} sw={m['scroll_width']}/{m['client_width']} small={len(m['small_targets'])} {m['bytes'] // 1024}KB",
+                    flush=True,
+                )
         page.set_viewport_size({"width": 1440, "height": 900})
         br.close()
     (HERE / f"{prefix}-state.json").write_text(json.dumps(state, indent=1))
