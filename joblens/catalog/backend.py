@@ -47,7 +47,7 @@ from joblens.profile.models import Preferences, Profile
 LOOKUP_CHUNK = 400
 COUNT_TTL_S = 300.0
 log = logging.getLogger("joblens.catalog")
-DENSE_POOL = 4000  # nearest ids ranked in memory before the Postgres filter (x5 once if too few survive)
+DENSE_POOL = 4000  # nearest ids ranked in memory before the Postgres filter (doubled while too few survive)
 DENSE_POOL_MAX = 100_000
 JOB_COLS = (
     "id, title, company_name, location_raw, city, region, country_code, workplace, employment_type, seniority,"
@@ -202,7 +202,7 @@ class CatalogBackend:
                         },
                     )  # fmt: skip
                     return out
-                m *= 5
+                m *= 2  # small steps: each id asked costs a cold row read in Postgres (2026-12-05)
         dist = "LEAST(" + ", ".join(["title_bits <~> %s::bit(384)"] * len(bits)) + ")"
         sql = f"SELECT id FROM cjobs WHERE {where} AND title_bits IS NOT NULL ORDER BY {dist}, id LIMIT %s"
         return self._ids(sql, [*params, *bits, k])

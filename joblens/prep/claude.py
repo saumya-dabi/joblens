@@ -27,7 +27,10 @@ BRIEF_MAX_TOKENS = 6000
 BRIEF_RESUME_UNDER_S = (
     40.0  # a paused search turn is resumed only this early in the step (the step is one request)
 )
-WEB_SEARCH_TOOL = {"type": "web_search_20260318", "name": "web_search", "max_uses": 3}
+# The basic search tool on purpose. The newer one (web_search_20260318) filters results with code before the model
+# reads them, and with Haiku it answered "Not found" on every line for a real company about half the time
+# (production and 5 probe calls, 2026-12-05); the basic tool gave a sourced brief 6 times out of 6, in 7 to 10 s.
+WEB_SEARCH_TOOL = {"type": "web_search_20250305", "name": "web_search", "max_uses": 3}
 BRIEF_HEADINGS = (
     "What they do",
     "Products and customers",

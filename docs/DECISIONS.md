@@ -912,5 +912,14 @@ no way to find interview prep. Nothing behind sign-in had been exercised on prod
   report, saved and tracker cards (Saved stage included) and the landing page. Before, the only links sat behind a
   finished deep check or an Applied job.
 - Logs: one `feed ranked` line with stage timings per uncached ranking, and the reason on a failed sign-in.
+- **Company brief (same day, after the first signed-in pack on production came back empty)**: the brief uses the
+  basic search tool `web_search_20250305`. With `web_search_20260318` Haiku answered "Not found" on every line for
+  a real company in about half the calls; the basic tool gave a sourced brief 6 of 6 times in 7 to 10 s. A brief
+  with no source pages or no supported line is retried once on the next tick and is never cached or shown.
+- **First feed (same day)**: the dense search ranks the bit index once per search and asks Postgres only about ids
+  it has not asked about, widening by doubling. Ranking is now under 150 ms; what remains of a 17 s first feed for
+  a new profile is cold row reads in the catalog Postgres (the same query drops from 1.9 s to 0.5 s once warm).
+  **Not fixed**: the real fix is to keep the filter columns in the in-memory index, so Postgres is asked only for
+  the rows shown.
 
 **Verdict.** FROZEN.
