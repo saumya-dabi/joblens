@@ -202,10 +202,15 @@ def pending_migrations(db_path: Path | str) -> tuple[int, list[int]]:
     schema_migrations table, no WAL checkpoint (read-only connection). `joblens migrate --dry-run` (the deploy's
     backup decision) uses it."""
     available = [num for num, _, _ in available_migrations()]
-    path = Path(db_path)
-    if not path.exists():
-        return 0, available
-    conn = connect_readonly(path)
+    if use_libsql(db_path):
+        # A remote database (DR-033) is not a file: Path(url).exists() is False, which used to report version 0
+        # with every migration pending. Only SELECTs run on this connection.
+        conn = _connect_libsql(db_path)
+    else:
+        path = Path(db_path)
+        if not path.exists():
+            return 0, available
+        conn = connect_readonly(path)
     try:
         has_table = conn.execute(
             "SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'schema_migrations'"
