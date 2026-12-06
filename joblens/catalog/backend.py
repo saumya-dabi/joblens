@@ -22,6 +22,7 @@ import os
 import threading
 import time
 from collections.abc import Iterable, Sequence
+from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime
 from typing import Any
 
@@ -324,16 +325,24 @@ def catalog_enabled() -> bool:
     return os.environ.get("JOBLENS_CATALOG", "").strip().lower() in {"1", "pg", "true", "on", "yes"}
 
 
-def get_backend() -> CatalogBackend:
-    """Process-wide backend from the environment (JOBLENS_CATALOG=pg plus the four store variables)."""
+def get_backend(preload_bits: bool = False) -> CatalogBackend:
+    """Process-wide backend from the environment (JOBLENS_CATALOG=pg plus the four store variables).
+
+    `preload_bits` (catalog/warm.py, before a feed) downloads the title index while Postgres connects, and returns
+    only when both are done: on a serverless host no thread may outlive the request that started it (DR-034)."""
     global _BACKEND
     with _BACKEND_LOCK:
         if _BACKEND is None:
             from joblens.catalog.pg import connect
 
-            # The title index download (seconds on a fresh process) starts first and overlaps the Postgres connect
-            # and whatever the caller does next (the feed embeds its query); _dense waits on the cache's lock.
             turso, bits = Turso(), BitsCache()
-            threading.Thread(target=bits.get, args=(turso,), name="joblens-bits", daemon=True).start()
-            _BACKEND = CatalogBackend(connect(), turso, bits)
-        return _BACKEND
+            if preload_bits:
+                with ThreadPoolExecutor(max_workers=1, thread_name_prefix="joblens-bits") as ex:
+                    ex.submit(bits.get, turso)  # joined when the block ends
+                    pg = connect()
+            else:
+                pg = connect()
+            _BACKEND = CatalogBackend(pg, turso, bits)
+    if preload_bits:
+        _BACKEND.bits_ready()
+    return _BACKEND
