@@ -261,6 +261,19 @@ def _resume_text(db: sqlite3.Connection, profile_id: int) -> str | None:
     return r[0] if r and r[1] else None
 
 
+WARM_WAIT_S = 25.0
+
+
+@router.get("/warm")
+def warm_instance() -> dict[str, Any]:
+    """Load this process's first-feed costs now (catalog/warm.py). The upload page calls it on load, so the
+    function is ready by the time a resume is read. Idempotent and cheap once warm; says nothing about anyone."""
+    from joblens.catalog import warm
+
+    t0 = time.perf_counter()
+    return {"warm": warm.wait(WARM_WAIT_S), "ms": round((time.perf_counter() - t0) * 1000, 1)}
+
+
 @router.get("/feed/{profile_id}")
 def get_feed(
     profile_id: int,

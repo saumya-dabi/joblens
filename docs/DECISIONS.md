@@ -924,4 +924,14 @@ no way to find interview prep. Nothing behind sign-in had been exercised on prod
   primary key, 0.96 s from the index, same rows). Catalog database size 447 MB of the free tier's 500 MB: there
   is room for this index and little else.
 
+  Second fix (2026-12-06): the index did not move the first feed (18.7 s on a fresh function, 7.1 s on a repeat).
+  Stage timings from `GET /api/feed/{id}` on the live site show why: a warm function ranks a new profile in 2.0 s,
+  and a fresh one pays three loads inside its first feed, one after another: the embedding model (1.9 s), the
+  Postgres connection (1.9 s with the first query) and the title index download from Turso (about 3 s in the
+  function, 10 s from a laptop). The cost belonged to the instance, not to the profile or the query. Now
+  `get_backend()` starts the index download before it connects to Postgres, `catalog/warm.py` runs the model load
+  beside both, the upload and the resume tick start it, and the upload page calls `GET /api/warm`, which waits
+  for the loads, so the function is ready before the feed is asked for. A feed that still arrives first waits for
+  the longest load, not the sum.
+
 **Verdict.** FROZEN.
