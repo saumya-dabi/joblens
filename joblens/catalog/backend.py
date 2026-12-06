@@ -178,6 +178,15 @@ class CatalogBackend:
         )
         return self._ids(sql, [tsq, *params, k])
 
+    def _keyword_fill(self, tsq: str, where: str, params: list[Any], have: list[int], k: int) -> list[int]:
+        """Up to k more ids matching a generic one-word title query, unranked: no ORDER BY, so Postgres stops at
+        the LIMIT instead of reading every matching row (Q.title_tsqueries)."""
+        sql = (
+            "SELECT id FROM cjobs, to_tsquery('simple', %s) q"
+            f" WHERE {where} AND to_tsvector('simple', title) @@ q AND id <> ALL(%s::bigint[]) LIMIT %s"
+        )
+        return self._ids(sql, [tsq, *params, _id_array(have), k])
+
     def _dense(
         self,
         bits: list[str],
@@ -254,7 +263,10 @@ class CatalogBackend:
         timing = timing if timing is not None else {}
         where, params = Q.filter_sql(prefs, now=now, options=options)
         t = time.perf_counter()
-        bm = self._keyword(Q.title_tsquery(profile, prefs), where, params, BM25_K)
+        specific, generic = Q.title_tsqueries(profile, prefs)
+        bm = self._keyword(specific, where, params, BM25_K)
+        if len(bm) < BM25_K and generic:
+            bm += self._keyword_fill(generic, where, params, bm, BM25_K - len(bm))
         if len(bm) < BM25_K and BM25_RELAX:
             seen = set(bm)
             extra = self._keyword(Q.relaxed_tsquery(profile, prefs), where, params, BM25_K)
@@ -267,13 +279,26 @@ class CatalogBackend:
             qv = np.asarray(title_q, dtype=np.float32).reshape(-1, DIM)
             bits = [sign_bits(r) for r in qv]
             qbits = [pack_vec(r) for r in qv]
-            dense_ids = self._dense(bits, where, params, DENSE_K, qbits=qbits, timing=timing)
             cities = sorted({c for c in user_places(profile, prefs)[0] if c})
-            if cities:
-                lwhere = f"{where} AND city_norm = ANY(%s) AND {Q.WP} <> 'remote'"
-                local_ids = self._dense(
-                    bits, lwhere, [*params, cities], LOCAL_K, qbits=qbits, cities=cities, timing=timing
-                )
+            bix = self._bits.get(self.turso)
+            ok = None
+            if bix is not None and len(bix) and bix.filt is not None:
+                ok = bix.filt.mask(prefs, now=now, options=options)
+            if ok is not None:
+                # Filter columns in memory (catalog/bits.py): the nearest allowed ids, no Postgres. Same order as
+                # the SQL (distance, then id); stage 2 re-checks every candidate row.
+                dense_ids = bix.nearest(qbits, DENSE_K, np.flatnonzero(ok))
+                if cities:
+                    rows = bix.city_rows(cities)
+                    local_ids = bix.nearest(qbits, LOCAL_K, rows[ok[rows] & ~bix.filt.remote()[rows]])
+                timing["dense_memory"] = 1
+            else:
+                dense_ids = self._dense(bits, where, params, DENSE_K, qbits=qbits, timing=timing)
+                if cities:
+                    lwhere = f"{where} AND city_norm = ANY(%s) AND {Q.WP} <> 'remote'"
+                    local_ids = self._dense(
+                        bits, lwhere, [*params, cities], LOCAL_K, qbits=qbits, cities=cities, timing=timing
+                    )
         timing["dense_ms"] = round((time.perf_counter() - t) * 1000, 1)
         cands = rrf_fuse(bm, dense_ids, local_ids=local_ids, body_ids=[])
         ids = [c.job_id for c in cands]

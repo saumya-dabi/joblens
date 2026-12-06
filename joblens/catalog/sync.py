@@ -105,6 +105,12 @@ def build_row(
     return row
 
 
+def filter_row(row: Mapping[str, Any]) -> tuple[Any, Any, Any, Any, Any, Any]:
+    """A cjobs row's hard-filter columns, in the order catalog/bits.py packs them (bits.FilterRow)."""
+    return (row["fresh_at"], row["country_code"], row["workplace"], row["employment_type"], row["seniority"],
+            row["remote_regions"])  # fmt: skip
+
+
 def _sources(conn: sqlite3.Connection, ids: list[int]) -> dict[int, list[dict[str, Any]]]:
     out: dict[int, list[dict[str, Any]]] = {}
     seen: set[tuple[int, str]] = set()
@@ -207,11 +213,11 @@ def sync(
     threads: int = TURSO_THREADS,
     progress: Callable[[str], None] | None = None,
     deadline: float | None = None,
-    collect: list[tuple[int, str, str]] | None = None,
+    collect: list[tuple[int, str, str, tuple]] | None = None,
 ) -> SyncReport:
     """`deadline` (time.monotonic()): stop between chunks once passed, leaving removals and last_sync for a later run;
-    what was written stays, and the next run's diff picks up the rest. `collect` receives (id, title_bits, city_norm)
-    of every visible job with a title vector, for the in-memory dense index (catalog/bits.py)."""
+    what was written stays, and the next run's diff picks up the rest. `collect` receives (id, title_bits, city_norm,
+    hard-filter columns) of every visible job with a title vector, for the in-memory dense index (catalog/bits.py)."""
     rep = SyncReport()
     t0 = time.perf_counter()
     say = progress or (lambda m: log.info(m))
@@ -228,7 +234,7 @@ def sync(
         if row["title_bits"] is None:
             rep.no_title_vec += 1
         elif collect is not None:
-            collect.append((jid, row["title_bits"], row["city_norm"]))
+            collect.append((jid, row["title_bits"], row["city_norm"], filter_row(row)))
         if old.get(jid) == row["content_hash"]:
             rep.unchanged += 1
             continue
@@ -325,7 +331,7 @@ def cmd_catalog_sync(args: Any) -> int:
     if args.migrate:
         store.migrate()
         turso.migrate()
-    collect: list[tuple[int, str, str]] = []
+    collect: list[tuple[int, str, str, tuple]] = []
     rep = sync(
         conn,
         load_index(),
@@ -343,14 +349,16 @@ def cmd_catalog_sync(args: Any) -> int:
         # the landing page's figures, from the collector's own database (index-backed there, ~30 ms each)
         st = stats_mod.compute_sqlite(conn) | {"open_jobs": rep.visible, "catalog_jobs": rep.visible}
         store.set_meta("stats", json.dumps(st))
-        if rep.upserted or rep.deleted or bits_mod.current_gen(turso) is None:
+        if rep.upserted or rep.deleted or not bits_mod.has_filters(turso):
             ids = [c[0] for c in collect]
             packed = (
                 np.stack([bits_mod.pack_str(c[1]) for c in collect])
                 if collect
                 else np.zeros((0, 48), np.uint8)
             )
-            out["bits"] = bits_mod.publish(turso, ids, packed, [c[2] or None for c in collect])
+            out["bits"] = bits_mod.publish(
+                turso, ids, packed, [c[2] or None for c in collect], [c[3] for c in collect]
+            )
     if not args.dry_run:
         out["pg_bytes"] = store.size_bytes()
     print(json.dumps(out))

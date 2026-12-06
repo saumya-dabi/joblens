@@ -937,4 +937,19 @@ no way to find interview prep. Nothing behind sign-in had been exercised on prod
   `GET /api/warm` on load, so the function is usually ready before the resume is read. Nothing is started that
   the request does not wait for.
 
+  Third fix (2026-12-06): with the start-up cost gone (a brand-new function's first feed 4.0 s for a resume
+  whose pages Postgres had cached), a resume with other titles still took 7 to 21 s on a warm function. The
+  time is Postgres reading pages it has not cached, at a few milliseconds each on the free tier, and each new
+  resume asks for different pages, so repeated tests with one resume hid it. Two queries carried it. (1) The
+  pool filter: 2.4 to 9.5 s per feed even from the covering index. The filter columns now travel with the title
+  index (`jfilt` in Turso, `bits.FiltIndex`), the mask is computed in memory and the dense channel asks Postgres
+  nothing; on 20,000 live rows and nine preference sets it selects exactly the rows the SQL does, and stage 2
+  still re-checks every candidate. Salary floor, dealbreakers and the source filter keep the Postgres path. An
+  index published before this change has no `jfilt` and keeps it too; `catalog-sync` republishes once.
+  (2) The keyword query: a target title that reduces to one word ("Graduate Engineer Trainee" to engineer)
+  matched 56,000 titles and ranking read all of them (10 to 15 s). One-word titles now only top the list up,
+  unranked, with a LIMIT (`Q.title_tsqueries`): 10.6 s to 2.1 s on the same resume, same 223 ranked ids first.
+  Where few jobs pass the filters the top-up still scans every match (a nurse in India: 3 s cold); that case
+  is unchanged, not improved.
+
 **Verdict.** FROZEN.
