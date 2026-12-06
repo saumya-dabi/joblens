@@ -22,6 +22,7 @@ import os
 import threading
 import time
 from collections.abc import Iterable, Sequence
+from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime
 from typing import Any
 
@@ -186,10 +187,15 @@ class CatalogBackend:
         *,
         qbits: list[np.ndarray] | None = None,
         cities: list[str] | None = None,
+        timing: dict[str, Any] | None = None,
     ) -> list[int]:
         if not bits:
             return []
+        tag = "local" if cities is not None else "dense"
+        t_bits = time.perf_counter()
         bix = self._bits.get(self.turso) if qbits is not None else None
+        if timing is not None:  # where a slow dense stage went: index load, ranking, or the Postgres filter
+            timing[f"{tag}_bits_ms"] = round((time.perf_counter() - t_bits) * 1000, 1)
         if bix is not None and len(bix):
             # In memory (catalog/bits.py): the nearest ids by Hamming distance, then the hard filters in Postgres by
             # primary key. Same order as the SQL below; a filter that keeps fewer than k widens the pool.
@@ -214,6 +220,11 @@ class CatalogBackend:
                 asked = max(asked, min(m, len(order)))
                 out = [j for j in order[:m] if j in ok][:k]
                 if len(out) >= k or m >= pool or m >= DENSE_POOL_MAX:
+                    if timing is not None:
+                        total = round((time.perf_counter() - t0) * 1000, 1)
+                        timing[f"{tag}_rank_ms"] = rank_ms
+                        timing[f"{tag}_filter_ms"] = round(total - rank_ms, 1)
+                        timing[f"{tag}_rounds"] = rounds
                     log.info(
                         "dense search",
                         extra={
@@ -256,11 +267,13 @@ class CatalogBackend:
             qv = np.asarray(title_q, dtype=np.float32).reshape(-1, DIM)
             bits = [sign_bits(r) for r in qv]
             qbits = [pack_vec(r) for r in qv]
-            dense_ids = self._dense(bits, where, params, DENSE_K, qbits=qbits)
+            dense_ids = self._dense(bits, where, params, DENSE_K, qbits=qbits, timing=timing)
             cities = sorted({c for c in user_places(profile, prefs)[0] if c})
             if cities:
                 lwhere = f"{where} AND city_norm = ANY(%s) AND {Q.WP} <> 'remote'"
-                local_ids = self._dense(bits, lwhere, [*params, cities], LOCAL_K, qbits=qbits, cities=cities)
+                local_ids = self._dense(
+                    bits, lwhere, [*params, cities], LOCAL_K, qbits=qbits, cities=cities, timing=timing
+                )
         timing["dense_ms"] = round((time.perf_counter() - t) * 1000, 1)
         cands = rrf_fuse(bm, dense_ids, local_ids=local_ids, body_ids=[])
         ids = [c.job_id for c in cands]
@@ -324,16 +337,24 @@ def catalog_enabled() -> bool:
     return os.environ.get("JOBLENS_CATALOG", "").strip().lower() in {"1", "pg", "true", "on", "yes"}
 
 
-def get_backend() -> CatalogBackend:
-    """Process-wide backend from the environment (JOBLENS_CATALOG=pg plus the four store variables)."""
+def get_backend(preload_bits: bool = False) -> CatalogBackend:
+    """Process-wide backend from the environment (JOBLENS_CATALOG=pg plus the four store variables).
+
+    `preload_bits` (catalog/warm.py, before a feed) downloads the title index while Postgres connects, and returns
+    only when both are done: on a serverless host no thread may outlive the request that started it (DR-034)."""
     global _BACKEND
     with _BACKEND_LOCK:
         if _BACKEND is None:
             from joblens.catalog.pg import connect
 
-            # The title index download (seconds on a fresh process) starts first and overlaps the Postgres connect
-            # and whatever the caller does next (the feed embeds its query); _dense waits on the cache's lock.
             turso, bits = Turso(), BitsCache()
-            threading.Thread(target=bits.get, args=(turso,), name="joblens-bits", daemon=True).start()
-            _BACKEND = CatalogBackend(connect(), turso, bits)
-        return _BACKEND
+            if preload_bits:
+                with ThreadPoolExecutor(max_workers=1, thread_name_prefix="joblens-bits") as ex:
+                    ex.submit(bits.get, turso)  # joined when the block ends
+                    pg = connect()
+            else:
+                pg = connect()
+            _BACKEND = CatalogBackend(pg, turso, bits)
+    if preload_bits:
+        _BACKEND.bits_ready()
+    return _BACKEND

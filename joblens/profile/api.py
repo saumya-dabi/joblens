@@ -40,7 +40,6 @@ from starlette.formparsers import MultiPartException, MultiPartParser
 
 from joblens import analytics, jobsteps
 from joblens.analytics import identity
-from joblens.catalog import warm as catalog_warm
 from joblens.db import connect
 from joblens.llm import LLMClient
 from joblens.profile import store
@@ -304,7 +303,6 @@ async def upload_profile(
     settings = request.app.state.settings
     conn: sqlite3.Connection = request.app.state.db
     max_bytes = int(settings.max_upload_mb) * 1024 * 1024
-    catalog_warm.start()  # the feed comes next: load its first-request costs while the resume is read
     try:
         data, fields = await _read_upload(request, max_bytes)
     except HTTPException as exc:
@@ -433,7 +431,6 @@ def tick_profile(
         raise HTTPException(404, "Profile not found.")
     if not jobsteps.steps_mode():
         return Response(status_code=286)
-    catalog_warm.start()  # this instance may not be the one that took the upload
     pending = advance_llm_merge(_db_opener(request), profile_id, llm, _as_of())
     return Response(status_code=200 if pending else 286)
 

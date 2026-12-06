@@ -58,25 +58,47 @@ def test_a_failed_load_does_not_block_the_feed(monkeypatch):
     assert seen == ["embedder"]
 
 
-def test_the_index_download_starts_before_the_postgres_connect(monkeypatch):
+def test_before_a_feed_the_index_downloads_while_postgres_connects(monkeypatch):
     order: list[str] = []
     started = threading.Event()
 
     class Bits:
+        loaded = False
+
         def get(self, turso):
-            order.append("bits")
-            started.set()
-            return None
+            if not self.loaded:
+                order.append("bits")
+                started.set()
+                self.loaded = True
+            return object()
 
     def connect():
-        assert started.wait(5)  # the download thread is already running when Postgres connects
+        assert started.wait(5)  # the download is already running when Postgres connects
         order.append("pg")
         return object()
 
     monkeypatch.setattr(backend, "BitsCache", Bits)
     monkeypatch.setattr(backend, "Turso", lambda: object())
     monkeypatch.setattr("joblens.catalog.pg.connect", connect)
-    be = backend.get_backend()
-    assert order == ["bits", "pg"]
+    be = backend.get_backend(preload_bits=True)
+    assert order == ["bits", "pg"]  # and both are done: nothing outlives the caller
     assert backend.get_backend() is be
-    assert be.bits_ready() is False
+
+
+def test_a_page_that_needs_no_index_does_not_download_it(monkeypatch):
+    class Bits:
+        def get(self, turso):
+            raise AssertionError("the job page and /healthz must not pay for the index")
+
+    monkeypatch.setattr(backend, "BitsCache", Bits)
+    monkeypatch.setattr(backend, "Turso", lambda: object())
+    monkeypatch.setattr("joblens.catalog.pg.connect", lambda: object())
+    assert backend.get_backend() is backend.get_backend()
+
+
+def test_the_upload_starts_nothing_in_the_background():
+    import inspect
+
+    from joblens.profile import api
+
+    assert "warm" not in inspect.getsource(api)  # DR-034: a thread left running is frozen with its locks

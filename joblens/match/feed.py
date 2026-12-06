@@ -71,6 +71,7 @@ from joblens.profile.models import Preferences, Profile
 
 MAX_PER_COMPANY = 2
 DIVERSITY_WINDOW = 10
+WARM_WAIT_S = 60.0  # a fresh serverless process loading its model, Postgres connection and title index
 # The Source filter's "Your jobs" option: every job the user brought in (Gmail alert, extension, pasted link). Not a
 # real `sources` id, so it never collides with a board (owner decision 2026-11-06, one ranked list).
 YOURS_SOURCE = "yours"
@@ -341,6 +342,12 @@ def rank_all(
         from joblens.catalog.backend import catalog_enabled, get_backend
 
         if catalog_enabled():
+            from joblens.catalog import warm
+
+            # a fresh process: the model, the Postgres connection and the title index load side by side, and this
+            # request waits for them (catalog/warm.py); a no-op once warm
+            warm.wait(WARM_WAIT_S)
+            timing["warm_ms"] = round((time.perf_counter() - t0) * 1000, 1)
             catalog = get_backend()
     if catalog is not None:
         index = catalog.request_index()

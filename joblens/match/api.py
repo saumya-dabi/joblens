@@ -271,7 +271,8 @@ def warm_instance() -> dict[str, Any]:
     from joblens.catalog import warm
 
     t0 = time.perf_counter()
-    return {"warm": warm.wait(WARM_WAIT_S), "ms": round((time.perf_counter() - t0) * 1000, 1)}
+    ok = warm.wait(WARM_WAIT_S)
+    return {"warm": ok, "ms": round((time.perf_counter() - t0) * 1000, 1), "stages": dict(warm.STAGES)}
 
 
 @router.get("/feed/{profile_id}")
