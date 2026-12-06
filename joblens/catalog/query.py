@@ -125,6 +125,43 @@ def title_tsquery(
     return f"{titles} | (({titles}) & ({' | '.join(skills)}))"
 
 
+def title_tsqueries(
+    profile: Profile, prefs: Preferences, *, max_titles: int = 5, max_skills: int = 12
+) -> tuple[str | None, str | None]:
+    """title_tsquery in two parts: (specific, generic), whose OR is the same query.
+
+    A target title that comes down to one word ("Graduate Engineer Trainee" -> engineer) matches tens of
+    thousands of titles, and ranking them reads every matching row from the table: 10 to 15 s cold on the free
+    tier (DR-036). `specific` holds the titles of two or more words and every title-with-a-skill match; it is
+    ranked. `generic` holds the one-word titles; the backend only tops the list up from it, unranked, with a
+    LIMIT, which stops after a few hundred rows. One-word matches all share the lowest rank, so the ranked order
+    of the rest is unchanged."""
+    multi: list[str] = []
+    single: list[str] = []
+    seen: set[str] = set()
+    for t in _target_titles(profile, prefs)[:max_titles]:
+        toks = [x for w in title_words(t) for x in _TOK.findall(w) if len(x) > 1][:6]
+        key = " ".join(toks).lower()
+        if not toks or key in seen:
+            continue
+        seen.add(key)
+        (multi if len(toks) > 1 else single).append(_all(toks))
+    skills: list[str] = []
+    for s in profile.skills[:max_skills]:
+        toks = _TOK.findall(s.lower())
+        if not toks or (len(toks) == 1 and len(toks[0]) < 2):
+            continue
+        p = _phrase(toks)
+        if p not in skills:
+            skills.append(p)
+    if not multi and not single:
+        return (" | ".join(skills) if skills else None), None
+    parts = list(multi)
+    if skills:
+        parts.append(f"(({' | '.join(multi + single)}) & ({' | '.join(skills)}))")
+    return (" | ".join(parts) or None), (" | ".join(single) or None)
+
+
 def relaxed_tsquery(profile: Profile, prefs: Preferences, *, max_titles: int = 5) -> str | None:
     words: list[str] = []
     for t in _target_titles(profile, prefs)[:max_titles]:
