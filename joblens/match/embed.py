@@ -167,13 +167,16 @@ class FastEmbedder:
 
 
 _QUERY_EMBEDDER: Embedder | None = None
+_QUERY_LOCK = threading.Lock()
 
 
 def get_query_embedder() -> Embedder:
     """Process-wide embedder for resumes/queries (online, ~30 ms per text)."""
     global _QUERY_EMBEDDER
     if _QUERY_EMBEDDER is None:
-        _QUERY_EMBEDDER = FastEmbedder(threads=2, batch_size=8)
+        with _QUERY_LOCK:  # the warm-up and a first feed may ask at the same moment: one model, not two
+            if _QUERY_EMBEDDER is None:
+                _QUERY_EMBEDDER = FastEmbedder(threads=2, batch_size=8)
     return _QUERY_EMBEDDER
 
 

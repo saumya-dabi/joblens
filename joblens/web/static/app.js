@@ -96,6 +96,8 @@
     var form = document.getElementById("upload-form");
     if (!form || form.getAttribute("data-enhanced")) return;
     form.setAttribute("data-enhanced", "1");
+    /* The feed is next: ask the server to load what a first feed needs while the file is picked and read. */
+    try { if (window.fetch) window.fetch("/api/warm", { credentials: "omit" }).catch(function () {}); } catch (e) {}
     var input = document.getElementById("resume-file");
     var dz = document.getElementById("dropzone");
     var nameEl = document.getElementById("file-name");

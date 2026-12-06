@@ -133,12 +133,16 @@ class TursoVectors:
 
 
 class CatalogBackend:
-    def __init__(self, pg: Any, turso: Turso) -> None:
+    def __init__(self, pg: Any, turso: Turso, bits: BitsCache | None = None) -> None:
         self.pg = pg
         self.turso = turso
         self._lock = threading.Lock()
         self._count: tuple[float, int] = (0.0, 0)
-        self._bits = BitsCache()
+        self._bits = bits if bits is not None else BitsCache()
+
+    def bits_ready(self) -> bool:
+        """Load the in-memory title index if this process has not yet (catalog/warm.py)."""
+        return self._bits.get(self.turso) is not None
 
     # -- sizes ----------------------------------------------------------------------------------------------------
     def n_jobs(self) -> int:
@@ -327,5 +331,9 @@ def get_backend() -> CatalogBackend:
         if _BACKEND is None:
             from joblens.catalog.pg import connect
 
-            _BACKEND = CatalogBackend(connect(), Turso())
+            # The title index download (seconds on a fresh process) starts first and overlaps the Postgres connect
+            # and whatever the caller does next (the feed embeds its query); _dense waits on the cache's lock.
+            turso, bits = Turso(), BitsCache()
+            threading.Thread(target=bits.get, args=(turso,), name="joblens-bits", daemon=True).start()
+            _BACKEND = CatalogBackend(connect(), turso, bits)
         return _BACKEND
