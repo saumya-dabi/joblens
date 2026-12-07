@@ -1411,7 +1411,52 @@
   })();
   /* ===== end analytics beacon ===== */
 
-  function init(root) { enhanceChips(root); openWideDetails(root); showCopyButtons(root); enhanceSourceTabs(root); }
+  /* ===== interview prep pack (DR-035 addendum): hide or show every hint, print, and the save line ===== */
+  var HINTS_KEY = "jl_prep_hints";
+  var each = function (sel, fn) { Array.prototype.forEach.call(document.querySelectorAll(sel), fn); };
+  function prepHints(off) {
+    each("details.prep-hints", function (d) { d.open = !off; });
+    each("[data-prep-hints]", function (b) {
+      b.setAttribute("data-off", off ? "1" : "0");
+      b.textContent = off ? "Show hints" : "Hide hints";
+    });
+  }
+  function enhancePrep() {
+    if (!document.querySelector("[data-prep-tools]")) return;
+    each("[data-prep-tools]", function (t) { t.hidden = false; });
+    var off = false;
+    try { off = window.localStorage.getItem(HINTS_KEY) === "off"; } catch (e) { /* private mode: hints stay open */ }
+    if (off) prepHints(true);
+  }
+  document.addEventListener("click", function (e) {
+    var b = e.target && e.target.closest ? e.target.closest("[data-prep-hints], [data-prep-print]") : null;
+    if (!b) return;
+    if (b.hasAttribute("data-prep-print")) { window.print(); return; }
+    var off = b.getAttribute("data-off") !== "1";
+    try { window.localStorage.setItem(HINTS_KEY, off ? "off" : "on"); } catch (err) { /* this page only */ }
+    prepHints(off);
+  });
+  // typing again clears "Saved"; a save that failed says so (the note stays in the box)
+  document.addEventListener("input", function (e) {
+    var f = e.target && e.target.closest ? e.target.closest(".prep-qform") : null;
+    var s = f && f.querySelector(".prep-saved");
+    if (s) s.textContent = "";
+  });
+  document.addEventListener("htmx:afterRequest", function (e) {
+    var f = e.detail && e.detail.elt && e.detail.elt.closest ? e.detail.elt.closest(".prep-qform") : null;
+    var s = f && f.querySelector(".prep-saved");
+    if (s && !e.detail.successful) s.textContent = "Not saved. Check your connection and try again.";
+  });
+  // print: every hint open, whatever the switch says; put back afterwards
+  window.addEventListener("beforeprint", function () {
+    each("details.prep-hints", function (d) { d.setAttribute("data-was", d.open ? "1" : "0"); d.open = true; });
+  });
+  window.addEventListener("afterprint", function () {
+    each("details.prep-hints[data-was]", function (d) { d.open = d.getAttribute("data-was") === "1"; d.removeAttribute("data-was"); });
+  });
+  /* ===== end interview prep pack ===== */
+
+  function init(root) { enhanceChips(root); openWideDetails(root); showCopyButtons(root); enhanceSourceTabs(root); enhancePrep(); }
   document.addEventListener("DOMContentLoaded", function () {
     enhanceUpload();
     enhanceHeroUpload();
@@ -1419,7 +1464,7 @@
     init(document);
     focusRequested();
     if (window.htmx) window.htmx.onLoad(function (el) {
-      enhanceChips(el); showCopyButtons(el);
+      enhanceChips(el); showCopyButtons(el); enhancePrep();
       Array.prototype.forEach.call(document.querySelectorAll("form.fbar"), markFilterOverflow);
     });
   });

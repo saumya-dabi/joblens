@@ -1,19 +1,63 @@
 {% from "_macros.html" import icon %}
+{#- The company brief panel. `fold`: the finished pack lets the reader close it; while the questions are still being
+    written it is a plain panel (the 2 s poll would re-open a closed one). -#}
+{% macro brief_panel(brief, pack, fold) %}
+<{{ "details" if fold else "section" }} class="panel prep-brief"{% if fold %} open{% else %} aria-labelledby="brief-h"{% endif %}>
+  {% if fold %}<summary><h2 class="h2" id="brief-h">About {{ (brief.name if brief else pack.company) or "the company" }}</h2></summary>
+  {% else %}<h2 class="h2" id="brief-h">About {{ (brief.name if brief else pack.company) or "the company" }}</h2>{% endif %}
+  {% if brief and brief.sections %}
+  <dl class="prep-facts">
+    {% for s in brief.sections %}<div><dt>{{ s.heading }}</dt><dd>{{ s.text }}</dd></div>{% endfor %}
+  </dl>
+  {% if brief.sources %}
+  <p class="sub">Written by AI from these pages on {{ brief.fetched_at[:10] }}. Check anything you plan to quote.</p>
+  <ul class="prep-sources">
+    {% for src in brief.sources %}<li><a href="{{ src.url }}" rel="noopener nofollow" target="_blank">{{ src.title or src.site or src.url }}<span class="visually-hidden"> (opens in a new tab)</span></a>{% if src.title and src.site %} <span class="prep-site">{{ src.site }}</span>{% endif %}</li>{% endfor %}
+  </ul>
+  {% else %}
+  <p class="sub">Written by AI on {{ brief.fetched_at[:10] }}. The search returned no pages we can link, so treat these lines as unverified.</p>
+  {% endif %}
+  {% else %}
+  <p>We found little public information about this company, so the company questions below are general. Read the company's own site before the interview.</p>
+  {% endif %}
+</{{ "details" if fold else "section" }}>
+{% endmacro %}
 <section id="prep-pack" class="prep-pack prep-st-{{ st }}"{% if active %} hx-get="/prep/{{ pack.id }}/status" hx-trigger="every 2s" hx-swap="outerHTML" data-tick="/prep/{{ pack.id }}/tick"{% endif %}>
 {% if active %}
   <div class="panel fit-progress" aria-busy="true">
-    <p class="fit-progress-msg" role="status">Looking up {{ pack.company or "the company" }} on the web, then writing the questions from the job description. Usually under a minute; this page updates by itself.</p>
+    <div role="status">
+      <ol class="prep-steps">
+        <li class="{{ 'is-done' if company_done else 'is-now' }}">Reading about {{ pack.company or "the company" }} on the web<span class="prep-step-state"> · {{ "done" if company_done else "now" }}</span></li>
+        <li class="{{ 'is-now' if company_done else 'is-next' }}">Writing the questions from the job description<span class="prep-step-state"> · {{ "now" if company_done else "next" }}</span></li>
+      </ol>
+      <p class="fit-progress-msg">Usually under a minute. This page updates by itself.</p>
+    </div>
     <div class="skel-map" aria-hidden="true">
       <div class="skel-col">{% for w in [92, 78, 86, 70, 81] %}<span class="skel skel-tile skel-w{{ w }}"></span>{% endfor %}</div>
       <div class="skel-col skel-col-lines">{% for w in [84, 72, 90] %}<span class="skel skel-line skel-w{{ w }}"></span>{% endfor %}</div>
     </div>
   </div>
+  {% if company_done and brief and brief.sections %}{{ brief_panel(brief, pack, false) }}{% endif %}
 {% elif st == "error" %}
   <div class="panel state state-error" role="status">
     <h2 class="h2">The pack stopped early</h2>
     <p>Make it again from <a href="/jobs/{{ pack.job_id }}/prep">the job's prep page</a>. It did not use one of your free packs.</p>
   </div>
 {% else %}
+  <div class="prep-layout">
+  <nav class="prep-nav" aria-label="In this pack">
+    {% include "partials/prep_progress.html" %}
+    <ul class="prep-nav-list">
+      {% if from_ai %}<li><a href="#brief-h">Company brief</a></li>{% endif %}
+      {% for g in groups %}<li><a href="#g-{{ g.id }}"><span>{{ g.label }}</span> <span class="prep-nav-n" id="gc-{{ g.id }}">{{ g.done }}/{{ g.questions|length }}</span><span class="visually-hidden"> practised</span></a></li>{% endfor %}
+    </ul>
+    {#- JS only (app.js enhancePrep shows them): without JavaScript every hint is already open and the browser's own print works -#}
+    <div class="prep-tools" data-prep-tools hidden>
+      <button type="button" class="btn btn-secondary btn-sm" data-prep-hints>Hide hints</button>
+      <button type="button" class="btn btn-secondary btn-sm" data-prep-print>Print or save as PDF</button>
+    </div>
+  </nav>
+  <div class="prep-main">
   {% if fallback_note %}
   <div class="panel state state-fallback" role="status">
     <h2 class="h2">Standard questions, made without AI</h2>
@@ -25,44 +69,43 @@
   </div>
   {% endif %}
 
-  {% if from_ai %}
-  <section class="panel prep-brief" aria-labelledby="brief-h">
-    <h2 class="h2" id="brief-h">About {{ (brief.name if brief else pack.company) or "the company" }}</h2>
-    {% if brief and brief.sections %}
-    <dl class="prep-facts">
-      {% for s in brief.sections %}<div><dt>{{ s.heading }}</dt><dd>{{ s.text }}</dd></div>{% endfor %}
-    </dl>
-    {% if brief.sources %}
-    <p class="sub">Written by AI from these pages on {{ brief.fetched_at[:10] }}. Check anything you plan to quote.</p>
-    <ul class="prep-sources">
-      {% for src in brief.sources %}<li><a href="{{ src.url }}" rel="noopener nofollow" target="_blank">{{ src.title or src.url }}<span class="visually-hidden"> (opens in a new tab)</span></a></li>{% endfor %}
-    </ul>
-    {% else %}
-    <p class="sub">Written by AI on {{ brief.fetched_at[:10] }}. The search returned no pages we can link, so treat these lines as unverified.</p>
-    {% endif %}
-    {% else %}
-    <p>We found little public information about this company, so the company questions below are general. Read the company's own site before the interview.</p>
-    {% endif %}
-  </section>
-  {% endif %}
+  {% if from_ai %}{{ brief_panel(brief, pack, true) }}{% endif %}
 
   <section class="panel prep-questions" aria-labelledby="q-h">
     <h2 class="h2" id="q-h">{{ n_questions }} questions to prepare</h2>
-    <p class="sub">{% if from_ai %}Written by AI from the job description{% if used_resume %} and your resume{% endif %}. They are likely questions, not a promise: an interviewer can ask anything.{% else %}Built from the job description with fixed templates.{% endif %}</p>
+    <p class="sub">{% if from_ai %}Written by AI from the job description{% if used_resume %} and your resume{% endif %}. They are likely questions, not a promise: an interviewer can ask anything.{% else %}Built from the job description with fixed templates.{% endif %} Tick a question when you have practised it; your ticks and notes stay with this pack.</p>
     {% for g in groups %}
-    <h3 class="prep-group">{{ g.label }}</h3>
+    <h3 class="prep-group" id="g-{{ g.id }}">{{ g.label }}</h3>
     <ol class="prep-list">
       {% for q in g.questions %}
-      <li class="prep-q">
-        <p class="prep-ask">{{ q.question }}</p>
-        {% if q.why %}<p class="prep-why"><span class="prep-k">Why it is likely</span> {{ q.why }}</p>{% endif %}
-        {% if q.line_text %}<p class="prep-line"><span class="prep-k">Answer from your resume</span> {{ q.line_text }}</p>{% endif %}
-        {% if q.tip %}<p class="prep-tip"><span class="prep-k">Tip</span> {{ q.tip }}</p>{% endif %}
+      <li class="prep-q" id="q-{{ q.key }}">
+        <form class="prep-qform" method="post" action="/prep/{{ pack.id }}/q/{{ q.key }}" hx-post="/prep/{{ pack.id }}/q/{{ q.key }}" hx-trigger="change, submit" hx-swap="none">
+          <div class="prep-qhead">
+            <p class="prep-ask">{{ q.question }}</p>
+            <label class="prep-done"><input type="checkbox" name="done" value="1"{% if q.done %} checked{% endif %}> <span>{{ "Will ask" if g.id == "ask_them" else "Practised" }}</span><span class="visually-hidden">: {{ q.question }}</span></label>
+          </div>
+          {% if q.why or q.line_text or q.tip %}
+          <details class="prep-hints" open>
+            <summary>Hints</summary>
+            {% if q.why %}<p class="prep-why"><span class="prep-k">Why it is likely</span> {{ q.why }}</p>{% endif %}
+            {% if q.line_text %}<p class="prep-line"><span class="prep-k">Answer from your resume</span> {{ q.line_text }}</p>{% endif %}
+            {% if q.tip %}<p class="prep-tip"><span class="prep-k">Tip</span> {{ q.tip }}</p>{% endif %}
+          </details>
+          {% endif %}
+          <details class="prep-notes"{% if q.note %} open{% endif %}>
+            <summary>Your notes</summary>
+            <textarea name="note" rows="4" maxlength="{{ note_max }}" aria-label="Your notes for: {{ q.question }}" placeholder="The points you want to make">{{ q.note }}</textarea>
+            <p class="prep-save"><button class="btn btn-secondary btn-sm" type="submit">Save note</button></p>
+          </details>
+          <p class="prep-saved" id="qs-{{ q.key }}" role="status"></p>
+        </form>
       </li>
       {% endfor %}
     </ol>
     {% endfor %}
   </section>
   <p class="fineprint prep-count">{{ limits.used }} of {{ limits.limit }} free packs used. <a href="/tracker">Open your tracker</a></p>
+  </div>
+  </div>
 {% endif %}
 </section>

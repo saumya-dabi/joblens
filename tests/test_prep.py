@@ -410,3 +410,115 @@ def test_client_names_the_workspace_for_an_organisation_key(monkeypatch):
     assert c._sdk().default_headers["anthropic-workspace-id"] == "wrkspc_fictional"
     monkeypatch.setenv("JOBLENS_PREP_WORKSPACE_ID", "wrkspc_env")
     assert PrepClient().workspace_id == "wrkspc_env"
+
+
+# ------------------------------------------------------------------------------------------------ practising
+
+
+def _keys(db, pid) -> list[str]:
+    result = json.loads(
+        one(db, "SELECT result_json FROM interview_preps WHERE id = ?", (pid,))["result_json"]
+    )
+    return [store.qkey(q) for q in result["questions"]]
+
+
+def test_ticks_and_notes_are_saved_with_the_pack(signed):
+    client, _, db = signed(FakePrep())
+    pid = start(client)
+    tick_all(client, pid)
+    keys = _keys(db, pid)
+    page = client.get(f"/prep/{pid}").text
+    assert f"<strong>0</strong> of {len(keys)} practised" in page
+    assert page.count('class="prep-qform"') == len(keys) and f'id="q-{keys[0]}"' in page
+
+    # HTMX: nothing is swapped in place, the counts and "Saved" come back out of band
+    r = client.post(
+        f"/prep/{pid}/q/{keys[0]}",
+        data={"done": "1", "note": "Led the invoice export."},
+        headers={"HX-Request": "true"},
+    )
+    assert r.status_code == 200 and f"<strong>1</strong> of {len(keys)} practised" in r.text
+    assert (
+        f'id="qs-{keys[0]}" hx-swap-oob="innerHTML">Saved' in r.text
+        and 'id="gc-role" hx-swap-oob="true">1/' in r.text
+    )
+    # without JavaScript: back to the question
+    r = client.post(f"/prep/{pid}/q/{keys[1]}", data={"note": "x" * 5000}, follow_redirects=False)
+    assert r.status_code == 303 and r.headers["location"] == f"/prep/{pid}#q-{keys[1]}"
+
+    marks = store.get(connect(db), pid)["progress"]
+    assert marks[keys[0]] == {"done": True, "note": "Led the invoice export."}
+    assert marks[keys[1]]["done"] is False and len(marks[keys[1]]["note"]) == store.NOTE_MAX
+    page = client.get(f"/prep/{pid}").text
+    assert "Led the invoice export." in page and f"<strong>1</strong> of {len(keys)} practised" in page
+    assert f"1 of {len(keys)} practised" in client.get("/prep").text  # the index row
+
+    # unticking with an empty note removes the entry
+    client.post(f"/prep/{pid}/q/{keys[0]}", data={"note": ""}, headers={"HX-Request": "true"})
+    assert keys[0] not in store.get(connect(db), pid)["progress"]
+
+
+def test_marks_are_refused_for_another_user_and_for_an_unknown_question(signed):
+    client, uid, db = signed(FakePrep())
+    pid = start(client)
+    tick_all(client, pid)
+    key = _keys(db, pid)[0]
+    assert client.post(f"/prep/{pid}/q/{'0' * 12}", data={"done": "1"}).status_code == 404
+    assert client.post(f"/prep/{pid}/q/not-a-key", data={"done": "1"}).status_code == 404
+    c = connect(db)
+    other = c.execute(
+        "INSERT INTO users(email, display_name) VALUES ('other.person@example.org', 'Other')"
+    ).lastrowid
+    c.execute("UPDATE interview_preps SET user_id = ? WHERE id = ?", (other, pid))
+    c.commit()
+    c.close()
+    assert client.post(f"/prep/{pid}/q/{key}", data={"done": "1"}).status_code == 404
+    assert store.get(connect(db), pid)["progress"] == {}
+    with pytest.raises(ValueError):
+        store.set_progress(connect(db), pid, 'x" , "y', done=True, note="")
+
+
+def test_making_a_pack_again_clears_its_marks(signed):
+    client, uid, db = signed(FakePrep(enabled=False))  # the rules pack: making it again is allowed
+    pid = start(client)
+    key = _keys(db, pid)[0]
+    client.post(f"/prep/{pid}/q/{key}", data={"done": "1", "note": "old"})
+    assert store.get(connect(db), pid)["progress"][key]["done"] is True
+    assert start(client) == pid
+    assert store.get(connect(db), pid)["progress"] == {}
+
+
+def test_long_unbroken_text_is_rendered_and_the_page_lets_it_wrap(signed):
+    """2026-12-07: one long token (a URL in a resume line) widened every question past the screen, and the start
+    form's checkbox was as wide as the form. The rules that stop both are in fit.css."""
+    token = "ReconciliationPlatformMigration" * 5
+    qs = answers(n_role=5)
+    qs[0]["why"] = f"The posting names {token}."
+    client, _, db = signed(FakePrep(questions=qs))
+    start_page = client.get("/jobs/1/prep").text
+    assert 'class="check prep-check"' in start_page and 'class="check-actions"' not in start_page
+    pid = start(client)
+    tick_all(client, pid)
+    assert token in client.get(f"/prep/{pid}").text
+    css = client.get("/static/fit.css").text
+    assert ".prep-page, .prep-index { overflow-wrap: anywhere; }" in css
+    assert '.check-form .prep-check input[type="checkbox"] { width: 18px;' in css
+
+
+def test_the_brief_is_shown_while_the_questions_are_written(signed):
+    client, _, _ = signed(FakePrep())
+    pid = start(client)
+    first = client.get(f"/prep/{pid}").text
+    assert "on the web" in first and "is-now" in first and "invoicing software" not in first
+    assert client.post(f"/prep/{pid}/tick").status_code == 200  # the company step
+    mid = client.get(f"/prep/{pid}").text
+    assert "invoicing software" in mid and "Writing the questions" in mid and 'class="prep-qform"' not in mid
+    tick_all(client, pid)
+    done = client.get(f"/prep/{pid}").text
+    assert 'class="prep-qform"' in done and "fictional.example" in done and "data-prep-tools" in done
+
+
+def test_the_same_wording_in_two_groups_is_two_questions():
+    a = {"group": "role", "question": "Why this  team?"}
+    assert store.qkey(a) == store.qkey({"group": "role", "question": "why this team?"})
+    assert store.qkey(a) != store.qkey({"group": "company", "question": "Why this team?"})

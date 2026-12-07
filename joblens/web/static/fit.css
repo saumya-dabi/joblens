@@ -309,21 +309,114 @@
 .fit-page-start .fit-narrow { max-width: none; }
 /* ===== end layout pass: fit start page ===== */
 
-/* Interview prep (DR-035): the company brief and the grouped questions. Uses the report page's panels and type. */
+/* Interview prep (DR-035): the company brief and the grouped questions. Uses the report page's panels and type.
+   Overflow (2026-12-07): every text container may break a long unbroken string (a URL in a resume line, a quoted
+   identifier), and no grid or flex child may grow past its column (min-width: 0, minmax(0, 1fr)). Before this one
+   long token widened every question in its group past the screen. */
+.prep-page, .prep-index { overflow-wrap: anywhere; }
+.prep-page .fit-head > *, .prep-page .lead { min-width: 0; }
+/* start form: the app-wide `.check-form input { width: 100% }` made the 18 px checkbox as wide as the form and
+   pushed its label off the panel at every width */
+.check-form .prep-check { display: flex; align-items: flex-start; min-width: 0; font-weight: 400; }
+.check-form .prep-check input[type="checkbox"] { width: 18px; margin-top: 3px; }
+.check-form .prep-check span { min-width: 0; }
+.prep-go { display: grid; gap: var(--s3); justify-items: start; }
+.prep-go .prep-count { margin: 0; }
+@media (max-width: 599px) { .prep-go .btn { width: 100%; } }
+
+.prep-layout { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--s5); align-items: start; }
+.prep-main { min-width: 0; max-width: 800px; }
+.prep-main > * + * { margin-top: var(--s5); }
 .prep-pack > .panel + .panel { margin-top: var(--s5); }
-.prep-facts { margin: var(--s4) 0; display: grid; gap: var(--s3); }
+@media (min-width: 1000px) {
+  .prep-layout { grid-template-columns: 232px minmax(0, 1fr); gap: var(--s6); }
+  .prep-nav { position: sticky; top: calc(var(--bar-h) + var(--s4)); }
+}
+/* in-pack navigation: progress, the groups with their counts, the two tools */
+.prep-nav { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--s4); min-width: 0; }
+.prep-progress { display: grid; gap: var(--s2); }
+.prep-progress-n { margin: 0; color: var(--ink-2); }
+.prep-progress-n strong { color: var(--ink); font-size: 1.25rem; }
+.prep-bar { display: block; width: 100%; height: 8px; border: 0; border-radius: 4px; background: var(--rule); overflow: hidden;
+  appearance: none; -webkit-appearance: none; }
+.prep-bar::-webkit-progress-bar { background: var(--rule); }
+.prep-bar::-webkit-progress-value { background: var(--strong); }
+.prep-bar::-moz-progress-bar { background: var(--strong); }
+.prep-nav-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; }
+/* position: relative keeps the visually-hidden text inside the link: unanchored, it sat outside the chip row's
+   scroll box and widened the whole page on a phone */
+.prep-nav-list a, .prep-done, .prep-sources a { position: relative; }
+.prep-nav-list a { display: flex; align-items: center; justify-content: space-between; gap: var(--s3); min-height: 40px;
+  padding: 0 var(--s3); border-radius: var(--r-sm); color: var(--ink); text-decoration: none; font-size: 0.9375rem; }
+.prep-nav-list a:hover { background: var(--paper); text-decoration: underline; }
+.prep-nav-n { color: var(--ink-3); font-variant-numeric: tabular-nums; font-size: 0.875rem; }
+.prep-tools { display: flex; flex-wrap: wrap; gap: var(--s2); }
+.prep-tools[hidden] { display: none; }
+@media (max-width: 999px) {
+  /* phones and tablets: the groups are one row of chips that scrolls sideways inside itself */
+  .prep-nav-list { display: flex; gap: var(--s2); overflow-x: auto; padding-bottom: 4px; scrollbar-width: thin; }
+  .prep-nav-list li { flex: none; }
+  .prep-nav-list a { border: 1px solid var(--rule-strong); background: var(--paper); white-space: nowrap; }
+}
+@media (pointer: coarse) { .prep-nav-list a { min-height: 44px; } }
+
+/* being written: the two steps */
+.prep-steps { margin: 0 0 var(--s3); padding-left: 1.4em; display: grid; gap: var(--s1); }
+.prep-steps li { color: var(--ink-3); }
+.prep-steps .is-now { color: var(--ink); font-weight: 600; }
+.prep-steps .is-done { color: var(--ink-2); }
+.prep-step-state { font-weight: 400; color: var(--ink-3); }
+
+/* company brief */
+.prep-brief > summary { cursor: pointer; }
+.prep-brief > summary .h2 { display: inline; margin: 0; }
+.prep-facts { margin: var(--s4) 0; display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--s3); }
 .prep-facts dt { font-weight: 600; }
 .prep-facts dd { margin: 0; color: var(--ink-2); max-width: 70ch; }
 .prep-sources { margin: var(--s2) 0 0; padding-left: 1.2em; font-size: 0.9375rem; }
-.prep-sources a { overflow-wrap: anywhere; }
-.prep-group { margin: var(--s6) 0 var(--s2); font-size: 1.0625rem; }
-.prep-list { margin: 0; padding-left: 1.4em; display: grid; gap: var(--s4); }
-.prep-q p { margin: 0 0 var(--s1); max-width: 72ch; }
-.prep-ask { font-weight: 600; }
+.prep-site { color: var(--ink-3); }
+
+/* questions: a numbered list, one rule between questions */
+.prep-group { margin: var(--s6) 0 0; font-size: 1.0625rem; scroll-margin-top: calc(var(--bar-h) + var(--s4)); }
+.prep-brief .h2 { scroll-margin-top: calc(var(--bar-h) + var(--s4)); }
+.prep-list { margin: 0; padding-left: 2.1em; }
+.prep-q { padding: var(--s4) 0; scroll-margin-top: calc(var(--bar-h) + var(--s4)); }
+.prep-q + .prep-q { border-top: 1px solid var(--rule); }
+.prep-q::marker { font-weight: 600; }
+.prep-qform { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--s2); }
+.prep-qhead { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: var(--s2) var(--s4); }
+.prep-ask { flex: 1 1 16rem; min-width: 0; margin: 0; max-width: 68ch; font-weight: 600; }
+.prep-done { flex: none; display: inline-flex; align-items: center; gap: var(--s2); min-height: 36px; padding: 0 var(--s3);
+  border: 1px solid var(--rule-strong); border-radius: var(--r-control); background: var(--paper); font-size: 0.875rem;
+  font-weight: 600; cursor: pointer; }
+.prep-done input { width: 18px; height: 18px; margin: 0; accent-color: var(--strong); flex: none; }
+.prep-done:has(input:checked) { background: var(--strong-tint); border-color: var(--strong); color: var(--strong); }
+.prep-done:has(input:focus-visible) { outline: 2px solid var(--ink); outline-offset: 2px; }
+@media (pointer: coarse) { .prep-done { min-height: 44px; } }
+.prep-hints > summary, .prep-notes > summary { padding: 6px 0; cursor: pointer; font-size: 0.875rem; font-weight: 600;
+  color: var(--ink-2); }
+@media (pointer: coarse) { .prep-hints > summary, .prep-notes > summary { padding: 11px 0; } }
+.prep-hints p { margin: 0 0 var(--s2); max-width: 68ch; }
 .prep-why, .prep-line, .prep-tip { color: var(--ink-2); font-size: 0.9375rem; }
 .prep-k { font-weight: 600; color: var(--ink); margin-right: 0.35em; }
 .prep-line { border-left: 2px solid var(--rule-strong); padding-left: var(--s3); }
+.prep-notes textarea { display: block; width: 100%; max-width: 68ch; min-height: 96px; resize: vertical; line-height: 1.5; }
+.prep-save { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s2) var(--s3); margin: var(--s2) 0 0; }
+.prep-saved { margin: 0; font-size: 0.875rem; color: var(--ink-2); }
+.prep-saved:empty { display: none; }
 .prep-count { margin-top: var(--s4); }
+
+@media print {
+  .prep-page .crumbs, .prep-nav-list, .prep-tools, .prep-save, .prep-count, .prep-notes:not([open]),
+  .prep-hints > summary, .prep-done:not(:has(input:checked)) { display: none; }
+  .prep-layout { display: block; }
+  .prep-main { max-width: none; }
+  .prep-page .panel { border: 0; padding: 0; }
+  .prep-q { break-inside: avoid; }
+  .prep-group { break-after: avoid; }
+  .prep-notes textarea { border: 1px solid #999; min-height: 0; field-sizing: content; }
+  .prep-sources a { text-decoration: none; }
+}
 .tcard-prep, .scard-prep { font-size: 0.9375rem; }
 /* Interview prep index (/prep): pack and tracked-job rows. */
 .prep-index > * + * { margin-top: var(--s5); }

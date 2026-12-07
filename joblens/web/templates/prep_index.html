@@ -18,7 +18,7 @@
   {% if not authed %}
   <section class="state" aria-labelledby="prep-signin-h">
     <h2 class="h2" id="prep-signin-h">Sign in to make a prep pack</h2>
-    <p>Interview prep is free for 10 jobs when you sign in. Each pack has about 20 questions in five groups: the role, how you work, the company, the gaps in your resume, and questions for you to ask them.</p>
+    <p>Interview prep is free for 10 jobs when you sign in. Each pack has about 20 questions in five groups: the role, how you work, the company, the gaps in your resume, and questions for you to ask them. Tick off each question as you practise it and keep your own notes beside it.</p>
     <div class="state-actions">
       <a class="btn btn-primary" href="/signin?next={{ signin_next|urlencode }}" data-signin data-next="{{ signin_next }}">Sign in</a>
       <a class="btn btn-secondary" href="/jobs/sample">Browse the sample feed</a>
@@ -32,7 +32,7 @@
       {% for p in packs %}
       <li>
         <a class="prep-row-title" href="/prep/{{ p.id }}">{{ p.title or "Job" }}</a>
-        <span class="prep-row-co">{% if p.company %}{{ p.company }} · {% endif %}{% if p.status in active %}being written{% elif p.status == "done" %}made {{ age_label(p.created_at) }}{% elif p.status == "fallback" %}standard questions, no pack used{% else %}did not finish, no pack used{% endif %}</span>
+        <span class="prep-row-co">{% if p.company %}{{ p.company }} · {% endif %}{% if p.status in active %}being written{% elif p.status == "done" %}made {{ age_label(p.created_at) }}{% elif p.status == "fallback" %}standard questions, no pack used{% else %}did not finish, no pack used{% endif %}{% if p.total and p.status in ("done", "fallback") %} · {{ p.practised }} of {{ p.total }} practised{% endif %}</span>
       </li>
       {% endfor %}
     </ul>
