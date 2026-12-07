@@ -48,17 +48,15 @@ from joblens.profile.models import Preferences, Profile
 LOOKUP_CHUNK = 400
 COUNT_TTL_S = 300.0
 log = logging.getLogger("joblens.catalog")
+
+
 # Columns of the covering index cjobs_filter_x (schema.sql). A hard filter that reads only these is answered from
 # the 42 MB index alone; the same lookup by primary key reads rows scattered over the 344 MB table, 2 to 4 s when
 # they are cold (measured 2026-12-05, 6000 ids: 3.9 s by key, 0.96 s from the index, same rows).
-_OUTSIDE_FILTER_INDEX = ("title", "company_name", "sal_cur", "sal_top", "sources")
-
-
 def _pool_filter_sql(where: str) -> str:
-    """The dense pool's hard-filter query. `(id + 0)` is the index's key: it keeps the planner off the primary key,
-    which it otherwise prefers."""
-    key = "id" if any(col in where for col in _OUTSIDE_FILTER_INDEX) else "(id + 0)"
-    return f"SELECT id FROM cjobs WHERE {key} = ANY(%s::bigint[]) AND {where}"
+    """The hard filter over a pool of candidate ids, by primary key. Only filters the in-memory index cannot
+    apply reach this (salary floor, dealbreakers, a source: catalog/bits.py), so the table rows are needed."""
+    return f"SELECT id FROM cjobs WHERE id = ANY(%s::bigint[]) AND {where}"
 
 
 def _id_array(ids: Sequence[int]) -> str:
@@ -168,24 +166,46 @@ class CatalogBackend:
     def _ids(self, sql: str, params: Sequence[Any]) -> list[int]:
         return [int(r[0]) for r in self.pg.execute(sql, params).fetchall()]
 
-    def _keyword(self, tsq: str | None, where: str, params: list[Any], k: int) -> list[int]:
+    @staticmethod
+    def _keyword_from(
+        where: str, params: list[Any], arms: list[str] | None, cols: str = "id"
+    ) -> tuple[str, list]:
+        """(FROM/WHERE source selecting `cols` of the title matches that pass the hard filter, its params). The
+        tsquery is the CTE `q`. With `arms`, one select per country over the combined index (Q.keyword_arms);
+        every arm keeps the whole filter, so the rows are the same as the single select's."""
+        match = "to_tsvector('simple', title) @@ q.q"
+        if not arms:
+            return f"SELECT {cols} FROM cjobs, q WHERE {where} AND {match}", list(params)
+        arm = f"SELECT {cols} FROM cjobs, q WHERE {Q.CC} = %s AND {match} AND {where}"
+        out: list[Any] = []
+        for cc in arms:
+            out += [cc, *params]
+        return " UNION ALL ".join(f"({arm})" for _ in arms), out
+
+    def _keyword(
+        self, tsq: str | None, where: str, params: list[Any], k: int, arms: list[str] | None = None
+    ) -> list[int]:
         if not tsq:
             return []
+        src, p = self._keyword_from(where, params, arms, "id, title")
         sql = (
-            "SELECT id FROM cjobs, to_tsquery('simple', %s) q"
-            f" WHERE {where} AND to_tsvector('simple', title) @@ q"
-            " ORDER BY ts_rank(to_tsvector('simple', title), q) DESC, id LIMIT %s"
+            "WITH q AS (SELECT to_tsquery('simple', %s) AS q)"
+            f" SELECT m.id FROM ({src}) m, q"
+            " ORDER BY ts_rank(to_tsvector('simple', m.title), q.q) DESC, m.id LIMIT %s"
         )
-        return self._ids(sql, [tsq, *params, k])
+        return self._ids(sql, [tsq, *p, k])
 
-    def _keyword_fill(self, tsq: str, where: str, params: list[Any], have: list[int], k: int) -> list[int]:
+    def _keyword_fill(
+        self, tsq: str, where: str, params: list[Any], have: list[int], k: int, arms: list[str] | None = None
+    ) -> list[int]:
         """Up to k more ids matching a generic one-word title query, unranked: no ORDER BY, so Postgres stops at
         the LIMIT instead of reading every matching row (Q.title_tsqueries)."""
+        src, p = self._keyword_from(where, params, arms)
         sql = (
-            "SELECT id FROM cjobs, to_tsquery('simple', %s) q"
-            f" WHERE {where} AND to_tsvector('simple', title) @@ q AND id <> ALL(%s::bigint[]) LIMIT %s"
+            "WITH q AS (SELECT to_tsquery('simple', %s) AS q)"
+            f" SELECT m.id FROM ({src}) m WHERE m.id <> ALL(%s::bigint[]) LIMIT %s"
         )
-        return self._ids(sql, [tsq, *params, _id_array(have), k])
+        return self._ids(sql, [tsq, *p, _id_array(have), k])
 
     def _dense(
         self,
@@ -264,12 +284,13 @@ class CatalogBackend:
         where, params = Q.filter_sql(prefs, now=now, options=options)
         t = time.perf_counter()
         specific, generic = Q.title_tsqueries(profile, prefs)
-        bm = self._keyword(specific, where, params, BM25_K)
+        arms = Q.keyword_arms(prefs)
+        bm = self._keyword(specific, where, params, BM25_K, arms)
         if len(bm) < BM25_K and generic:
-            bm += self._keyword_fill(generic, where, params, bm, BM25_K - len(bm))
+            bm += self._keyword_fill(generic, where, params, bm, BM25_K - len(bm), arms)
         if len(bm) < BM25_K and BM25_RELAX:
             seen = set(bm)
-            extra = self._keyword(Q.relaxed_tsquery(profile, prefs), where, params, BM25_K)
+            extra = self._keyword(Q.relaxed_tsquery(profile, prefs), where, params, BM25_K, arms)
             bm += [j for j in extra if j not in seen][: BM25_K - len(bm)]
         timing["bm25_ms"] = round((time.perf_counter() - t) * 1000, 1)
         t = time.perf_counter()

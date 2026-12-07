@@ -81,6 +81,21 @@ def filter_sql(
     return " AND ".join(where), params
 
 
+KEYWORD_ARMS_MAX = 8
+
+
+def keyword_arms(prefs: Preferences) -> list[str] | None:
+    """The country values the keyword query is split on (DR-036): the allowed countries, and '' (no country: the
+    remote jobs filter_sql lets in) when remote is acceptable. Each arm reads the combined country + title index
+    `cjobs_cc_title_fts`, so Postgres fetches only rows in that country instead of every title match (India is 4
+    percent of the catalog). None when there is no country filter or too many arms: the caller queries once."""
+    allowed = sorted(allowed_countries(prefs))
+    if not allowed:
+        return None
+    arms = [*allowed, ""] if prefs.remote_ok else allowed
+    return arms if len(arms) <= KEYWORD_ARMS_MAX else None
+
+
 def _lex(tok: str) -> str:
     return "'" + tok.lower().replace("'", "''") + "'"
 
