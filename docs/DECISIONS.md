@@ -952,4 +952,13 @@ no way to find interview prep. Nothing behind sign-in had been exercised on prod
   Where few jobs pass the filters the top-up still scans every match (a nurse in India: 3 s cold); that case
   is unchanged, not improved.
 
+  Fourth fix (2026-12-07, Saumya's decision): the keyword query still read every title match from the table
+  before the country filter threw 95 percent of them away (India is 4.3 percent of the catalog); 8.2 s once on
+  a cold database for "Marketing Manager". A combined index `cjobs_cc_title_fts` (btree_gin: the country
+  expression and the title vector, 14 MB, built concurrently in 46 s) lets Postgres fetch only the rows of one
+  country, and the keyword query asks one country at a time (`Q.keyword_arms`, UNION ALL, ranked once outside).
+  Same ids in the same order as the single query on three resumes; cold runs 0.7 to 1.5 s. The old title index
+  `cjobs_title_fts` and the covering index `cjobs_filter_x` are dropped: the pool filter in Postgres now runs
+  only for salary floor, dealbreakers and the source filter, by primary key.
+
 **Verdict.** FROZEN.

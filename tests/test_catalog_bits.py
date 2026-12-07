@@ -279,3 +279,37 @@ def test_one_word_titles_only_top_up_the_keyword_list(monkeypatch):
     CatalogBackend(pg, t).retrieve(prof, Preferences(), index=_Sims(), title_q=None, body_q=None)
     fill = [s for s in pg.sqls if "<> ALL(%s::bigint[])" in s]
     assert len(fill) == 1 and "ORDER BY" not in fill[0] and fill[0].rstrip().endswith("LIMIT %s")
+
+
+def test_keyword_query_reads_one_country_at_a_time(monkeypatch):
+    assert Q.keyword_arms(Preferences(countries=["in"])) == ["IN", ""]
+    assert Q.keyword_arms(Preferences(countries=["IN"], remote_ok=False)) == ["IN"]
+    assert Q.keyword_arms(Preferences()) is None
+    many = ["IN", "SG", "AU", "NZ", "JP", "KR", "DE", "FR"]
+    assert Q.keyword_arms(Preferences(countries=many)) is None  # nine arms with the remote one: query once
+    assert Q.keyword_arms(Preferences(countries=many, remote_ok=False)) == sorted(many)
+
+    t, _ = _published(_jobs(), monkeypatch)
+    prof = Profile(titles=["Design Engineer", "Graduate Engineer Trainee"], skills=["SolidWorks"])
+    seen = []
+
+    class Pg(_Pg):
+        def execute(self, sql, params=None):
+            seen.append((sql, list(params or [])))
+            return super().execute(sql, params)
+
+    prefs = Preferences(countries=["IN"])
+    CatalogBackend(Pg(), t).retrieve(prof, prefs, index=_Sims(), title_q=None, body_q=None)
+    where, wparams = Q.filter_sql(prefs)
+    ranked, rp = seen[0]
+    assert ranked.count("UNION ALL") == 1 and ranked.count(where) == 2  # two arms, the whole filter in each
+    assert ranked.count("UPPER(COALESCE(country_code, '')) = %s AND to_tsvector") == 2
+    assert ranked.count("%s") == len(rp)
+    assert rp[1] == "IN" and rp[2 + len(wparams)] == "" and rp[-1] == 300
+    assert ranked.rstrip().endswith("DESC, m.id LIMIT %s")  # ranked once, outside the arms
+    fill, fp = next((s, p) for s, p in seen if "<> ALL(%s::bigint[])" in s)
+    assert fill.count("UNION ALL") == 1 and fill.count("%s") == len(fp) and "ORDER BY" not in fill
+
+    seen.clear()
+    CatalogBackend(Pg(), t).retrieve(prof, Preferences(), index=_Sims(), title_q=None, body_q=None)
+    assert all("UNION ALL" not in s for s, _ in seen) and seen[0][0].count("%s") == len(seen[0][1])
