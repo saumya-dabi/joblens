@@ -225,16 +225,21 @@ class FiltIndex:
     def remote(self) -> np.ndarray:
         return self._is(self.cols["wp"], self.workplace, ["remote"])
 
-    def mask(
-        self, prefs: Preferences, *, now: datetime | None = None, options: FeedOptions | None = None
-    ) -> np.ndarray | None:
-        """Rows passing every hard filter, as catalog.query.filter_sql selects them. None when a filter needs a
-        column that is not here (salary floor, dealbreakers, a source): the caller filters in Postgres."""
+    @staticmethod
+    def residual(prefs: Preferences, options: FeedOptions | None = None) -> bool:
+        """True when a hard filter needs a column that is not here (salary floor, dealbreakers, a source). The
+        caller then checks the rows mask() keeps against Postgres, a few hundred instead of thousands."""
         opts = options or FeedOptions()
         if (prefs.salary_floor and prefs.salary_currency) or opts.source:
-            return None
-        if any(d.strip() for d in prefs.dealbreakers):
-            return None
+            return True
+        return any(d.strip() for d in prefs.dealbreakers)
+
+    def mask(
+        self, prefs: Preferences, *, now: datetime | None = None, options: FeedOptions | None = None
+    ) -> np.ndarray:
+        """Rows passing every hard filter this index has a column for, as catalog.query.filter_sql selects them.
+        The whole filter unless residual(prefs, options)."""
+        opts = options or FeedOptions()
         c = self.cols
         now = now or datetime.now(UTC)
         days = min(VISIBLE_DAYS, opts.max_age_days or VISIBLE_DAYS)

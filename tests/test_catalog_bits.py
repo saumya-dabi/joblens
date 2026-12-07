@@ -175,13 +175,22 @@ def test_memory_filter_matches_the_row_wise_reference(monkeypatch):
         assert got == want, (prefs.model_dump(exclude_defaults=True), opts)
 
 
-def test_memory_filter_declines_what_it_cannot_see(monkeypatch):
-    t, _ = _published(_jobs(), monkeypatch)
-    filt = bits.BitsIndex.load(t).filt
-    assert filt.mask(Preferences(dealbreakers=["gambling"])) is None
-    assert filt.mask(Preferences(salary_floor=1_000_000, salary_currency="INR")) is None
-    assert filt.mask(Preferences(), options=FeedOptions(source="greenhouse")) is None
-    assert filt.mask(Preferences(dealbreakers=["  "])) is not None
+def test_memory_filter_says_what_it_cannot_see(monkeypatch):
+    pairs = _jobs()
+    t, _ = _published(pairs, monkeypatch)
+    idx = bits.BitsIndex.load(t)
+    filt = idx.filt
+    assert filt.residual(Preferences(dealbreakers=["gambling"]))
+    assert filt.residual(Preferences(salary_floor=1_000_000, salary_currency="INR"))
+    assert filt.residual(Preferences(), FeedOptions(source="greenhouse"))
+    assert not filt.residual(Preferences(dealbreakers=["  "]))
+    assert not filt.residual(Preferences(countries=["IN"]), FeedOptions(remote_only=True))
+    # with a residual filter the mask is still the column filters: what it would be without that filter
+    base = Preferences(countries=["IN"])
+    with_db = Preferences(countries=["IN"], dealbreakers=["gambling"], salary_floor=5, salary_currency="INR")
+    assert (filt.mask(with_db) == filt.mask(base)).all()
+    want = {j["id"] for j, _ in pairs if not violations(j, base)}
+    assert {int(i) for i in idx.ids[filt.mask(with_db)]} == want
 
 
 def test_an_index_published_without_filters_still_loads(monkeypatch):
@@ -258,8 +267,62 @@ def test_feed_search_keeps_the_postgres_filter_for_dealbreakers(monkeypatch):
         body_q=None,
         timing=timing,
     )
-    assert "dense_memory" not in timing
+    assert "dense_memory" not in timing and timing["dense_prefiltered"] == 1
     assert any("= ANY(%s::bigint[])" in s for s in pg.sqls)
+
+
+class _PgIds:
+    """Passes every id it is asked about except `drop`, and keeps the id lists it was sent."""
+
+    def __init__(self, drop=()):
+        self.drop, self.asked = set(drop), []
+
+    def execute(self, sql, params=None):
+        rows = []
+        if "= ANY(%s::bigint[])" in sql and "to_tsvector" not in sql:
+            ids = [int(x) for x in str(params[0]).strip("{}").split(",") if x]
+            self.asked.append(ids)
+            rows = [(i,) for i in ids if i not in self.drop]
+        return NS(fetchall=lambda: rows, fetchone=lambda: None)
+
+
+def test_a_dealbreaker_asks_postgres_only_about_rows_the_memory_filter_keeps(monkeypatch):
+    """2026-12-07: with a dealbreaker the pool was the nearest rows of the whole catalog (4,000 and up), each a row
+    read in Postgres. Now the pool is ranked among the rows that pass the in-memory filters."""
+    pairs = _jobs()
+    t, _ = _published(pairs, monkeypatch)
+    prefs = Preferences(countries=["IN"], locations=["Pune"], dealbreakers=["gambling"])
+    allowed = {
+        j["id"] for j, _ in pairs if not violations(j, Preferences(countries=["IN"], locations=["Pune"]))
+    }
+    assert 0 < len(allowed) < len(pairs)
+    dropped = min(allowed)  # Postgres finds the dealbreaker in one of them
+    pg = _PgIds(drop=[dropped])
+    q = np.random.default_rng(9).standard_normal((1, 384)).astype(np.float32)
+    timing = {}
+    cands = CatalogBackend(pg, t).retrieve(
+        Profile(titles=["Fictional Role"]), prefs, index=_Sims(), title_q=q, body_q=None, timing=timing
+    )
+    assert pg.asked and all(set(ids) <= allowed for ids in pg.asked)
+    assert {c.job_id for c in cands} == allowed - {dropped}
+    assert timing["dense_prefiltered"] == 1 and timing["local_prefiltered"] == 1
+    assert {c.job_id for c in cands if c.local_rank is not None} <= {3}
+
+
+def test_without_filter_columns_a_dealbreaker_still_uses_the_wide_pool(monkeypatch):
+    t, _ = _published(_jobs(), monkeypatch, filters=False)
+    pg = _PgIds()
+    q = np.random.default_rng(9).standard_normal((1, 384)).astype(np.float32)
+    timing = {}
+    CatalogBackend(pg, t).retrieve(
+        Profile(titles=["Fictional Role"]),
+        Preferences(countries=["IN"], dealbreakers=["gambling"]),
+        index=_Sims(),
+        title_q=q,
+        body_q=None,
+        timing=timing,
+    )
+    assert "dense_prefiltered" not in timing and len(pg.asked[0]) == 11  # every row: no column to cut by
 
 
 def test_one_word_titles_only_top_up_the_keyword_list(monkeypatch):

@@ -66,6 +66,10 @@ def _id_array(ids: Sequence[int]) -> str:
 
 DENSE_POOL = 4000  # nearest ids ranked in memory before the Postgres filter (doubled while too few survive)
 DENSE_POOL_MAX = 100_000
+# The first pool when the in-memory index has already applied every filter it has a column for and Postgres checks
+# only the rest (salary floor, dealbreakers, a source): most rows pass, so a little over k is enough. Each id asked
+# is a row read by primary key, slow when cold.
+RESIDUAL_POOL = 200
 JOB_COLS = (
     "id, title, company_name, location_raw, city, region, country_code, workplace, employment_type, seniority,"
     " salary_min, salary_max, salary_currency, salary_period, apply_url, canonical_url, posted_at, first_seen_at,"
@@ -217,7 +221,10 @@ class CatalogBackend:
         qbits: list[np.ndarray] | None = None,
         cities: list[str] | None = None,
         timing: dict[str, Any] | None = None,
+        allowed: np.ndarray | None = None,
     ) -> list[int]:
+        """`allowed`: rows of the in-memory index that already pass its own hard filters (FiltIndex.mask). The
+        pool is then ranked among those rows only, so Postgres is asked about a few hundred ids, not thousands."""
         if not bits:
             return []
         tag = "local" if cities is not None else "dense"
@@ -229,8 +236,12 @@ class CatalogBackend:
             # In memory (catalog/bits.py): the nearest ids by Hamming distance, then the hard filters in Postgres by
             # primary key. Same order as the SQL below; a filter that keeps fewer than k widens the pool.
             rows = bix.city_rows(cities) if cities is not None else None
+            if allowed is not None:
+                rows = np.flatnonzero(allowed) if rows is None else rows[allowed[rows]]
+                if timing is not None:
+                    timing[f"{tag}_prefiltered"] = 1
             pool = len(bix) if rows is None else len(rows)
-            m = max(k * 8, DENSE_POOL)
+            m = max(k * 8, DENSE_POOL) if allowed is None else max(k + k // 2, RESIDUAL_POOL)
             # Rank once, to the widest pool this search may reach; each round then filters only the ids it has not
             # asked Postgres about yet. (Before 2026-12-05 every widening ranked all 560K rows again and sent the
             # whole pool back to Postgres: most of a 14 s first feed.) The first m of `order` is nearest(qbits, m).
@@ -305,7 +316,7 @@ class CatalogBackend:
             ok = None
             if bix is not None and len(bix) and bix.filt is not None:
                 ok = bix.filt.mask(prefs, now=now, options=options)
-            if ok is not None:
+            if ok is not None and not bix.filt.residual(prefs, options):
                 # Filter columns in memory (catalog/bits.py): the nearest allowed ids, no Postgres. Same order as
                 # the SQL (distance, then id); stage 2 re-checks every candidate row.
                 dense_ids = bix.nearest(qbits, DENSE_K, np.flatnonzero(ok))
@@ -314,12 +325,17 @@ class CatalogBackend:
                     local_ids = bix.nearest(qbits, LOCAL_K, rows[ok[rows] & ~bix.filt.remote()[rows]])
                 timing["dense_memory"] = 1
             else:
-                dense_ids = self._dense(bits, where, params, DENSE_K, qbits=qbits, timing=timing)
+                # A salary floor, a dealbreaker or a source needs the table row. With the filter columns loaded,
+                # the pool is first cut in memory to the rows that pass everything else (2026-12-07: before, the
+                # pool was the nearest rows of the whole catalog and 4,000 to 100,000 ids went to Postgres).
+                dense_ids = self._dense(bits, where, params, DENSE_K, qbits=qbits, timing=timing, allowed=ok)
                 if cities:
                     lwhere = f"{where} AND city_norm = ANY(%s) AND {Q.WP} <> 'remote'"
+                    local_ok = ok & ~bix.filt.remote() if ok is not None else None
                     local_ids = self._dense(
-                        bits, lwhere, [*params, cities], LOCAL_K, qbits=qbits, cities=cities, timing=timing
-                    )
+                        bits, lwhere, [*params, cities], LOCAL_K,
+                        qbits=qbits, cities=cities, timing=timing, allowed=local_ok,
+                    )  # fmt: skip
         timing["dense_ms"] = round((time.perf_counter() - t) * 1000, 1)
         cands = rrf_fuse(bm, dense_ids, local_ids=local_ids, body_ids=[])
         ids = [c.job_id for c in cands]
