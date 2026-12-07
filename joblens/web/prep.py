@@ -9,6 +9,8 @@ Routes (server-rendered; the POST form works without JavaScript):
   GET  /prep/{id}             the pack (polls itself while it is being written)
   GET  /prep/{id}/status      HTMX partial, polled every 2 s
   POST /prep/{id}/tick        one bounded step per request (joblens.jobsteps); 200 = tick again, 286 = finished
+  POST /prep/{id}/q/{key}     save one question's "practised" tick and note (HTMX: the counts, out of band;
+                              without JavaScript: 303 back to the question)
 
 Limits (prep.store): `prep_user_packs` AI packs per user, `prep_monthly_packs` site-wide per month. Over the monthly
 limit, with the feature off or with no API key, the rules pack is served, says so and uses no slot.
@@ -20,7 +22,7 @@ import json
 import logging
 import sqlite3
 from typing import Annotated, Any
-from urllib.parse import quote
+from urllib.parse import quote, urlsplit
 
 from fastapi import APIRouter, Depends, Form, Request
 from fastapi.responses import HTMLResponse, RedirectResponse, Response
@@ -147,24 +149,84 @@ def _start_page(
     )
 
 
+def _site(url: str) -> str:
+    """The site name of a source link, for display beside its title ("" when the url has none)."""
+    try:
+        host = (urlsplit(url).hostname or "").lower()
+    except ValueError:
+        return ""
+    return host[4:] if host.startswith("www.") else host
+
+
+def _brief_view(brief: dict[str, Any] | None) -> dict[str, Any] | None:
+    if not brief:
+        return None
+    sources = [dict(s, site=_site(str(s.get("url", "")))) for s in brief.get("sources") or []]
+    return {**brief, "sources": sources}
+
+
+def _groups(pack: dict[str, Any], by_id: dict[str, str]) -> list[dict[str, Any]]:
+    """The pack's questions by group, each with its key, the resume line it points to and the user's own marks."""
+    result = pack.get("result") or {}
+    marks = pack.get("progress") or {}
+    groups = []
+    for g in engine.GROUP_LABELS:
+        qs = []
+        for q in result.get("questions") or []:
+            if q.get("group") != g:
+                continue
+            key = store.qkey(q)
+            mark = marks.get(key) or {}
+            qs.append(
+                dict(
+                    q,
+                    key=key,
+                    line_text=by_id.get(q.get("resume_line") or ""),
+                    done=bool(mark.get("done")),
+                    note=str(mark.get("note") or ""),
+                )
+            )
+        if qs:
+            groups.append(
+                {
+                    "id": g,
+                    "label": engine.GROUP_LABELS[g],
+                    "questions": qs,
+                    "done": sum(1 for q in qs if q["done"]),
+                }
+            )
+    return groups
+
+
 def _pack_ctx(request: Request, pack: dict[str, Any]) -> dict[str, Any]:
     result = pack.get("result") or {}
     lines, _ = _resume(request)
-    by_id = {ln.id: ln.text for ln in lines}
-    groups = []
-    for g in engine.GROUP_LABELS:
-        qs = [dict(q, line_text=by_id.get(q.get("resume_line") or "")) for q in result.get("questions") or []]
-        qs = [q for q in qs if q.get("group") == g]
-        if qs:
-            groups.append({"id": g, "label": engine.GROUP_LABELS[g], "questions": qs})
+    groups = _groups(pack, {ln.id: ln.text for ln in lines})
     st = pack["status"]
+    active = st in store.ACTIVE
+    brief = result.get("brief")
+    company_done = False
+    if active:
+        # while the questions are being written, the finished company brief is already worth reading
+        try:
+            company_done = bool((json.loads(pack.get("partial_json") or "{}") or {}).get("company_done"))
+        except (TypeError, ValueError):
+            company_done = False
+        if company_done:
+            brief = store.get_brief(_db(request), pack.get("company"), fresh_only=False)
+    n_questions = sum(len(g["questions"]) for g in groups)
+    n_done = sum(g["done"] for g in groups)
     return {
         "pack": pack,
         "st": st,
-        "active": st in store.ACTIVE,
+        "active": active,
+        "company_done": company_done,
         "groups": groups,
-        "n_questions": sum(len(g["questions"]) for g in groups),
-        "brief": result.get("brief"),
+        "n_questions": n_questions,
+        "n_done": n_done,
+        "pct_done": round(100 * n_done / n_questions) if n_questions else 0,
+        "note_max": store.NOTE_MAX,
+        "brief": _brief_view(brief),
         "from_ai": result.get("source") == "claude",
         "used_resume": bool(result.get("used_resume")),
         "fallback_note": NOTES.get(pack.get("note") or "", NOTES["ai unavailable"])
@@ -346,6 +408,40 @@ def prep_status(pid: str, request: Request) -> Response:
     if pack is None:
         return HTMLResponse("", headers={"HX-Refresh": "true"})
     return render(request, "partials/prep_body.html", page="prep", **_pack_ctx(request, pack))
+
+
+@router.post("/prep/{pid}/q/{key}", response_class=HTMLResponse)
+def prep_mark(
+    pid: str,
+    key: str,
+    request: Request,
+    done: Annotated[str, Form(max_length=4)] = "",
+    note: Annotated[str, Form(max_length=20_000)] = "",
+) -> Response:
+    """Save the user's own marks on one question. The note is cut to store.NOTE_MAX characters."""
+    pack = _owned(request, pid)
+    questions = ((pack or {}).get("result") or {}).get("questions") or []
+    if pack is None or key not in {store.qkey(q) for q in questions}:
+        return Response(status_code=404)
+    conn = _db(request)
+    store.set_progress(conn, pid, key, done=done == "1", note=note)
+    if not is_htmx(request):
+        return RedirectResponse(f"/prep/{pid}#q-{key}", status_code=303)
+    pack = store.get(conn, pid) or pack
+    groups = _groups(pack, {})
+    n_questions = sum(len(g["questions"]) for g in groups)
+    n_done = sum(g["done"] for g in groups)
+    return render(
+        request,
+        "partials/prep_progress.html",
+        page="prep",
+        oob=True,
+        groups=groups,
+        n_questions=n_questions,
+        n_done=n_done,
+        pct_done=round(100 * n_done / n_questions) if n_questions else 0,
+        saved_key=key,
+    )
 
 
 @router.post("/prep/{pid}/tick")

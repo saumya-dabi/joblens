@@ -21,11 +21,11 @@
     <form class="panel fit-start check-form" method="post" action="/jobs/{{ job.id }}/prep">
       <p class="check-intro">You get a short brief on the company, with links to the pages it came from, and the questions this interviewer is most likely to ask: about the role, how you work, the company, the gaps in your resume, and questions for you to ask them. Each question says why it is likely.</p>
       {% if resume_ai %}
-      <label class="check"><input type="checkbox" name="resume" value="1" checked> <span>Use my resume, so each question points to the line to answer from</span></label>
+      <label class="check prep-check"><input type="checkbox" name="resume" value="1" checked> <span>Use my resume, so each question points to the line to answer from</span></label>
       {% else %}
       <p class="fineprint">No resume with the AI step on was found for your account, so the questions will come from the job description and the company only. <a href="/start">Upload a resume</a> to get answers tied to your own lines.</p>
       {% endif %}
-      <div class="check-actions">
+      <div class="prep-go">
         <button class="btn btn-primary btn-lg" type="submit"{% if limits.left <= 0 %} disabled{% endif %}>{{ icon("lens") }} Make my prep pack</button>
         <p class="fineprint prep-count">{{ limits.used }} of {{ limits.limit }} free packs used. Opening a pack you already made is always free.</p>
       </div>

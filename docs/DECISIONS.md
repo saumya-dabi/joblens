@@ -886,6 +886,29 @@ until `evals/prep` runs with a key.
 
 **Verdict.** FROZEN.
 
+**Addendum (2026-12-07): the pack is a page to practise from, and the overflow is fixed.**
+
+- Overflow, two causes, both seen in a browser at 360, 768 and 1280 px before the fix. (1) The question list and
+  the brief were grids whose items could not shrink, with no `overflow-wrap`: one long unbroken string (a URL in a
+  resume line, a quoted identifier) made every question in its group wider than the screen. (2) On the start form
+  the app-wide `.check-form input { width: 100% }` stretched the checkbox to the form's width and pushed its label
+  off the panel at every width. After the fix the same check finds no element past its panel on the pack, the
+  rules pack, the start form and the index at the three widths.
+- Layout: a reading column with an in-pack navigation (progress, the groups with their counts; a side list from
+  1000 px, a sideways chip row below). Each question keeps its hints ("Why it is likely", "Answer from your
+  resume", "Tip") in one `<details>`, open by default.
+- Practising: a "Practised" tick and a note (2,000 characters) per question, saved with the pack in
+  `interview_preps.progress_json` (migration 0024), keyed by `prep.store.qkey` (group and question text). One
+  atomic `json_set` per save. `POST /prep/{id}/q/{key}` is owner-checked and refuses a key that is not in the pack;
+  it works as a plain form post without JavaScript. Making a pack again clears its marks. "Hide hints" (remembered
+  in the browser) and "Print or save as PDF" need JavaScript and are hidden without it.
+- While the pack is written the page names the two steps and shows the company brief as soon as it is stored.
+- Personal data: the notes are the user's own text. They stay on the pack row (deleted with the pack, the job and
+  the account), are never sent to the AI and never enter analytics. The privacy page says so.
+- No new AI call, no change to the prompts, the model or the limits.
+- Not checked: the signed-in pack page on joblens.club itself (no test account was made in production this
+  time); it was checked on a local copy with fictional packs.
+
 ## DR-036: Production repair pass (2026-12-05)
 
 **What was wrong (production logs and a signed-in walk, 2026-12-05).** The owner's first real session after the

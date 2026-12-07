@@ -1,0 +1,10 @@
+{#- The pack's counts (DR-035 addendum). In the page: the progress block. As the answer to a saved mark (oob): the
+    same block, each group's count and the question's "Saved" line, swapped in by id (hx-swap-oob). -#}
+<div class="prep-progress" id="prep-progress"{% if oob %} hx-swap-oob="true"{% endif %}>
+  <p class="prep-progress-n"><strong>{{ n_done }}</strong> of {{ n_questions }} practised</p>
+  <progress class="prep-bar" max="{{ n_questions or 1 }}" value="{{ n_done }}" aria-label="Questions practised"></progress>
+</div>
+{% if oob %}
+{% for g in groups %}<span class="prep-nav-n" id="gc-{{ g.id }}" hx-swap-oob="true">{{ g.done }}/{{ g.questions|length }}</span>{% endfor %}
+<span id="qs-{{ saved_key }}" hx-swap-oob="innerHTML">Saved</span>
+{% endif %}
