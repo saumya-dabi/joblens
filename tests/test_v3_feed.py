@@ -167,10 +167,11 @@ def test_results_head_explains_once_in_a_disclosure(env):  # noqa: F811
     client, pid = env
     html = client.get(f"/p/{pid}/feed").text
     head = re.search(r'<div class="results-head">(.*?)</details>', html, re.S).group(1)
+    # DR-037: the disclosure starts open until the first checked score shows
     assert (
-        '<p class="count">' in head.split('<details class="how-scores">')[0]
+        '<p class="count">' in re.split(r'<details class="how-scores"[^>]*>', head)[0]
     )  # the count line stays visible
-    details = html.split('<details class="how-scores">', 1)[1].split("</details>", 1)[0]
+    details = re.split(r'<details class="how-scores"[^>]*>', html, maxsplit=1)[1].split("</details>", 1)[0]
     assert "<summary>How scores work</summary>" in details
     assert "An <b>estimate</b> adds up seven signals" in details
     assert html.count("adds up seven signals") == 1

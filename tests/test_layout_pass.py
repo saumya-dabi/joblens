@@ -27,9 +27,9 @@ def test_pills_name_their_values_and_clear_all_shows_only_when_a_filter_is_on(cl
     assert off.count('<form class="fbar"') == 1
     assert re.search(r'<a class="fp-clear"[^>]*data-fp-clear hidden', off)
     assert not re.search(r'class="fp-v">:', off)  # no value shown while nothing is on
-    on = _demo_feed(client, "?age=7&min_fit=70&seniority=senior&seniority=lead&remote=1")
+    on = _demo_feed(client, "?age=7&min_fit=75&seniority=senior&seniority=lead&remote=1")
     vals = re.findall(r'class="fp-v">([^<]*)<', on)
-    assert vals[:3] == [": 7 days", ": 70+", ": Senior +1"], vals
+    assert vals[:3] == [": 7 days", ": High only", ": Senior +1"], vals
     assert not re.search(r'<a class="fp-clear"[^>]*hidden', on)
     assert re.search(r'id="filter-count"[^>]*>4<span class="visually-hidden"> active</span>', on)
     # without JS every panel still submits (a visible Apply button the .js class hides), and so does the row itself
@@ -215,7 +215,7 @@ def test_arrow_keys_move_through_a_radio_panel_without_closing_it(client, chrome
       await new Promise(r => setTimeout(r, 100));
       return { open: d.open, value: d.querySelector('.fp-v').textContent };
     })()""")
-    assert m == {"open": True, "value": ": 60+"}, m
+    assert m == {"open": True, "value": ": Medium or high"}, m
 
 
 @pytest.mark.parametrize("w,h", [(1024, 768), (768, 1024)])
@@ -490,7 +490,7 @@ def test_citation_popover_stays_attached_to_its_token(client, chrome, tmp_path, 
 
     f = page_file(worst_case_demo(client), tmp_path, f"pop-{w}.html")
     show(chrome, f, w, h, mobile=w < 1061, touch=w < 1061)
-    for sel in (".how-scores .tok", "#job-list .line .tok"):
+    for sel in (".how-scores .tok", ".job-list .line .tok"):  # DR-037: cited cards sit in #job-list-checked
         m = chrome.eval(POP_JS + "(" + json.dumps(sel) + ")")
         (tl, tr, tt, tb), (pl, pr, pt, pb) = m["tok"], m["pop"]
         assert m["shown"], (sel, w, m)
@@ -519,7 +519,7 @@ SLICE_JS = """(async (sel, nearTop) => {
   await new Promise(r => setTimeout(r, 250));
   const wrap = tok.closest('.tok-wrap'), pop = wrap.querySelector('.pop'), p = pop.getBoundingClientRect();
   const below = wrap.classList.contains('pop-below'), edge = below ? p.top : p.bottom;
-  const host = tok.closest('#job-list > li, .how-scores, p') || document.body;
+  const host = tok.closest('.job-list > li, .how-scores, p') || document.body;
   const cut = [];
   const tw = document.createTreeWalker(host, NodeFilter.SHOW_TEXT);
   for (let n = tw.nextNode(); n; n = tw.nextNode()) {
@@ -544,7 +544,7 @@ def test_citation_popover_edge_never_cuts_the_line_beside_its_token(client, chro
 
     f = page_file(worst_case_demo(client), tmp_path, f"popcut-{w}.html")
     show(chrome, f, w, h, mobile=w < 1061, touch=w < 1061)
-    for sel in (".how-scores .tok", "#job-list .line .tok"):
+    for sel in (".how-scores .tok", ".job-list .line .tok"):  # DR-037: cited cards sit in #job-list-checked
         for near_top in (False, True):
             show(chrome, f, w, h, mobile=w < 1061, touch=w < 1061)
             m = chrome.eval(SLICE_JS + "(" + json.dumps(sel) + ", " + json.dumps(near_top) + ")")

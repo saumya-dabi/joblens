@@ -1,7 +1,7 @@
 {#- v3 R3/R4: the desktop feed's detail pane, loaded by app.js into <aside id="job-pane"> beside the list (GET
     /jobs/{id}/pane, HTMX only). The job page's head, score summary and evidence, built from the same job_detail data
     and the same partials (evidence_map.html, fit_capnote.html, the score() macro); never a second score (DR-022). -#}
-{% from "_macros.html" import icon, cbar, score, verdict %}
+{% from "_macros.html" import icon, cbar, score, level, verdict %}
 {%- if job is none -%}
 <div class="pane-state">
   <h2 class="pane-h" id="pane-h" tabindex="-1">This job isn't here</h2>
@@ -70,7 +70,7 @@
   <section class="pane-sec pane-est" aria-labelledby="pane-est-h">
     {% if sc %}
     <div class="pane-score">
-      {{ score(fit.score if fit else sc.score, "estimate") }}
+      {{ level(fit.score if fit else sc.score) }}
       <div>
         <h3 class="pane-sub" id="pane-est-h">How the estimate adds up</h3>
         <p class="hint">{% if fit %}The deep check couldn't cite your resume for this job, so its score stays an estimate. There are no resume citations because {{ "you turned the AI step off for this upload" if not use_llm else "the AI step was unavailable for this job" }}.{% else %}Seven signals from the posting and your profile, weighted to 100 points. No AI yet: check it to read it against your resume.{% endif %}</p>

@@ -445,6 +445,9 @@ Flat by default. Depth only where something floats or is the subject.
   of "Which is clearer", clearly labelled as the typical pattern.
 
 ### Score bar with cap (one score per job)
+> **Amended 2026-12-08 (DR-037).** An estimate is shown as a band word (High 75+, Medium 60 to 74, Low under 60) with
+> "estimate" and a hatched bar filled in three steps, never as a 0 to 100 number. Only a checked score is a number.
+> Page 1 lists checked jobs first under "Checked against your resume", then "Not checked yet, ranked by estimate".
 - One number per job with a **state word**: "estimate" (first pass: seven signals, 100 points) or "checked" (the
   deep check read the posting requirement by requirement). Capped scores add "capped" in gap colour.
 - Bar: 6 px track (rule), ink fill to the score; estimates use a hatched slate fill (`ink-muted`/`#9aa2ad`, 3 px

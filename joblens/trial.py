@@ -1,9 +1,11 @@
 """Daily AI trial attempts for guests and site-wide daily AI budget (INBOX 2026-10-30).
 
 Rules:
-1. Guests (no account): 3 AI deep checks and 3 AI resume reads per UTC day,
-   counted per guest session AND per client IP (main.client_ip, so clearing cookies
-   doesn't reset it). Signed-in users: no per-user limit.
+1. Guests (no account): 3 AI deep checks and 3 AI resume reads per UTC day per guest
+   session, with a looser backstop of 10 per client IP (main.client_ip) so clearing
+   cookies can't reset it forever but guests sharing one network (an office, a campus,
+   a phone carrier's NAT) don't spend each other's checks (DR-038). Signed-in users:
+   no per-user limit.
 2. Site-wide daily AI budget (config JOBLENS_LLM_DAILY_CALLS, default 600 calls)
    shared by everyone. When spent or every free model in cooldown, all AI features
    fall back to normal non-AI match score with a clear note; nothing errors.
@@ -18,6 +20,8 @@ from datetime import UTC, datetime, timedelta
 from typing import Literal
 
 GUEST_DAILY_LIMIT = 3
+# DR-038: per-IP backstop. A network shared by several guests keeps 3 each until 10 are spent there.
+IP_DAILY_LIMIT = 10
 DEFAULT_DAILY_AI_BUDGET = 600
 
 TrialKind = Literal["deep_check", "resume_read"]
@@ -38,8 +42,8 @@ def get_guest_usage(
 ) -> tuple[int, int]:
     """Return (used, remaining) for a guest on the current UTC date.
 
-    used is max(session_hits, ip_hits) so clearing cookies does not bypass IP limits.
-    remaining is max(0, GUEST_DAILY_LIMIT - used).
+    remaining is what both limits still allow (DR-038): GUEST_DAILY_LIMIT per session and IP_DAILY_LIMIT per IP.
+    used is GUEST_DAILY_LIMIT - remaining, so a session the IP backstop has stopped reads as fully used.
     """
     dt = today_utc(now)
     sess_hits = 0
@@ -58,9 +62,8 @@ def get_guest_usage(
         ).fetchone()
         if row:
             ip_hits = int(row[0])
-    used = max(sess_hits, ip_hits)
-    remaining = max(0, GUEST_DAILY_LIMIT - used)
-    return used, remaining
+    remaining = max(0, min(GUEST_DAILY_LIMIT - sess_hits, IP_DAILY_LIMIT - ip_hits))
+    return GUEST_DAILY_LIMIT - remaining, remaining
 
 
 def check_guest_trial(

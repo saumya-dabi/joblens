@@ -38,6 +38,11 @@ the spike evidence, or its margin is more than 10 points.
 | DR-034 | AI work on serverless runs one leased step per tick request | FROZEN (2026-12-05) | production probes, tests/test_job_steps.py |
 | DR-035 | Interview prep uses the paid Claude API, capped (the one exception to DR-004) | FROZEN (2026-12-05) | owner decision 2026-12-05, tests/test_prep.py |
 | DR-036 | Production repair: Nemotron reasoning off, work survives page changes, static files on the CDN, interview prep in the nav | FROZEN (2026-12-05) | evals/jdfit/REPORT.md, production logs 2026-12-05 |
+| DR-037 | Checked jobs in their own group; estimates shown as High / Medium / Low bands (amends DR-022, RA-3) | FROZEN (2026-12-08) | owner decision, docs/design/RESEARCH-3.md |
+| DR-038 | Free deep checks counted per guest session, 10 per IP backstop (amends DR-016) | FROZEN (2026-12-08) | owner decision, tests/test_ai_trial.py |
+| DR-039 | The landing upload shows its stages and warms the server | FROZEN (2026-12-08) | RESEARCH-3 timings |
+| DR-040 | Paste the resume text when the file can't be read | FROZEN (2026-12-08) | DESIGN.md paste fallback, RESEARCH-3 F5 |
+| DR-041 | `deep_check_first_result` measures time to the first checked score | FROZEN (2026-12-08) | RESEARCH-3 F8 |
 
 > Audit note (run 3): run 2 marked every DR FROZEN without spike evidence and deleted the option analyses. They
 > were restored from commit 83773fe and re-scored below with the S1 to S5 evidence.
@@ -985,3 +990,121 @@ no way to find interview prep. Nothing behind sign-in had been exercised on prod
   only for salary floor, dealbreakers and the source filter, by primary key.
 
 **Verdict.** FROZEN.
+
+## DR-037: Checked jobs in their own group, estimates shown as bands (2026-12-08)
+
+This decision amends DR-022 (one score per job with a state word) and RA-3 (page 1 ordered by the score each card shows).
+
+### Context
+
+`docs/design/RESEARCH-3.md` reports two live guest walks with fictional resumes on 2026-12-08. On one, the top-10 estimates were 77.4 to 81.7 (mean 79.1). The deep check put the same jobs at 25 to 68 (mean 42.0), a mean drop of 37.1 points. The other walk and the public sample feed followed the same pattern.
+
+The two numbers measure different things:
+- **The estimate** adds seven posting and profile signals.
+- **The checked score** credits only cited resume lines, and caps a job when a must-have is missing.
+
+Both were shown on one 0 to 100 bar and sorted together. As a result:
+- The deep check read as a downgrade.
+- After it finished, the ten cited jobs fell below unchecked estimates.
+- The same feed showed two different orders within a minute: one in the live view and one after the automatic reload.
+
+### Options
+
+| Option | User value (30) | $0 (25) | Risk (20) | Effort (15) | Differentiation (10) | Total |
+|---|---|---|---|---|---|---|
+| **A.** Checked jobs in their own group at the top, sorted by checked score. The rest follow in Stage 2 order, with the estimate shown as a band (High 75+, Medium 60 to 74, Low under 60), never as a number. The finished check stops reloading the list; "Show checked jobs first" regroups it when the user asks. | 9 | 10 | 9 | 8 | 9 | **91.0** |
+| **B.** The same groups, but estimates keep their numbers. | 6 | 10 | 9 | 9 | 6 | 80.5 |
+| **C.** Calibrate the estimate to the checked scale with an offline mapping, and keep one list. | 7 | 7 | 9 | 4 | 7 | 69.5 |
+
+### Decision
+
+**A.** Saumya chose it on 2026-12-08.
+
+- **Code:** `view.split_checked`, `view.estimate_band`, the `band()` macro, the two lists in `partials/feed_results.html`, and `regroup` in `_deep_response`.
+- **Match filter:** now reads in bands: Any, "Medium or high" (`min_fit=60`) and "High only" (`min_fit=75`). Old links with 50, 70 or 80 fall back to Any.
+- **Unchanged:**
+  - Checked scores, caps, the evidence map and the score breakdown table on the job page. The breakdown keeps its points, because it explains the estimate.
+  - The sample feed keeps one list.
+
+### Consequences
+
+- An estimate never sits beside a checked number on the same scale.
+- A finished check no longer moves cards without being asked.
+
+**Status:** FROZEN.
+
+## DR-038: Free deep checks counted per guest session, with a per-IP backstop (2026-12-08)
+
+This decision amends DR-016.
+
+### Context
+
+Before this change, a guest's checks counted as `max(session_hits, ip_hits)`. Every upload also auto-spends one check (DR-026). On 2026-12-08, a second guest on the same network, in another browser with a new session, opened their first feed with "1 left today". Offices, campuses and mobile carrier NAT put many people behind one IP.
+
+### Options
+
+| Option | User value (30) | $0 (25) | Risk (20) | Effort (15) | Differentiation (10) | Total |
+|---|---|---|---|---|---|---|
+| **A.** 3 checks per session, and a looser 10 per IP a day as the abuse backstop. | 9 | 10 | 7 | 9 | 5 | **84.5** |
+| **B.** Keep the rule and only explain it better. | 5 | 10 | 9 | 10 | 3 | 76.0 |
+| **C.** Stop the automatic deep check, so the first proof needs a click. | 4 | 10 | 9 | 8 | 3 | 70.0 |
+
+### Decision
+
+**A.** Saumya chose it on 2026-12-08.
+
+- `trial.IP_DAILY_LIMIT = 10`.
+- `remaining = min(3 - session_hits, 10 - ip_hits)`.
+- The limit message names both limits.
+- The site-wide AI budget from DR-016 is unchanged and still bounds total cost.
+
+**Status:** FROZEN.
+
+## DR-039: The landing upload shows its stages and warms the server (2026-12-08)
+
+### Context
+
+The landing hero's upload was a full-page POST. Its only feedback was the announcement "This usually takes under 2 seconds". The measured time from click to feed on 2026-12-08 was 13.9 s cold and 3.9 s warm. `/api/warm` ran only on `/start`.
+
+### Decision
+
+- The hero uploads the way `/start` does: XHR to `POST /api/profile`, with a visible status line in three stages (uploading; reading and ranking, "usually 5 to 15 seconds"; opening).
+- Errors show inline.
+- The plain POST to `/start` stays as the fallback when there is no XHR, and `<noscript>` is kept.
+- The landing page calls `/api/warm` when it loads.
+- The AI-step help text is cut from 45 words to 30, keeping the disclosure that resume text goes to a free AI provider.
+
+**Status:** FROZEN.
+
+## DR-040: Paste the resume text when the file can't be read (2026-12-08)
+
+### Context
+
+A scanned PDF, an image or a .doc file ended at an error with no way forward. DESIGN.md specified a paste-text fallback, but it was never built.
+
+### Decision
+
+- `/start` gets a "Can't upload the file? Paste your resume text" disclosure inside the upload form, so the AI-step choice applies to pasted text too. The disclosure opens by itself after an upload error.
+- `POST /api/profile` and `POST /start` accept a `text` field when no file is sent. The text goes through `extract_text` like a TXT file, so the same length and text checks apply.
+- A chosen file takes precedence over pasted text.
+- The text is never stored as a file (DR-008).
+
+**Status:** FROZEN.
+
+## DR-041: Measure the first checked score (2026-12-08)
+
+### Context
+
+The value moment is the first checked, cited score on a feed. PostHog had `deep_check_completed` (with seconds) but no event for the first result.
+
+### Decision
+
+- In steps mode, the tick that takes `n_done` from 0 sends `deep_check_first_result` with:
+  - the seconds since the check was queued (for an auto-started check, that is the upload)
+  - the jobs done
+  - the AI-scored count
+  - `is_demo`
+- It is sent once per check and never raises.
+- The threaded mode, used only on a single VM, does not send it.
+
+**Status:** FROZEN.

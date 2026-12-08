@@ -223,6 +223,21 @@ q { quotes: "\201C" "\201D"; }
 .onescore-state { font-size: 0.8125rem; font-weight: 600; line-height: 1.2; color: var(--ink-3); }
 .onescore-state.is-checked { color: var(--ink); }
 .onescore-capped { font-size: 0.8125rem; font-weight: 600; line-height: 1.2; color: var(--gap); }
+/* DR-039: the hero upload's stage line; DR-040: the paste-text fallback on /start. */
+.hero .upload-status { flex-basis: 100%; margin: 4px 0 0; font-size: 0.875rem; color: var(--ink-2, var(--ink)); }
+.paste { margin-top: 14px; }
+.paste summary { cursor: pointer; font-weight: 600; }
+.paste-label { display: block; margin: 10px 0 6px; font-size: 0.875rem; font-weight: 600; }
+.paste textarea { display: block; width: 100%; box-sizing: border-box; font: inherit; font-size: 0.875rem; padding: 10px; border: 1px solid var(--rule-strong); border-radius: 6px; resize: vertical; overflow-wrap: anywhere; }
+.paste .btn { margin-top: 10px; }
+/* DR-037: the estimate's level word sits where a checked score's number sits, one size down so "Medium" fits. */
+.onescore[data-level] .onescore-num.onescore-word { font-size: 1.0625rem; letter-spacing: -0.01em; line-height: 1.15; white-space: nowrap; }
+.onescore[data-level="low"] .onescore-word { color: var(--ink-3); }
+.list-h { margin: 18px 0 8px; font-size: 0.9375rem; font-weight: 700; display: flex; align-items: baseline; gap: 8px; }
+.list-h:first-child { margin-top: 0; }
+.list-n { font-variant-numeric: tabular-nums; color: var(--ink-3); font-weight: 600; }
+.list-sub { color: var(--ink-3); font-weight: 500; font-size: 0.8125rem; }
+.job-list-checked { margin-bottom: 4px; }
 .sbar { position: relative; display: block; height: 6px; width: 100%; border-radius: 3px; background: var(--rule); }
 .sbar-fill { position: absolute; inset: 0 auto 0 0; border-radius: 3px; background: var(--ink); }
 .sbar-estimate .sbar-fill { background: repeating-linear-gradient(-45deg, var(--ink-3) 0 3px, #9aa2ad 3px 6px); }

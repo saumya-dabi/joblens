@@ -160,7 +160,10 @@ def test_job_card_estimate_has_closest_overlap_and_screen_reader_sentence():
     }
     html = templates.env.get_template("partials/job_card.html").render(it=item, profile_id=1)
 
-    assert "Score 74 out of 100, estimate." in html
+    assert (
+        "Estimated match: medium. Not checked against your resume yet." in html
+    )  # DR-037: a level, no number
+    assert "out of 100, estimate" not in html
     assert 'class="onescore"' in html
     assert (
         "Closest overlap: your activation funnels and their “own activation and retention metrics”." in html
@@ -210,9 +213,11 @@ def test_feed_page_structure_pagehead_filters_results_header(env):  # noqa: F811
     # Results header: the count, then the estimate-vs-checked explanation once, behind "How scores work" (v3)
     assert 'class="results-head"' in html
     assert "<summary>How scores work</summary>" in html
-    assert "Each job has one score" in html
     assert "An <b>estimate</b> adds up seven signals" in html
-    assert "<b>Checked</b> means the deep check read the posting requirement by requirement" in html
+    assert (
+        "A <b>checked</b> score, from 0 to 100, means the deep check read the posting requirement by requirement"
+        in html
+    )
     assert '<ol class="jobs' in html or '<ol class="job-list' in html
 
 
@@ -643,7 +648,7 @@ def test_deep_check_bar_limit_state():
         },
     }
     html = tpl.render(deep=deep, profile_id=1, ids="1,2,3,4,5,6,7,8,9,10", use_llm=True, message=None)
-    assert "You've used today's 3 free deep checks." in html
+    assert "Today's free deep checks are used up (3 per visitor, with a limit per network)." in html
     assert re.search(r"They reset at 00:00 UTC, in (\d+ h )?\d+ min\.", html)  # RA-28: the countdown
     assert "Sign in free for unlimited checks." in html
     assert "Estimates keep working." in html
