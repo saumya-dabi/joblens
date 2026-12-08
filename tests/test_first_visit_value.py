@@ -6,6 +6,7 @@ from __future__ import annotations
 from joblens.web import view
 from tests.test_job_steps import steps, tick_until_done  # noqa: F401 - fixture
 from tests.test_profile_api import RESUME, make_client
+from tests.test_redesign_feed_cards import chrome  # noqa: F401 - fixture
 from tests.test_rerank_flow import FakeGemini
 
 pytest_plugins = ["tests.test_rerank_flow"]
@@ -63,6 +64,41 @@ def test_finished_check_offers_regroup_instead_of_reloading(env, steps):  # noqa
     tick_until_done(client, f"/api/feed/{pid}/rerank/tick")
     bar = client.get(f"/p/{pid}/deep-check", params={"ids": ""}, headers={"HX-Request": "true"}).text
     assert 'hx-trigger="load"' not in bar  # DR-037: nothing reloads the list by itself
+
+
+def test_desktop_pane_opens_the_first_checked_job_and_checked_titles_open_in_it(env, steps, chrome):  # noqa: F811
+    """Found on the live walk of 2026-12-08: the pane wiring selected only #job-list (the "Not checked yet" list),
+    so the pane opened an unchecked job and a checked card's title left the feed. Real Chromium at 1440 x 900."""
+    from tests.test_v3_feed import _live
+
+    make_client_r, _db = env
+    client, _, pid = make_client_r(FakeGemini())
+    client.get(f"/p/{pid}/feed")
+    client.post(f"/api/feed/{pid}/rerank")
+    tick_until_done(client, f"/api/feed/{pid}/rerank/tick")
+    server, th, base = _live(client.app)
+    try:
+        chrome.call(
+            "Emulation.setDeviceMetricsOverride", width=1440, height=900, deviceScaleFactor=1, mobile=False
+        )
+        chrome.call("Emulation.setTouchEmulationEnabled", enabled=False, maxTouchPoints=1)
+        chrome.call("Network.setCookie", name="jl_sid", value=client.cookies.get("jl_sid"), url=base + "/")
+        chrome.events.clear()
+        chrome.nav(f"{base}/p/{pid}/feed")
+        first = chrome.eval("document.querySelector('#job-list-checked .job').id.slice(4)")
+        chrome.wait(f"document.querySelector('#job-pane .pane[data-job-id=\"{first}\"]')")
+        assert (
+            chrome.eval("document.querySelector('#job-list-checked .job').getAttribute('aria-current')")
+            == "true"
+        )
+        second = chrome.eval("document.querySelector('#job-list-checked .job:nth-child(2)').id.slice(4)")
+        chrome.click("#job-list-checked .job:nth-child(2) .job-title a[data-pane]")
+        chrome.wait(f"document.querySelector('#job-pane .pane[data-job-id=\"{second}\"]')")
+        assert chrome.eval("location.pathname") == f"/p/{pid}/feed"  # opened in the pane, not a page load
+        assert not chrome.errors(), chrome.errors()
+    finally:
+        server.should_exit = True
+        th.join(10)
 
 
 # ------------------------------------------------------------------------------------------------ DR-040
