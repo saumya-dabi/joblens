@@ -91,11 +91,13 @@ def put_fits(conn, specs: dict[int, dict]) -> list[int]:
     return list(specs)
 
 
-def cards(html: str) -> list[tuple[int, int, str]]:
-    """(job id, shown score, state) for every job card, in page order."""
+def cards(html: str) -> list[tuple[int, int | str, str]]:
+    """(job id, shown score, state) for every job card, in page order. DR-037: a checked card shows its number, an
+    estimate card its level word (High, Medium, Low)."""
     out = []
     for jid, body in re.findall(r'<li class="job[^"]*" id="job-(\d+)">(.*?)</li>', html, re.S):
-        num = int(re.search(r'class="onescore-num" aria-hidden="true">(\d+)<', body).group(1))
+        raw = re.search(r'class="onescore-num[^"]*" aria-hidden="true">(\w+)<', body).group(1)
+        num = int(raw) if raw.isdigit() else raw
         state = re.search(r'class="onescore-state is-(\w+)"', body).group(1)
         out.append((int(jid), num, state))
     return out
@@ -124,9 +126,16 @@ def assert_bar_matches_cards(html: str) -> int:
 
 
 def assert_shown_scores_descend(html: str) -> list[int]:
-    shown = [c[1] for c in cards(html)]
-    assert shown, "no cards"
-    assert shown == sorted(shown, reverse=True), f"page 1 is not ordered by the shown score: {shown}"
+    """DR-037: page 1 is the checked group, best checked score first, then the estimates (never interleaved)."""
+    cs = cards(html)
+    assert cs, "no cards"
+    states = [c[2] for c in cs]
+    n = states.count("checked")
+    assert states == ["checked"] * n + ["estimate"] * (len(cs) - n), (
+        f"checked and estimates interleave: {states}"
+    )
+    shown = [c[1] for c in cs[:n]]
+    assert shown == sorted(shown, reverse=True), f"the checked group is not best first: {shown}"
     return shown
 
 
@@ -203,21 +212,22 @@ def _fake_api(monkeypatch, *, total: int = 24):
     monkeypatch.setattr(web_router.match_api, "get_rerank", get_rerank)
 
 
-def test_feed_page_one_is_ordered_by_the_shown_score(env, monkeypatch):  # noqa: F811
-    """RA-3: fits 49 (capped) and 84 plus estimates 90 and 88 render 90, 88, 84, 49, so "best fit first" is true."""
+def test_feed_page_one_puts_checked_jobs_first_without_mixing_scales(env, monkeypatch):  # noqa: F811
+    """DR-037 (was RA-3): fits 49 (capped) and 84 plus estimates 90 and 88 render as the checked group 84, 49, then
+    the estimates as levels in Stage 2 order; a checked score is never sorted against an estimate."""
     client, pid = env  # noqa: F811 - the env fixture's client
     _fake_api(monkeypatch)
     html = client.get(f"/p/{pid}/feed").text
     assert [(c[1], c[2]) for c in cards(html)] == [
-        (90, "estimate"),
-        (88, "estimate"),
         (84, "checked"),
         (49, "checked"),
+        ("High", "estimate"),
+        ("High", "estimate"),
     ]
-    assert "best fit first" in html
+    assert "checked jobs first, then the rest by estimate" in html and "Checked against your resume" in html
     assert assert_bar_matches_cards(html) == 2
     frag = client.get(f"/p/{pid}/feed", headers={"HX-Request": "true", "HX-Target": "results"}).text
-    assert [c[1] for c in cards(frag)] == [90, 88, 84, 49]
+    assert [c[0] for c in cards(frag)] == [2, 1, 3, 4]
 
 
 def test_feed_pages_after_the_first_keep_stage2_order(env, monkeypatch):  # noqa: F811
@@ -228,7 +238,7 @@ def test_feed_pages_after_the_first_keep_stage2_order(env, monkeypatch):  # noqa
     assert [c[0] for c in cards(more)] == [1, 2, 3, 4]
 
 
-def test_poll_that_sees_the_check_finish_reloads_the_results_in_score_order(env, monkeypatch):  # noqa: F811
+def test_poll_that_sees_the_check_finish_offers_a_regroup_instead_of_reloading(env, monkeypatch):  # noqa: F811
     """RA-3: fits land on the cards out of band while a deep check runs; the poll that sees it finish asks for the
     results once more, so page 1 is re-ordered by the new checked scores (filters kept). A poll while it runs and
     the full page itself carry no reload hook (no loop)."""
@@ -238,10 +248,15 @@ def test_poll_that_sees_the_check_finish_reloads_the_results_in_score_order(env,
     _fake_api(monkeypatch)
     hx = {"HX-Request": "true"}
     done = client.get(f"/p/{pid}/deep-check?ids=1,2,3,4&age=7", headers=hx).text
-    hooks = re.findall(r'<div[^>]*hx-trigger="load"[^>]*>', done)
-    assert len(hooks) == 1, done
-    assert f'hx-get="/p/{pid}/feed?age=7"' in hooks[0] and 'hx-target="#results"' in hooks[0]
-    assert 'hx-swap="outerHTML"' in hooks[0]
+    # DR-037: nothing reloads the list by itself; the finished bar offers the regroup, filters kept
+    assert 'hx-trigger="load"' not in done, done
+    btn = re.search(r"<button[^>]*data-regroup[^>]*>", done).group(0)
+    assert (
+        f'hx-get="/p/{pid}/feed?age=7"' in btn
+        and 'hx-target="#results"' in btn
+        and 'hx-swap="outerHTML"' in btn
+    )
+    assert ">Show checked jobs first</button>" in done
     assert 'hx-trigger="load"' not in client.get(f"/p/{pid}/feed").text
     monkeypatch.setattr(
         web_router.match_api,
@@ -271,7 +286,7 @@ def test_demo_page_one_is_ordered_by_the_shown_score(client):  # noqa: F811
     html = client.get("/demo", follow_redirects=True).text
     shown = assert_shown_scores_descend(html)
     assert 84 in shown and 23 in shown
-    assert "best fit first" in html
+    assert "checked jobs first" in html
 
 
 def test_sample_feed_is_ordered_by_the_shown_score(client):  # noqa: F811

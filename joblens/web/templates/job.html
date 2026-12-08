@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% from "_macros.html" import icon, cbar, score, verdict, meter %}
+{% from "_macros.html" import icon, cbar, score, level, verdict, meter %}
 {% block title %}{{ job.title }} at {{ job.company_name }} · JobLens{% endblock %}
 {% block description %}{{ job.title }} at {{ job.company_name }}{% if job.location_raw %}, {{ location_label(job.location_raw) }}{% endif %}. Ranked and explained by JobLens.{% endblock %}
 {% block robots %}{% if profile_id or job.private %}<meta name="robots" content="noindex">{% endif %}{% endblock %}
@@ -85,13 +85,13 @@
       <section class="panel state fm-empty{% if sc and (fit or profile_id) %} has-estimate{% endif %}" id="evidence" aria-labelledby="ev-h">
         {%- if sc and (fit or profile_id) %}
         {#- v3 (J5): an unchecked job shows its one score here, at the top of the page, not only in the rail -#}
-        <div class="est-score">{{ score(fit.score if fit else sc.score, "estimate") }}</div>
+        <div class="est-score">{{ level(fit.score if fit else sc.score) }}</div>
         {%- endif %}
         <div class="est-text">
         <h2 class="h2" id="ev-h">Evidence map</h2>
         {% if fit %}
           {#- RA-18: no requirements came back, so the score is the estimate: say "estimate", never a v1 fit label -#}
-          <p>The deep check couldn't cite your resume for this job, so its score stays an estimate ({{ fit.score }}). There are no resume citations because {{ "you turned the AI step off for this upload" if not use_llm else "the AI step was unavailable for this job" }}.</p>
+          <p>The deep check couldn't cite your resume for this job, so it keeps its estimate ({{ LEVEL_LABELS[estimate_level(fit.score)] }}). There are no resume citations because {{ "you turned the AI step off for this upload" if not use_llm else "the AI step was unavailable for this job" }}.</p>
       {% elif profile_id %}
           {%- set spent = trial is defined and trial and trial.is_guest and trial.remaining is not none and trial.remaining <= 0 %}
           <p>No deep check for this job yet. The full fit report runs it: each requirement gets a verdict and the resume line behind it.{% if spent %} You've used today's {{ GUEST_DAILY_LIMIT|default(3) }} deep checks, so it will show the estimate and your closest resume lines until you sign in (free) or the checks reset at midnight UTC.{% endif %}</p>
@@ -144,8 +144,8 @@
 
       {% if not (fit and fit.requirements) and sc %}
       <section class="panel side-score" aria-labelledby="sc-h">
-        <h2 class="side-h side-h-score" id="sc-h"><span>Estimate <span class="score-inline">{{ sc.score|round|int }}</span></span> <span class="fit-rules-tag">No AI</span></h2>
-        <p class="hint">The first-pass estimate that ranks your feed: seven signals, weighted to 100 points. Check it to read against your resume.</p>
+        <h2 class="side-h side-h-score" id="sc-h"><span>Estimate <span class="score-inline">{{ LEVEL_LABELS[estimate_level(sc.score)] }}</span></span> <span class="fit-rules-tag">No AI</span></h2>
+        <p class="hint">The first-pass estimate that ranks your feed: seven signals, weighted to 100 points (High is 75+, Medium 60 to 74, Low under 60). A deep check reads the job against your resume and usually scores lower, because it credits only what a resume line backs.</p>
         {{ cbar(sc.components) }}
         <table class="breakdown">
           <caption class="visually-hidden">Score components</caption>

@@ -527,6 +527,7 @@ def advance(open_conn: OpenConn, profile_id: int, *, rank_fn: RankFn, client: An
         finally:
             _cleanup_if_deleted(conn, profile_id, text_sha[0], recorder.keys)
         jobsteps.release(conn, "rerank_jobs", profile_id)
+        _track_first_result(conn, open_conn, profile_id, row)
         if end is None:
             return True
         _track_steps(open_conn, profile_id, row["created_at"], end)
@@ -671,6 +672,33 @@ def _save_keys(conn: sqlite3.Connection, profile_id: int, keys: set[str]) -> Non
         "UPDATE rerank_jobs SET llm_keys_json = ? WHERE profile_id = ?",
         (json.dumps(sorted(set(json.loads(row[0] or "[]")) | keys)), profile_id),
     )
+
+
+def _track_first_result(conn: sqlite3.Connection, open_conn: OpenConn, profile_id: int, row: Any) -> None:
+    """DR-041: the first checked score on a feed is JobLens's value moment. Send `deep_check_first_result` once per
+    check, on the step that takes n_done from 0, with the seconds since the check was queued (the upload, for an
+    auto-started check). Never raises."""
+    try:
+        if int(row["n_done"] or 0) != 0:
+            return
+        after = conn.execute(
+            "SELECT n_done, results_json FROM rerank_jobs WHERE profile_id = ?", (profile_id,)
+        ).fetchone()
+        if after is None or int(after[0] or 0) == 0:
+            return
+        results = _json_dict(after[1])
+        ai = sum(1 for v in results.values() if isinstance(v, dict) and v.get("source") == "llm")
+        owner, is_demo = _owner(open_conn, profile_id)
+        with analytics.bind(owner):
+            analytics.track(
+                "deep_check_first_result",
+                props={
+                    "seconds": round(min(_age_s(row["created_at"]), 3600.0), 1), "jobs": int(after[0]),
+                    "ai_scored": ai, "is_demo": is_demo,
+                },
+            )  # fmt: skip
+    except Exception:
+        log.exception("first-result analytics failed", extra={"profile_id": profile_id})
 
 
 def _track_steps(

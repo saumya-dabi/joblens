@@ -2,11 +2,12 @@
 <section id="results" class="results" aria-labelledby="results-h">
   <h2 id="results-h" class="visually-hidden">Results</h2>
   <div class="results-head">
-    <p class="count"><b>{{ "{:,}".format(total) }}</b> {{ "job matches" if total == 1 else "jobs match" }}{% if filter_query %} these filters{% endif %}{% if items %}, best fit first{% endif %}.</p>
+    <p class="count"><b>{{ "{:,}".format(total) }}</b> {{ "job matches" if total == 1 else "jobs match" }}{% if filter_query %} these filters{% endif %}{% if items %}{% if n_checked_first|default(0) %}: checked jobs first, then the rest by estimate{% else %}, best estimate first{% endif %}{% endif %}.</p>
     {#- v3: the explanation once, behind a disclosure, instead of an always-on paragraph. -#}
-    <details class="how-scores">
+    {#- DR-037: open until the first checked scores show, so the first feed explains the two kinds of score. -#}
+    <details class="how-scores"{% if not n_checked_first|default(0) and not offset|default(0) %} open{% endif %}>
       <summary>How scores work</summary>
-      <p class="explain">Each job has one score. An <b>estimate</b> adds up seven signals from the posting and your profile. <b>Checked</b> means the deep check read the posting requirement by requirement: every credited line is cited, like <span class="nw"><span class="tok-wrap"><a class="tok" href="/#how" aria-describedby="pop-feed-L4">[L4]</a><span class="pop" role="tooltip" id="pop-feed-L4"><span class="pop-src">Line 4 of your resume · Brightline Health, 2021–2025</span><q>Wrote the SQL behind the weekly self-serve funnel dashboard used by 6 teams.</q></span></span>,</span> and a missing must-have caps the score on the same bar.</p>
+      <p class="explain">An <b>estimate</b> adds up seven signals from the posting and your profile, such as title, skills and location, and shows as High, Medium or Low. A <b>checked</b> score, from 0 to 100, means the deep check read the posting requirement by requirement: every credited line is cited, like <span class="nw"><span class="tok-wrap"><a class="tok" href="/#how" aria-describedby="pop-feed-L4">[L4]</a><span class="pop" role="tooltip" id="pop-feed-L4"><span class="pop-src">Line 4 of your resume · Brightline Health, 2021–2025</span><q>Wrote the SQL behind the weekly self-serve funnel dashboard used by 6 teams.</q></span></span>,</span> and a missing must-have caps the score on the same bar. A checked score usually runs lower than its estimate, because it credits only what your resume backs: 80+ is a strong fit, 60 to 79 good.</p>
     </details>
   </div>
   {% include "partials/deep_check.html" %}
@@ -15,8 +16,18 @@
   {%- set overlap_ns = namespace(prev=none) -%}
   <div class="feed-split">
     <div class="feed-list">
-      <ol class="jobs job-list" id="job-list" aria-label="Ranked jobs" start="{{ offset + 1 }}">
-        {% for it in items %}{% include "partials/job_card.html" %}{% endfor %}
+      {#- DR-037: the checked group and the rest are separate lists with separate sorts; "Show the next 20" appends to
+          the second (#job-list). -#}
+      {%- set n_first = n_checked_first|default(0) -%}
+      {% if n_first %}
+      <h3 class="list-h" id="checked-h">Checked against {{ "the sample resume" if demo_profile|default(false) else "your resume" }} <span class="list-n">{{ n_first }}</span></h3>
+      <ol class="jobs job-list job-list-checked" id="job-list-checked" aria-labelledby="checked-h">
+        {% for it in items[:n_first] %}{% include "partials/job_card.html" %}{% endfor %}
+      </ol>
+      {% if items|length > n_first %}<h3 class="list-h" id="rest-h">Not checked yet <span class="list-sub">ranked by estimate</span></h3>{% endif %}
+      {% endif %}
+      <ol class="jobs job-list" id="job-list" {% if n_first %}aria-labelledby="rest-h"{% else %}aria-label="Ranked jobs"{% endif %} start="{{ offset + n_first + 1 }}">
+        {% for it in items[n_first:] %}{% include "partials/job_card.html" %}{% endfor %}
       </ol>
       {% include "partials/more_button.html" %}
     </div>

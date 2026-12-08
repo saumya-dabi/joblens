@@ -92,7 +92,9 @@ STATUS_LABELS = {
 }
 AGE_CHOICES = [("", "Any (45 days)"), ("1", "24 hours"), ("3", "3 days"), ("7", "7 days"), ("14", "14 days"),
                ("30", "30 days")]  # fmt: skip
-FIT_CHOICES = [("0", "Any"), ("50", "50+"), ("60", "60+"), ("70", "70+"), ("80", "80+")]
+# DR-037: the Match filter reads the estimate levels (estimate_level), not 0-100 numbers. min_fit stays the Stage 2
+# floor, so "60" keeps medium and high estimates and "75" keeps high only.
+FIT_CHOICES = [("0", "Any"), ("60", "Medium or high"), ("75", "High only")]
 CURRENCIES = [
     "USD",
     "EUR",
@@ -347,10 +349,43 @@ def shown_score(item: dict[str, Any]) -> int:
     return round(max(0.0, min(100.0, float(n or 0))))
 
 
+def is_checked(item: dict[str, Any]) -> bool:
+    """True when the deep check scored this job against the resume (a fit that isn't the estimate fallback)."""
+    fit = item.get("fit")
+    return bool(fit) and fit.get("source") != "fallback"
+
+
+def split_checked(items: list[dict[str, Any]]) -> tuple[list[dict[str, Any]], list[dict[str, Any]]]:
+    """DR-037: page 1 in two groups that never share one sort. Checked jobs first, best checked score first; then the
+    rest in Stage 2 order. An estimate and a checked score are different scales (on 2026-12-08 a top-10 estimate
+    averaged 79 and the same jobs checked at 42), so one sort across both put cited jobs below unchecked ones. Both
+    sorts are stable."""
+    checked = sorted((it for it in items if is_checked(it)), key=lambda it: -shown_score(it))
+    rest = [it for it in items if not is_checked(it)]
+    return checked, rest
+
+
 def order_by_shown_score(items: list[dict[str, Any]]) -> list[dict[str, Any]]:
-    """Page 1 best fit first by the score each card shows (audit RA-3). The sort is stable, so equal shown scores
-    keep their Stage 2 order."""
-    return sorted(items, key=lambda it: -shown_score(it))
+    """Page 1 as one list in DR-037 order: the checked group, then the rest (split_checked)."""
+    checked, rest = split_checked(items)
+    return checked + rest
+
+
+# DR-037: an estimate is shown as a level word (High, Medium, Low), never as a number next to a checked score. Cut
+# points on the Stage 2 score.
+LEVEL_HIGH = 75
+LEVEL_MEDIUM = 60
+LEVEL_LABELS = {"high": "High", "medium": "Medium", "low": "Low"}
+
+
+def estimate_level(score: float | int | None) -> str:
+    """The estimate's level: "high" (75+), "medium" (60-74) or "low" (under 60), from the Stage 2 score."""
+    v = float(score or 0)
+    if v >= LEVEL_HIGH:
+        return "high"
+    if v >= LEVEL_MEDIUM:
+        return "medium"
+    return "low"
 
 
 def reset_countdown(now: datetime | None = None) -> str:

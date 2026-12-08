@@ -107,8 +107,13 @@ def test_hero_shows_a_product_window_with_three_rows(client):  # noqa: F811
     est = [r for r in rows if 'class="onescore-state is-estimate"' in r and "Closest overlap:" in r]
     assert len(checked) == len(capped) == len(est) == 1, rows
     assert '<span class="v v-strong">' in checked[0] and "<q>" in checked[0]
-    nums = [int(re.search(r'class="onescore-num" aria-hidden="true">(\d+)<', r).group(1)) for r in rows]
-    assert nums == sorted(nums, reverse=True), nums  # feed order = shown score
+    nums = [
+        int(m.group(1))
+        for r in rows
+        if (m := re.search(r'class="onescore-num" aria-hidden="true">(\d+)<', r))
+    ]
+    assert nums == sorted(nums, reverse=True), nums  # DR-037: checked rows best first, the estimate row last
+    assert 'class="onescore-state is-estimate"' in rows[-1]
     cap = re.search(r'<p class="hw-caption">(.*?)</p>', win, re.S)
     assert cap and "Example" in cap.group(1) and "fictional" in cap.group(1) and "Alex Rivera" in cap.group(1)
     assert "<a " not in "".join(

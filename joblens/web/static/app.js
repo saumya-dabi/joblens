@@ -115,7 +115,7 @@
     }
     function size(n) { return n < 1048576 ? Math.max(1, Math.round(n / 1024)) + " KB" : (n / 1048576).toFixed(1) + " MB"; }
     function check(f) {
-      if (!f) return "No file chosen yet. Press Upload your resume and pick a PDF, DOCX or TXT file.";
+      if (!f) return "No file chosen yet. Press Upload your resume and pick a PDF, DOCX or TXT file, or paste the text below.";
       if (!okExt.test(f.name)) return "That file type isn't supported. Upload a PDF, DOCX or TXT resume.";
       if (f.size === 0) return "This file is empty. Upload a PDF, DOCX or TXT resume with text in it.";
       if (f.size > maxMb * 1048576) return "This file is " + size(f.size) + ", over " + maxMb + " MB. Upload a PDF, DOCX or TXT under " + maxMb + " MB.";
@@ -154,6 +154,11 @@
     form.addEventListener("submit", function (e) {
       e.preventDefault();
       var f = input.files[0];
+      /* DR-040: no file chosen but text pasted: send the text as a plain-text resume. */
+      var pasted = document.getElementById("resume-text");
+      if (!f && pasted && pasted.value.trim()) {
+        try { f = new File([pasted.value], "pasted-resume.txt", { type: "text/plain" }); } catch (_) { f = null; }
+      }
       var problem = check(f);
       if (problem) { setErr(problem); input.focus(); return; }
       setErr("");
@@ -192,7 +197,10 @@
     var input = form.querySelector('input[type="file"]');
     var label = form.querySelector(".upload-label");
     var wrap = form.querySelector(".upload-btn");
+    var status = document.getElementById("hero-status");
     if (!input) return;
+    /* DR-039: warm the server for the first feed while the visitor reads the hero, as /start already does. */
+    try { if (window.fetch) window.fetch("/api/warm", { credentials: "omit" }).catch(function () {}); } catch (e) {}
     var okExt = /\.(pdf|docx|txt)$/i;
     function setErr(msg) {
       var err = form.querySelector(".form-error");
@@ -208,9 +216,42 @@
       setErr("");
       if (label) label.textContent = "Reading your resume\u2026";
       if (wrap) { wrap.classList.add("is-busy"); wrap.setAttribute("aria-busy", "true"); }
-      announcer("Reading your resume. This usually takes under 2 seconds.");
-      if (form.requestSubmit) form.requestSubmit(); else form.submit();
+      /* DR-039: the hero uploads like /start (XHR to /api/profile, real progress, honest timing), so the visitor sees
+         each stage instead of a frozen page; without XHR or FormData it falls back to the plain POST to /start. */
+      if (!window.XMLHttpRequest || !window.FormData) { if (form.requestSubmit) form.requestSubmit(); else form.submit(); return; }
+      var llm = form.querySelector('input[type="checkbox"][name="use_llm"]');
+      var fd = new FormData();
+      fd.append("file", f);
+      fd.append("use_llm", llm && !llm.checked ? "0" : "1");
+      var xhr = new XMLHttpRequest();
+      xhr.open("POST", "/api/profile");
+      xhr.responseType = "json";
+      say("Uploading " + f.name + "\u2026");
+      xhr.upload.onload = function () { say("Reading your resume and ranking open jobs. This usually takes 5 to 15 seconds."); };
+      xhr.onload = function () {
+        var body = xhr.response || {};
+        if (xhr.status === 201 && body.profile_id) {
+          say("Done. Opening your ranked jobs\u2026");
+          window.location.assign("/p/" + body.profile_id + "/feed");
+          return;
+        }
+        var detail = body.detail;
+        if (Array.isArray(detail)) detail = detail.map(function (d) { return d.msg; }).join("; ");
+        reset();
+        setErr(detail || "We couldn't read that file (error " + xhr.status + "). Try it as a PDF, DOCX or TXT, or paste the text on the upload page.");
+      };
+      xhr.onerror = function () { reset(); setErr("The upload didn't go through. Check your connection and try again."); };
+      xhr.send(fd);
     });
+    function say(msg) {
+      if (status) { status.hidden = false; status.textContent = msg; }
+    }
+    function reset() {
+      if (label) label.textContent = "Upload your resume";
+      if (wrap) { wrap.classList.remove("is-busy"); wrap.removeAttribute("aria-busy"); }
+      if (status) { status.hidden = true; status.textContent = ""; }
+      input.value = "";
+    }
   }
 
   /* ---------- feed filters open beside the list on wide screens (closed and usable on phones) ---------- */

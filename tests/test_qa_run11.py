@@ -10,7 +10,7 @@ import pytest
 
 from joblens.llm import reset_cooldowns
 from joblens.match.jdfit import report as fit_report
-from joblens.trial import record_guest_trial
+from joblens.trial import IP_DAILY_LIMIT, record_guest_trial
 from joblens.web import demo as web_demo
 from joblens.web.router import templates
 from tests.test_jdfit_report import JD, FakeTailorGemini, poll_report, report_id
@@ -27,8 +27,8 @@ def _idle_reports():
 
 def _spend_free_checks(client) -> None:
     conn = client.app.state.db
-    for _ in range(3):
-        record_guest_trial(conn, "deep_check", "sid_other", "testclient")  # this IP used today's three
+    for i in range(IP_DAILY_LIMIT):  # DR-038: other guests on this IP used up its backstop
+        record_guest_trial(conn, "deep_check", f"sid_other_{i}", "testclient")
 
 
 def _as_demo(client, pid: int) -> None:

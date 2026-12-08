@@ -145,11 +145,20 @@ async def _read_upload(request: Request, max_bytes: int) -> tuple[bytes, dict[st
     except MultiPartException as exc:
         raise HTTPException(400, f"Malformed upload: {exc.message}") from exc
     upload = form.get("file")
-    if not isinstance(upload, UploadFile):
-        raise HTTPException(400, "No file found: send it in a multipart field named 'file'.")
-    data = await upload.read()
-    await upload.close()
-    fields = {k: v for k, v in form.items() if isinstance(v, str)}
+    data = b""
+    if isinstance(upload, UploadFile):
+        data = await upload.read()
+        await upload.close()
+    fields = {k: v for k, v in form.items() if isinstance(v, str) and k != "text"}
+    # DR-040: a pasted resume (field "text") stands in for a file that can't be read (a scanned PDF, an image, a .doc)
+    # or isn't to hand. It is read exactly like a TXT upload; a chosen file wins when both are sent.
+    pasted = form.get("text")
+    if not data and isinstance(pasted, str) and pasted.strip():
+        data = pasted.encode("utf-8")
+    if not data and not isinstance(upload, UploadFile):
+        raise HTTPException(
+            400, "No file found: send it in a multipart field named 'file', or paste the text."
+        )
     if len(data) > max_bytes:
         raise HTTPException(413, _too_large(max_bytes))
     return data, fields

@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% from "_macros.html" import icon, verdict, token, score %}
+{% from "_macros.html" import icon, verdict, token, score, level %}
 {% block title %}JobLens: every job board, ranked by the lines in your resume{% endblock %}
 {% block main %}
 {#- DESIGN.md v2 "Cited" (DR-024), v3 landing (plan Task B). Two grounds only: paper bands, then the ink close band and
@@ -20,12 +20,13 @@
           <span class="switch-track" aria-hidden="true"><span class="switch-thumb"></span></span>
           <span class="switch-label">Use the AI step</span>
         </label>
-        <p class="ai-help" id="hero-ai-help">On: your resume text goes to a free AI provider, and the deep check of your top 10 starts when your feed opens (it uses 1 of your {{ GUEST_DAILY_LIMIT }} free deep checks today unless you sign in). Off: nothing leaves JobLens.</p>
+        <p class="ai-help" id="hero-ai-help">On: your resume text goes to a free AI provider, which checks your top 10 jobs when your feed opens (1 of {{ GUEST_DAILY_LIMIT }} free checks today). Off: nothing leaves JobLens.</p>
       </div>
       <label class="upload-btn"><span class="btn btn-primary btn-lg"><span class="upload-label">Upload your resume</span></span>
         <input type="file" name="file" accept=".pdf,.docx,.txt,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document,text/plain" aria-label="Upload your resume (PDF, DOCX or TXT, up to 5 MB)" aria-describedby="hero-fine"></label>
       <noscript><button class="btn btn-secondary btn-lg" type="submit">Read the chosen file</button></noscript>
       <a class="btn btn-secondary btn-lg" href="/demo" data-demo rel="nofollow">Try with a sample resume</a>
+      <p class="upload-status" id="hero-status" role="status" aria-live="polite" hidden></p>
       <p class="fineprint" id="hero-fine">No account needed. PDF, DOCX or TXT up to 5 MB. Guest data is deleted after 24 hours.</p>
     </form>
   </div>
@@ -85,7 +86,7 @@
         </div>
       </li>
       <li class="hw-row">
-        {{ score(58, "estimate") }}
+        {{ level(70) }}
         <div class="hw-body">
           <p class="hw-title">Product Manager, Platform</p>
           <p class="hw-co">Halcyon · Remote</p>
@@ -143,7 +144,7 @@
 {%- set total = view.COMPONENTS|sum(attribute=2) %}
 <section class="band" id="how" aria-labelledby="points-h"><div class="wrap">
   <h2 id="points-h">How the 100 points split</h2>
-  <p class="intro">Before a deep check, a job's score is an estimate built from {{ signals }} signals in the posting and your profile.</p>
+  <p class="intro">Before a deep check, a job gets an estimate, shown as High, Medium or Low, built from {{ signals }} signals in the posting and your profile. It ranks the feed; it is not a fit score.</p>
   {#- One stacked bar, the signals in the table's order, in ink tints; the table below carries the same numbers for
       assistive tech, so the bar and its legend are aria-hidden. #}
   <div class="pbar-wrap" aria-hidden="true">
@@ -167,7 +168,7 @@
     </table>
     <div class="deep-check">
       <h3 id="dc-h">Then the deep check reads the posting</h3>
-      <p class="dc-intro">The score's state changes from estimate to checked. For each requirement:</p>
+      <p class="dc-intro">The estimate becomes a checked score from 0 to 100. For each requirement:</p>
       <ol class="dc-steps" aria-labelledby="dc-h">
         <li class="dc-step"><span class="dc-n" aria-hidden="true">1</span><p><b>A requirement from the posting.</b> <span class="dc-ex">SQL for self-serve analysis, a must-have. Must-haves count double.</span></p></li>
         <li class="dc-step"><span class="dc-n" aria-hidden="true">2</span><p><b>The line in your resume behind it.</b> <span class="dc-ex"><q>Wrote the SQL behind the weekly self-serve funnel dashboard used by 6 teams.</q>&nbsp;{{ token("L4", "Wrote the SQL behind the weekly self-serve funnel dashboard used by 6 teams.", source="Brightline Health, 2021–2025", href="#how") }}</span></p></li>

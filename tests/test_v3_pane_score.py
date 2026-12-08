@@ -17,11 +17,12 @@ from tests.test_sample_feed import client  # noqa: F401 - pytest fixture
 HX = {"HX-Request": "true"}
 
 
-def _pane_score(html: str) -> tuple[int, str]:
+def _pane_score(html: str) -> tuple[int | str, str]:
     """(shown score, state) of the pane's one score."""
     sec = re.search(r'<div class="pane-score">(.*?)</div>', html, re.S)
     assert sec, html[:2000]
-    num = int(re.search(r'class="onescore-num" aria-hidden="true">(\d+)<', sec.group(1)).group(1))
+    raw = re.search(r'class="onescore-num[^"]*" aria-hidden="true">(\w+)<', sec.group(1)).group(1)
+    num = int(raw) if raw.isdigit() else raw  # DR-037: an estimate shows its level word
     state = re.search(r'class="onescore-state is-(\w+)"', sec.group(1)).group(1)
     return num, state
 

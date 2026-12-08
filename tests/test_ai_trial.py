@@ -78,8 +78,26 @@ def test_counters_client_ip_persists_after_cookie_clearing():
     record_guest_trial(conn, "resume_read", "session_A", ip)
     record_guest_trial(conn, "resume_read", "session_A", ip)
 
-    # Guest clears cookies -> receives fresh session_B on the same IP
+    # DR-038: another guest (or the same one after clearing cookies) on this IP still has their own 3
     allowed, rem = check_guest_trial(conn, "resume_read", "session_B", ip)
+    assert allowed is True
+    assert rem == 3
+
+    # ... until the IP backstop: 10 a day per IP, whatever the sessions
+    for i in range(7):
+        record_guest_trial(conn, "resume_read", f"session_{i}", ip)
+    allowed, rem = check_guest_trial(conn, "resume_read", "session_new", ip)
+    assert allowed is False
+    assert rem == 0
+    used, rem = get_guest_usage(conn, "resume_read", "session_new", ip)
+    assert (used, rem) == (3, 0)
+
+
+def test_counters_session_limit_is_three_on_a_fresh_ip():
+    conn = _mem_db()
+    for _ in range(3):
+        record_guest_trial(conn, "deep_check", "sess_one", "203.0.113.7")
+    allowed, rem = check_guest_trial(conn, "deep_check", "sess_one", "203.0.113.99")
     assert allowed is False
     assert rem == 0
 

@@ -81,6 +81,16 @@
 </span><span class="visually-hidden">Score {{ v }} out of 100, {{ state }}{% if cap is not none %}, capped at {{ cap|int }}{% endif %}.</span></div>
 {%- endmacro %}
 
+{# DR-037: an estimate is a level word (High, Medium, Low), never a 0-100 number beside checked scores. Same block as
+   score() (the word, its state word, a hatched bar in three steps) so cards keep their layout; screen readers get one
+   sentence. #}
+{% macro level(n) -%}
+{%- set lv = estimate_level(n) -%}
+{%- set w = {"high": 100, "medium": 66, "low": 33}[lv] -%}
+<div class="onescore" data-level="{{ lv }}"><span class="onescore-num onescore-word" aria-hidden="true">{{ LEVEL_LABELS[lv] }}</span><span class="onescore-state is-estimate" aria-hidden="true">estimate</span>
+<span class="sbar sbar-estimate" aria-hidden="true"><span class="sbar-fill" style="width: {{ w }}%"></span></span><span class="visually-hidden">Estimated match: {{ LEVEL_LABELS[lv]|lower }}. Not checked against your resume yet.</span></div>
+{%- endmacro %}
+
 {% macro cbar(components, label_prefix="Score breakdown") -%}
 {%- set parts = score_parts(components) -%}
 <span class="cbar" role="img" aria-label="{{ label_prefix }}: {% for p in parts %}{{ p.label }} {{ p.points|round|int }} of {{ p.max }}{% if not loop.last %}, {% endif %}{% endfor %}">

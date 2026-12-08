@@ -65,6 +65,8 @@ templates.env.globals.update(
     yours_label=view.yours_label,
     fallback_reason=view.fallback_reason,
     fit_reason=view.fit_reason,
+    estimate_level=view.estimate_level,
+    LEVEL_LABELS=view.LEVEL_LABELS,
     STATUS_LABELS=view.STATUS_LABELS,
     # the score bar's cap tick marks the must-have caps and the free-check meter counts dots from the real limits
     CAP_ONE_GAP=CAP_ONE_GAP,
@@ -1180,8 +1182,9 @@ def feed_page(
     )
     items = body["items"]
     stage2_ids = [int(it["job_id"]) for it in items]
-    # RA-4: the cards show exactly the fits the bar counts; RA-3: page 1 is ordered by the score each card shows
-    # (the rerank window sits inside page 1, so later pages keep Stage 2 order).
+    # RA-4: the cards show exactly the fits the bar counts. DR-037: page 1 is the checked group (best checked score
+    # first), then the rest in Stage 2 order; the two never share one sort (the rerank window sits inside page 1, so
+    # later pages keep Stage 2 order).
     deep = _deep_state(
         request,
         profile_id,
@@ -1190,8 +1193,10 @@ def feed_page(
     )
     for it in items:
         it["fit"] = deep["fits"].get(int(it["job_id"]))
+    n_checked_first = 0
     if offset == 0:
-        items = view.order_by_shown_score(items)
+        checked, rest = view.split_checked(items)
+        items, n_checked_first = checked + rest, len(checked)
     ids = [int(it["job_id"]) for it in items]
     saved = _saved_map(request, ids)
     for it in items:
@@ -1201,6 +1206,7 @@ def feed_page(
         "page": "feed",
         "profile_id": profile_id,
         "items": items,
+        "n_checked_first": n_checked_first,
         "total": body["total"],
         "offset": offset,
         "next_offset": offset + PAGE_SIZE if offset + PAGE_SIZE < body["total"] else None,
@@ -1294,9 +1300,10 @@ def _deep_response(
 ):
     id_list = [int(x) for x in ids.split(",") if x.strip().isdigit()][:100]
     deep = _deep_state(request, profile_id, window_ids=id_list, page_ids=id_list or None)
-    # The bar polls only while a check runs, so a poll that finds it finished is the moment the new checked scores
-    # land: reload the results once so page 1 is ordered by them (RA-3). The reloaded bar doesn't poll: no loop.
-    reload_results = poll and deep["status"] not in rerank_jobs.ACTIVE
+    # DR-037: a finished check no longer reloads the results under the reader. Checked scores land in place on their
+    # cards (out-of-band swaps below); the finished bar offers "Show checked jobs first", which regroups on request.
+    reload_results = False
+    regroup = poll and deep["status"] not in rerank_jobs.ACTIVE and bool(deep["fits"])
     return render(
         request,
         "partials/deep_check.html",
@@ -1310,6 +1317,7 @@ def _deep_response(
         filters=f,
         filter_query=_filter_query(f),
         reload_results=reload_results,
+        regroup=regroup,
     )
 
 
