@@ -1104,11 +1104,11 @@
   var paneMQ = window.matchMedia ? window.matchMedia("(min-width: 1061px)") : null;
   var paneLast = null;
   function paneWide() { return !!(paneMQ && paneMQ.matches && window.htmx && document.getElementById("job-pane")); }
-  function paneLinks() { return document.querySelectorAll("#job-list .job-title a[data-pane]"); }
+  function paneLinks() { return document.querySelectorAll(".job-list .job-title a[data-pane]"); }
   function paneSelect(a, focusPane) {
     if (!a || !paneWide()) return;
     var li = a.closest(".job");
-    Array.prototype.forEach.call(document.querySelectorAll('#job-list .job[aria-current="true"]'), function (el) {
+    Array.prototype.forEach.call(document.querySelectorAll('.job-list .job[aria-current="true"]'), function (el) {
       if (el !== li) el.removeAttribute("aria-current");
     });
     if (li) li.setAttribute("aria-current", "true");
@@ -1133,7 +1133,7 @@
     paneSelect(a, false);
   }
   document.addEventListener("click", function (e) {
-    var a = e.target && e.target.closest ? e.target.closest("#job-list .job-title a[data-pane]") : null;
+    var a = e.target && e.target.closest ? e.target.closest(".job-list .job-title a[data-pane]") : null;
     if (!a || !paneWide()) return;
     if (e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
     e.preventDefault();
@@ -1147,11 +1147,11 @@
     if (document.querySelector("dialog[open]")) return;
     var links = Array.prototype.slice.call(paneLinks());
     if (!links.length) return;
-    var cur = document.querySelector('#job-list .job[aria-current="true"] .job-title a[data-pane]');
+    var cur = document.querySelector('.job-list .job[aria-current="true"] .job-title a[data-pane]');
     var i = links.indexOf(cur);
     if (e.key === "Enter") {
       /* Enter opens the job page only when focus is in the list (a focused title link already does this natively) */
-      if (cur && t && t.closest && t.closest("#job-list") && !t.closest("a, button, form")) { window.location.href = cur.getAttribute("href"); }
+      if (cur && t && t.closest && t.closest(".job-list") && !t.closest("a, button, form")) { window.location.href = cur.getAttribute("href"); }
       return;
     }
     var n = e.key === "j" ? Math.min(i + 1, links.length - 1) : Math.max(i - 1, 0);
@@ -1176,7 +1176,7 @@
   });
   function paneSyncCard(form) {
     var btn = form.querySelector("button[aria-pressed]");
-    var card = document.querySelector('#job-list .save-form[action="' + form.getAttribute("action") + '"]');
+    var card = document.querySelector('.job-list .save-form[action="' + form.getAttribute("action") + '"]');
     if (!btn || !card) return;
     var cb = card.querySelector("button[aria-pressed]");
     if (!cb) return;
@@ -1224,7 +1224,7 @@
      SELECTED card's slot changes, re-fetch the pane so card and pane never show two scores for one job */
   document.addEventListener("htmx:oobAfterSwap", function (e) {
     var t = e.detail && e.detail.target;
-    var cur = document.querySelector('#job-list .job[aria-current="true"]');
+    var cur = document.querySelector('.job-list .job[aria-current="true"]');
     if (!t || !cur || !paneLast || !paneWide()) return;
     if (t.id === "fit-" + cur.id.slice(4)) window.htmx.ajax("GET", paneLast, { target: "#job-pane", swap: "innerHTML" });
   });
