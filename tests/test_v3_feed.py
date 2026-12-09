@@ -275,7 +275,7 @@ def test_pane_404_partial_is_swapped_in():
 
 
 def _fallback_pane(use_llm: bool) -> str:
-    """The pane for a job whose deep check fell back (a fit with no requirements): the score stays an estimate."""
+    """The pane for a job whose fit check fell back (a fit with no requirements): the score stays an estimate."""
     job = {
         "id": 5,
         "title": "Fictional Data Engineer",
@@ -401,11 +401,11 @@ def test_pane_is_not_one_big_live_region(env):  # noqa: F811
 
 def test_pane_swatch_has_no_double_gap_and_the_cta_names_the_report():
     """Branch review minors 3 and 4: the pane's swatch resets the global margin (its row already has a gap), and the
-    estimate CTA uses the job page's name for the same action (Full fit report)."""
+    estimate CTA uses the job page's name for the same action (Fit report)."""
     assert re.search(r"\.pane \.swatch \{[^}]*margin-right: 0", _feed_css())
     from pathlib import Path
 
     pane = (
         Path(__file__).resolve().parents[1] / "joblens" / "web" / "templates" / "partials" / "job_pane.html"
     ).read_text()
-    assert "Check this job" not in pane and "Full fit report</a>" in pane
+    assert "Check this job" not in pane and "Fit report</a>" in pane

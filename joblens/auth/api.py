@@ -93,7 +93,7 @@ _OWNED_PAGE = re.compile(r"/(?:p/(\d+)|fit/([\w-]+))(?:[/?#]|$)")  # a profile's
 
 def _landing(conn: sqlite3.Connection, nxt: str, sid: str) -> str:
     """Where the callback sends the signed-in session `sid`: `nxt`, unless it is a profile or fit report page the
-    session can't open. That happens when a guest signs in from a page of the /demo profile (the deep check's sign-in
+    session can't open. That happens when a guest signs in from a page of the /demo profile (the fit check's sign-in
     link on the demo feed, a report made from the demo): the demo stays with the guest session (R11b). The user then
     lands on their own feed, or on the home page when they have no profile."""
     m = _OWNED_PAGE.match(nxt)

@@ -7,7 +7,7 @@
 <div class="signin-body">
   {{ brand_mark(cls="brand-mark signin-mark", size=40) }}
   <{{ htag }} id="signin-h" class="signin-h">Sign in to JobLens</{{ htag }}>
-  <p class="signin-lede">Keep your feed, saves and tracker, and get unlimited deep checks. Free.</p>
+  <p class="signin-lede">Keep your feed, saves and tracker, and get unlimited fit checks. Free.</p>
   <ul class="signin-providers" aria-label="Sign-in options">
     {%- for p in signin_providers or [] %}
     <li>{% if p.enabled %}<a class="btn btn-provider btn-{{ p.id }}" href="/auth/login/{{ p.id }}?next={{ signin_next|default('/')|urlencode }}" data-provider="{{ p.id }}">{{ provider_mark(p.id) }}<span>Continue with {{ p.name }}</span></a>{% else %}<span class="btn btn-provider btn-{{ p.id }} btn-soon" aria-disabled="true">{{ provider_mark(p.id) }}<span>Continue with {{ p.name }}</span> <span class="badge badge-soon">Coming soon</span></span>{% endif %}</li>

@@ -154,7 +154,7 @@ def test_remote_location_is_not_repeated_next_to_the_remote_tag():
     assert "Austin, TX" in co and "Remote" in co
 
 
-# ------------------------------------------------------------------------------------------- QA-07 deep check copy
+# ------------------------------------------------------------------------------------------- QA-07 fit check copy
 
 
 def test_deep_check_copy_when_the_ai_step_is_off():

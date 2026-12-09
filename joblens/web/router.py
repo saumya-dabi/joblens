@@ -20,6 +20,7 @@ from collections.abc import Callable
 from contextvars import ContextVar
 from pathlib import Path
 from typing import Any
+from urllib.parse import quote
 
 from fastapi import APIRouter, BackgroundTasks, HTTPException, Query, Request
 from fastapi.responses import FileResponse, HTMLResponse, PlainTextResponse, RedirectResponse, Response
@@ -1107,8 +1108,8 @@ _auto_start_lock = threading.Lock()
 
 
 def _auto_start_deep_check(request: Request, profile_id: int, sid: str, f: dict[str, Any]) -> None:
-    """DR-026 rule R2: the first full render of a profile's feed starts the deep check of its top 10 by itself, through
-    the "Deep check top 10" button's own path (match_api.start_rerank: one guest trial, charged only when the job
+    """DR-026 rule R2: the first full render of a profile's feed starts the fit check of its top 10 by itself, through
+    the "Fit check top 10" button's own path (match_api.start_rerank: one guest trial, charged only when the job
     starts), but only when the AI step can actually run, so it never starts a no-AI fallback run. Once per profile:
     any rerank_jobs row (running, done, partial, fallback, error) means a check was already asked for. A failure here
     is logged and the feed renders as if nothing was tried (the bar then offers the button)."""
@@ -1142,9 +1143,9 @@ def _auto_start_deep_check(request: Request, profile_id: int, sid: str, f: dict[
                 source=f["source"] or None,
             )
         if resp.status_code == 202 and json.loads(bytes(resp.body)).get("started"):
-            log.info("deep check auto-started", extra={"profile_id": profile_id})
+            log.info("fit check auto-started", extra={"profile_id": profile_id})
     except Exception:
-        log.exception("deep check auto-start failed", extra={"profile_id": profile_id})
+        log.exception("fit check auto-start failed", extra={"profile_id": profile_id})
 
 
 @router.get("/p/{profile_id}/feed", response_class=HTMLResponse)
@@ -1250,7 +1251,7 @@ def feed_page(
 def _feed_notes(request: Request, sid: str, profile_id: int) -> list[dict[str, Any]]:
     """D13 on a full feed render: a signed-in user's "Welcome back" once per visit (Plan A A3 prev_seen), or a
     guest's sign-in invitation (never on the demo: sign-in doesn't keep the demo). DR-026 rule R3: the guest
-    invitation waits until the profile's deep check finished with checked results (done or partial); until then it
+    invitation waits until the profile's fit check finished with checked results (done or partial); until then it
     is neither shown nor remembered, so it shows once, on the first render after the cited scores land."""
     nxt = f"/p/{profile_id}/feed"
     uid = _session_user_id(request, sid)
@@ -1353,7 +1354,7 @@ def deep_check_start(
             source=f["source"] or None,
         )
         if resp.status_code == 429:
-            message = "Lots of deep checks are running right now. Try again in a few seconds."
+            message = "Lots of fit checks are running right now. Try again in a few seconds."
     except HTTPException:
         message = "That profile is gone. Upload your resume again."
     if not is_htmx(request):
@@ -1528,7 +1529,7 @@ def _tracker_or_error(request: Request):
         raise PageError(503, "Tracking is warming up", "Saving jobs isn't available yet. Try again shortly.")
     if owner is None:
         # a GET page (/saved, /tracker) comes back to itself; a POST endpoint is not a page: back to /saved
-        raise _save_signin(_here(request) if request.method == "GET" else "/saved")
+        raise _save_signin(_here(request) if request.method == "GET" else APPS)
     return t, owner
 
 
@@ -1566,7 +1567,7 @@ def _save_signin(back: str) -> PageError:
 @router.post("/saved/{job_id}", response_class=HTMLResponse)
 async def save_toggle(job_id: int, request: Request):
     form = await request.form()
-    nxt = _safe_next(str(form.get("next") or ""), "/saved")
+    nxt = _safe_next(str(form.get("next") or ""), APPS_LIST)
     variant = (
         "text" if form.get("variant") == "text" else "icon"
     )  # the job page's text "Save" button keeps its form
@@ -1650,7 +1651,7 @@ def _board_ctx(request: Request, t: Any, owner: Any, **extra: Any) -> dict[str, 
 
 def _with_scores(request: Request, rows: list[dict[str, Any]]) -> tuple[list[dict[str, Any]], int | None]:
     """DESIGN.md Saved (RA-15): each saved job carries the one score the feed and the job page show, scored for the
-    session's own newest profile (job_detail: the cached deep check when there is one, else the estimate)."""
+    session's own newest profile (job_detail: the cached fit check when there is one, else the estimate)."""
     sid = _sid(request)
     profile_id = profile_store.latest_profile_id(_db(request), sid) if sid else None
     if not rows or profile_id is None:
@@ -1680,8 +1681,7 @@ def _with_scores(request: Request, rows: list[dict[str, Any]]) -> tuple[list[dic
     return out, profile_id
 
 
-@router.get("/saved", response_class=HTMLResponse)
-def saved_page(request: Request, status: str = ""):
+def _saved_view(request: Request, status: str = ""):
     t, owner = _tracker(), _owner(request)
     if t is not None and owner is None:
         return error_page(request, _save_signin(_here(request)))  # activation R4: 401, asks to sign in
@@ -1693,29 +1693,60 @@ def saved_page(request: Request, status: str = ""):
     return render(
         request,
         "saved.html",
-        page="saved",
+        page="applications",
+        page_view="list",
         profile_id=profile_id,
         rows=rows,
         statuses=statuses,
         status=status if status in statuses else "",
         has_owner=owner is not None,
-        notes=_invite_notes(request, "saved", "/saved", signed_in=owner is None or owner.user_id is not None),
+        notes=_invite_notes(
+            request, "saved", APPS_LIST, signed_in=owner is None or owner.user_id is not None
+        ),
     )
 
 
-@router.get("/tracker", response_class=HTMLResponse)
-def tracker_page(request: Request):
+def _board_view(request: Request):
     t, owner = _tracker(), _owner(request)
     if t is not None and owner is None:
         return error_page(request, _save_signin(_here(request)))  # activation R4: 401, asks to sign in
     if t is None or owner is None:
         return render(
-            request, "tracker.html", page="tracker", has_owner=False, columns={}, statuses=[], rows=[]
+            request, "tracker.html", page="applications", has_owner=False, columns={}, statuses=[], rows=[]
         )
-    notes = _invite_notes(request, "tracker", "/tracker", signed_in=owner.user_id is not None)
+    notes = _invite_notes(request, "tracker", APPS, signed_in=owner.user_id is not None)
     return render(
-        request, "tracker.html", page="tracker", has_owner=True, notes=notes, **_board_ctx(request, t, owner)
+        request,
+        "tracker.html",
+        page="applications",
+        has_owner=True,
+        notes=notes,
+        **_board_ctx(request, t, owner),
     )
+
+
+# DR-043: one Applications page with a Board and a List view. /saved and /tracker were two pages over the same rows;
+# they stay as permanent redirects (old links, bookmarks), while the save and stage forms keep their POST paths.
+APPS = "/applications"
+APPS_LIST = "/applications?view=list"
+
+
+@router.get("/applications", response_class=HTMLResponse)
+def applications_page(request: Request, v: str = Query("board", alias="view"), status: str = ""):
+    if v == "list":
+        return _saved_view(request, status)
+    return _board_view(request)
+
+
+@router.get("/saved")
+def saved_page(request: Request, status: str = ""):
+    url = APPS_LIST + (f"&status={quote(status)}" if status else "")
+    return RedirectResponse(url, status_code=301)
+
+
+@router.get("/tracker")
+def tracker_page(request: Request):
+    return RedirectResponse(APPS, status_code=301)
 
 
 async def _tracker_update(job_id: int, request: Request):
@@ -1727,7 +1758,7 @@ async def _tracker_update(job_id: int, request: Request):
             return HTMLResponse("", headers={"HX-Refresh": "true"})
         return error_page(request, err)
     conn = _db(request)
-    nxt = _safe_next(str(form.get("next") or ""), "/tracker")
+    nxt = _safe_next(str(form.get("next") or ""), APPS)
     announce = None
     kwargs_saved: dict[
         str, Any

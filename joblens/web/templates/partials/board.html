@@ -1,3 +1,4 @@
+{% from "_macros.html" import prep_href with context %}
 {% from "_macros.html" import icon %}
 {# Tracker board: stage columns with cards and live announcer (v2, Task D9) #}
 <div id="board" class="board">
@@ -13,7 +14,7 @@
         {% if r.closed %}<p class="tag tag-closed">Posting closed</p>{% endif %}
         <p class="tcard-age">{{ icon("clock", cls="icon-xs") }} {{ STATUS_LABELS[s] }} {{ age_label(r.updated_at) }}</p>
         {% if r.note %}<p class="tcard-note">{{ r.note }}</p>{% endif %}
-        {% if s in ("saved", "applied", "interview", "offer") %}<p class="tcard-prep"><a href="/jobs/{{ r.job_id }}/prep">Prepare for the interview</a></p>{% endif %}
+        {% if s in ("saved", "applied", "interview", "offer") %}<p class="tcard-prep"><a {{ prep_href(r.job_id) }}>Prepare for the interview</a></p>{% endif %}
         <div class="tcard-bar">
         <form class="tcard-move" method="post" action="/tracker/{{ r.job_id }}"
               hx-patch="/tracker/{{ r.job_id }}" hx-trigger="change" hx-target="#board" hx-swap="outerHTML">

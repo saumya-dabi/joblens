@@ -217,7 +217,7 @@ def test_apply_links_carry_ux_attributes(env):  # noqa: F811
     page = client.get(f"/jobs/{job_id}?p={pid}").text
     attrs = _apply_link(page)
     _check_attrs(attrs, job_id, "job_page")
-    assert attrs["data-ux-fit-state"] == "estimate"  # the env fixture has no deep check
+    assert attrs["data-ux-fit-state"] == "estimate"  # the env fixture has no fit check
 
     pane = client.get(f"/jobs/{job_id}/pane?p={pid}", headers=HX).text
     _check_attrs(_apply_link(pane), job_id, "pane")

@@ -1,0 +1,306 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>JobLens direction C: Loupe</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible+Next:wght@400;500;700;800&family=Atkinson+Hyperlegible+Mono:wght@500&display=swap" rel="stylesheet">
+<style>
+/* VOICE  warm, steady and very legible: for a tense job hunt on a phone, often on a commute
+   IDEA   the jeweller's loupe: look closely at one job and see exactly what in your resume fits
+   PICTURE a lens ring that holds the score and fills with the share of requirements backed; on landing a loupe over resume lines
+   COLOUR deep indigo field #1e1a5c, white cards, lens violet #5b4ff0 for actions, verdicts teal / slate / brick, a little sky #c9e3ff
+   TYPE   Atkinson Hyperlegible Next (800 for titles, 400-700 text) + Atkinson Hyperlegible Mono for line ids
+   LAYOUT phone first: one column of rounded cards and a bottom tab bar; desktop adds the reading pane */
+:root{
+  --field:#1e1a5c; --field2:#2b2680; --paper:#ffffff; --ground:#f1f2fa; --ink:#17163a; --ink2:#43456a; --muted:#5b5e80;
+  --rule:#e3e4f0; --act:#4c3fe0; --act2:#ece9ff; --sky:#c9e3ff;
+  --strong:#0b6b61; --part:#5c6278; --gap:#b0391a;
+  --font:"Atkinson Hyperlegible Next", system-ui, sans-serif; --mono:"Atkinson Hyperlegible Mono", ui-monospace, monospace;
+}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--ground);color:var(--ink);font:17px/1.55 var(--font);overflow-x:clip}
+a{color:var(--act)}
+:focus-visible{outline:3px solid var(--act);outline-offset:3px;border-radius:8px}
+h1,h2,h3,h4{margin:0;line-height:1.08;letter-spacing:-.02em;text-wrap:balance}
+p{margin:0}
+.wrap{max-width:1200px;margin:0 auto;padding:0 max(4vw,16px)}
+.screen{padding-bottom:56px;border-bottom:8px solid var(--ink);position:relative}
+.screen-label{background:var(--ink);color:#fff;font:700 13px/1 var(--font);padding:10px max(4vw,16px)}
+.top{background:var(--field);color:#fff}
+.top .wrap{display:flex;align-items:center;gap:22px;min-height:64px;flex-wrap:wrap}
+.logo{display:flex;align-items:center;gap:10px;color:#fff;text-decoration:none;font-weight:800;font-size:20px}
+.logo svg{width:30px;height:30px}
+.nav{display:flex;gap:4px;flex:1}
+.nav a{color:#d9d8ff;text-decoration:none;font-weight:700;font-size:15.5px;padding:9px 14px;border-radius:999px}
+.nav a[aria-current]{background:#fff;color:var(--field)}
+.nav .n{background:var(--sky);color:var(--field);font-size:12px;padding:2px 7px;border-radius:999px;margin-left:6px}
+.av{width:38px;height:38px;border-radius:50%;background:var(--sky);color:var(--field);display:grid;place-items:center;font-weight:800;font-size:14px}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:48px;padding:0 20px;border-radius:999px;font:700 16px/1 var(--font);text-decoration:none;cursor:pointer;border:2px solid var(--act);background:var(--paper);color:var(--act)}
+.btn.pri{background:var(--act);color:#fff}
+.btn.light{background:#fff;color:var(--field);border-color:#fff}
+.btn.ghost{background:transparent;color:#fff;border-color:#8f8ae6}
+.btn.sm{min-height:40px;padding:0 14px;font-size:15px}
+.lid{font:500 13px/1 var(--mono);background:var(--act2);color:var(--act);padding:3px 6px;border-radius:6px;white-space:nowrap}
+.v{display:inline-flex;align-items:center;gap:6px;font-weight:700;font-size:14.5px;white-space:nowrap}
+.v svg{width:17px;height:17px}
+.v.s{color:var(--strong)}.v.p{color:var(--part)}.v.g{color:var(--gap)}
+
+/* signature: the lens ring */
+.lens{--pct:67;--size:64px;width:var(--size);height:var(--size);border-radius:50%;flex:none;display:grid;place-items:center;position:relative;
+  background:conic-gradient(var(--strong) calc(var(--pct)*1%),#d9dbe8 0);}
+.lens::before{content:"";position:absolute;inset:6px;border-radius:50%;background:var(--paper)}
+.lens b{position:relative;font-size:calc(var(--size)*.34);font-weight:800;line-height:1}
+.lens small{position:absolute;bottom:-20px;left:50%;transform:translateX(-50%);font-size:12px;color:var(--muted);white-space:nowrap;font-weight:700}
+.lens.est{background:repeating-conic-gradient(#c9cbe0 0 6deg,transparent 6deg 12deg)}
+.lens.est b{font-size:14px}
+.lens.cap{background:conic-gradient(var(--gap) calc(var(--pct)*1%),#d9dbe8 0)}
+
+/* landing */
+.hero{background:var(--field);color:#fff;padding:48px 0 64px;overflow:hidden}
+.hero .wrap{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:48px;align-items:center}
+.hero h1{font-size:clamp(40px,5.2vw,66px);font-weight:800}
+.hero .lede{font-size:19px;color:#d9d8ff;margin-top:18px;max-width:32em}
+.hero .row{display:flex;gap:12px;flex-wrap:wrap;margin-top:28px}
+.hero label{display:flex;gap:10px;margin-top:18px;font-size:15px;color:#d9d8ff;max-width:34em}
+.hero input{width:22px;height:22px;margin:1px 0 0;accent-color:var(--sky)}
+.hero small{display:block;margin-top:10px;color:#b9b6f5;font-size:14.5px}
+.scene{position:relative;min-height:400px}
+.paper{position:absolute;inset:10px 40px 10px 0;background:#fff;color:var(--ink);border-radius:18px;padding:26px 28px;display:grid;gap:14px;align-content:start;box-shadow:0 30px 60px -30px rgba(0,0,0,.6)}
+.paper .ln{display:grid;grid-template-columns:40px minmax(0,1fr);gap:8px;font-size:15px;color:#6e7090}
+.paper .ln.hit{color:var(--ink)}
+.paper .ln .lid{justify-self:start;margin-top:2px}
+.loupe{position:absolute;width:210px;height:210px;right:0;top:118px;border-radius:50%;border:14px solid var(--sky);background:#fff;box-shadow:0 0 0 3px var(--field2),0 24px 40px -18px rgba(0,0,0,.6);display:grid;place-items:center;text-align:center;padding:20px}
+.loupe::after{content:"";position:absolute;width:22px;height:90px;background:var(--sky);border-radius:10px;right:-38px;bottom:-78px;transform:rotate(-42deg);box-shadow:0 0 0 3px var(--field2)}
+.loupe p{font-size:17px;font-weight:800;color:var(--ink);line-height:1.25}
+.loupe span{display:block;font-size:13px;font-weight:700;color:var(--strong);margin-top:6px}
+.steps{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;margin-top:-28px;position:relative}
+.steps div{background:#fff;border-radius:18px;padding:20px 22px;box-shadow:0 12px 30px -24px rgba(23,22,58,.5)}
+.steps h3{font-size:19px;margin-bottom:6px}
+.steps p{font-size:15.5px;color:var(--ink2)}
+
+/* feed */
+.hd{padding:28px 0 14px;display:flex;justify-content:space-between;align-items:flex-end;gap:14px;flex-wrap:wrap}
+.hd h1{font-size:clamp(30px,3.6vw,44px);font-weight:800}
+.hd .sub{display:flex;gap:14px;flex-wrap:wrap;font-size:15px;color:var(--ink2);margin-top:8px}
+.chips{display:flex;gap:8px;overflow-x:auto;padding-bottom:12px}
+.chip{flex:none;min-height:42px;padding:0 16px;border-radius:999px;border:1.5px solid #cfd1e6;background:#fff;font:700 15px/1 var(--font);color:var(--ink);display:inline-flex;align-items:center}
+.chip.on{background:var(--field);border-color:var(--field);color:#fff}
+.done{background:var(--sky);border-radius:16px;padding:14px 18px;display:flex;gap:14px;align-items:center;flex-wrap:wrap;margin-bottom:16px;font-size:15.5px}
+.split{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:20px;align-items:start}
+.gt{font-size:15px;font-weight:800;margin:4px 4px 10px;display:flex;justify-content:space-between}
+.gt span{color:var(--muted);font-weight:700}
+.card{background:#fff;border-radius:18px;padding:16px 18px 26px;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 16px;margin-bottom:12px;border:2px solid transparent}
+.card.on{border-color:var(--act)}
+.card h3{font-size:18.5px;font-weight:800}
+.card .m{font-size:14.5px;color:var(--muted)}
+.card .why{grid-column:1/-1;font-size:15px;color:var(--ink2);margin-top:4px}
+.card .new{background:var(--sky);color:var(--field);font-size:12px;font-weight:800;padding:2px 8px;border-radius:999px;margin-left:8px;vertical-align:3px}
+.pane{background:#fff;border-radius:22px;padding:26px;position:sticky;top:16px}
+.pane h2{font-size:28px;font-weight:800}
+.pane .acts{display:flex;gap:10px;flex-wrap:wrap;margin:16px 0 20px}
+.verdict{display:flex;gap:22px;align-items:center;background:var(--ground);border-radius:16px;padding:16px 18px 26px}
+.verdict p{font-size:16.5px;font-weight:700}
+.reqs{list-style:none;margin:16px 0 0;padding:0;display:grid;gap:10px}
+.reqs li{border:1.5px solid var(--rule);border-radius:14px;padding:12px 14px;display:grid;gap:6px}
+.reqs .need{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;font-weight:700}
+.reqs .q{font-size:15.5px;color:var(--ink2)}
+.reqs .q.miss{color:var(--gap);font-weight:700}
+
+/* report */
+.rep{display:grid;grid-template-columns:minmax(0,1fr) 320px;gap:24px;padding-top:26px;align-items:start}
+.rep-main{background:#fff;border-radius:22px;padding:30px}
+.side{display:grid;gap:14px}
+.side .b{background:#fff;border-radius:18px;padding:18px 20px}
+.side h3{font-size:18px;margin-bottom:8px}
+.side p{font-size:15.5px;color:var(--ink2)}
+
+/* applications as stage lanes */
+.lanes{display:grid;gap:14px}
+.lane{background:#fff;border-radius:20px;padding:18px 20px}
+.lane h2{font-size:20px;display:flex;justify-content:space-between;margin-bottom:12px}
+.lane h2 span{color:var(--muted);font-size:16px}
+.apps{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:12px}
+.app{border:1.5px solid var(--rule);border-radius:16px;padding:14px 16px;display:grid;gap:6px}
+.app h4{font-size:16.5px}
+.app .m{font-size:14px;color:var(--muted)}
+.next{font-size:14.5px;font-weight:700;background:var(--act2);color:var(--field);padding:6px 10px;border-radius:10px}
+.next.due{background:var(--sky)}
+.empty{color:var(--muted);font-size:15px}
+
+/* phone tab bar */
+.tabbar{display:none}
+@media (max-width:1060px){
+  .split{grid-template-columns:minmax(0,1fr)} .pane{display:none}
+  .rep{grid-template-columns:minmax(0,1fr)}
+}
+@media (max-width:860px){
+  .hero .wrap{grid-template-columns:minmax(0,1fr)}
+  .scene{min-height:340px}
+  .steps{grid-template-columns:minmax(0,1fr);margin-top:16px}
+}
+@media (max-width:600px){
+  .top .nav{display:none}
+  .tabbar{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));position:relative;background:#fff;border-top:1px solid var(--rule);margin-top:20px;z-index:2}
+  .tabbar a{display:grid;justify-items:center;gap:2px;padding:8px 0 10px;font-size:12.5px;font-weight:700;color:var(--muted);text-decoration:none}
+  .tabbar a[aria-current]{color:var(--act)}
+  .tabbar svg{width:22px;height:22px}
+  .loupe{width:170px;height:170px;top:150px;border-width:11px}
+  .paper{inset:0 24px 0 0;padding:20px}
+  .rep-main{padding:20px}
+}
+@media (prefers-reduced-motion:no-preference){
+  .loupe{animation:glide 1.4s cubic-bezier(.2,.7,.2,1) both .2s}
+  @keyframes glide{from{transform:translate(-80px,-90px)}to{transform:none}}
+}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-s" viewBox="0 0 16 16"><circle cx="8" cy="8" r="7" fill="currentColor"/><path d="M4.8 8.2l2.1 2.1 4.3-4.6" stroke="#fff" stroke-width="1.8" fill="none" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-p" viewBox="0 0 16 16"><circle cx="8" cy="8" r="6.2" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M8 1.8a6.2 6.2 0 0 1 0 12.4z" fill="currentColor"/></symbol>
+  <symbol id="i-g" viewBox="0 0 16 16"><circle cx="8" cy="8" r="6.2" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M5.6 5.6l4.8 4.8M10.4 5.6l-4.8 4.8" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></symbol>
+  <symbol id="logo" viewBox="0 0 30 30"><circle cx="13" cy="13" r="9" fill="none" stroke="#c9e3ff" stroke-width="3.4"/><path d="M19.5 19.5l7 7" stroke="#c9e3ff" stroke-width="3.6" stroke-linecap="round"/><path d="M9.5 13.2l2.4 2.4 4.4-5" stroke="#fff" stroke-width="2.4" fill="none" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="t-jobs" viewBox="0 0 24 24"><rect x="3" y="7" width="18" height="13" rx="3" fill="none" stroke="currentColor" stroke-width="2"/><path d="M9 7V5h6v2" fill="none" stroke="currentColor" stroke-width="2"/></symbol>
+  <symbol id="t-check" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" stroke-width="2"/><path d="M16 16l5 5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
+  <symbol id="t-apps" viewBox="0 0 24 24"><path d="M4 5h16M4 12h16M4 19h10" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
+  <symbol id="t-prep" viewBox="0 0 24 24"><path d="M5 4h11l3 3v13H5z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M9 12l2 2 4-4" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round"/></symbol>
+</svg>
+
+<!-- 1 LANDING -->
+<section class="screen" id="landing">
+<div class="screen-label">1. Landing, guest</div>
+<header class="top"><div class="wrap">
+  <a class="logo" href="#landing"><svg aria-hidden="true"><use href="#logo"/></svg>JobLens</a>
+  <nav class="nav" aria-label="Main"><a href="#feed">Jobs</a><a href="#report">Check a job</a><a href="#apps">Applications</a><a href="#apps">Prep</a></nav>
+  <a class="btn sm light" href="#landing">Sign in</a>
+</div></header>
+<div class="hero"><div class="wrap">
+  <div>
+    <h1>Look closely at every job, through your own resume.</h1>
+    <p class="lede">JobLens gathers open jobs from career pages and job boards, ranks them for you, and checks the best 10 line by line, so you know where you fit before you apply.</p>
+    <div class="row"><a class="btn light" href="#feed">Upload your resume</a><a class="btn ghost" href="#feed">Try a sample</a></div>
+    <label><input type="checkbox" checked> Check my top 10 with AI, free and with no account. Your resume text goes to a free AI provider; with this off, nothing leaves JobLens.</label>
+    <small>PDF, DOCX or TXT up to 5 MB, or paste the text. Guest data is deleted after 24 hours.</small>
+  </div>
+  <div class="scene" role="img" aria-label="Example: a resume with a loupe over the line that proves A/B testing experience">
+    <div class="paper">
+      <div class="ln"><span class="lid">L1</span><span>Data analyst with 4 years of experience in SQL and Python.</span></div>
+      <div class="ln"><span class="lid">L3</span><span>Built the weekly retention dashboard in Looker for 4 teams.</span></div>
+      <div class="ln hit"><span class="lid">L5</span><span>Designed and analysed 12 A/B tests on checkout flows.</span></div>
+      <div class="ln"><span class="lid">L6</span><span>Automated monthly KPI reporting with Python and pandas.</span></div>
+      <div class="ln"><span class="lid">L8</span><span>SQL, dbt, Looker, Tableau, BigQuery, Airflow.</span></div>
+    </div>
+    <div class="loupe"><div><p>"A/B test design"</p><span>Backed by L5</span></div></div>
+  </div>
+</div></div>
+<div class="wrap">
+  <div class="steps">
+    <div><h3>One list, every board</h3><p>Career pages and job boards in one ranked list, duplicates merged.</p></div>
+    <div><h3>A score you can check</h3><p>Each point names the resume line behind it. A missing must-have caps the score.</p></div>
+    <div><h3>Free, and yours</h3><p>No account to start, no ads, and one click deletes everything.</p></div>
+  </div>
+</div>
+</section>
+
+<!-- 2 FEED -->
+<section class="screen" id="feed">
+<div class="screen-label">2. Jobs, signed in, after a fit check</div>
+<header class="top"><div class="wrap">
+  <a class="logo" href="#landing"><svg aria-hidden="true"><use href="#logo"/></svg>JobLens</a>
+  <nav class="nav" aria-label="Main"><a href="#feed" aria-current="page">Jobs<span class="n">6 new</span></a><a href="#report">Check a job</a><a href="#apps">Applications</a><a href="#apps">Prep</a></nav>
+  <div class="av">JV</div>
+</div></header>
+<div class="wrap">
+  <div class="hd"><div><h1>Your jobs</h1><div class="sub"><span>Data analyst · 4 years · Pune</span><a href="#feed">Preferences</a><a href="#feed">Replace resume</a></div></div></div>
+  <div class="chips"><span class="chip on">Last 14 days</span><span class="chip">Remote or Pune</span><span class="chip">High and Medium</span><span class="chip">Mid level</span><span class="chip">All sources</span></div>
+  <div class="done"><b>10 checked.</b><span>3 good fits; 7 miss a must-have.</span><a class="btn sm" href="#feed" style="margin-left:auto">Check 10 more</a></div>
+  <div class="split">
+    <div>
+      <div class="gt">New since Tuesday <span>6</span></div>
+      <article class="card on"><div><h3>Product Analyst<span class="new">New</span></h3><p class="m">Tallowbird Health · Bengaluru, hybrid · ₹18–24 LPA · 10 h ago</p></div><div class="lens" style="--pct:67"><b>78</b><small>checked</small></div><p class="why"><span class="v s"><svg><use href="#i-s"/></svg>6 of 9 backed</span> · no must-have missing</p></article>
+      <article class="card"><div><h3>Data Analyst II<span class="new">New</span></h3><p class="m">Quillmark Pay · Remote, India · 1 day ago</p></div><div class="lens cap" style="--pct:71"><b>64</b><small>capped</small></div><p class="why"><span class="v g"><svg><use href="#i-g"/></svg>Missing must-have: Spark at scale</span></p></article>
+      <div class="gt" style="margin-top:16px">Checked for you <span>8 more</span></div>
+      <article class="card"><div><h3>Analytics Engineer</h3><p class="m">Ferngate Retail · Pune · 3 days ago</p></div><div class="lens cap" style="--pct:50"><b>47</b><small>capped</small></div><p class="why"><span class="v g"><svg><use href="#i-g"/></svg>Missing: Snowflake, dbt Cloud admin</span></p></article>
+      <div class="gt" style="margin-top:16px">More matches <span>400</span></div>
+      <article class="card"><div><h3>Business Analyst, Payments</h3><p class="m">Orrin Bank · Mumbai · 2 days ago</p></div><div class="lens est"><b>High</b><small>estimate</small></div><p class="why">Closest overlap: SQL, A/B testing, payments</p></article>
+    </div>
+    <aside class="pane" aria-label="Selected job">
+      <p class="m" style="color:var(--muted);font-size:15px">Tallowbird Health · Bengaluru, hybrid · via Greenhouse</p>
+      <h2>Product Analyst</h2>
+      <div class="acts"><a class="btn pri" href="#feed">Apply on Greenhouse</a><a class="btn" href="#apps">Save</a><a class="btn" href="#report">Fit report</a></div>
+      <div class="verdict"><div class="lens" style="--pct:67;--size:84px"><b>78</b><small>checked</small></div><div><p>A good fit. Every must-have is backed; healthcare data is the one gap.</p><p class="m" style="font-weight:400;color:var(--muted);font-size:15px;margin-top:4px">6 backed · 2 partly · 1 missing</p></div></div>
+      <ul class="reqs">
+        <li><div class="need"><span>A/B test design and analysis</span><span class="v s"><svg><use href="#i-s"/></svg>Backed</span></div><p class="q"><span class="lid">L5</span> Designed and analysed 12 A/B tests on checkout flows; 3 shipped.</p></li>
+        <li><div class="need"><span>Explain findings to non-technical teams</span><span class="v p"><svg><use href="#i-p"/></svg>Partly</span></div><p class="q"><span class="lid">L3</span> Dashboard used by 4 product teams. Say how you presented results.</p></li>
+        <li><div class="need"><span>Healthcare data · nice to have</span><span class="v g"><svg><use href="#i-g"/></svg>Missing</span></div><p class="q miss">No line in your resume</p></li>
+      </ul>
+    </aside>
+  </div>
+  <nav class="tabbar" aria-label="Main"><a href="#feed" aria-current="page"><svg><use href="#t-jobs"/></svg>Jobs</a><a href="#report"><svg><use href="#t-check"/></svg>Check</a><a href="#apps"><svg><use href="#t-apps"/></svg>Applications</a><a href="#apps"><svg><use href="#t-prep"/></svg>Prep</a></nav>
+</div>
+</section>
+
+<!-- 3 REPORT -->
+<section class="screen" id="report">
+<div class="screen-label">3. Fit report</div>
+<header class="top"><div class="wrap">
+  <a class="logo" href="#landing"><svg aria-hidden="true"><use href="#logo"/></svg>JobLens</a>
+  <nav class="nav" aria-label="Main"><a href="#feed">Jobs</a><a href="#report" aria-current="page">Check a job</a><a href="#apps">Applications</a><a href="#apps">Prep</a></nav>
+  <div class="av">JV</div>
+</div></header>
+<div class="wrap"><div class="rep">
+  <article class="rep-main">
+    <p style="color:var(--muted);font-size:15px">Fit report · Tallowbird Health · Bengaluru, hybrid</p>
+    <h1 style="font-size:clamp(30px,3.6vw,44px);margin:6px 0 18px">Product Analyst</h1>
+    <div class="verdict"><div class="lens" style="--pct:67;--size:96px"><b>78</b><small>checked</small></div><div><p style="font-size:19px">78, a good fit.</p><p style="font-weight:400;margin-top:4px">Your resume backs all 5 must-haves, one of them partly. Healthcare data is missing; it is a nice-to-have, so the score is not capped.</p></div></div>
+    <ul class="reqs">
+      <li><div class="need"><span>3+ years of SQL analytics · must-have</span><span class="v s"><svg><use href="#i-s"/></svg>Backed</span></div><p class="q"><span class="lid">L1</span> Data analyst with 4 years of experience in SQL, Python and dashboarding.</p></li>
+      <li><div class="need"><span>A/B test design and analysis · must-have</span><span class="v s"><svg><use href="#i-s"/></svg>Backed</span></div><p class="q"><span class="lid">L5</span> Designed and analysed 12 A/B tests on checkout flows; 3 shipped and raised conversion by 2.1 points.</p></li>
+      <li><div class="need"><span>Dashboards in Looker or Tableau · must-have</span><span class="v s"><svg><use href="#i-s"/></svg>Backed</span></div><p class="q"><span class="lid">L3</span> Built the weekly merchant retention dashboard in Looker used by 4 product teams.</p></li>
+      <li><div class="need"><span>Explain findings · must-have</span><span class="v p"><svg><use href="#i-p"/></svg>Partly</span></div><p class="q"><span class="lid">L3</span> Implied by the dashboard line. Add how you presented results.</p></li>
+      <li><div class="need"><span>Healthcare data · nice to have</span><span class="v g"><svg><use href="#i-g"/></svg>Missing</span></div><p class="q miss">No line in your resume</p></li>
+    </ul>
+  </article>
+  <aside class="side">
+    <div class="b"><h3>What next</h3><div style="display:grid;gap:10px"><a class="btn pri" href="#apps">Mark as applied</a><a class="btn" href="#apps">Prepare for the interview</a></div></div>
+    <div class="b"><h3>A line to add</h3><p>"Presented checkout test results to product and finance leads each month." Based on L5. Edit it before you use it.</p></div>
+    <div class="b"><h3>How the score works</h3><p>Credit needs a resume line. One missing must-have caps the score at 69, two at 49.</p></div>
+  </aside>
+</div>
+<nav class="tabbar" aria-label="Main"><a href="#feed"><svg><use href="#t-jobs"/></svg>Jobs</a><a href="#report" aria-current="page"><svg><use href="#t-check"/></svg>Check</a><a href="#apps"><svg><use href="#t-apps"/></svg>Applications</a><a href="#apps"><svg><use href="#t-prep"/></svg>Prep</a></nav>
+</div>
+</section>
+
+<!-- 4 APPLICATIONS -->
+<section class="screen" id="apps">
+<div class="screen-label">4. Applications</div>
+<header class="top"><div class="wrap">
+  <a class="logo" href="#landing"><svg aria-hidden="true"><use href="#logo"/></svg>JobLens</a>
+  <nav class="nav" aria-label="Main"><a href="#feed">Jobs</a><a href="#report">Check a job</a><a href="#apps" aria-current="page">Applications</a><a href="#apps">Prep</a></nav>
+  <div class="av">JV</div>
+</div></header>
+<div class="wrap">
+  <div class="hd"><div><h1>Applications</h1><div class="sub"><span>7 in progress</span><b>1 follow-up due today</b></div></div></div>
+  <div class="lanes">
+    <div class="lane"><h2>Do next <span>2</span></h2><div class="apps">
+      <div class="app"><h4>Product Analyst</h4><p class="m">Tallowbird Health · applied 6 days ago</p><p class="next due">Follow up today</p><a class="btn sm" href="#apps">Mark as followed up</a></div>
+      <div class="app"><h4>Data Analyst, Network</h4><p class="m">Pinecrest Logistics · interview stage</p><p class="next">Interview Tue 16 Dec, 11:00 · prep 14 of 22</p><a class="btn sm" href="#apps">Open prep</a></div>
+    </div></div>
+    <div class="lane"><h2>Applied <span>3</span></h2><div class="apps">
+      <div class="app"><h4>Data Analyst II</h4><p class="m">Quillmark Pay · 2 days ago</p><p class="next">Follow up Mon 15 Dec</p></div>
+      <div class="app"><h4>Business Analyst, Payments</h4><p class="m">Orrin Bank · 9 days ago · no reply yet</p></div>
+    </div></div>
+    <div class="lane"><h2>Saved <span>2</span></h2><div class="apps">
+      <div class="app"><h4>Senior Data Analyst</h4><p class="m">Lumen &amp; Lark · saved yesterday · estimate High</p><a class="btn sm" href="#report">Check fit</a></div>
+      <div class="app"><h4>Analytics Engineer</h4><p class="m">Ferngate Retail · saved 3 days ago · 47 checked</p></div>
+    </div></div>
+    <div class="lane"><h2>Offer and closed <span>1</span></h2><p class="empty">Junior Data Scientist, Corvel Labs: rejected 12 Nov. Your notes are kept.</p></div>
+  </div>
+  <nav class="tabbar" aria-label="Main"><a href="#feed"><svg><use href="#t-jobs"/></svg>Jobs</a><a href="#report"><svg><use href="#t-check"/></svg>Check</a><a href="#apps" aria-current="page"><svg><use href="#t-apps"/></svg>Applications</a><a href="#apps"><svg><use href="#t-prep"/></svg>Prep</a></nav>
+</div>
+</section>
+</body>
+</html>

@@ -1,5 +1,5 @@
 """Step-per-poll background work (DR-034): with JOBLENS_BACKGROUND=steps no thread runs after a response, and the
-page's tick requests run a fit report or a deep check one bounded step at a time under a lease.
+page's tick requests run a fit report or a fit check one bounded step at a time under a lease.
 
 Fake LLM over httpx.MockTransport (tests.test_rerank_flow, tests.test_jdfit_report). Fictional data only.
 """
@@ -178,7 +178,7 @@ def test_an_untouched_queued_report_is_not_stale_in_steps_mode(env, steps):
     assert one(db, "SELECT status FROM fit_reports WHERE id = ?", (rid,))["status"] == "done"
 
 
-# ------------------------------------------------------------------------------------------------ deep check
+# ------------------------------------------------------------------------------------------------ fit check
 
 
 def test_deep_check_runs_on_ticks_without_a_thread(env, steps):

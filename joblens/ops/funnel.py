@@ -5,9 +5,9 @@
 
 Reads stdin line by line. The API logs one JSON line per request (`msg` "request", with `method`, `path`, `status`,
 `client_ip`, `ts`) plus app lines. Per UTC day (the date in `ts`) it prints the number of DISTINCT client IPs that
-reached each step, then three counts from app lines (they carry no IP): profiles whose first deep check auto-started,
-profiles whose deep check finished with at least one AI answer, and JD fit reports finished. One line per ISO week
-follows: "Activated (approx.)" = distinct profiles with an AI deep check + fit reports finished that week.
+reached each step, then three counts from app lines (they carry no IP): profiles whose first fit check auto-started,
+profiles whose fit check finished with at least one AI answer, and JD fit reports finished. One line per ISO week
+follows: "Activated (approx.)" = distinct profiles with an AI fit check + fit reports finished that week.
 
 Never counted: client IPs starting `127.`, every `--exclude-ip`, static assets and probes (see `_skip_path`).
 Lines that are not JSON objects or lack the fields are skipped; bad input never raises. Stdlib only.
@@ -47,7 +47,7 @@ LEGEND = (
     "resume_uploaded POST /start 303 or POST /api/profile 201; feed_viewed GET /p/<id>/feed 200; "
     "jd_check_submitted POST /check 303; signin_started GET /auth/login/<p>; "
     "signin_completed GET /auth/callback/<p> 302/303; save POST /saved/<id> 200/303 (distinct client IPs). "
-    "deep_auto: profiles whose deep check auto-started; deep_ai: profiles whose deep check finished with AI; "
+    "deep_auto: profiles whose fit check auto-started; deep_ai: profiles whose fit check finished with AI; "
     "fit_reports: JD fit reports finished (counts)."
 )
 
@@ -149,7 +149,7 @@ def build(lines: Iterable[str], exclude_ips: Iterable[str] = (), since: str | da
             if step is not None:
                 ips[day][step].add(ip)
                 seen_days.add(day)
-        elif msg == "deep check auto-started":
+        elif msg == "fit check auto-started":
             pid = rec.get("profile_id")
             if isinstance(pid, str | int) and not isinstance(pid, bool):
                 deep_auto[day].add(str(pid))
@@ -204,7 +204,7 @@ def render_text(data: dict) -> str:
     for w in data["weeks"]:
         out.append(
             f"{w['week']} Activated (approx.): {w['activated_approx']} "
-            f"({w['ai_deep_check_profiles']} profiles with an AI deep check + {w['fit_reports']} fit reports finished)"
+            f"({w['ai_deep_check_profiles']} profiles with an AI fit check + {w['fit_reports']} fit reports finished)"
         )
     out.append("")
     out.append(LEGEND)

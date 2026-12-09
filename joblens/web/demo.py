@@ -378,7 +378,7 @@ def sample_deep_state(items: list[dict[str, Any]], fits: dict[int, dict[str, Any
 
 def warm_sample_deep_check(conn: Any, client: Any = None, top_n: int = 10, db_path: str | None = None) -> int:
     """Pre-check the sample persona's top N jobs with the real rerank engine (jdfit.rerank, the code path a user's
-    deep check runs), from the warm-up thread, never on a request. Returns how many of the top N have a real
+    fit check runs), from the warm-up thread, never on a request. Returns how many of the top N have a real
     cached fit afterwards.
 
     It computes only the jobs with no match_cache row yet (an existing row is never replaced), asks nothing of the

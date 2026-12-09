@@ -393,7 +393,7 @@ def prep_page(pid: str, request: Request):
                 404,
                 "Prep pack not found",
                 "Interview prep packs belong to the account that made them.",
-                ("/tracker", "Open your tracker"),
+                ("/applications", "Open Applications"),
             ),
         )
     job = _job_row(request, int(pack["job_id"]))

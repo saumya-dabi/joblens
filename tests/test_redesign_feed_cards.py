@@ -215,7 +215,7 @@ def test_feed_page_structure_pagehead_filters_results_header(env):  # noqa: F811
     assert "<summary>How scores work</summary>" in html
     assert "An <b>estimate</b> adds up seven signals" in html
     assert (
-        "A <b>checked</b> score, from 0 to 100, means the deep check read the posting requirement by requirement"
+        "A <b>checked</b> score, from 0 to 100, means the fit check read the posting requirement by requirement"
         in html
     )
     assert '<ol class="jobs' in html or '<ol class="job-list' in html
@@ -512,10 +512,10 @@ def test_desktop_card_grid_layout_title_width_at_1440x900(env, chrome, tmp_path)
 
 
 def test_deep_check_bar_default_state_guest():
-    """Initial state: 'Deep check · N of your top 10 are checked.'
+    """Initial state: 'Fit check · N of your top 10 are checked.'
 
     + cost line before action ('Checking the other K uses 1 of the 2 left today. Signed-in checks are unlimited.')
-    + meter + button 'Deep check top 10'.
+    + meter + button 'Fit check top 10'.
     """
     tpl = templates.env.get_template("partials/deep_check.html")
     deep = {
@@ -527,13 +527,13 @@ def test_deep_check_bar_default_state_guest():
         "trial": {"is_guest": True, "allowed": True, "remaining": 2},
     }
     html = tpl.render(deep=deep, profile_id=1, ids="1,2,3,4,5,6,7,8,9,10", use_llm=True, message=None)
-    assert "Deep check · 0 of your top 10 are checked." in html
+    assert "Fit check · 0 of your top 10 are checked." in html
     # v3: with none checked yet, "the other 10" read wrong ("other" implies some are checked): it says "all 10"
     assert "Checking all 10 uses 1 of the 2 left today. Signed-in checks are unlimited." in html
     assert "Checking the other" not in html
-    assert "2 of 3 free deep checks left today" in html
+    assert "2 of 3 free fit checks left today" in html
     assert "2 left" in html
-    assert "Deep check top 10" in html
+    assert "Fit check top 10" in html
     assert "btn btn-secondary" in html
 
 
@@ -550,9 +550,9 @@ def test_deep_check_bar_default_state_partially_checked():
         "trial": {"is_guest": True, "allowed": True, "remaining": 2},
     }
     html = tpl.render(deep=deep, profile_id=1, ids="1,2,3,4,5,6,7,8,9,10", use_llm=True, message=None)
-    assert "Deep check · 4 of your top 10 are checked." in html
+    assert "Fit check · 4 of your top 10 are checked." in html
     assert "Checking the other 6 uses 1 of the 2 left today. Signed-in checks are unlimited." in html
-    assert "Deep check top 10" in html
+    assert "Fit check top 10" in html
 
 
 def test_deep_check_bar_default_state_signed_in():
@@ -567,11 +567,11 @@ def test_deep_check_bar_default_state_signed_in():
         "trial": {"is_guest": False, "allowed": True, "remaining": None},
     }
     html = tpl.render(deep=deep, profile_id=1, ids="1,2,3,4,5,6,7,8,9,10", use_llm=True, message=None)
-    assert "Deep check · 0 of your top 10 are checked." in html
+    assert "Fit check · 0 of your top 10 are checked." in html
     assert "Signed-in checks are unlimited." in html
     assert "Checking the other" not in html
     assert 'class="meter"' not in html
-    assert "Deep check top 10" in html
+    assert "Fit check top 10" in html
 
 
 def test_deep_check_bar_running_state_in_polite_live_region():
@@ -594,7 +594,7 @@ def test_deep_check_bar_running_state_in_polite_live_region():
     assert "3 of 6" in html
     assert "checked" in html
     assert "<progress" in html
-    assert 'aria-label="Deep check progress"' in html
+    assert 'aria-label="Fit check progress"' in html
     assert 'aria-busy="true"' in html
     assert "Checking 3 jobs" in html  # RA-28: the number still unchecked (3 of 6 done), not the batch size
     assert 'class="spinner"' in html
@@ -628,7 +628,7 @@ def test_deep_check_bar_done_state_score_range_tallies_and_capped():
     assert "band-strong" not in html
     assert "band-partial" not in html
     assert "band-gap" not in html
-    assert "Run the deep check again" in html
+    assert "Run the fit check again" in html
 
 
 def test_deep_check_bar_limit_state():
@@ -648,7 +648,7 @@ def test_deep_check_bar_limit_state():
         },
     }
     html = tpl.render(deep=deep, profile_id=1, ids="1,2,3,4,5,6,7,8,9,10", use_llm=True, message=None)
-    assert "Today's free deep checks are used up (3 per visitor, with a limit per network)." in html
+    assert "Today's free fit checks are used up (3 per visitor, with a limit per network)." in html
     assert re.search(r"They reset at 00:00 UTC, in (\d+ h )?\d+ min\.", html)  # RA-28: the countdown
     assert "Sign in free for unlimited checks." in html
     assert "Estimates keep working." in html
@@ -658,10 +658,10 @@ def test_deep_check_bar_limit_state():
         'href="/signin?next=/p/1/feed" data-signin data-next="/p/1/feed" data-signin-reason="limit">Sign in</a>'
         in html
     )
-    assert "0 of 3 free deep checks left today" in html
+    assert "0 of 3 free fit checks left today" in html
     assert "0 left" in html
     # No action button to start check
-    assert "Deep check top 10" not in html
+    assert "Fit check top 10" not in html
 
 
 def test_deep_check_bar_ai_unavailable_state():
@@ -676,7 +676,7 @@ def test_deep_check_bar_ai_unavailable_state():
         "error": None,
     }
     html = tpl.render(deep=deep, profile_id=1, ids="1,2,3,4,5,6,7,8,9,10", use_llm=True, message=None)
-    assert "The deep check couldn't finish: the AI service is busy." in html
+    assert "The fit check couldn't finish: the AI service is busy." in html
     assert "Your estimate is unchanged and this check wasn't counted." in html
     assert "Try again" in html
 
@@ -699,7 +699,7 @@ def test_demo_feed_cold_cache_vs_warm_cache_display(env):  # noqa: F811
     assert r_cold.status_code == 200
     html_cold = r_cold.text
     assert "estimate" in html_cold
-    assert "Deep check" in html_cold
+    assert "Fit check" in html_cold
     # Cards have no citations on cold cache
     card_citations_cold = re.findall(
         r'<article class="job-card"[^>]*>.*?\[L\d+\].*?</article>', html_cold, re.S

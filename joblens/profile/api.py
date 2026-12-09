@@ -65,7 +65,7 @@ COOKIE = "jl_sid"
 MULTIPART_OVERHEAD = 64 * 1024
 
 # Analytics (spec 2026-11-05 section 6.1): the existing fallback reasons as `ai` / `ai_step` values, and the limit
-# each one names in `limit_reached`. Shared by the upload, the deep check (match.api) and fit checks (web.fit).
+# each one names in `limit_reached`. Shared by the upload, the fit check (match.api) and fit checks (web.fit).
 AI_STEP = {
     "guest limit reached": "guest_limit",
     "daily budget reached": "daily_budget",

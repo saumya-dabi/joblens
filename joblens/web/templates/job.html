@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% from "_macros.html" import prep_href with context %}
 {% from "_macros.html" import icon, cbar, score, level, verdict, meter %}
 {% block title %}{{ job.title }} at {{ job.company_name }} · JobLens{% endblock %}
 {% block description %}{{ job.title }} at {{ job.company_name }}{% if job.location_raw %}, {{ location_label(job.location_raw) }}{% endif %}. Ranked and explained by JobLens.{% endblock %}
@@ -35,7 +36,7 @@
     <div class="actions">
       {% if job.apply_url %}<a class="btn btn-primary" href="{{ job.apply_url }}" rel="noopener nofollow" target="_blank" data-ux="apply_clicked" data-ux-job-id="{{ job.id }}" data-ux-from="job_page" data-ux-fit-state="{{ 'checked' if fit and fit.requirements else ('estimate' if sc else 'none') }}" data-ux-score="{{ (fit.score if fit else sc.score)|round|int if (fit and fit.requirements) or sc else '' }}">Apply on the original site {{ icon("external") }}<span class="visually-hidden"> (opens in a new tab)</span></a>{% endif %}
       {% with job_id = job.id, status = saved_status, error = None, nxt = "/jobs/" ~ job.id ~ ("?p=" ~ profile_id if profile_id else ""), title = job.title, variant = "text" %}{% include "partials/save_button.html" %}{% endwith %}
-      <a class="btn btn-secondary prep-link" href="/jobs/{{ job.id }}/prep" data-ux="prep_link_clicked" data-ux-from="job_page">Prepare for the interview</a>
+      <a class="btn btn-secondary prep-link" {{ prep_href(job.id) }} data-ux="prep_link_clicked" data-ux-from="job_page">Prepare for the interview</a>
     </div>
   </div>
 
@@ -78,8 +79,8 @@
 
       <section class="panel fit-cta" aria-labelledby="cta-h">
         <h2 class="h2" id="cta-h">Tailored bullets and gap talking points</h2>
-        <p>The full fit report rewrites your five most relevant bullets in this job's words (a rule rejects any rewrite that adds a number) and gives one honest talking point for each gap.</p>
-        <a class="btn btn-secondary fit-report-link" href="/jobs/{{ job.id }}/fit">{{ icon("lens") }} Full fit report</a>
+        <p>The fit report rewrites your five most relevant bullets in this job's words (a rule rejects any rewrite that adds a number) and gives one honest talking point for each gap.</p>
+        <a class="btn btn-secondary fit-report-link" href="/jobs/{{ job.id }}/fit">{{ icon("lens") }} Fit report</a>
       </section>
       {% else %}
       <section class="panel state fm-empty{% if sc and (fit or profile_id) %} has-estimate{% endif %}" id="evidence" aria-labelledby="ev-h">
@@ -91,13 +92,13 @@
         <h2 class="h2" id="ev-h">Evidence map</h2>
         {% if fit %}
           {#- RA-18: no requirements came back, so the score is the estimate: say "estimate", never a v1 fit label -#}
-          <p>The deep check couldn't cite your resume for this job, so it keeps its estimate ({{ LEVEL_LABELS[estimate_level(fit.score)] }}). There are no resume citations because {{ "you turned the AI step off for this upload" if not use_llm else "the AI step was unavailable for this job" }}.</p>
+          <p>The fit check couldn't cite your resume for this job, so it keeps its estimate ({{ LEVEL_LABELS[estimate_level(fit.score)] }}). There are no resume citations because {{ "you turned the AI step off for this upload" if not use_llm else "the AI step was unavailable for this job" }}.</p>
       {% elif profile_id %}
           {%- set spent = trial is defined and trial and trial.is_guest and trial.remaining is not none and trial.remaining <= 0 %}
-          <p>No deep check for this job yet. The full fit report runs it: each requirement gets a verdict and the resume line behind it.{% if spent %} You've used today's {{ GUEST_DAILY_LIMIT|default(3) }} deep checks, so it will show the estimate and your closest resume lines until you sign in (free) or the checks reset at midnight UTC.{% endif %}</p>
+          <p>No fit check for this job yet. The fit report runs it: each requirement gets a verdict and the resume line behind it.{% if spent %} You've used today's {{ GUEST_DAILY_LIMIT|default(3) }} fit checks, so it will show the estimate and your closest resume lines until you sign in (free) or the checks reset at midnight UTC.{% endif %}</p>
           <div class="state-actions">
-            <a class="btn btn-secondary fit-report-link" href="/jobs/{{ job.id }}/fit">{{ icon("lens") }} Full fit report</a>
-            <a class="btn btn-quiet" href="/p/{{ profile_id }}/feed#deep-check">Deep check your top 10</a>
+            <a class="btn btn-secondary fit-report-link" href="/jobs/{{ job.id }}/fit">{{ icon("lens") }} Fit report</a>
+            <a class="btn btn-quiet" href="/p/{{ profile_id }}/feed#deep-check">Fit check your top 10</a>
           </div>
         {% else %}
           <p>Upload a resume to see how you fit this job, point by point. Each requirement gets a verdict and the resume line behind it.</p>
@@ -136,7 +137,7 @@
           <label for="track-note">Note</label>
           <textarea id="track-note" name="note" rows="3" maxlength="2000" placeholder="Referral, recruiter name, next step…">{{ saved_note or "" }}</textarea>
         </form>
-        <p class="hint"><a class="rail-link" href="/tracker">Open the tracker</a></p>
+        <p class="hint"><a class="rail-link" href="/applications">Open Applications</a></p>
         {% else %}
         <p class="hint">Save it (top of the page) to add it to your tracker, with a stage and a note. Guest data is kept for 24 hours.</p>
         {% endif %}
@@ -145,7 +146,7 @@
       {% if not (fit and fit.requirements) and sc %}
       <section class="panel side-score" aria-labelledby="sc-h">
         <h2 class="side-h side-h-score" id="sc-h"><span>Estimate <span class="score-inline">{{ LEVEL_LABELS[estimate_level(sc.score)] }}</span></span> <span class="fit-rules-tag">No AI</span></h2>
-        <p class="hint">The first-pass estimate that ranks your feed: seven signals, weighted to 100 points (High is 75+, Medium 60 to 74, Low under 60). A deep check reads the job against your resume and usually scores lower, because it credits only what a resume line backs.</p>
+        <p class="hint">The first-pass estimate that ranks your feed: seven signals, weighted to 100 points (High is 75+, Medium 60 to 74, Low under 60). A fit check reads the job against your resume and usually scores lower, because it credits only what a resume line backs.</p>
         {{ cbar(sc.components) }}
         <table class="breakdown">
           <caption class="visually-hidden">Score components</caption>
@@ -188,12 +189,12 @@
       {% endif %}
 
       <section class="panel meterbox" aria-labelledby="meter-h">
-        <h2 class="side-h" id="meter-h">Deep checks</h2>
+        <h2 class="side-h" id="meter-h">Fit checks</h2>
         {% if trial is defined and trial and trial.is_guest and trial.remaining is not none %}
         {{ meter(trial.remaining, GUEST_DAILY_LIMIT|default(3)) }}
         <p>{{ trial.remaining }} of {{ GUEST_DAILY_LIMIT|default(3) }} left. Resets at midnight UTC. <a href="/signin?next={{ signin_next|default('/')|urlencode }}" data-signin>Sign in free for unlimited</a>.</p>
         {% elif trial is defined and trial and not trial.is_guest %}
-        <p>Unlimited deep checks.</p>
+        <p>Unlimited fit checks.</p>
         {% else %}
         {{ meter(GUEST_DAILY_LIMIT|default(3), GUEST_DAILY_LIMIT|default(3)) }}
         <p>{{ GUEST_DAILY_LIMIT|default(3) }} of {{ GUEST_DAILY_LIMIT|default(3) }} left. Resets at midnight UTC. <a href="/signin?next={{ signin_next|default('/')|urlencode }}" data-signin>Sign in free for unlimited</a>.</p>

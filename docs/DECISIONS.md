@@ -43,6 +43,7 @@ the spike evidence, or its margin is more than 10 points.
 | DR-039 | The landing upload shows its stages and warms the server | FROZEN (2026-12-08) | RESEARCH-3 timings |
 | DR-040 | Paste the resume text when the file can't be read | FROZEN (2026-12-08) | DESIGN.md paste fallback, RESEARCH-3 F5 |
 | DR-041 | `deep_check_first_result` measures time to the first checked score | FROZEN (2026-12-08) | RESEARCH-3 F8 |
+| DR-043 | One navigation (Jobs, Check a job, Applications, Prep) and one name per feature | FROZEN (2026-12-09) | RESEARCH-4 |
 
 > Audit note (run 3): run 2 marked every DR FROZEN without spike evidence and deleted the option analyses. They
 > were restored from commit 83773fe and re-scored below with the S1 to S5 evidence.
@@ -1106,5 +1107,51 @@ The value moment is the first checked, cited score on a feed. PostHog had `deep_
   - `is_demo`
 - It is sent once per check and never raises.
 - The threaded mode, used only on a single VM, does not send it.
+
+**Status:** FROZEN.
+
+## DR-043: One navigation and one name per feature (2026-12-09)
+
+This decision amends DR-036 (interview prep in the nav) and the v2 top bar in `DESIGN.md`. Evidence: `docs/design/RESEARCH-4.md`, findings J1 to J4.
+
+### Context
+
+- **Two navs.** The landing had one (How the score works, Check a JD, Interview prep, Privacy) and every other page another (Feed, Check a JD, Saved, Tracker, Interview prep, Connect).
+- **Six items**, two of them (Saved, Tracker) were two pages over the same rows.
+- **Guests hit 401 pages.** "Prepare for the interview" showed to guests on the pane, the job page and the tracker cards, and led to a 401 page.
+- **Many names for one feature.** The AI check that cites resume lines was "Deep check" on the feed, "Full fit report" on the job, "JD Fit report" on the report and "Check a JD" in the nav. The quota was "free checks", "deep checks" or "free deep checks".
+- **No way back to the profile.** "Your resume" had no nav item, and Connect was in the main nav although most visitors never use it.
+
+### Options
+
+| Option | User value (30) | $0 (25) | Risk (20) | Effort (15) | Differentiation (10) | Total |
+|---|---|---|---|---|---|---|
+| **A.** One nav for everyone: Jobs, Check a job, Applications, Prep. Your resume, Add jobs, Account and Sign out in the account menu (and the phone sheet). `/applications` with Board and List views; `/saved` and `/tracker` redirect there. One glossary: Estimate, Fit check, Fit report, Fit checks left. A guest's Prepare link opens the sign-in dialog. | 9 | 10 | 9 | 7 | 7 | **88.0** |
+| **B.** Keep the six items, rename only. | 5 | 10 | 10 | 9 | 4 | 73.5 |
+| **C.** A side navigation with every page. | 6 | 10 | 9 | 4 | 5 | 70.0 |
+
+### Decision
+
+**A.** Saumya approved the plan on 2026-12-09.
+
+- **Nav:** `base.html` `nav_links`. The landing uses the same nav; How the score works and Privacy stay in the footer, and Add jobs is added there.
+- **Applications:** `GET /applications` (board) and `?view=list` (list, with `status=`). `/saved` and `/tracker` answer 301. The POST paths `/saved/{id}` and `/tracker/{id}` are unchanged. Form `next` values point at Applications.
+- **Glossary**, in every template, message and the privacy page:
+
+  | Term | Meaning |
+  |---|---|
+  | Estimate | High / Medium / Low |
+  | Fit check | The AI check of the top 10 in the feed, or of one job |
+  | Fit report | The page that shows a fit check's result |
+  | Fit checks left | The guest allowance |
+
+  Code names (`deep_check`, `#deep-check`, analytics events) are unchanged, so dashboards keep working.
+- **Prep for guests:** the `prep_href` macro links to `/signin?next=/jobs/{id}/prep` with `data-signin`, so a click opens the dialog with its own reason line.
+
+### Consequences
+
+- 4 items instead of 6 in the main nav.
+- Every page uses one name for each feature.
+- No 401 page on a guest's normal path through the product.
 
 **Status:** FROZEN.

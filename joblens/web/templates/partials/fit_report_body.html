@@ -14,12 +14,12 @@
   {% if trial_blocked %}
   <div class="panel state limit fit-trial" role="status">
     <div>
-      <h2 class="h2">0 of {{ GUEST_DAILY_LIMIT or 3 }} deep checks left today</h2>
+      <h2 class="h2">0 of {{ GUEST_DAILY_LIMIT or 3 }} fit checks left today</h2>
       <p>{{ trial_note }}</p>
-      <p>Your ranked feed, estimates, saved jobs and tracker all keep working. The deep checks reset at midnight UTC.</p>
+      <p>Your ranked feed, estimates, saved jobs and tracker all keep working. The fit checks reset at midnight UTC.</p>
       <div class="state-actions">
         {% if providers %}<a class="btn btn-primary" href="/signin?next={{ next_url|urlencode }}" data-signin data-next="{{ next_url }}" data-signin-reason="limit">Sign in</a>{% endif %}
-        {% if rep.job_id %}<a class="btn btn-quiet" href="/jobs/{{ rep.job_id }}{{ p_q }}">Back to the job</a>{% else %}<a class="btn btn-quiet" href="/check">Back to Check a JD</a>{% endif %}
+        {% if rep.job_id %}<a class="btn btn-quiet" href="/jobs/{{ rep.job_id }}{{ p_q }}">Back to the job</a>{% else %}<a class="btn btn-quiet" href="/check">Back to Check a job</a>{% endif %}
       </div>
       <p class="fineprint">We never ask for a job-board password.</p>
     </div>
@@ -27,7 +27,7 @@
   {% elif st == "error" %}
   <div class="panel state state-error" role="status">
     <h2 class="h2">The report stopped early</h2>
-    <p>{% if rep.note %}What went wrong: {{ rep.note }}. {% endif %}Make it again from {% if rep.job_id %}<a href="/jobs/{{ rep.job_id }}/fit">the job's report page</a>{% else %}<a href="/check">Check a JD</a>{% endif %}. The estimate still works.</p>
+    <p>{% if rep.note %}What went wrong: {{ rep.note }}. {% endif %}Make it again from {% if rep.job_id %}<a href="/jobs/{{ rep.job_id }}/fit">the job's report page</a>{% else %}<a href="/check">Check a job</a>{% endif %}. The estimate still works.</p>
   </div>
   {% elif st == "partial" %}
   <p class="banner banner-info" role="status">The evidence map is done, but the AI didn't answer for the tailoring step, so the bullets below are your original lines and the gap points use a plain template.</p>
@@ -51,7 +51,7 @@
         <span class="bigstate">checked{% if fit.capped %} · <span>capped</span>{% endif %}</span>
       </div>
       <div class="bigbar">
-        <h2 id="fit-h">JD Fit report</h2>
+        <h2 id="fit-h">Fit report</h2>
         <p class="sub">{{ mv.reqs|length }} requirements found in the posting, {{ mv.n_must }} of them must-haves. Read against {{ resume_label }}{% if n_res_lines %}, {{ n_res_lines }} line{{ 's' if n_res_lines != 1 else '' }}{% endif %}.</p>
         <div class="bar" aria-hidden="true">
           {%- if fit.capped and show_cap %}<span class="capzone" style="left:{{ show_cap }}%"></span>{% endif -%}
@@ -214,7 +214,7 @@
         <label class="label" for="track-note">Note</label>
         <textarea id="track-note" name="note" rows="3" maxlength="2000" placeholder="Referral, recruiter name, next step…">{{ saved_note or "" }}</textarea>
       </form>
-      <p class="hint"><a class="rail-link" href="/tracker">Open the tracker</a></p>
+      <p class="hint"><a class="rail-link" href="/applications">Open Applications</a></p>
       {% if rep.job_id %}<p class="hint"><a class="rail-link" href="/jobs/{{ rep.job_id }}/prep">Prepare for the interview</a></p>{% endif %}
       {% elif rep.job_id or (job is defined and job) %}
       <p>Save it (top of the page) to add it to your tracker, with a stage and a note. Guest data is kept for 24 hours.</p>
@@ -224,12 +224,12 @@
     </section>
 
     <section class="panel meterbox">
-      <h2>Deep checks</h2>
+      <h2>Fit checks</h2>
       {% if trial is defined and trial and trial.is_guest and trial.remaining is not none %}
       {{ meter(trial.remaining, GUEST_DAILY_LIMIT|default(3)) }}
       <p>{{ trial.remaining }} of {{ GUEST_DAILY_LIMIT|default(3) }} left. Resets at midnight UTC. Sign in free for unlimited.</p>
       {% elif trial is defined and trial and not trial.is_guest %}
-      <p>Unlimited deep checks.</p>
+      <p>Unlimited fit checks.</p>
       {% else %}
       {{ meter(GUEST_DAILY_LIMIT|default(3), GUEST_DAILY_LIMIT|default(3)) }}
       <p>{{ GUEST_DAILY_LIMIT|default(3) }} of {{ GUEST_DAILY_LIMIT|default(3) }} left. Resets at midnight UTC. Sign in free for unlimited.</p>

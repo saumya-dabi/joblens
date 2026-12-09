@@ -114,13 +114,15 @@ def test_guest_sees_sign_in_on_every_page(plain, path, text):
         ("/connect", "Gmail job alerts"),
         ("/privacy", "Your resume file: never."),
         ("/delete", "Delete my data"),
-        ("/saved", "Sign in to save jobs"),  # activation R4: no session -> 401 that asks to sign in
-        ("/tracker", "Sign in to save jobs"),
+        (
+            "/applications",
+            "Sign in to save jobs",
+        ),  # activation R4: no session -> 401 that asks to sign in (DR-043)
     ],
 )
 def test_public_pages_render(plain, path, text):
     r = plain.get(path)
-    assert r.status_code == (401 if path in ("/saved", "/tracker") else 200)
+    assert r.status_code == (401 if path == "/applications" else 200)
     assert r.headers["content-type"].startswith("text/html")
     assert r.headers["cache-control"] == "no-store"
     assert text in r.text
@@ -229,7 +231,7 @@ def test_feed_page_filters_and_partials(env):
     client, pid = env
     r = client.get(f"/p/{pid}/feed")
     assert r.status_code == 200 and r.headers["cache-control"] == "no-store"
-    assert "Your ranked jobs" in r.text and 'id="results"' in r.text and "Deep check top 10" in r.text
+    assert "Your ranked jobs" in r.text and 'id="results"' in r.text and "Fit check top 10" in r.text
     assert 'class="job"' in r.text and "match" in r.text
     # HTMX filter change: only the results partial (plus the out-of-band filter count)
     part = client.get(
@@ -252,7 +254,7 @@ def test_deep_check_starts_and_polls(env):
     r = client.post(f"/p/{pid}/deep-check", params={"ids": ",".join(ids)}, headers=HX)
     assert r.status_code == 200 and 'id="deep-check"' in r.text
     poll = client.get(f"/p/{pid}/deep-check", params={"ids": ",".join(ids)}, headers=HX)
-    assert poll.status_code == 200 and "Deep check" in poll.text
+    assert poll.status_code == 200 and "Fit check" in poll.text
     if 'hx-trigger="every 2s"' not in poll.text:  # finished (LLM disabled: Stage 2 fallback bands)
         assert "Checked" in poll.text and 'hx-swap-oob="true"' in poll.text
     assert client.post(f"/p/{pid}/deep-check", follow_redirects=False).status_code == 303  # no-JS
@@ -432,3 +434,14 @@ def test_every_page_links_versioned_brand_icons_and_the_extension_ships_j_loupe(
         im = Image.open(root / "extension" / "icons" / f"icon{n}.png").convert("RGB")
         r, g, b = im.getpixel((n // 2, n // 6))
         assert max(r, g, b) < 40, (n, (r, g, b))  # ink tile, not the old blue magnifier (#1e5f8c)
+
+
+def test_saved_and_tracker_redirect_permanently_to_applications(plain):
+    """DR-043: the two old pages are one Applications page; old links and bookmarks keep working."""
+    for old, new in (
+        ("/saved", "/applications?view=list"),
+        ("/saved?status=applied", "/applications?view=list&status=applied"),
+        ("/tracker", "/applications"),
+    ):
+        r = plain.get(old, follow_redirects=False)
+        assert r.status_code == 301 and r.headers["location"] == new, old

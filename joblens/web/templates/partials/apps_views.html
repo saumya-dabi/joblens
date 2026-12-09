@@ -1,0 +1,5 @@
+{#- DR-043: the Applications page's two views of the same rows. The current one carries aria-current. -#}
+<nav class="apps-views" aria-label="Applications view">
+  <a class="btn btn-quiet"{% if page_view|default("board") == "board" %} aria-current="page"{% endif %} href="/applications">Board</a>
+  <a class="btn btn-quiet"{% if page_view|default("board") == "list" %} aria-current="page"{% endif %} href="/applications?view=list">List</a>
+</nav>

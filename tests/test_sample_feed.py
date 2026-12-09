@@ -251,7 +251,7 @@ def _assert_estimates_only(html: str) -> None:
 
 
 def test_sample_feed_renders_cited_cards_when_real_cached_fits_exist_and_zero_trial_cost(client):
-    """When the cache holds deep checks for the sample's top jobs (here: test-local fixture rows in the engine's
+    """When the cache holds fit checks for the sample's top jobs (here: test-local fixture rows in the engine's
     format), /jobs/sample opens with >= 3 cited lines with [L...] tokens and never spends visitor trial or AI
     budget."""
     conn = client.app.state.db

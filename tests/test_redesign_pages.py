@@ -141,8 +141,8 @@ def test_save_control_is_a_button_and_a_text_save_on_the_job_page(env):  # noqa:
     job2 = client.get(f"/jobs/{job_id}?p={pid}").text
     for html in (feed, job2):
         assert not re.search(r"<a\b[^>]*aria-pressed", html)
-    # past Saved it is not a toggle (unsaving would drop the stage): a plain link to the tracker
-    assert re.search(r'<a class="btn btn-secondary btn-saved" href="/tracker">Saved · Applied', job2)
+    # past Saved it is not a toggle (unsaving would drop the stage): a plain link to Applications (DR-043)
+    assert re.search(r'<a class="btn btn-secondary btn-saved" href="/applications">Saved · Applied', job2)
 
 
 def test_tracker_has_five_columns_no_tabs_and_announces_moves(env):  # noqa: F811
@@ -273,7 +273,7 @@ def test_404_is_a_heading_and_links(env, plain):  # noqa: F811
     assert links == [
         ("/demo", "Try with a sample resume"),
         ("/start", "Upload a resume"),
-        ("/check", "Check a JD"),  # v3 (audit E1): a fourth real destination
+        ("/check", "Check a job"),  # v3 (audit E1): a fourth real destination
         ("/#how", "How the score works"),
     ]
     assert "chartmini" not in main and "isn't on the chart" not in main and ">404<" not in main
@@ -293,21 +293,21 @@ def test_job_page_shows_the_free_check_meter(env):  # noqa: F811
     html = client.get(f"/jobs/{job_id}?p={pid}").text
     bar = html.split('<header class="topbar">', 1)[1].split("</header>", 1)[0]
     assert '<p class="meter">' in bar  # v2 meter (Plan D, D2): one label, filled dot = a check left
-    assert f"{GUEST_DAILY_LIMIT} of {GUEST_DAILY_LIMIT} free deep checks left today" in bar
+    assert f"{GUEST_DAILY_LIMIT} of {GUEST_DAILY_LIMIT} free fit checks left today" in bar
     assert f"{GUEST_DAILY_LIMIT} of {GUEST_DAILY_LIMIT} left." in _main(html)  # the side panel counts too
 
     conn = client.app.state.db
     sid = auth_store.session_for_token(conn, client.cookies.get("jl_sid"))
     record_guest_trial(conn, "deep_check", sid, "testclient")
     assert (
-        f"{GUEST_DAILY_LIMIT - 1} of {GUEST_DAILY_LIMIT} free deep checks left today"
+        f"{GUEST_DAILY_LIMIT - 1} of {GUEST_DAILY_LIMIT} free fit checks left today"
         in client.get(f"/jobs/{job_id}").text
     )
 
     conn.execute("INSERT OR IGNORE INTO users(id, email) VALUES (42, 'fictional@example.com')")
     conn.execute("UPDATE sessions SET user_id = 42 WHERE id = ?", (sid,))
     signed_in = client.get(f"/jobs/{job_id}").text
-    assert 'class="meter"' not in signed_in and "free deep checks left today" not in signed_in  # v2: no meter
+    assert 'class="meter"' not in signed_in and "free fit checks left today" not in signed_in  # v2: no meter
 
 
 # DESIGN.md v2 front matter: the "Cited" palette, defined once in app.css's first :root block (Plan D, Task D1).

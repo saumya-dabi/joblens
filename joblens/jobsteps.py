@@ -1,11 +1,11 @@
 """Step-per-poll background work for serverless hosting (DR-034).
 
-On a long-lived server a fit report or a deep check runs in a thread pool after the response (JOBLENS_BACKGROUND
+On a long-lived server a fit report or a fit check runs in a thread pool after the response (JOBLENS_BACKGROUND
 unset or 'threads'). A serverless function is frozen once its response is sent and the next request may land on
 another instance, so there the work is cut into bounded steps and each step runs inside a request: the page posts a
 "tick" while the row is active, and every tick that gets the row's lease runs one step (JOBLENS_BACKGROUND=steps).
 Three kinds of work run this way: the AI resume read (profile.api.advance_llm_merge), the fit report
-(match.jdfit.report.advance) and the feed's deep check (match.rerank_jobs.advance).
+(match.jdfit.report.advance) and the feed's fit check (match.rerank_jobs.advance).
 
 The lease is one conditional UPDATE (atomic on SQLite and on Turso): it succeeds only when the row is still active
 and no unexpired lease is held. A step that dies with its function simply lets the lease run out; `attempts` counts

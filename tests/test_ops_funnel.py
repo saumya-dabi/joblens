@@ -60,8 +60,8 @@ LINES = [
     req(D1, "1.1.1.1", "GET", "/p/abc/feed", 200),
     req(D1, "2.2.2.2", "GET", "/p/def/feed", 404),
     req(D1, "2.2.2.2", "GET", "/p/def/feed/rows", 200),  # not the feed page
-    app(D1, "deep check auto-started", profile_id="abc"),
-    app(D1, "deep check auto-started", profile_id="abc"),
+    app(D1, "fit check auto-started", profile_id="abc"),
+    app(D1, "fit check auto-started", profile_id="abc"),
     app(D1, "rerank job finished", profile_id="abc", status="done", jobs=10, llm=10),
     app(D1, "rerank job finished", profile_id="def", status="fallback", jobs=10, llm=0),
     app(D1, "fit report finished", report="r1", score=71),
@@ -82,7 +82,7 @@ LINES = [
         }
     ),
     json.dumps({"ts": None, "msg": "fit report finished"}),
-    app(D1, "rerank job finished", profile_id="zzz", llm="lots"),  # bad llm: not an AI deep check
+    app(D1, "rerank job finished", profile_id="zzz", llm="lots"),  # bad llm: not an AI fit check
     "",
     # day 2
     req(D2, "4.4.4.4", "GET", "/check", 200),
@@ -174,10 +174,10 @@ def test_text_output_is_a_table_plus_week_lines():
     assert rows[1] == ["2026-11-03", *(str(DAY2[k]) for k in funnel.COLUMNS)]
     assert rows[2] == ["2026-11-09", *(str(DAY3[k]) for k in funnel.COLUMNS)]
     assert (
-        "2026-W45 Activated (approx.): 5 (2 profiles with an AI deep check + 3 fit reports finished)" in lines
+        "2026-W45 Activated (approx.): 5 (2 profiles with an AI fit check + 3 fit reports finished)" in lines
     )
     assert (
-        "2026-W46 Activated (approx.): 2 (1 profiles with an AI deep check + 1 fit reports finished)" in lines
+        "2026-W46 Activated (approx.): 2 (1 profiles with an AI fit check + 1 fit reports finished)" in lines
     )
     assert "2026-11-01" not in out
 
