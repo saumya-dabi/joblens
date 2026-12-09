@@ -46,6 +46,7 @@ the spike evidence, or its margin is more than 10 points.
 | DR-042 | The "Loupe" look: indigo field, Atkinson Hyperlegible Next, lens ring, phone tab bar (supersedes DR-023, DR-024) | FROZEN (2026-12-09) | owner pick, docs/design/prototype-3 |
 | DR-043 | One navigation (Jobs, Check a job, Applications, Prep) and one name per feature | FROZEN (2026-12-09) | RESEARCH-4 |
 | DR-044 | First visit: the first automatic fit check is free; honest count, pane, expiry and read-limit states | FROZEN (2026-12-09) | RESEARCH-4, RESEARCH-3 F6 F7 |
+| DR-045 | A new resume keeps the preferences you set; sign-in asks before a different guest upload replaces the account resume | FROZEN (2026-12-09) | RESEARCH-4 J4 |
 
 > Audit note (run 3): run 2 marked every DR FROZEN without spike evidence and deleted the option analyses. They
 > were restored from commit 83773fe and re-scored below with the S1 to S5 evidence.
@@ -1243,5 +1244,49 @@ Other problems on the first feed:
 - A guest sees a cited result and still has 3 checks to spend.
 - The first phone screen shows the fit-check bar sooner.
 - The count, the pane and the expired feed now say what is true.
+
+**Status:** FROZEN.
+
+## DR-045: A new resume keeps your preferences; sign-in asks before replacing a resume (2026-12-09)
+
+This decision amends DR-020 and R11 (a guest upload brought in at sign-in replaces the account's profile). Evidence: `docs/design/RESEARCH-4.md`, finding J4.
+
+### Context
+
+**Replace.** The only way to replace a resume was to find `/start` again. The replacement then reset every preference to what the new resume suggested: target titles, places, the salary floor and dealbreakers the person had typed were lost.
+
+**Sign-in.** A guest who uploaded a resume and then signed in to an account that already had one lost the account's resume without being asked (`joblens/auth/store.py`, `_move_guest_data`). The fit reports made from it were lost too.
+
+### Options
+
+| Option | User value (30) | $0 (25) | Risk (20) | Effort (15) | Differentiation (10) | Total |
+|---|---|---|---|---|---|---|
+| **A.** Keep preferences the person set when a resume is replaced. At sign-in, hold a *different* guest upload on its guest session and ask which resume the account keeps. | 9 | 10 | 8 | 7 | 7 | **85.5** |
+| **B.** Keep preferences; at sign-in always keep the account's resume and drop the upload. | 6 | 10 | 8 | 9 | 4 | 74.0 |
+| **C.** Keep both resumes on the account and let the person switch. | 8 | 10 | 5 | 3 | 7 | 69.5 |
+
+### Decision
+
+**A.** It was in the plan Saumya approved on 2026-12-09. No schema change was needed.
+
+- **Replacing keeps preferences.** `profile.store.kept_preferences` reads the newest owned profile whose `preferences_user_set` is 1, never the /demo sample's. An upload copies those preferences and keeps the flag, so the AI resume read does not overwrite them.
+  - Untouched preferences are suggested again from the new resume.
+  - `/start` says before the file is picked whether the upload replaces a resume and whether preferences stay.
+  - The resume page (now titled "Your resume") has a Replace resume button.
+- **Sign-in asks.** When the account already has a resume read from a different file, the guest upload is not moved.
+  - It stays on its guest session, with the fit reports made from it.
+  - The browser gets a `jl_held` cookie (the guest token; HttpOnly, Secure, SameSite=Lax, 24 h), and the callback goes to `/resume/choose`.
+  - **"Use the new resume"** replaces the account's resume as a signed-in upload would. The fit reports come along. The upload keeps its own preferences if the guest set them, otherwise the account's.
+  - **"Keep my saved resume"** deletes the upload and its fit reports.
+  - Either way the guest session ends. Saved jobs and applications from both sides are kept, as before.
+  - An upload nobody chose goes with the guest session in the 24-hour purge.
+  - Delete my data also deletes a held upload.
+  - The same file at sign-in needs no choice.
+
+### Consequences
+
+- No resume, preference or fit report is lost without the person choosing it.
+- One extra page appears only in the conflicting case.
+- R11 still holds for the same file and for accounts without a resume.
 
 **Status:** FROZEN.

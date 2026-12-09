@@ -62,6 +62,7 @@ log = logging.getLogger("joblens.profile")
 router = APIRouter(prefix="/api", tags=["profile"])
 
 COOKIE = "jl_sid"
+HELD_COOKIE = "jl_held"  # DR-045: the guest token of an upload held at sign-in, until the person chooses
 MULTIPART_OVERHEAD = 64 * 1024
 
 # Analytics (spec 2026-11-05 section 6.1): the existing fallback reasons as `ai` / `ai_step` values, and the limit
@@ -369,6 +370,9 @@ async def upload_profile(
     else:
         ai_reason = None
 
+    kept = store.kept_preferences(conn, sid)  # DR-045: a replaced resume keeps the person's own preferences
+    if kept is not None:
+        prefs = kept
     profile_id = store.insert_profile(
         conn,
         sid,
@@ -378,6 +382,7 @@ async def upload_profile(
         "pending" if llm_on else "disabled",
         resume_text=extracted.text,
         use_llm=use_llm,
+        preferences_user_set=kept is not None,
     )
     if llm_on and not jobsteps.steps_mode():  # steps mode: the page's ticks run it (advance_llm_merge)
         background.add_task(
@@ -392,6 +397,7 @@ async def upload_profile(
         "poll": f"/api/profile/{profile_id}",
         # DR-044: the guest's AI resume reads for today are spent, so the rules parser read this one; the feed says so
         "read_limited": ai_reason == "guest limit reached",
+        "preferences_kept": kept is not None,
     }
     response = JSONResponse(body, status_code=201, background=background)
     if new_token:
@@ -500,12 +506,15 @@ async def delete_me(request: Request) -> JSONResponse:
         from joblens.auth.api import delete_signed_in_user
 
         response = JSONResponse({"deleted": await delete_signed_in_user(request, int(user[0]))})
+        _delete_held(request, conn)
         response.delete_cookie(COOKIE, path="/", secure=True, httponly=True, samesite="lax")
+        response.delete_cookie(HELD_COOKIE, path="/", secure=True, httponly=True, samesite="lax")
         return response
     if sid is None:  # also covers expired sessions: their rows go with the purge
         token = request.cookies.get(COOKIE)
         sid = store.token_hash(token) if token and len(token) <= 200 else None
     deleted = store.delete_session_data(conn, sid) if sid else dict(store.EMPTY_DELETE)
+    _delete_held(request, conn)
     if sid:
         from joblens.auth.api import track_data_deleted
 
@@ -514,4 +523,15 @@ async def delete_me(request: Request) -> JSONResponse:
         track_data_deleted(request, "guest")
     response = JSONResponse({"deleted": deleted})
     response.delete_cookie(COOKIE, path="/", secure=True, httponly=True, samesite="lax")
+    response.delete_cookie(HELD_COOKIE, path="/", secure=True, httponly=True, samesite="lax")
     return response
+
+
+def _delete_held(request: Request, conn: sqlite3.Connection) -> None:
+    """DR-045: a guest upload held at sign-in (the jl_held cookie) is deleted with the rest of the person's data."""
+    held = store.session_for_token(conn, request.cookies.get(HELD_COOKIE))
+    if held is None:
+        return
+    row = conn.execute("SELECT user_id FROM sessions WHERE id = ?", (held,)).fetchone()
+    if row is not None and row[0] is None:  # only ever a guest session
+        store.delete_session_data(conn, held)

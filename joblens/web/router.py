@@ -814,7 +814,15 @@ def demo_replace(request: Request):
 @router.get("/start", response_class=HTMLResponse)
 def start_page(request: Request):
     settings = request.app.state.settings
-    return render(request, "start.html", page="start", max_mb=settings.max_upload_mb, error=None)
+    sid = _sid(request)
+    current = _latest_profile_id(request, sid) if sid else None
+    replacing = None
+    if current is not None and not _is_demo_profile(request, current):
+        # DR-045: say before the file is picked what a new upload replaces and what it keeps
+        replacing = {"kept": profile_store.kept_preferences(_db(request), sid) is not None}
+    return render(
+        request, "start.html", page="start", max_mb=settings.max_upload_mb, error=None, replacing=replacing
+    )
 
 
 @router.post("/start")
@@ -844,6 +852,78 @@ async def start_upload(request: Request):
     return out
 
 
+# ------------------------------------------------------------------------------------------------ held upload
+
+
+def _resume_summary(conn: sqlite3.Connection, profile_id: int) -> dict[str, Any]:
+    """What the choice page shows of one resume: titles, years, skill count and when it was read. Never its text."""
+    row = conn.execute(
+        "SELECT profile_json, preferences_user_set, created_at FROM profiles WHERE id = ?", (profile_id,)
+    ).fetchone()
+    prof = json.loads(row["profile_json"]) if row else {}
+    return {
+        "titles": (prof.get("titles") or [])[:2],
+        "years": prof.get("total_years"),
+        "skills": len(prof.get("skills") or []),
+        "read_on": (row["created_at"] or "")[:10] if row else "",
+        "prefs_set": bool(row and row["preferences_user_set"]),
+    }
+
+
+def _held(request: Request) -> tuple[str | None, int | None, Any]:
+    from joblens.auth import store as auth_store
+
+    sid = _sid(request)
+    uid = _session_user_id(request, sid)
+    held = auth_store.held_upload(_db(request), request.cookies.get(profile_api.HELD_COOKIE)) if uid else None
+    return sid, uid, held
+
+
+def _clear_held(resp: Response) -> Response:
+    resp.delete_cookie(profile_api.HELD_COOKIE, path="/", secure=True, httponly=True, samesite="lax")
+    return resp
+
+
+@router.get("/resume/choose", response_class=HTMLResponse)
+def resume_choose_page(request: Request, next: str = "/"):
+    """DR-045: signed in with a guest upload while the account already has a different resume. Nothing was replaced;
+    the person picks which resume the account keeps."""
+    sid, uid, held = _held(request)
+    nxt = _safe_next(next, "/")
+    if held is None or sid is None:
+        return _clear_held(_redirect(nxt))
+    conn = _db(request)
+    current = profile_store.latest_profile_id(conn, sid)
+    if current is None:
+        return _clear_held(_redirect(nxt))
+    return render(
+        request,
+        "resume_choose.html",
+        _sid=sid,
+        page="profile",
+        saved=_resume_summary(conn, current),
+        upload=_resume_summary(conn, held.profile_id),
+        next=nxt,
+    )
+
+
+@router.post("/resume/choose")
+async def resume_choose(request: Request):
+    from joblens.auth import store as auth_store
+
+    form = await request.form()
+    nxt = _safe_next(str(form.get("next") or "/"), "/")
+    sid, uid, held = _held(request)
+    if held is None or sid is None or uid is None:
+        return _clear_held(_redirect(nxt))
+    use_upload = str(form.get("keep") or "") == "upload"
+    pid = auth_store.resolve_held(_db(request), held, uid, sid, use_upload)
+    log.info("held upload resolved", extra={"user_id": uid, "kept": "upload" if use_upload else "saved"})
+    if use_upload and pid is not None:
+        return _clear_held(_redirect(f"/p/{pid}/feed"))
+    return _clear_held(_redirect(nxt))
+
+
 # ------------------------------------------------------------------------------------------------ profile
 
 
@@ -856,6 +936,7 @@ def _profile_ctx(request: Request, profile_id: int, row: sqlite3.Row, **extra: A
         "prefs": extra.pop("prefs", payload["preferences"]),
         "llm": payload["llm"],
         "parser": payload["status"],
+        "prefs_set": bool(row["preferences_user_set"]),
         "use_llm": _use_llm(request, profile_id),
         "errors": extra.pop("errors", {}),
         "saved": extra.pop("saved", False),

@@ -229,7 +229,13 @@ def _move_guest_data(conn: sqlite3.Connection, guest_sid: str, uid: int, new_sid
     guest = [r[0] for r in conn.execute("SELECT id FROM profiles WHERE session_id = ?", (guest_sid,))]
     uploads = [pid for pid in guest if not is_demo_profile(conn, pid)]
     moved["profiles"] = 0
-    if uploads:
+    moved["held"] = 0
+    if uploads and _differs_from_account(conn, uploads, uid):
+        # DR-045: the account already has a different resume, so nothing is replaced silently. The upload stays on
+        # the guest session (its fit reports with it, below) until the person picks one (resolve_held); unpicked,
+        # it goes with the guest session in the 24-hour purge.
+        moved["held"] = len(uploads)
+    elif uploads:
         drop_owned_profiles(conn, new_sid)
         marks = ",".join("?" * len(uploads))
         moved["profiles"] = conn.execute(
@@ -291,6 +297,84 @@ def _move_guest_data(conn: sqlite3.Connection, guest_sid: str, uid: int, new_sid
     return moved
 
 
+def _differs_from_account(conn: sqlite3.Connection, uploads: list[int], uid: int) -> bool:
+    """True when the user already has a resume of their own (the /demo sample is not one, R11b) and it was read from
+    a different file than the guest's upload."""
+    from joblens.web.demo import demo_sha256
+
+    mine = {r[0] for r in conn.execute("SELECT resume_sha256 FROM profiles WHERE user_id = ?", (uid,))}
+    mine.discard(demo_sha256())
+    if not mine:
+        return False
+    marks = ",".join("?" * len(uploads))
+    theirs = {
+        r[0] for r in conn.execute(f"SELECT resume_sha256 FROM profiles WHERE id IN ({marks})", uploads)
+    }
+    return not theirs <= mine
+
+
+@dataclass(frozen=True)
+class Held:
+    """A guest upload held at sign-in (DR-045): the guest session it waits on and its newest profile."""
+
+    guest_sid: str
+    profile_id: int
+
+
+def held_upload(conn: sqlite3.Connection, held_token: str | None) -> Held | None:
+    """The upload behind a jl_held cookie: a live guest session's newest non-demo profile, else None."""
+    gsid = session_for_token(conn, held_token)
+    if gsid is None:
+        return None
+    row = conn.execute("SELECT user_id FROM sessions WHERE id = ?", (gsid,)).fetchone()
+    if row is None or row[0] is not None:
+        return None
+    for (pid,) in conn.execute("SELECT id FROM profiles WHERE session_id = ? ORDER BY id DESC", (gsid,)):
+        if not is_demo_profile(conn, pid):
+            return Held(gsid, int(pid))
+    return None
+
+
+def resolve_held(conn: sqlite3.Connection, held: Held, uid: int, sid: str, use_upload: bool) -> int | None:
+    """Settle a held upload for the signed-in session `sid` of user `uid`. use_upload: the upload replaces the
+    account's resume, as an upload while signed in would (DR-020); it keeps its own preferences when the guest set
+    them, else the account's when the person set those (DR-045). Otherwise the upload and its fit reports are
+    deleted. Either way the guest session ends. Returns the profile the user now has, or None."""
+    from joblens.profile.models import Preferences
+
+    with transaction(conn):
+        if use_upload:
+            mine = conn.execute(
+                "SELECT preferences_json FROM profiles WHERE user_id = ? AND preferences_user_set = 1"
+                " ORDER BY id DESC LIMIT 1",
+                (uid,),
+            ).fetchone()
+            theirs = conn.execute(
+                "SELECT preferences_user_set FROM profiles WHERE id = ?", (held.profile_id,)
+            ).fetchone()
+            drop_owned_profiles(conn, sid)
+            conn.execute(
+                "UPDATE profiles SET user_id = ?, session_id = ? WHERE id = ?", (uid, sid, held.profile_id)
+            )
+            if mine is not None and theirs is not None and not theirs[0]:
+                prefs = Preferences.model_validate_json(mine[0])
+                conn.execute(
+                    "UPDATE profiles SET preferences_json = ?, preferences_user_set = 1 WHERE id = ?",
+                    (prefs.model_dump_json(), held.profile_id),
+                )
+            conn.execute(
+                "UPDATE fit_reports SET user_id = ?, session_id = ? WHERE session_id = ? AND user_id IS NULL"
+                " AND profile_id = ?",
+                (uid, sid, held.guest_sid, held.profile_id),
+            )
+        drop_owned_profiles(conn, held.guest_sid)  # what is left on the guest session: the upload, or a demo
+        conn.execute("DELETE FROM sessions WHERE id = ?", (held.guest_sid,))
+    row = conn.execute(
+        "SELECT id FROM profiles WHERE user_id = ? ORDER BY id DESC LIMIT 1", (uid,)
+    ).fetchone()
+    return int(row[0]) if row else None
+
+
 def sign_in(
     conn: sqlite3.Connection, ident: Identity, old_token: str | None, now: datetime | None = None
 ) -> tuple[int, str, dict[str, Any]]:
@@ -316,7 +400,10 @@ def sign_in(
                     "UPDATE profiles SET session_id = NULL WHERE session_id = ? AND user_id IS NOT NULL",
                     (old_sid,),
                 )
-            conn.execute("DELETE FROM sessions WHERE id = ?", (old_sid,))
+            if not moved.get(
+                "held"
+            ):  # a held upload keeps its guest session until the person chooses (DR-045)
+                conn.execute("DELETE FROM sessions WHERE id = ?", (old_sid,))
         # Ownership is by user (profile.store.owned_where, DR-020), so this is only bookkeeping: it keeps the
         # user's profiles attached to a live session, so deleting the user's dead sessions below (profiles cascade
         # with their session) can't take a profile with it.

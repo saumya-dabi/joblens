@@ -1,16 +1,19 @@
 {% extends "base.html" %}
 {# User profile: v2 form layout with labels above and help below (v2, Task D9) #}
 {% from "_macros.html" import icon %}
-{% block title %}Your profile · JobLens{% endblock %}
+{% block title %}Your resume · JobLens{% endblock %}
 {% block robots %}<meta name="robots" content="noindex">{% endblock %}
 {% block main %}
 <div class="wrap"><div class="pagehead">
   <div>
-    <h1 class="h1">Your profile</h1>
+    <h1 class="h1">Your resume</h1>
     <p class="lede">Read from your resume. Correct anything we got wrong, then tell us what you want next.</p>
   </div>
   <div class="pagehead-side">
+    {#- DR-045: replacing the resume keeps the preferences the person set #}
+    <a class="btn btn-secondary" href="/start" aria-describedby="replace-help">{{ icon("upload") }} Replace resume</a>
     <a class="btn btn-quiet" href="/p/{{ profile_id }}/feed">See my jobs {{ icon("arrow") }}</a>
+    <p class="hint" id="replace-help">{% if prefs_set %}A new resume keeps the preferences you set.{% else %}A new resume replaces this profile.{% endif %}</p>
   </div>
 </div></div>
 <div class="wrap">

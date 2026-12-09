@@ -1744,3 +1744,14 @@ h1, h2, h3, .h1, .h2, .display, .page-head h1 { font-weight: 800; letter-spacing
 .page-home .hero-copy .switch input:focus-visible + .switch-track { outline-color: var(--sky); box-shadow: none; }
 .jobhead .btn-saved, .jobhead .btn-saved:hover { color: var(--lens); border: 2px solid var(--lens); background: var(--paper); }
 .jobhead .btn-saved::before { background: var(--lens); }
+
+/* ===== Resume choice at sign-in (DR-045) ===== */
+.choose { padding-block: var(--s6); }
+.choose-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: var(--s4); margin-block: var(--s5); }
+.choose-card { display: flex; flex-direction: column; gap: var(--s2); }
+.choose-card .btn { margin-top: auto; align-self: flex-start; }
+.choose-titles { font-weight: 700; color: var(--ink); }
+.choose-facts { margin: 0; padding: 0; list-style: none; color: var(--ink-2); }
+.replace-note { display: flex; gap: var(--s2); align-items: flex-start; margin-top: var(--s3); padding: var(--s3) var(--s4); border-radius: var(--r-control); background: var(--lens-tint); color: var(--ink); max-width: 62ch; }
+.replace-note svg { flex: none; margin-top: 3px; }
+#replace-help { flex-basis: 100%; margin: 0; text-align: right; }

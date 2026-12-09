@@ -38,7 +38,7 @@ import sqlite3
 import uuid
 from datetime import UTC, datetime
 from typing import Any
-from urllib.parse import urlsplit
+from urllib.parse import quote, urlsplit
 
 from fastapi import APIRouter, Request
 from fastapi.responses import HTMLResponse, JSONResponse, RedirectResponse, Response
@@ -68,6 +68,8 @@ log = logging.getLogger("joblens.auth")
 router = APIRouter(tags=["auth"])
 
 COOKIE = "jl_sid"  # same cookie as joblens.profile.api.COOKIE
+HELD_COOKIE = "jl_held"  # same cookie as joblens.profile.api.HELD_COOKIE (DR-045)
+HELD_MAX_AGE_S = 24 * 3600  # a held guest upload lives no longer than guest data does
 STATE_COOKIE = "jl_oauth"
 STATE_PATH = "/auth/callback"
 STATE_MAX_AGE_S = 600
@@ -523,7 +525,21 @@ async def callback(
         },
     )
     _track_signed_in(request, p.id, uid, ident, info, gmail_stored, prev_guest)
-    response = RedirectResponse(_landing(conn, nxt, token_hash(sid_token)), status_code=303)
+    landing = _landing(conn, nxt, token_hash(sid_token))
+    if info["moved"].get("held") and old_token:
+        # DR-045: the account has a different resume; ask which to keep before anything is replaced
+        response = RedirectResponse(f"/resume/choose?next={quote(landing, safe='/')}", status_code=303)
+        response.set_cookie(
+            HELD_COOKIE,
+            old_token,
+            max_age=int(HELD_MAX_AGE_S),
+            path="/",
+            secure=True,
+            httponly=True,
+            samesite="lax",
+        )
+    else:
+        response = RedirectResponse(landing, status_code=303)
     _set_session_cookie(response, sid_token)
     _clear_state(response)
     return response

@@ -1,0 +1,31 @@
+{% extends "base.html" %}
+{# DR-045: sign-in found a different resume on the account; nothing is replaced until the person picks one #}
+{% from "_macros.html" import icon %}
+{% block title %}Which resume should we keep? · JobLens{% endblock %}
+{% block robots %}<meta name="robots" content="noindex">{% endblock %}
+{% macro card(r, heading, value, button, primary) -%}
+  <form class="panel choose-card" method="post" action="/resume/choose">
+    <h2 class="h3">{{ heading }}</h2>
+    <p class="choose-titles">{{ r.titles | join(" · ") if r.titles else "No job title read" }}</p>
+    <ul class="choose-facts">
+      {%- if r.years is not none %}<li>{{ r.years }} years of experience</li>{% endif %}
+      <li>{{ r.skills }} skill{{ "s" if r.skills != 1 }}</li>
+      {%- if r.read_on %}<li>Read on {{ r.read_on }}</li>{% endif %}
+      {%- if r.prefs_set %}<li>Preferences you set</li>{% endif %}
+    </ul>
+    <input type="hidden" name="keep" value="{{ value }}">
+    <input type="hidden" name="next" value="{{ next }}">
+    <button class="btn {{ 'btn-primary' if primary else 'btn-secondary' }}" type="submit">{{ button }}</button>
+  </form>
+{%- endmacro %}
+{% block main %}
+<div class="wrap readcol choose">
+  <h1 class="h1" id="choose-h">Which resume should your account keep?</h1>
+  <p class="lede">Your account already has a resume, and you uploaded a different one before signing in. Nothing has been replaced yet.</p>
+  <div class="choose-grid" role="group" aria-labelledby="choose-h">
+    {{ card(upload, "The one you just uploaded", "upload", "Use the new resume", true) }}
+    {{ card(saved, "Your saved resume", "saved", "Keep my saved resume", false) }}
+  </div>
+  <p class="hint">The resume you don't keep is deleted, with its fit checks. Your saved jobs and applications from both stay. If you set preferences on your account and not on the new upload, the new resume keeps your account's preferences.</p>
+</div>
+{% endblock %}
