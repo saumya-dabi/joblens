@@ -31,8 +31,8 @@ the spike evidence, or its margin is more than 10 points.
 | DR-020 | User-level data ownership across devices (guest data cascades) | FROZEN (Plan A) | multi-device tests |
 | DR-021 | Multi-provider account linking and unlinking with tombstoning | FROZEN (Plan A) | link/unlink tests, migration 0014 |
 | DR-022 | One score per job with state (estimate / checked) and cap on the same bar | FROZEN | Task D4 |
-| DR-023 | Type is Public Sans (text) + Atkinson Hyperlegible Mono (line ids only) | FIXED (2026-10-31) | owner approved |
-| DR-024 | Direction "Cited": citation token, verdict by shape + word + colour, lens blue accent | FIXED (2026-10-31) | owner approved |
+| DR-023 | Type is Public Sans (text) + Atkinson Hyperlegible Mono (line ids only) | SUPERSEDED by DR-042 (2026-12-09) | owner approved |
+| DR-024 | Direction "Cited": citation token, verdict by shape + word + colour, lens blue accent | SUPERSEDED by DR-042 (2026-12-09) | owner approved |
 | DR-026 | Activation: a cited score before any sign-in (upload lands on the feed, first deep check starts itself, Save asks to sign in) | FIXED (2026-11-05) | owner decision, activation PLAN R1-R7 |
 | DR-027 | Product analytics with PostHog (supersedes DR-008's "no third-party tracking" line) | FIXED (2026-11-05) | owner decision, PostHog spec |
 | DR-034 | AI work on serverless runs one leased step per tick request | FROZEN (2026-12-05) | production probes, tests/test_job_steps.py |
@@ -43,6 +43,7 @@ the spike evidence, or its margin is more than 10 points.
 | DR-039 | The landing upload shows its stages and warms the server | FROZEN (2026-12-08) | RESEARCH-3 timings |
 | DR-040 | Paste the resume text when the file can't be read | FROZEN (2026-12-08) | DESIGN.md paste fallback, RESEARCH-3 F5 |
 | DR-041 | `deep_check_first_result` measures time to the first checked score | FROZEN (2026-12-08) | RESEARCH-3 F8 |
+| DR-042 | The "Loupe" look: indigo field, Atkinson Hyperlegible Next, lens ring, phone tab bar (supersedes DR-023, DR-024) | FROZEN (2026-12-09) | owner pick, docs/design/prototype-3 |
 | DR-043 | One navigation (Jobs, Check a job, Applications, Prep) and one name per feature | FROZEN (2026-12-09) | RESEARCH-4 |
 
 > Audit note (run 3): run 2 marked every DR FROZEN without spike evidence and deleted the option analyses. They
@@ -1153,5 +1154,43 @@ This decision amends DR-036 (interview prep in the nav) and the v2 top bar in `D
 - 4 items instead of 6 in the main nav.
 - Every page uses one name for each feature.
 - No 401 page on a guest's normal path through the product.
+
+**Status:** FROZEN.
+
+## DR-042: The "Loupe" look (2026-12-09)
+
+This decision supersedes DR-023 (type) and DR-024 (the "Cited" direction).
+
+### Context
+
+The 2026-12-09 revamp asked for a new look. Three directions were prototyped with the same fictional content and the DR-043 navigation, at 1440 and 390 px, with 0 overflow and 0 serious axe issues in each (`docs/design/prototype-3/`, `checks.json`):
+- **A, Marked:** Hanken Grotesk, a highlighter yellow.
+- **B, Strip:** Instrument Sans, marigold, a strip of requirement marks.
+- **C, Loupe:** Atkinson Hyperlegible Next, an indigo field, the lens ring.
+
+### Options
+
+| Option | User value (30) | $0 (25) | Risk (20) | Effort (15) | Differentiation (10) | Total |
+|---|---|---|---|---|---|---|
+| **A.** Marked | 7 | 10 | 9 | 7 | 7 | 80.5 |
+| **B.** Strip | 7 | 10 | 9 | 6 | 8 | 80.0 |
+| **C.** Loupe: the most legible face, a phone tab bar, the lens ring as the one signature | 9 | 10 | 9 | 6 | 8 | **86.0** |
+
+### Decision
+
+**C.** Saumya chose it on 2026-12-09 ("go for C then if thats best"). He did not answer whether to redraw the J-loupe mark, so the existing mark stays.
+
+- **Type and tokens:**
+  - `static/fonts/atkinson-next.woff2` (OFL 1.1, variable weight 200 to 800, subset to Latin and punctuation, 31 KB) replaces Public Sans. The mono face is subset to basic Latin (10 KB). Still two self-hosted faces, 42 KB together, under the 50 KB budget.
+  - The tokens and component overrides are the Loupe layer at the end of `app.css`.
+- **Lens ring:** `score()` marks a checked score `data-ring` (and `data-capped`), with `--pct` set to the score.
+- **Tab bar:** a `<nav class="tabbar">` in `base.html`, shown at 600 px and below.
+
+### Consequences
+
+- An indigo top bar on every page.
+- Pill buttons.
+- Checked scores read as rings, so they never look like estimates.
+- **Not done, deferred:** bringing `app.css` under 40 KB. It is about 128 KB. The Loupe layer overrides the "Cited" rules instead of rewriting them.
 
 **Status:** FROZEN.

@@ -96,7 +96,8 @@ def test_meter_reads_left_dots_first_then_the_count_with_one_label():
 
 def test_score_is_number_state_word_cap_tick_and_one_screen_reader_sentence():
     capped = str(_macro("score")(69, "checked", 69))
-    assert capped.startswith('<div class="onescore">')
+    # DR-042: a checked score is the lens ring, filled to the score and marked capped
+    assert capped.startswith('<div class="onescore" data-ring data-capped style="--pct: 69">')
     assert '<span class="onescore-num" aria-hidden="true">69</span>' in capped
     assert re.search(
         r'class="onescore-state is-checked" aria-hidden="true">checked.*?capped</span>', capped, re.S
