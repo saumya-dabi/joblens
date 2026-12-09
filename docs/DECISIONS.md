@@ -47,6 +47,7 @@ the spike evidence, or its margin is more than 10 points.
 | DR-043 | One navigation (Jobs, Check a job, Applications, Prep) and one name per feature | FROZEN (2026-12-09) | RESEARCH-4 |
 | DR-044 | First visit: the first automatic fit check is free; honest count, pane, expiry and read-limit states | FROZEN (2026-12-09) | RESEARCH-4, RESEARCH-3 F6 F7 |
 | DR-045 | A new resume keeps the preferences you set; sign-in asks before a different guest upload replaces the account resume | FROZEN (2026-12-09) | RESEARCH-4 J4 |
+| DR-046 | Applications: stage dates and a next step (migration 0025, nullable columns) | FROZEN (2026-12-09) | RESEARCH-4 J10 |
 
 > Audit note (run 3): run 2 marked every DR FROZEN without spike evidence and deleted the option analyses. They
 > were restored from commit 83773fe and re-scored below with the S1 to S5 evidence.
@@ -1288,5 +1289,46 @@ This decision amends DR-020 and R11 (a guest upload brought in at sign-in replac
 - No resume, preference or fit report is lost without the person choosing it.
 - One extra page appears only in the conflicting case.
 - R11 still holds for the same file and for accounts without a resume.
+
+**Status:** FROZEN.
+
+## DR-046: Applications: stage dates and a next step (2026-12-09)
+
+Evidence: `docs/design/RESEARCH-4.md`, finding J10, and the desk scan (Teal, Huntr and Simplify track dates; JobLens tracked only the last edit).
+
+### Context
+
+Applications showed "Updated 3 days ago": the time of the last edit of any kind, so a note edit reset it. Nothing recorded when a job reached its stage, and there was nowhere to put the next step and its date. People in a search track exactly that: when they applied, and what they owe whom, by when.
+
+### Options
+
+| Option | User value (30) | $0 (25) | Risk (20) | Effort (15) | Differentiation (10) | Total |
+|---|---|---|---|---|---|---|
+| **A.** Three nullable columns on `saved_jobs`: when the stage last changed, a next-step date and a next-step line. Shown on the board, the list and the job page; next steps first. | 9 | 10 | 8 | 8 | 6 | **85.5** |
+| **B.** A full stage-history table (every move with its date). | 9 | 10 | 6 | 4 | 7 | 75.0 |
+| **C.** Next steps in the free-text note only. | 4 | 10 | 10 | 10 | 2 | 72.0 |
+
+### Decision
+
+**A.** It is in the plan Saumya approved on 2026-12-09.
+
+- **Migration 0025** adds `stage_changed_at`, `next_step_on` (YYYY-MM-DD) and `next_step` (at most 140 characters) to `saved_jobs`, plus a partial index on `next_step_on`.
+  - It adds nullable columns and does not rewrite any row. Rows from before the migration read `COALESCE(stage_changed_at, updated_at)`.
+  - A dump of the production user database was taken on the office PC before the deploy, with row counts checked before and after. The dump was deleted afterwards.
+- **Stage date.** A real stage change stamps `stage_changed_at`; a note, a next step or the same stage does not. Cards read "Applied 6 days ago", "Moved to Interview 2 days ago".
+- **Next step.** One disclosure per card ("Add a note or next step") holds the next step, its date and the note, on the board and the list. The job page's tracker panel has the same fields.
+  - The line reads "Next: Follow up with the recruiter, Mon 14 Dec, in 5 days".
+  - A passed date reads "5 days ago". It is not called overdue or styled as a failure.
+- **Order.** Rows with a next-step date come first, soonest first, then the most recently updated. This applies on the list and inside each board column.
+- **API.** `PATCH /api/saved/{job_id}` takes `next_step_on` and `next_step` ('' clears); an invalid date is 422.
+- **Analytics.** `tracker_next_step_saved` with `has_date` only, never the text or the date.
+- **Not done:**
+  - The Supabase mirror (off since DR-033) does not carry the new columns yet. Add them to `supa/serialize.py` before turning the mirror on.
+  - No reminders: the digest (DR-047) is where a due next step could appear.
+
+### Consequences
+
+- Applications answers "when did I apply?" and "what's next?".
+- A schema change on the live user database, additive and reversible: the columns can be ignored.
 
 **Status:** FROZEN.

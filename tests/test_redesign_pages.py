@@ -427,10 +427,13 @@ def test_saved_card_is_one_compact_row_under_the_budget(env, chrome, tmp_path): 
     stage = re.search(r'<form class="scard-stage"[^>]*>', c).group(0)
     assert 'hx-trigger="change"' in stage and f'hx-patch="/tracker/{job_id}"' in stage
     assert re.search(r'<button class="btn btn-secondary btn-sm js-hide" type="submit">Move', c)
-    assert re.search(r'<details class="scard-note"[^>]*>\s*<summary>Edit note', c)
+    assert re.search(
+        r'<details class="step-edit scard-note"[^>]*>\s*<summary>Notes<span class="visually-hidden">: edit the note',
+        c,
+    )
     assert "Save changes" not in c
     meta = re.search(r'<p class="meta">(.*?)</p>', c, re.S).group(1)
-    assert "Updated " in meta and "Interview" not in meta
+    assert "Moved to Interview just now" in meta and "Updated " not in meta  # DR-046: when the stage moved
     # the htmx swap of a stage change puts focus back on the select
     row = client.patch(
         f"/tracker/{job_id}",

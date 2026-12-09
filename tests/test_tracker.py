@@ -288,3 +288,85 @@ def test_save_never_500s_while_another_request_unsaves(tmp_path):
         stop.set()
         t.join()
     assert not errors, len(errors)
+
+
+# ------------------------------------------------------------------------------------------------ DR-046
+
+
+def test_stage_date_moves_only_when_the_stage_moves(db):
+    _, me = _guest(db)
+    first = T.save_job(db, me, 1)
+    assert first["stage_since"]
+    time.sleep(0.01)
+    same = T.update_saved(db, me, 1, status="saved", note="FICTIONAL note")
+    assert same["stage_since"] == first["stage_since"]  # a note or the same stage is not a move
+    time.sleep(0.01)
+    moved = T.update_saved(db, me, 1, status="applied")
+    assert moved["stage_since"] > first["stage_since"]
+    again = T.save_job(db, me, 1, "applied")
+    assert again["stage_since"] == moved["stage_since"]
+
+
+def test_rows_from_before_the_migration_read_their_updated_date(db):
+    _, me = _guest(db)
+    T.save_job(db, me, 1)
+    db.execute("UPDATE saved_jobs SET stage_changed_at = NULL")
+    item = T.list_saved(db, me)[0]
+    assert item["stage_since"] == item["updated_at"]
+
+
+def test_next_step_is_set_cleared_and_sorted_first(db):
+    _, me = _guest(db)
+    for i in (1, 2, 3):
+        T.save_job(db, me, i)
+        time.sleep(0.01)
+    item = T.update_saved(db, me, 1, next_step_on="2026-12-20", next_step="  Follow up   with the recruiter ")
+    assert item["next_step_on"] == "2026-12-20" and item["next_step"] == "Follow up with the recruiter"
+    T.update_saved(db, me, 2, next_step_on="2026-12-15")
+    assert [i["job_id"] for i in T.list_saved(db, me)] == [2, 1, 3]  # soonest next step first, then newest
+    assert T.update_saved(db, me, 1, status="interview")["next_step"] == "Follow up with the recruiter"
+    cleared = T.update_saved(db, me, 1, next_step_on="", next_step="")
+    assert cleared["next_step_on"] is None and cleared["next_step"] is None
+    with pytest.raises(ValueError):
+        T.update_saved(db, me, 2, next_step_on="20-12-2026")
+    with pytest.raises(ValueError):
+        T.update_saved(db, me, 2, next_step="x" * (T.NEXT_STEP_MAX + 1))
+
+
+def test_api_patches_the_next_step(client):
+    _login(client)
+    client.post("/api/saved", json={"job_id": 1, "status": "applied"})
+    r = client.patch(
+        "/api/saved/1", json={"next_step_on": "2026-12-18", "next_step": "FICTIONAL: send portfolio"}
+    )
+    assert r.status_code == 200 and r.json()["next_step_on"] == "2026-12-18"
+    assert client.patch("/api/saved/1", json={"next_step_on": "tomorrow"}).status_code == 422
+
+
+def test_board_and_list_show_the_stage_date_and_next_step(client):
+    _login(client)
+    client.post("/api/saved", json={"job_id": 1, "status": "applied"})
+    r = client.post(
+        "/tracker/1",
+        data={
+            "next_step": "FICTIONAL: call back",
+            "next_step_on": "2026-12-18",
+            "note": "",
+            "next": "/applications",
+        },
+        follow_redirects=False,
+    )
+    assert r.status_code == 303
+    board = client.get("/applications").text
+    assert "Applied just now" in board and "<b>Next:</b> FICTIONAL: call back" in board
+    assert 'name="next_step_on" type="date" value="2026-12-18"' in board
+    listing = client.get("/applications?view=list").text
+    assert "Applied just now" in listing and "FICTIONAL: call back" in listing
+    # HTMX on the board: the reply is the board, with the edited card's form left open
+    r = client.patch(
+        "/tracker/1",
+        data={"next_step": "FICTIONAL: thank-you note", "next_step_on": ""},
+        headers={"HX-Request": "true", "HX-Target": "board"},
+    )
+    assert "FICTIONAL: thank-you note" in r.text and '<details class="step-edit" open>' in r.text
+    assert "Note and next step saved." in r.text

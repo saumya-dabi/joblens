@@ -12,8 +12,10 @@
         <a class="tcard-title" href="/jobs/{{ r.job_id }}">{{ r.title }}</a>
         <p class="tcard-co">{{ r.company_name }}{% if r.location_raw %} · {{ location_label(r.location_raw) }}{% endif %}</p>
         {% if r.closed %}<p class="tag tag-closed">Posting closed</p>{% endif %}
-        <p class="tcard-age">{{ icon("clock", cls="icon-xs") }} {{ STATUS_LABELS[s] }} {{ age_label(r.updated_at) }}</p>
+        <p class="tcard-age">{{ stage_since_label(s, r.stage_since) }}</p>
+        {% include "partials/step_line.html" %}
         {% if r.note %}<p class="tcard-note">{{ r.note }}</p>{% endif %}
+        {% with target = "#board", nxt = "/applications", where = "b", open_it = (focus_job is defined and focus_job == r.job_id and focus_note is defined and focus_note) %}{% include "partials/step_form.html" %}{% endwith %}
         {% if s in ("saved", "applied", "interview", "offer") %}<p class="tcard-prep"><a {{ prep_href(r.job_id) }}>Prepare for the interview</a></p>{% endif %}
         <div class="tcard-bar">
         <form class="tcard-move" method="post" action="/tracker/{{ r.job_id }}"

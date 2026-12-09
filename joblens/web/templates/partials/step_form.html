@@ -1,0 +1,15 @@
+{#- DR-046: the note and the next step of one saved job, behind one disclosure, on the board and the list. Expects r
+    (the saved item), target (the element the HTMX reply replaces), nxt (the no-script redirect) and open_it. -#}
+<details class="step-edit{% if cls is defined and cls %} {{ cls }}{% endif %}"{% if open_it %} open{% endif %}>
+  <summary>Notes<span class="visually-hidden">{{ ": edit the note and next step" if (r.note or r.next_step or r.next_step_on) else ": add a note or next step" }} for {{ r.title }}</span></summary>
+  <form class="step-form" method="post" action="/tracker/{{ r.job_id }}" hx-patch="/tracker/{{ r.job_id }}" hx-target="{{ target }}" hx-swap="outerHTML">
+    <input type="hidden" name="next" value="{{ nxt }}">
+    <label for="ns-{{ r.job_id }}-{{ where }}">Next step</label>
+    <input id="ns-{{ r.job_id }}-{{ where }}" name="next_step" type="text" maxlength="140" value="{{ r.next_step or '' }}" placeholder="Follow up with the recruiter" autocomplete="off">
+    <label for="nd-{{ r.job_id }}-{{ where }}">Date</label>
+    <input id="nd-{{ r.job_id }}-{{ where }}" name="next_step_on" type="date" value="{{ r.next_step_on or '' }}">
+    <label for="sn-{{ r.job_id }}-{{ where }}">Note</label>
+    <textarea id="sn-{{ r.job_id }}-{{ where }}" name="note" rows="2" maxlength="2000" placeholder="Referral, recruiter, salary talked about…">{{ r.note or "" }}</textarea>
+    <button class="btn btn-secondary btn-sm" type="submit">Save</button>
+  </form>
+</details>

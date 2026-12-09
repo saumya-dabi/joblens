@@ -22,7 +22,7 @@
       <p class="job-co">{{ r.company_name }}{% if r.location_raw %} · {{ location_label(r.location_raw) }}{% endif %}</p>
       <p class="meta">
         {% if closed or r.posted_at %}<span class="age">{{ ("Closed " ~ age_label(r.closed_at)) if closed else ("Posted " ~ age_label(r.posted_at)) }}</span>{% endif %}
-        <span>Updated {{ age_label(r.updated_at) }}</span>
+        <span>{{ stage_since_label(r.status, r.stage_since) }}</span>
         {% if r.pay is defined and r.pay %}<span>{{ r.pay }}</span>{% endif %}
         {% if r.sources %}{{ source_text(r.sources) }}{% endif %}
       </p>
@@ -39,20 +39,13 @@
       </select>
       <button class="btn btn-secondary btn-sm js-hide" type="submit">Move<span class="visually-hidden"> {{ r.title }}</span></button>
     </form>
-    <details class="scard-note"{% if focus is defined and focus == "note" %} open{% endif %}>
-      <summary>{{ "Edit note" if r.note else "Add a note" }}<span class="visually-hidden"> for {{ r.title }}</span></summary>
-      <form class="scard-note-form" method="post" action="/tracker/{{ r.job_id }}" hx-patch="/tracker/{{ r.job_id }}" hx-target="#saved-row-{{ r.job_id }}" hx-swap="outerHTML">
-        <input type="hidden" name="next" value="/applications?view=list">
-        <label class="visually-hidden" for="sn-{{ r.job_id }}">Note for {{ r.title }}</label>
-        <textarea id="sn-{{ r.job_id }}" name="note" rows="2" maxlength="2000" placeholder="Referral, recruiter, next step…">{{ r.note or "" }}</textarea>
-        <button class="btn btn-secondary btn-sm" type="submit">Save note</button>
-      </form>
-    </details>
+    {% with target = "#saved-row-" ~ r.job_id, nxt = "/applications?view=list", where = "l", cls = "scard-note", open_it = (focus is defined and focus == "note") %}{% include "partials/step_form.html" %}{% endwith %}
     <form class="scard-remove" method="post" action="/tracker/{{ r.job_id }}" hx-post="/tracker/{{ r.job_id }}" hx-target="#saved-row-{{ r.job_id }}" hx-swap="outerHTML">
       <input type="hidden" name="action" value="remove"><input type="hidden" name="next" value="/applications?view=list">
       <button class="btn-link btn-remove" type="submit">{{ icon("trash", cls="icon-xs") }} Remove<span class="visually-hidden"> {{ r.title }}</span></button>
     </form>
   </div>
+  {% include "partials/step_line.html" %}
   {% if r.note %}<p class="scard-note-text">{{ r.note }}</p>{% endif %}
   {% if r.status in ("saved", "applied", "interview", "offer") %}<p class="scard-prep"><a {{ prep_href(r.job_id) }}>Prepare for the interview</a></p>{% endif %}
 </li>

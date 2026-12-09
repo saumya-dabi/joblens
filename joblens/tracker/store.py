@@ -4,14 +4,16 @@
     Owner(session_id, user_id)                          frozen dataclass: who owns the rows
     owner_from_request(request) -> Owner | None         from the jl_sid cookie (None: no live session)
     save_job(conn, owner, job_id, status='saved', note=None) -> dict      upsert (status is overwritten)
-    update_saved(conn, owner, job_id, *, status=None, note=None) -> dict  None = leave as is; note '' clears it
+    update_saved(conn, owner, job_id, *, status=None, note=None, next_step_on=None, next_step=None) -> dict
+                                                        None = leave as is; '' clears a note or next step
     unsave(conn, owner, job_id) -> bool
-    list_saved(conn, owner, status=None) -> list[dict]                    newest updated first
+    list_saved(conn, owner, status=None) -> list[dict]  next-step date first (soonest), then newest updated
     saved_status_map(conn, owner, job_ids) -> dict[int, str]
     saved_counts(conn, owner) -> dict[str, int]                           every status, zeros included
 
-Item dicts: job_id, status, note, updated_at, title, company_name, location_raw, country_code, workplace,
-posted_at, closed_at, closed (bool), apply_url (apply_url, else the canonical URL).
+Item dicts: job_id, status, note, updated_at, stage_since (when the stage last changed; DR-046), next_step_on
+(YYYY-MM-DD or None), next_step, title, company_name, location_raw, country_code, workplace, posted_at, closed_at,
+closed (bool), apply_url (apply_url, else the canonical URL).
 
 Errors: ValueError for an unknown status or a note longer than NOTE_MAX; LookupError when the job doesn't exist (or
 is someone else's private job) or, for update_saved, when the job isn't saved.
@@ -26,6 +28,7 @@ from __future__ import annotations
 import json
 import sqlite3
 from dataclasses import dataclass
+from datetime import date
 from typing import Any
 
 from starlette.requests import Request
@@ -37,9 +40,11 @@ from joblens.profile.api import COOKIE
 
 STATUSES: tuple[str, ...] = ("saved", "applied", "interview", "offer", "rejected")
 NOTE_MAX = 2000
+NEXT_STEP_MAX = 140  # DR-046: one short line, e.g. "Call the recruiter back"
 
 _ITEM_SQL = (
-    "SELECT s.job_id, s.status, s.note, s.updated_at, j.title, j.company_name, j.location_raw, j.country_code,"
+    "SELECT s.job_id, s.status, s.note, s.updated_at, COALESCE(s.stage_changed_at, s.updated_at) AS stage_since,"
+    " s.next_step_on, s.next_step, j.title, j.company_name, j.location_raw, j.country_code,"
     " j.workplace, j.posted_at, j.closed_at, COALESCE(j.apply_url, j.canonical_url) AS apply_url"
     " FROM saved_jobs s JOIN jobs j ON j.id = s.job_id"
 )
@@ -91,6 +96,25 @@ def _clean_note(note: str | None) -> str | None:
     return note or None
 
 
+def _clean_next_step(text: str | None) -> str | None:
+    if text is None:
+        return None
+    text = " ".join(text.split())
+    if len(text) > NEXT_STEP_MAX:
+        raise ValueError(f"next step is longer than {NEXT_STEP_MAX} characters")
+    return text or None
+
+
+def _clean_date(value: str | None) -> str | None:
+    """A next-step date as YYYY-MM-DD (what <input type=date> sends), or None for an empty value."""
+    if value is None or not value.strip():
+        return None
+    try:
+        return date.fromisoformat(value.strip()[:10]).isoformat()
+    except ValueError:
+        raise ValueError("next-step date must be YYYY-MM-DD") from None
+
+
 def _item(row: sqlite3.Row) -> dict[str, Any]:
     d = dict(row)
     d["closed"] = d.get("closed_at") is not None
@@ -127,15 +151,17 @@ def save_job(
         ).fetchone()
         if existing:
             conn.execute(
-                "UPDATE saved_jobs SET status = ?, note = COALESCE(?, note),"
+                "UPDATE saved_jobs SET stage_changed_at = CASE WHEN status != ?"
+                " THEN strftime('%Y-%m-%dT%H:%M:%fZ','now') ELSE stage_changed_at END,"
+                " status = ?, note = COALESCE(?, note),"
                 " updated_at = strftime('%Y-%m-%dT%H:%M:%fZ','now') WHERE id = ?",
-                (status, note, existing[0]),
+                (status, status, note, existing[0]),
             )
         else:
             sid, uid = owner.key()
             conn.execute(
-                "INSERT INTO saved_jobs(session_id, user_id, job_id, status, note, updated_at)"
-                " VALUES (?, ?, ?, ?, ?, strftime('%Y-%m-%dT%H:%M:%fZ','now'))",
+                "INSERT INTO saved_jobs(session_id, user_id, job_id, status, note, updated_at, stage_changed_at)"
+                " VALUES (?, ?, ?, ?, ?, strftime('%Y-%m-%dT%H:%M:%fZ','now'), strftime('%Y-%m-%dT%H:%M:%fZ','now'))",
                 (sid, uid, job_id, status, note),
             )
         # read back inside the transaction: after it, an unsave from another request could delete the row first
@@ -152,20 +178,35 @@ def update_saved(
     *,
     status: str | None = None,
     note: str | None = None,
+    next_step_on: str | None = None,
+    next_step: str | None = None,
 ) -> dict[str, Any]:
-    """Change the status and/or note of a saved job (None leaves a field alone; note '' clears it)."""
+    """Change the status, note or next step of a saved job (None leaves a field alone; '' clears it). A real stage
+    change stamps stage_changed_at (DR-046)."""
     if status is not None:
         _check_status(status)
     clear_note = note is not None and not note.strip()
     note = _clean_note(note)
     pred, args = owner.where()
-    sets, params = [], []
+    sets: list[str] = []
+    params: list[Any] = []
     if status is not None:
+        sets.append(
+            "stage_changed_at = CASE WHEN status != ? THEN strftime('%Y-%m-%dT%H:%M:%fZ','now')"
+            " ELSE stage_changed_at END"
+        )
+        params.append(status)
         sets.append("status = ?")
         params.append(status)
     if note is not None or clear_note:
         sets.append("note = ?")
         params.append(note)
+    if next_step_on is not None:
+        sets.append("next_step_on = ?")
+        params.append(_clean_date(next_step_on))
+    if next_step is not None:
+        sets.append("next_step = ?")
+        params.append(_clean_next_step(next_step))
     with transaction(conn):
         row = conn.execute(
             f"SELECT id FROM saved_jobs WHERE {pred} AND job_id = ?", (*args, job_id)
@@ -197,7 +238,8 @@ def list_saved(conn: sqlite3.Connection, owner: Owner, status: str | None = None
         _check_status(status)
         sql += " AND s.status = ?"
         args = (*args, status)
-    sql += " ORDER BY s.updated_at DESC, s.id DESC"
+    # DR-046: rows with a next-step date come first, soonest first; then the most recently updated
+    sql += " ORDER BY s.next_step_on IS NULL, s.next_step_on, s.updated_at DESC, s.id DESC"
     return [_item(r) for r in conn.execute(sql, args)]
 
 
