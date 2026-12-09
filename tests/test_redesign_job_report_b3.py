@@ -1,5 +1,5 @@
 """Redesign fix Batch 3 (audit RA-8, RA-9, RA-10, RA-11, RA-12, RA-13, RA-17, RA-18, RA-21, RA-29): the job page, the
-fit page and the full fit report.
+fit page and the fit report.
 
 - RA-8: card tokens and every "Back to the job" link keep the profile (`?p=`); the job page falls back to the session's
   own profile when `?p` is absent (never another session's).
@@ -312,9 +312,9 @@ def test_deep_check_bar_copy_says_estimate_not_band():
 @pytest.mark.parametrize(
     ("left", "sentence"),
     [
-        (3, "Uses 1 of your 3 deep checks left today."),
-        (2, "Uses 1 of your 2 deep checks left today."),
-        (1, "Uses your last deep check today."),
+        (3, "Uses 1 of your 3 fit checks left today."),
+        (2, "Uses 1 of your 2 fit checks left today."),
+        (1, "Uses your last fit check today."),
     ],
 )
 def test_trial_cost_line_counts_once(left, sentence):

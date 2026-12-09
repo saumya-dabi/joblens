@@ -26,8 +26,8 @@
   <div class="deep-copy">
     {% if limited %}
       <div class="deep-limit-content" role="status">
-        <h2 id="deep-h" class="deep-h">Deep check</h2>
-        <p>Today's free deep checks are used up ({{ GUEST_DAILY_LIMIT|default(3) }} per visitor, with a limit per network). They reset at 00:00 UTC, in {{ reset_countdown(now if now is defined else none) }}. Sign in free for unlimited checks. Estimates keep working.</p>
+        <h2 id="deep-h" class="deep-h">Fit check</h2>
+        <p>Today's free fit checks are used up ({{ GUEST_DAILY_LIMIT|default(3) }} per visitor, with a limit per network). They reset at 00:00 UTC, in {{ reset_countdown(now if now is defined else none) }}. Sign in free for unlimited checks. Estimates keep working.</p>
         {% if trial.providers %}
         <div class="trial-auth-buttons">
           <a class="btn btn-primary btn-sm" href="/signin?next=/p/{{ profile_id }}/feed" data-signin data-next="/p/{{ profile_id }}/feed" data-signin-reason="limit">Sign in</a>
@@ -37,39 +37,39 @@
       </div>
     {% elif active %}
       <div class="deep-live" aria-live="polite" role="status">
-        <h2 id="deep-h" class="deep-h">Deep check</h2>
+        <h2 id="deep-h" class="deep-h">Fit check</h2>
         {% if not n_total %}
         <p><strong>Getting ready.</strong> Reading your resume and ranking the jobs first&hellip; The whole check usually takes about a minute and keeps going while you browse JobLens.</p>
-        <progress max="10" value="0" aria-label="Deep check progress">Getting ready</progress>
+        <progress max="10" value="0" aria-label="Fit check progress">Getting ready</progress>
         {% else %}
         <p><strong>{{ n_done }} of {{ n_total }}</strong> checked. Reading your top {{ n_total }} against your resume, requirement by requirement&hellip; Each card changes from an estimate to a checked score when its check finishes, usually within a minute. A checked score usually runs lower than the estimate: it credits only what a resume line backs.</p>
-        <progress max="{{ n_total or 10 }}" value="{{ n_done }}" aria-label="Deep check progress">{{ n_done }} of {{ n_total }}</progress>
+        <progress max="{{ n_total or 10 }}" value="{{ n_done }}" aria-label="Fit check progress">{{ n_done }} of {{ n_total }}</progress>
         {% endif %}
       </div>
     {% elif st in ("done", "partial") %}
       <div role="status">
-        <h2 id="deep-h" class="deep-h">Deep check</h2>
+        <h2 id="deep-h" class="deep-h">Fit check</h2>
         <p>Checked {{ n_checked }} jobs{% if st == "done" %} against {{ "the sample resume" if (demo_profile or public_sample|default(false)) else "your resume" }}:{% else %}.{% endif %}{% if st == "partial" %} {{ counts.fallback }} {{ "job" if counts.fallback == 1 else "jobs" }} fell back to the estimate; each of those cards says why.{% endif %}</p>
         {{ tally_words() }}
         {% if regroup|default(false) and profile_id %}<p class="hint">A checked score credits only what a resume line backs, so it usually runs lower than the estimate.</p>{% endif %}
       </div>
     {% elif st == "fallback" and not use_llm %}
       <div role="status">
-        <h2 id="deep-h" class="deep-h">Deep check</h2>
+        <h2 id="deep-h" class="deep-h">Fit check</h2>
         <p>Checked {{ n_checked }} jobs. The AI step is off for this upload, so these scores stay estimates, without resume citations.</p>
         {{ tally_words() }}
       </div>
     {% elif st == "error" or (st == "fallback" and use_llm) %}
       <div role="status">
-        <h2 id="deep-h" class="deep-h">Deep check</h2>
-        <p>The deep check couldn't finish: the AI service is busy. Your estimate is unchanged and this check wasn't counted.</p>
+        <h2 id="deep-h" class="deep-h">Fit check</h2>
+        <p>The fit check couldn't finish: the AI service is busy. Your estimate is unchanged and this check wasn't counted.</p>
         {% if n_checked %}
         {{ tally_words() }}
         {% endif %}
       </div>
     {% else %}
       <div>
-        <h2 id="deep-h" class="deep-h">Deep check · {{ n_checked }} of {{ "the" if public_sample|default(false) else "your" }} top {{ n_total }} are checked.</h2>
+        <h2 id="deep-h" class="deep-h">Fit check · {{ n_checked }} of {{ "the" if public_sample|default(false) else "your" }} top {{ n_total }} are checked.</h2>
         {% if public_sample|default(false) %}
         <p class="tally">Upload your resume to check open jobs requirement by requirement.</p>
         {% elif trial and trial.is_guest and trial.remaining is not none %}
@@ -94,7 +94,7 @@
     {% if not active and not limited %}
     {% if profile_id %}
     <form class="deep-action" method="post" action="/p/{{ profile_id }}/deep-check{% if fq %}?{{ fq }}{% endif %}" hx-post="/p/{{ profile_id }}/deep-check?ids={{ ids }}{% if fq %}&amp;{{ fq }}{% endif %}" hx-target="#deep-check" hx-swap="outerHTML">
-      {%- set btn_label = "Deep check top 10" if st == "none" else ("Try again" if (st == "error" or (st == "fallback" and use_llm)) else "Run the deep check again") -%}
+      {%- set btn_label = "Fit check top 10" if st == "none" else ("Try again" if (st == "error" or (st == "fallback" and use_llm)) else "Run the fit check again") -%}
       <button class="btn btn-secondary{{ ' btn-sm' if st != 'none' else '' }}" type="submit">{{ btn_label }}{% if fq %}<span class="visually-hidden"> of the filtered list</span>{% endif %}</button>
     </form>
     {% elif public_sample|default(false) %}

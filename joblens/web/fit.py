@@ -1,4 +1,4 @@
-"""JD Fit report pages (INBOX 2026-10-30 item A): 'Full fit report' for any job, and 'Check any JD' (/check).
+"""Fit report pages (INBOX 2026-10-30 item A): 'Fit report' for any job, and 'Check any JD' (/check).
 
 Routes (server-rendered; POST forms work without JavaScript and pass the CSRF origin check):
   GET  /check                 paste a job description or a job link; pick the resume (your profile or the
@@ -13,7 +13,7 @@ Routes (server-rendered; POST forms work without JavaScript and pass the CSRF or
 AI use (DR-016): each report the AI writes is ONE guest 'deep_check' (3 per UTC day per session and IP; signed-in
 users unlimited) and obeys the site budget and model cooldowns. When the AI step isn't allowed, the report is
 still created, with the deterministic match (Stage 2 score, matched skills, the resume lines that overlap the job
-most) and the same note the feed's deep check shows. A visitor with no session gets a guest session on POST.
+most) and the same note the feed's fit check shows. A visitor with no session gets a guest session on POST.
 """
 
 from __future__ import annotations
@@ -52,7 +52,7 @@ router = APIRouter(include_in_schema=False)
 MIN_JD_CHARS = 80
 MAX_JD_CHARS = fit_report.MAX_JD_CHARS
 TRIAL_NOTE = (
-    "You've used today's 3 free deep checks. Sign in (free) for unlimited, or come back tomorrow."
+    "You've used today's 3 free fit checks. Sign in (free) for unlimited, or come back tomorrow."
     " The estimate below still works."
 )
 NOTES = {
@@ -303,7 +303,7 @@ def _create(
     }
 
     def fallback_completed() -> None:
-        # no worker runs for a fallback report, so this is where it ends (spec 6.1; mirrors the deep check's fallback)
+        # no worker runs for a fallback report, so this is where it ends (spec 6.1; mirrors the fit check's fallback)
         score = (stage2 or {}).get("score")
         analytics.track(
             "fit_report_completed",

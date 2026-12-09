@@ -1,4 +1,4 @@
-"""JD Fit report (INBOX 2026-10-30 item A): tailored bullets with the rule-based fabrication guard, honest gap talking
+"""Fit report (INBOX 2026-10-30 item A): tailored bullets with the rule-based fabrication guard, honest gap talking
 points, the report page for a job and for a pasted JD or job link (/check), and the DR-016 AI trial rules on it.
 
 The LLM is faked over httpx.MockTransport (FakeTailorGemini, built on tests.test_rerank_flow.FakeGemini and its
@@ -287,10 +287,10 @@ def test_job_report_renders_map_cap_bullets_and_gap_points(env):
     fake = FakeTailorGemini()
     client, _, pid = make_client(fake)
     page = client.get("/jobs/1")
-    assert page.status_code == 200 and 'href="/jobs/1/fit"' in page.text and "Full fit report" in page.text
+    assert page.status_code == 200 and 'href="/jobs/1/fit"' in page.text and "Fit report" in page.text
     start = client.get("/jobs/1/fit")
     assert start.status_code == 200 and 'action="/jobs/1/fit"' in start.text
-    assert "Uses 1 of your 3 deep checks left today." in start.text
+    assert "Uses 1 of your 3 fit checks left today." in start.text
     rid = report_id(client.post("/jobs/1/fit", data={"resume": "profile"}, follow_redirects=False))
     html = poll_report(client, f"/fit/{rid}")
     assert "Where it was seen" in html
@@ -411,9 +411,9 @@ def test_guest_gets_three_ai_reports_then_the_limit_note_and_the_non_ai_match(en
     )
     for left in (3, 2, 1):
         cost = (
-            "Uses your last deep check today."
+            "Uses your last fit check today."
             if left == 1
-            else f"Uses 1 of your {left} deep checks left today."
+            else f"Uses 1 of your {left} fit checks left today."
         )
         assert cost in client.get("/check").text  # RA-10: one count, the last check named as such
         rid = report_id(
@@ -424,7 +424,7 @@ def test_guest_gets_three_ai_reports_then_the_limit_note_and_the_non_ai_match(en
     rid = report_id(client.post("/check", data={"jd_text": JD, "resume": "profile"}, follow_redirects=False))
     html = poll_report(client, f"/fit/{rid}")
     assert (
-        "You&#39;ve used today&#39;s 3 free deep checks. Sign in (free) for unlimited, or come back tomorrow."
+        "You&#39;ve used today&#39;s 3 free fit checks. Sign in (free) for unlimited, or come back tomorrow."
         " The estimate below still works." in html
     )
     assert (
@@ -442,9 +442,9 @@ def test_report_counts_against_the_same_guest_counter_as_the_deep_check(env):
     conn = client.app.state.db
     sid = auth_store.session_for_token(conn, token)
     for _ in range(3):
-        record_guest_trial(conn, "deep_check", sid, "testclient")  # three feed deep checks used today
+        record_guest_trial(conn, "deep_check", sid, "testclient")  # three feed fit checks used today
     rid = report_id(client.post("/jobs/1/fit", data={"resume": "profile"}, follow_redirects=False))
-    assert "used today&#39;s 3 free deep checks" in poll_report(client, f"/fit/{rid}")
+    assert "used today&#39;s 3 free fit checks" in poll_report(client, f"/fit/{rid}")
 
 
 def test_signed_in_users_bypass_the_guest_limit(env):
@@ -456,10 +456,10 @@ def test_signed_in_users_bypass_the_guest_limit(env):
     sid = auth_store.session_for_token(conn, token)
     conn.execute("INSERT OR IGNORE INTO users(id, email) VALUES (42, 'fictional@example.com')")
     conn.execute("UPDATE sessions SET user_id = 42 WHERE id = ?", (sid,))
-    assert "deep check" not in client.get("/check").text
+    assert "fit check" not in client.get("/check").text
     rid = report_id(client.post("/check", data={"jd_text": JD, "resume": "profile"}, follow_redirects=False))
     html = poll_report(client, f"/fit/{rid}")
-    assert "Evidence map" in html and "free deep checks" not in html
+    assert "Evidence map" in html and "free fit checks" not in html
 
 
 def test_site_budget_spent_falls_back_without_ai(env):
@@ -472,7 +472,7 @@ def test_site_budget_spent_falls_back_without_ai(env):
     assert "free AI budget for the whole site is spent" in html and "Estimate" in html
     assert "Lines to lead with" in html  # rules evidence: resume lines overlapping the job, no AI
     assert fake.calls == 0
-    assert "Uses 1 of your 3 deep checks left today." in client.get("/check").text  # no trial charged w/o AI
+    assert "Uses 1 of your 3 fit checks left today." in client.get("/check").text  # no trial charged w/o AI
     assert connect(db).execute("SELECT note FROM fit_reports WHERE id = ?", (rid,)).fetchone()[0] == (
         "daily budget reached"
     )
@@ -520,4 +520,4 @@ def test_report_page_shows_the_free_check_meter(env):
     rid = report_id(client.post("/check", data={"jd_text": JD, "resume": "profile"}, follow_redirects=False))
     html = poll_report(client, f"/fit/{rid}")
     bar = html.split('<header class="topbar">', 1)[1].split("</header>", 1)[0]
-    assert '<p class="meter">' in bar and "2 of 3 free deep checks left today" in bar  # the report used one
+    assert '<p class="meter">' in bar and "2 of 3 free fit checks left today" in bar  # the report used one

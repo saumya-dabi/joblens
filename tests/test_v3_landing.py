@@ -1,6 +1,6 @@
 """v3 landing (lane B, plan Task B): the actions sit under the headline in one column, the hero shows a product window
 (three compact ranked rows drawn with the real macros), the 100 points split as one stacked bar above the table, the
-deep check as a three-step diagram, the sources as chips. Fictional data only."""
+fit check as a three-step diagram, the sources as chips. Fictional data only."""
 
 from __future__ import annotations
 

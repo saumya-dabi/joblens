@@ -41,7 +41,7 @@ PLATFORM_LABELS = {
     "foundit": "foundit",
     "web": "web",
 }
-# Why a deep check fell back to the Stage 2 (match) score, by FitResult.note (jdfit.rerank, rerank_jobs).
+# Why a fit check fell back to the Stage 2 (match) score, by FitResult.note (jdfit.rerank, rerank_jobs).
 FALLBACK_REASONS = {
     "llm unavailable": "AI quota exhausted or the AI provider is down",
     "time budget": "AI ran out of time",
@@ -52,7 +52,7 @@ FALLBACK_REASONS = {
     "no description": "this posting has no description to read",
     "job gone": "this job closed meanwhile",
     "cache missing": "the AI result expired",
-    "guest limit reached": "Daily 3 deep checks used; estimate shown",
+    "guest limit reached": "Daily 3 fit checks used; estimate shown",
     "daily budget reached": "Site daily budget reached; estimate shown",
     "all models in cooldown": "AI providers cooling down; estimate shown",
 }
@@ -342,7 +342,7 @@ def item_salary_label(salary: dict[str, Any] | None) -> str:
 
 
 def shown_score(item: dict[str, Any]) -> int:
-    """The one number a feed card shows (DR-022): the deep check's score when the job has a fit, else the estimate,
+    """The one number a feed card shows (DR-022): the fit check's score when the job has a fit, else the estimate,
     clamped and rounded exactly as the score() macro in _macros.html does."""
     fit = item.get("fit")
     n = fit.get("score") if fit else item.get("score")
@@ -350,7 +350,7 @@ def shown_score(item: dict[str, Any]) -> int:
 
 
 def is_checked(item: dict[str, Any]) -> bool:
-    """True when the deep check scored this job against the resume (a fit that isn't the estimate fallback)."""
+    """True when the fit check scored this job against the resume (a fit that isn't the estimate fallback)."""
     fit = item.get("fit")
     return bool(fit) and fit.get("source") != "fallback"
 
@@ -389,7 +389,7 @@ def estimate_level(score: float | int | None) -> str:
 
 
 def reset_countdown(now: datetime | None = None) -> str:
-    """Time until the free deep checks reset at 00:00 UTC, as DESIGN.md writes it: "5 h 12 min", "1 min"."""
+    """Time until the free fit checks reset at 00:00 UTC, as DESIGN.md writes it: "5 h 12 min", "1 min"."""
     now = now or datetime.now(UTC)
     now = now.astimezone(UTC) if now.tzinfo else now.replace(tzinfo=UTC)
     midnight = (now + timedelta(days=1)).replace(hour=0, minute=0, second=0, microsecond=0)

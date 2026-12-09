@@ -134,14 +134,14 @@ def test_save_post_without_a_session_offers_sign_in(env):  # noqa: F811
 def test_saved_and_tracker_offer_sign_in_without_a_session(env):  # noqa: F811
     client, _pid = env
     _no_session(client)
-    for path in ("/saved", "/tracker", "/saved?status=applied"):
+    for path in ("/applications", "/applications?view=list", "/applications?view=list&status=applied"):
         r = client.get(path)
         assert r.status_code == 401, path
         main = _main(r.text)
         assert TITLE in main and BODY in main, path
         assert "Upload a resume to save jobs" not in r.text, path
         signin = [a for a, t in _links(main) if t == "Sign in"]
-        nxt = path.replace("?", "%3F").replace("=", "%3D")
+        nxt = path.replace("?", "%3F").replace("=", "%3D").replace("&", "%26")
         assert signin and f'href="/signin?next={nxt}"' in signin[0], (path, signin)
         assert '<dialog id="signin-dialog"' in r.text, path  # the link opens the popup on this page
         assert f"<title>{TITLE} · JobLens</title>" in r.text, path
@@ -207,7 +207,7 @@ def test_save_signin_page_link_opens_the_popup_with_the_save_reason(env):  # noq
     """Integration (lane C review Minor 1): the 401 page's Sign in link is the same popup trigger as Save."""
     client, _pid = env
     _no_session(client)
-    for path in ("/saved", "/tracker"):
+    for path in ("/applications", "/applications?view=list"):
         r = client.get(path)
         assert r.status_code == 401
         (link,) = [a for a, t in _links(_main(r.text)) if t == "Sign in"]

@@ -9,7 +9,7 @@
   <p class="lede">Short version: we keep the minimum needed to rank jobs for you, for 24 hours as a guest, and you can delete it all with one click.</p>
   <p class="last-updated">Last updated <time datetime="2026-12-05">5 December 2026</time></p>
   <ul class="promises promises-read">
-    <li>{{ icon("shield") }}<p><strong>The file is never stored.</strong> <span>We keep the extracted text only, for the deep check.</span></p></li>
+    <li>{{ icon("shield") }}<p><strong>The file is never stored.</strong> <span>We keep the extracted text only, for the fit check.</span></p></li>
     <li>{{ icon("clock") }}<p><strong>Guest data lasts 24 hours.</strong> <span>Profile, saved jobs and tracker are then deleted.</span></p></li>
     <li>{{ icon("key") }}<p><strong>The AI step is optional.</strong> <span>It sends text to a free AI provider; switch it off when you upload.</span></p></li>
     <li>{{ icon("trash") }}<p><strong>One click deletes everything.</strong> <span><a href="/delete">Delete my data</a> works any time.</span></p></li>
@@ -18,10 +18,10 @@
   <h2>What we store</h2>
   <ul>
     <li><strong>Your resume file: never.</strong> The upload is read in memory and discarded. It never touches our disk.</li>
-    <li><strong>The text extracted from it</strong>, so the deep check can quote your resume lines. Not kept if you turn the AI step off.</li>
+    <li><strong>The text extracted from it</strong>, so the fit check can quote your resume lines. Not kept if you turn the AI step off.</li>
     <li><strong>The parsed profile and your preferences</strong>: titles, years, level, skills, places, salary floor, dealbreakers.</li>
     <li><strong>Saved jobs and tracker stages</strong>, with any notes you write.</li>
-    <li><strong>Fit reports you make</strong>, with the job description or link you pasted into Check a JD.</li>
+    <li><strong>Fit reports you make</strong>, with the job description or link you pasted into Check a job.</li>
     <li><strong>Interview prep packs you make</strong> (signed-in only): the questions for that job.</li>
     <li><strong>A guest session cookie</strong> (<code>jl_sid</code>): a random token, stored on our side only as a one-way hash.</li>
     <li><strong>A notes cookie</strong> (<code>jl_notes</code>): which tips and sign-in suggestions you have already seen or dismissed, so they don't repeat. It names nobody.</li>
@@ -62,13 +62,13 @@
   <p>If you sign in, your data is kept until you delete it: from <a href="/account">your account</a> or <a href="/delete">Delete my data</a>. Signing out keeps it for your next sign-in. A sign-in lasts 30 days and renews while you use JobLens.</p>
 
   <h2>The AI step</h2>
-  <p>With the AI step on, your resume text is sent to a free AI provider (free Nemotron models hosted by NVIDIA) to refine the parsed profile and to run the deep check. Free tiers may use submitted data to improve their services, so turn the AI step off if that matters to you. With it off, nothing leaves JobLens: you get the rules-based profile and the first-pass scores.</p>
+  <p>With the AI step on, your resume text is sent to a free AI provider (free Nemotron models hosted by NVIDIA) to refine the parsed profile and to run the fit check. Free tiers may use submitted data to improve their services, so turn the AI step off if that matters to you. With it off, nothing leaves JobLens: you get the rules-based profile and the first-pass scores.</p>
 
   <h2 id="prep">Interview prep</h2>
   <p>Interview prep is for signed-in users and runs only when you press "Make my prep pack" for a job. It is the one feature that uses a paid AI service: Anthropic's Claude API. For each pack we send Anthropic the job's title and description, the company name and, only if you leave the resume box ticked, your resume lines. Claude also searches the web for the company; the brief it writes is about the company, never about a person, and is shared with other users who prepare for the same company. We keep the pack (the questions, and the ids of the resume lines they point to) with your account until you delete it. The ticks and notes you add to a pack are kept with it, are deleted with it, and are never sent to the AI. Without the resume box, or with the AI step off, no resume text is sent.</p>
 
   <h2 id="analytics">Product analytics</h2>
-  <p>To improve JobLens we record which pages and features are used (for example: a resume was uploaded, a deep check ran, a job was saved) and send these usage events to PostHog, in the United States. They never include your resume text, job descriptions, notes, email or name. Your IP address is used once to look up your country and city, then discarded. As a guest you are counted under a random code tied to your session, which can't be traced back to you once your 24 hours end. If you sign in, Delete my data also removes your account's usage events from PostHog; PostHog processes that within about a week.</p>
+  <p>To improve JobLens we record which pages and features are used (for example: a resume was uploaded, a fit check ran, a job was saved) and send these usage events to PostHog, in the United States. They never include your resume text, job descriptions, notes, email or name. Your IP address is used once to look up your country and city, then discarded. As a guest you are counted under a random code tied to your session, which can't be traced back to you once your 24 hours end. If you sign in, Delete my data also removes your account's usage events from PostHog; PostHog processes that within about a week.</p>
 
   <h2>What we never do</h2>
   <ul>

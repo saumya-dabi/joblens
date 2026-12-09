@@ -1,7 +1,7 @@
 """Tests for guest trial attempts and site-wide daily AI budget (INBOX 2026-10-30).
 
 Specs:
-1. Guests (no account): 3 AI deep checks and 3 AI resume reads per UTC day,
+1. Guests (no account): 3 AI fit checks and 3 AI resume reads per UTC day,
    counted per guest session AND per client IP (main.client_ip, so clearing cookies
    doesn't reset it). Signed-in users: no per-user limit.
 2. Site-wide daily AI budget (config, e.g. JOBLENS_LLM_DAILY_CALLS, default 600 calls)
@@ -9,7 +9,7 @@ Specs:
    fall back to normal non-AI match score with a clear note; nothing errors.
    The resume falls back to the rules parser.
 3. Remove omniroute from JobLens's default LLM chain (Gemini + OpenRouter :free only).
-4. UI: when a guest hits the limit, show "You've used today's 3 free AI checks. Sign in (free) for unlimited, or come back tomorrow. The match score below still works." with the sign-in buttons. Show remaining tries near the Deep check button for guests.
+4. UI: when a guest hits the limit, show "You've used today's 3 free AI checks. Sign in (free) for unlimited, or come back tomorrow. The match score below still works." with the sign-in buttons. Show remaining tries near the Fit check button for guests.
 5. Tests for counters (guest session, IP, signed-in bypass, global cap, UTC reset).
 """
 
@@ -192,7 +192,7 @@ def test_guest_deep_check_limit_and_fallback(env):
     # Initial feed page shows 3 free checks left today
     page = client.get(f"/p/{pid}/feed")
     assert page.status_code == 200
-    assert "3 of 3 free deep checks left today" in page.text
+    assert "3 of 3 free fit checks left today" in page.text
 
     # Run check 1
     r = client.post(f"/api/feed/{pid}/rerank")
@@ -201,7 +201,7 @@ def test_guest_deep_check_limit_and_fallback(env):
     assert res["status"] == "done"
 
     page = client.get(f"/p/{pid}/feed")
-    assert "2 of 3 free deep checks left today" in page.text
+    assert "2 of 3 free fit checks left today" in page.text
 
     # Run check 2
     r = client.post(f"/api/feed/{pid}/rerank")
@@ -210,7 +210,7 @@ def test_guest_deep_check_limit_and_fallback(env):
     assert res["status"] == "done"
 
     page = client.get(f"/p/{pid}/feed")
-    assert "1 of 3 free deep checks left today" in page.text
+    assert "1 of 3 free fit checks left today" in page.text
 
     # Run check 3
     r = client.post(f"/api/feed/{pid}/rerank")
@@ -220,7 +220,7 @@ def test_guest_deep_check_limit_and_fallback(env):
 
     # Guest exhausted: check 4
     page = client.get(f"/p/{pid}/feed")
-    assert "You've used today's 3 free deep checks." in page.text
+    assert "You've used today's 3 free fit checks." in page.text
     assert "/auth/login/google" in page.text
     assert "/auth/login/github" in page.text
     assert "/auth/login/linkedin" not in page.text  # disabled provider: no dead button
@@ -252,8 +252,8 @@ def test_signed_in_bypasses_guest_trial_limit(env):
 
     # Feed page should not show guest limit warning
     page = client.get(f"/p/{pid}/feed")
-    assert "You've used today's 3 free deep checks." not in page.text
-    assert "free deep checks left today" not in page.text
+    assert "You've used today's 3 free fit checks." not in page.text
+    assert "free fit checks left today" not in page.text
 
     # POST rerank succeeds normally with LLM
     r = client.post(f"/api/feed/{pid}/rerank")
@@ -306,7 +306,7 @@ def _deep_check_rows(conn) -> list[tuple]:
 
 @pytest.mark.parametrize("cause", ["budget", "cooldown"])
 def test_guest_is_not_charged_when_the_ai_cannot_run(env, cause):
-    """RA-14 (DR-016): with the site budget spent or every model cooling down, a guest's deep check falls back and
+    """RA-14 (DR-016): with the site budget spent or every model cooling down, a guest's fit check falls back and
     the guest's trial counters (ai_usage, kind deep_check, per session and per IP) are left exactly as they were,
     so the bar's "this check wasn't counted" is true and the meter still shows 3 of 3."""
     reset_cooldowns()
@@ -329,7 +329,7 @@ def test_guest_is_not_charged_when_the_ai_cannot_run(env, cause):
     assert get_guest_usage(conn, "deep_check", sid, "testclient") == (0, 3)
     page = client.get(f"/p/{pid}/feed")
     assert "this check wasn't counted" in page.text
-    assert "3 of 3 free deep checks left today" in page.text
+    assert "3 of 3 free fit checks left today" in page.text
     reset_cooldowns()
 
 
@@ -349,7 +349,7 @@ def test_guest_is_not_charged_when_the_ai_step_is_off(env, cause):
 
 
 def test_guest_is_still_charged_when_the_ai_runs(env):
-    """RA-14 guard: the reorder must not make real deep checks free; one AI run costs the guest one check."""
+    """RA-14 guard: the reorder must not make real fit checks free; one AI run costs the guest one check."""
     make_client, _db = env
     client, token, pid = make_client(FakeGemini())
     conn = client.app.state.db

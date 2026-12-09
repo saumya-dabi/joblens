@@ -232,10 +232,10 @@ def test_demo_session_can_open_save_and_track_jobs(client):
     job_id = int(re.search(r'href="/jobs/(\d+)\?p=' + str(pid), r.text).group(1))
     detail = client.get(f"/jobs/{job_id}?p={pid}")
     assert detail.status_code == 200 and "demo-strip demo-banner" in detail.text  # v2 demo strip
-    saved = client.post(f"/saved/{job_id}", data={"next": "/saved"})
-    assert saved.status_code == 200 and str(saved.url).endswith("/saved")
+    saved = client.post(f"/saved/{job_id}", data={"next": "/applications?view=list"})
+    assert saved.status_code == 200 and str(saved.url).endswith("/applications?view=list")
     assert f"/jobs/{job_id}" in saved.text
-    assert client.get("/tracker").status_code == 200
+    assert client.get("/applications").status_code == 200
 
 
 def test_demo_data_goes_with_delete_and_the_24h_purge(client):

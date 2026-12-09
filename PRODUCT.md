@@ -64,10 +64,10 @@ ranks freshness and competition alongside fit.
 - Being built now by another agent: a **JD Fit report** (requirement-to-resume-evidence wire map, must-have cap
   gauge, tailored top-5 bullets with a fabrication guard, honest gap talking points) and a **Check any JD** paste
   page.
-- Save and track: Saved, Applied, Interview, Offer, Rejected. Keyboard-operable, no drag-only UI. Guests keep this
+- Applications: Saved, Applied, Interview, Offer, Rejected. Keyboard-operable, no drag-only UI. Guests keep this
   for 24 hours; sign-in keeps it.
-- Connect: Gmail read-only alert sync, an MV3 browser extension (loaded unpacked), paste-a-link. JobLens never asks
-  for a platform password.
+- Add jobs (was Connect): paste a link, import a job-alert email, or the MV3 browser extension (loaded unpacked).
+  JobLens never asks for a platform password.
 - Delete my data: one click removes everything.
 
 ## Capabilities and Constraints
@@ -82,10 +82,11 @@ ranks freshness and competition alongside fit.
 - $0 infrastructure: one Oracle free-tier ARM VM behind a Cloudflare quick tunnel and a Vercel rewrite. Requests
   must finish within 120 s; long work polls (no SSE).
 - Free LLM quota is flaky; every AI feature has a rules fallback and every fallback card says so.
-- Terminology in use: match score (first-pass, 7 signals, 100 points), deep check, fit band (High / Medium / Low),
+- Terminology in use: match score (first-pass, 7 signals, 100 points), fit check, estimate band (High / Medium / Low),
   must-have, nice-to-have, strong / partial / gap, capped, source badge, "Your jobs" (private jobs the user brought
   in), tracker stages.
-- **[open]** Whether the "match score" and the deep-check "fit score" stay two numbers or merge into one in the UI.
+- Decided: one score per job (DR-022, DR-037), an estimate band until a fit check gives a cited number. Glossary
+  (DR-043): Estimate, Fit check, Fit report, Fit checks left; Applications (one page, Board and List).
 
 ## Brand Commitments
 

@@ -238,7 +238,7 @@ def test_guest_limit_emits_limit_reached(ph_events, env):
 
 def test_fit_check_over_the_guest_limit_completes_as_fallback(ph_events, env):
     """A fit check that falls back before any worker runs (guest limit, budget, cooling) still reports how it ended:
-    fit_report_completed{status: fallback}, like the deep check's fallback run (the health dashboard's fallback share
+    fit_report_completed{status: fallback}, like the fit check's fallback run (the health dashboard's fallback share
     and the limit funnel read it). Found live 2026-11-06: the VM's 4th guest fit check sent fit_check_started and
     limit_reached, then nothing."""
     make_client, _ = env

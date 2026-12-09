@@ -25,9 +25,9 @@
   {% if status and status != "saved" %}
   {%- set stage = STATUS_LABELS.get(status, status) -%}
   {% if as_text %}
-  <a class="btn btn-secondary btn-saved" href="/tracker">Saved · {{ stage }}<span class="visually-hidden">: {{ job_title }}. Open the tracker</span></a>
+  <a class="btn btn-secondary btn-saved" href="/applications">Saved · {{ stage }}<span class="visually-hidden">: {{ job_title }}. Open Applications</span></a>
   {% else %}
-  <a class="icon-btn action" href="/tracker" aria-label="Tracking at {{ stage }}: {{ job_title }} (open tracker)">
+  <a class="icon-btn action" href="/applications" aria-label="Tracking at {{ stage }}: {{ job_title }} (open Applications)">
     <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="currentColor" stroke="currentColor" stroke-width="1.75"><path d="M6.5 3.5h11v17l-5.5-4-5.5 4z"/></svg>
   </a>
   {% endif %}

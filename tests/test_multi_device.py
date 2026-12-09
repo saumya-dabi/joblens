@@ -426,7 +426,7 @@ def test_demo_guest_keeps_the_users_profile_at_sign_in(tmp_path, monkeypatch, fa
     """R11b: the /demo sample is never the user's data. A guest who opened the demo on device B and signs in to an
     account with a real profile doesn't replace it: the user keeps that profile and the report made from it. The
     demo profile isn't moved in; it goes with the guest session, and so does the report made from it. A sign-in
-    link on the demo's pages (the deep check on the demo feed, or a report made from the demo) lands on the user's
+    link on the demo's pages (the fit check on the demo feed, or a report made from the demo) lands on the user's
     own feed instead of the gone demo."""
     make_env(monkeypatch)
     monkeypatch.setattr(web_demo, "limiter", web_demo.CreationLimiter())
@@ -462,7 +462,7 @@ def test_demo_guest_keeps_the_users_profile_at_sign_in(tmp_path, monkeypatch, fa
 @pytest.mark.parametrize(
     ("link", "lands_on"),
     [
-        ("/p/{demo}/feed", "/"),  # the deep check's sign-in link on the demo feed: the demo stayed behind
+        ("/p/{demo}/feed", "/"),  # the fit check's sign-in link on the demo feed: the demo stayed behind
         ("/fit/{from_demo}", "/"),  # a report made from the demo profile went with it
         ("/fit/{from_sample}", "/fit/{from_sample}"),  # a sample-resume report moved to the user
         ("/connect", "/connect"),  # the top bar's "Sign in"

@@ -187,7 +187,7 @@ def test_landing_is_the_cited_hero_with_an_annotated_fictional_specimen(client):
     assert promises.count("<li>") == 6 and 'href="/delete"' in promises and 'href="/privacy"' in promises
     close = _section(page, '<section class="close"')
     assert "See your ranked jobs in under a minute." in close and 'href="/demo"' in close
-    assert f"{GUEST_DAILY_LIMIT} free deep checks a day" in close
+    assert f"{GUEST_DAILY_LIMIT} free fit checks a day" in close
     for gone in (
         "chart-rows",
         'class="lens"',

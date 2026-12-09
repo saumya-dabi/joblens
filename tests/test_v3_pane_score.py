@@ -1,6 +1,6 @@
 """v3 pane = card (DR-022 one score per job): the desktop feed's detail pane shows exactly the score and state of the
 card that opened it. Production bug (2026-11-03): /demo card "90 estimate" opened a pane "62 checked", because the pane
-(job_detail) also served an out-of-window cached deep check that the card (the rerank window only) never shows.
+(job_detail) also served an out-of-window cached fit check that the card (the rerank window only) never shows.
 
 Fictional data only: the synthetic index from test_match_retrieve, the fictional sample resume and test-local fixture
 fits (model 'fixture-model').

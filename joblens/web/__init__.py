@@ -39,7 +39,7 @@ class CachedStatic(StaticFiles):
 
 def mount(app: Any) -> None:
     from joblens.userjobs.api import router as userjobs_router  # P6: GET /api/my-jobs
-    from joblens.web.fit import router as fit_router  # JD Fit reports: /check, /jobs/{id}/fit, /fit/{id}
+    from joblens.web.fit import router as fit_router  # Fit reports: /check, /jobs/{id}/fit, /fit/{id}
     from joblens.web.router import STATIC_DIR, install_error_pages, router
     from joblens.web.sample import router as sample_router  # public sample feed /jobs/sample (S6 option B)
 

@@ -89,7 +89,7 @@ def test_meter_reads_left_dots_first_then_the_count_with_one_label():
     assert two.startswith('<p class="meter">')
     assert _meter_reading(two) == "●●○ 2 left today"
     assert '<span class="txt-long"> today</span>' in two  # phones read "2 left"
-    assert _visible(two) == "2 of 3 free deep checks left today"  # one accessible label
+    assert _visible(two) == "2 of 3 free fit checks left today"  # one accessible label
     assert _meter_reading(str(_macro("meter")(0, 3))) == "○○○ 0 left today"
     assert _meter_reading(str(_macro("meter")(3, 3))) == "●●● 3 left today"
 
@@ -132,47 +132,33 @@ def test_top_bar_is_the_paper_bar_with_lockup_nav_and_menu_disclosure(plain):  #
         r'<a class="lockup" href="/" aria-label="JobLens home"><svg class="brand-mark"[^>]*width="28"', bar
     )
     nav = bar.split('<nav class="topnav" aria-label="Main">', 1)[1].split("</nav>", 1)[0]
-    assert '<a href="/check" aria-current="page">Check a JD</a>' in nav
-    assert [_text(a) for a in re.findall(r"<a [^>]*>.*?</a>", nav)] == [
-        "Upload resume",
-        "Check a JD",
-        "Saved",
-        "Tracker",
-        "Interview prep",
-        "Connect",
-    ]
+    assert '<a href="/check" aria-current="page">Check a job</a>' in nav
+    assert [_text(a) for a in re.findall(r"<a [^>]*>.*?</a>", nav)] == ["Jobs", "Check a job", "Applications", "Prep"]
     menu = bar.split('<details class="menu-m">', 1)[1].split("</details>", 1)[0]
     assert re.search(r'<summary class="icon-btn" aria-label="Menu">', menu)
     assert '<nav class="menu-sheet" aria-label="Main, small screens">' in menu
     assert (
-        '<a href="/check" aria-current="page">Check a JD</a>' in menu
+        '<a href="/check" aria-current="page">Check a job</a>' in menu
     )  # the same links, reachable without JS
     # v3: the Sign in link opens the sign-in popup; without JS it is the /signin page
     assert '<a class="btn btn-secondary btn-signin" href="/signin?next=/check" data-signin>Sign in</a>' in bar
-    assert "meter" not in _header(plain.get("/privacy").text)  # the quota shows only where a deep check runs
+    assert "meter" not in _header(plain.get("/privacy").text)  # the quota shows only where a fit check runs
 
 
 def test_app_nav_shows_feed_for_a_profile_and_the_landing_keeps_its_own_nav(env, plain):  # noqa: F811
     client, pid = env
-    nav = _header(client.get("/saved").text).split('aria-label="Main">', 1)[1].split("</nav>", 1)[0]
-    assert [_text(a) for a in re.findall(r"<a [^>]*>.*?</a>", nav)] == [
-        "Feed",
-        "Check a JD",
-        "Saved",
-        "Tracker",
-        "Interview prep",
-        "Connect",
-    ]
+    # DR-043: one nav on every page, the landing included; Your resume and Add jobs live in the menus
+    bar = _header(client.get("/applications").text)
+    nav = bar.split('aria-label="Main">', 1)[1].split("</nav>", 1)[0]
+    assert [_text(a) for a in re.findall(r"<a [^>]*>.*?</a>", nav)] == ["Jobs", "Check a job", "Applications", "Prep"]
     assert (
-        f'<a href="/p/{pid}/feed">Feed</a>' in nav and '<a href="/saved" aria-current="page">Saved</a>' in nav
+        f'<a href="/p/{pid}/feed">Jobs</a>' in nav
+        and '<a href="/applications" aria-current="page">Applications</a>' in nav
     )
+    sheet = bar.split('<nav class="menu-sheet"', 1)[1].split("</nav>", 1)[0]
+    assert f'<a href="/p/{pid}">Your resume</a>' in sheet and '<a href="/connect">Add jobs</a>' in sheet
     home = _header(plain.get("/").text).split('aria-label="Main">', 1)[1].split("</nav>", 1)[0]
-    assert [_text(a) for a in re.findall(r"<a [^>]*>.*?</a>", home)] == [
-        "How the score works",
-        "Check a JD",
-        "Interview prep",
-        "Privacy",
-    ]
+    assert [_text(a) for a in re.findall(r"<a [^>]*>.*?</a>", home)] == ["Jobs", "Check a job", "Applications", "Prep"]
 
 
 def test_top_bar_meter_for_guests_and_account_menu_when_signed_in(env):  # noqa: F811
@@ -241,10 +227,10 @@ def test_footer_is_the_paper_footer_with_the_22px_lockup_and_five_links(plain): 
     links = re.findall(r'<a href="([^"]+)">([^<]+)</a>', foot.split('<nav aria-label="Footer">', 1)[1])
     assert links[:5] == [
         ("/#how", "How the score works"),
-        ("/check", "Check a JD"),
+        ("/check", "Check a job"),
+        ("/connect", "Add jobs"),
         ("/privacy", "Privacy"),
         ("/terms", "Terms"),
-        ("/delete", "Delete my data"),
     ]
     assert "footer-sample" not in foot  # no sample line off the demo
 

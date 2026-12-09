@@ -144,7 +144,7 @@
 {%- set total = view.COMPONENTS|sum(attribute=2) %}
 <section class="band" id="how" aria-labelledby="points-h"><div class="wrap">
   <h2 id="points-h">How the 100 points split</h2>
-  <p class="intro">Before a deep check, a job gets an estimate, shown as High, Medium or Low, built from {{ signals }} signals in the posting and your profile. It ranks the feed; it is not a fit score.</p>
+  <p class="intro">Before a fit check, a job gets an estimate, shown as High, Medium or Low, built from {{ signals }} signals in the posting and your profile. It ranks the feed; it is not a fit score.</p>
   {#- One stacked bar, the signals in the table's order, in ink tints; the table below carries the same numbers for
       assistive tech, so the bar and its legend are aria-hidden. #}
   <div class="pbar-wrap" aria-hidden="true">
@@ -167,7 +167,7 @@
       <tfoot><tr><th scope="row" colspan="2">Total</th><td class="pts">{{ total }}</td></tr></tfoot>
     </table>
     <div class="deep-check">
-      <h3 id="dc-h">Then the deep check reads the posting</h3>
+      <h3 id="dc-h">Then the fit check reads the posting</h3>
       <p class="dc-intro">The estimate becomes a checked score from 0 to 100. For each requirement:</p>
       <ol class="dc-steps" aria-labelledby="dc-h">
         <li class="dc-step"><span class="dc-n" aria-hidden="true">1</span><p><b>A requirement from the posting.</b> <span class="dc-ex">SQL for self-serve analysis, a must-have. Must-haves count double.</span></p></li>
@@ -226,6 +226,6 @@
   <h2 id="close-h">See your ranked jobs in under a minute.</h2>
   <p>Upload a resume, or open the sample first to see a ranked, cited feed.</p>
   <div class="actions"><a class="btn btn-on-ink btn-lg" href="/start">Upload your resume</a><a class="btn btn-ghost-on-ink btn-lg" href="/demo" rel="nofollow">Try with a sample resume</a></div>
-  <p class="fineprint">No account. {{ GUEST_DAILY_LIMIT }} free deep checks a day; <a href="/signin?next=/" data-signin>sign in free</a> for unlimited.</p>
+  <p class="fineprint">No account. {{ GUEST_DAILY_LIMIT }} free fit checks a day; <a href="/signin?next=/" data-signin>sign in free</a> for unlimited.</p>
 </div></section>
 {% endblock %}

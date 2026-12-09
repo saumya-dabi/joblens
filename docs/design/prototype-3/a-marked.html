@@ -1,0 +1,349 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>JobLens direction A: Marked</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500&display=swap" rel="stylesheet">
+<style>
+/* VOICE  calm, exact, a little editorial: a reader's tool, not a dashboard
+   IDEA   the marked-up resume: credit is a highlighter stroke on your own words
+   PICTURE the highlighted quote is the largest thing on every card and report row
+   COLOUR white paper, ink, one ink-blue for actions, highlighter yellow only behind cited words
+   TYPE   Hanken Grotesk (display 800, text 400-600) + JetBrains Mono for line ids
+   LAYOUT feed: list 5/12, reading pane 7/12; phone: one column, quote under the title */
+:root{
+  --paper:#ffffff; --ground:#f2f3f6; --ink:#15171c; --ink2:#454b57; --muted:#5d6472;
+  --rule:#e2e4e9; --rule2:#c9cdd5; --act:#1f3fd1; --act-ink:#ffffff;
+  --mark:#ffe45e; --strong:#0a6a62; --part:#586172; --gap:#b23f17;
+  --r:10px; --font:"Hanken Grotesk", system-ui, sans-serif; --mono:"JetBrains Mono", ui-monospace, monospace;
+}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:72px}
+body{margin:0;background:var(--ground);color:var(--ink);font:16px/1.55 var(--font);overflow-x:clip;font-feature-settings:"tnum" 1}
+a{color:var(--act)}
+:focus-visible{outline:3px solid var(--act);outline-offset:2px;border-radius:4px}
+h1,h2,h3{margin:0;line-height:1.08;letter-spacing:-.02em;text-wrap:balance}
+p{margin:0}
+.wrap{max-width:1240px;margin:0 auto;padding:0 max(4vw,16px)}
+.screen{padding-bottom:56px;border-bottom:8px solid var(--ink)}
+.screen-label{background:var(--ink);color:#fff;font:600 13px/1 var(--font);padding:10px max(4vw,16px)}
+
+/* top bar */
+.top{background:var(--paper);border-bottom:1px solid var(--rule)}
+.top .wrap{display:flex;align-items:center;gap:28px;min-height:64px;flex-wrap:wrap}
+.logo{display:flex;align-items:center;gap:10px;font-weight:800;font-size:19px;color:var(--ink);text-decoration:none;letter-spacing:-.02em}
+.logo svg{width:28px;height:28px}
+.nav{display:flex;gap:4px;flex:1;flex-wrap:wrap}
+.nav a{color:var(--ink2);text-decoration:none;font-weight:600;font-size:15px;padding:10px 12px;border-radius:8px}
+.nav a[aria-current]{color:var(--ink);background:var(--ground)}
+.nav a .n{display:inline-block;margin-left:6px;background:var(--mark);color:var(--ink);font-size:12px;padding:1px 7px;border-radius:999px}
+.me{display:flex;align-items:center;gap:10px;font-size:14px;color:var(--muted)}
+.av{width:36px;height:36px;border-radius:50%;background:var(--ink);color:#fff;display:grid;place-items:center;font-weight:700;font-size:14px}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;padding:0 18px;border-radius:8px;font:600 15px/1 var(--font);text-decoration:none;cursor:pointer;border:1px solid var(--rule2);background:var(--paper);color:var(--ink)}
+.btn.pri{background:var(--act);border-color:var(--act);color:var(--act-ink)}
+.btn.ink{background:var(--ink);border-color:var(--ink);color:#fff}
+.btn.sm{min-height:36px;padding:0 12px;font-size:14px}
+
+/* the signature: highlighter mark */
+mark{background:linear-gradient(100deg,transparent 0 .2em,var(--mark) .2em calc(100% - .15em),transparent 0);color:inherit;padding:0 .15em;box-decoration-break:clone;-webkit-box-decoration-break:clone}
+.lid{font:500 12px/1 var(--mono);color:var(--act);background:#eef1fd;border-radius:4px;padding:3px 5px;white-space:nowrap;vertical-align:1px}
+.v{display:inline-flex;align-items:center;gap:6px;font-weight:600;font-size:14px}
+.v svg{width:16px;height:16px;flex:none}
+.v.s{color:var(--strong)} .v.p{color:var(--part)} .v.g{color:var(--gap)}
+
+/* landing */
+.hero{background:var(--paper)}
+.hero .wrap{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.05fr);gap:56px;padding-top:64px;padding-bottom:8px;align-items:start}
+.hero h1{font-size:clamp(40px,5.4vw,68px);font-weight:800}
+.hero .lede{font-size:19px;color:var(--ink2);margin-top:20px;max-width:34em}
+.drop{margin-top:32px;border:2px dashed var(--rule2);border-radius:14px;padding:22px;display:grid;gap:14px;background:var(--paper)}
+.drop .row{display:flex;gap:12px;flex-wrap:wrap;align-items:center}
+.drop small{color:var(--muted);font-size:14px}
+.ai{display:flex;gap:10px;align-items:flex-start;font-size:14px;color:var(--ink2)}
+.ai input{width:20px;height:20px;margin:2px 0 0;accent-color:var(--act)}
+.sheet{background:var(--paper);border:1px solid var(--rule);border-radius:14px;box-shadow:0 24px 48px -28px rgba(21,23,28,.35);padding:28px 28px 24px;position:relative}
+.sheet .hd{display:flex;justify-content:space-between;font-size:13px;color:var(--muted);border-bottom:1px solid var(--rule);padding-bottom:12px}
+.sheet ol{list-style:none;margin:0;padding:0}
+.sheet li{display:grid;grid-template-columns:44px minmax(0,1fr);gap:8px;padding:12px 0;border-bottom:1px solid var(--rule);font-size:15.5px;line-height:1.5}
+.sheet li:last-child{border-bottom:0}
+.sheet li .lid{justify-self:start;margin-top:3px}
+.sheet .note{margin-top:14px;display:flex;gap:16px;flex-wrap:wrap;font-size:13px;color:var(--muted)}
+.how{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:24px;padding-top:40px}
+.how div{border-top:2px solid var(--ink);padding-top:14px}
+.how h3{font-size:20px;margin-bottom:6px}
+.how p{color:var(--ink2);font-size:15px}
+.promise{display:flex;flex-wrap:wrap;gap:10px 28px;padding-top:32px;font-size:15px;color:var(--ink2)}
+
+/* feed */
+.page-hd{display:flex;align-items:flex-end;justify-content:space-between;gap:16px;flex-wrap:wrap;padding:32px 0 18px}
+.page-hd h1{font-size:clamp(30px,3.4vw,42px);font-weight:800}
+.resume-chip{display:flex;align-items:center;gap:10px;flex-wrap:wrap;font-size:14px;color:var(--ink2);margin-top:8px}
+.resume-chip b{color:var(--ink)}
+.filters{display:flex;gap:8px;flex-wrap:wrap;padding-bottom:18px}
+.chip{min-height:40px;padding:0 14px;border-radius:999px;border:1px solid var(--rule2);background:var(--paper);font:500 14px/1 var(--font);color:var(--ink);display:inline-flex;align-items:center;gap:6px}
+.chip.on{background:var(--ink);color:#fff;border-color:var(--ink)}
+.fitbar{display:flex;align-items:center;gap:16px;flex-wrap:wrap;background:var(--paper);border:1px solid var(--rule);border-radius:var(--r);padding:12px 16px;font-size:14.5px;margin-bottom:18px}
+.fitbar b{font-weight:700}
+.dots{display:inline-flex;gap:4px;vertical-align:middle}
+.dots i{width:9px;height:9px;border-radius:50%;background:var(--ink)}
+.dots i.o{background:none;border:1.5px solid var(--ink)}
+.split{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:20px;align-items:start}
+.group{font-size:14px;font-weight:700;color:var(--ink);margin:6px 0 10px;display:flex;justify-content:space-between}
+.group span{color:var(--muted);font-weight:500}
+.card{background:var(--paper);border:1px solid var(--rule);border-radius:var(--r);padding:16px 18px;display:grid;gap:10px;margin-bottom:10px;position:relative}
+.card.sel{border-color:var(--act);box-shadow:inset 4px 0 0 var(--act)}
+.card .t{display:flex;justify-content:space-between;gap:12px}
+.card h3{font-size:17px;font-weight:700;letter-spacing:-.01em}
+.card h3 a{color:var(--ink);text-decoration:none}
+.meta{font-size:14px;color:var(--muted)}
+.quote{font-size:15px;line-height:1.5;color:var(--ink)}
+.score{text-align:right;white-space:nowrap}
+.score b{display:block;font-size:24px;font-weight:800;line-height:1}
+.score span{font-size:12.5px;color:var(--muted)}
+.est{display:inline-block;font-size:13px;font-weight:700;border:1.5px solid var(--ink);border-radius:6px;padding:3px 8px}
+.est.m{border-style:dashed}
+.newtag{font-size:12px;font-weight:700;background:var(--mark);padding:2px 7px;border-radius:999px;margin-left:8px;vertical-align:2px}
+.pane{background:var(--paper);border:1px solid var(--rule);border-radius:var(--r);padding:24px 26px;position:sticky;top:16px}
+.pane h2{font-size:26px;font-weight:800}
+.pane .acts{display:flex;gap:10px;flex-wrap:wrap;margin:18px 0 20px}
+.sum{display:grid;grid-template-columns:auto minmax(0,1fr);gap:18px;align-items:center;padding:16px 0;border-top:1px solid var(--rule);border-bottom:1px solid var(--rule)}
+.sum .big{font-size:44px;font-weight:800;line-height:1}
+.sum .big small{display:block;font-size:13px;font-weight:600;color:var(--muted)}
+.tally{display:flex;gap:16px;flex-wrap:wrap}
+.reqs{list-style:none;margin:0;padding:0}
+.reqs li{display:grid;grid-template-columns:minmax(0,.9fr) minmax(0,1.1fr);gap:18px;padding:14px 0;border-bottom:1px solid var(--rule)}
+.reqs .q{font-size:15px}
+.reqs .need{font-size:15px;font-weight:600}
+.reqs .need small{display:block;font-weight:500;color:var(--muted);font-size:13px;margin-top:4px}
+.miss{color:var(--gap);font-size:14.5px}
+
+/* report */
+.report{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:28px;align-items:start;padding-top:28px}
+.report-main{background:var(--paper);border:1px solid var(--rule);border-radius:var(--r);padding:28px}
+.verdict-line{font-size:20px;font-weight:600;line-height:1.4;margin:18px 0 4px;max-width:40em}
+.rail{display:grid;gap:14px}
+.box{background:var(--paper);border:1px solid var(--rule);border-radius:var(--r);padding:18px 20px}
+.box h3{font-size:16px;margin-bottom:8px}
+.box p,.box li{font-size:14.5px;color:var(--ink2)}
+.box ul{margin:0;padding-left:18px}
+.tailor{margin-top:26px}
+.tailor h2{font-size:20px;margin-bottom:10px}
+.tailor li{margin-bottom:8px}
+
+/* applications */
+.board{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:14px;padding-top:6px}
+.col h3{font-size:15px;display:flex;justify-content:space-between;padding:6px 2px 10px;border-bottom:2px solid var(--ink);margin-bottom:10px}
+.col h3 span{color:var(--muted);font-weight:600}
+.app{background:var(--paper);border:1px solid var(--rule);border-radius:var(--r);padding:14px;margin-bottom:10px;display:grid;gap:6px}
+.app h4{margin:0;font-size:15px;line-height:1.3}
+.app .when{font-size:13px;color:var(--muted)}
+.next{font-size:13.5px;font-weight:600;color:var(--ink);background:#fff7c2;border-radius:6px;padding:6px 8px}
+.next.due{background:var(--mark)}
+.app .row{display:flex;gap:8px;flex-wrap:wrap;margin-top:4px}
+.empty{font-size:14px;color:var(--muted);border:1.5px dashed var(--rule2);border-radius:var(--r);padding:14px}
+.toggle{display:inline-flex;border:1px solid var(--rule2);border-radius:8px;overflow:hidden}
+.toggle a{padding:9px 14px;font-weight:600;font-size:14px;color:var(--ink2);text-decoration:none}
+.toggle a[aria-current]{background:var(--ink);color:#fff}
+
+@media (max-width:1060px){
+  .split{grid-template-columns:minmax(0,1fr)} .pane{display:none}
+  .report{grid-template-columns:minmax(0,1fr)}
+  .board{grid-template-columns:repeat(5,minmax(240px,1fr));overflow-x:auto;padding-bottom:8px}
+}
+@media (max-width:860px){
+  .hero .wrap{grid-template-columns:minmax(0,1fr);gap:36px;padding-top:36px}
+  .how{grid-template-columns:minmax(0,1fr)}
+  .nav{order:3;flex-basis:100%;overflow-x:auto;flex-wrap:nowrap;padding-bottom:6px}
+  .nav a{flex:none}
+  .me span{display:none}
+}
+@media (max-width:600px){
+  .reqs li{grid-template-columns:minmax(0,1fr);gap:8px}
+  .report-main{padding:20px}
+  .sheet{padding:20px}
+  .card .t{flex-wrap:nowrap}
+}
+@media (prefers-reduced-motion:no-preference){
+  .sheet mark{animation:swipe .9s ease-out both;animation-delay:calc(var(--i,0)*.35s + .3s);background-size:0 100%;background-repeat:no-repeat}
+  @keyframes swipe{to{background-size:100% 100%}}
+}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-s" viewBox="0 0 16 16"><circle cx="8" cy="8" r="7" fill="currentColor"/><path d="M4.8 8.2l2.1 2.1 4.3-4.6" stroke="#fff" stroke-width="1.8" fill="none" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-p" viewBox="0 0 16 16"><circle cx="8" cy="8" r="6.2" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M8 1.8a6.2 6.2 0 0 1 0 12.4z" fill="currentColor"/></symbol>
+  <symbol id="i-g" viewBox="0 0 16 16"><circle cx="8" cy="8" r="6.2" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M5.6 5.6l4.8 4.8M10.4 5.6l-4.8 4.8" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></symbol>
+  <symbol id="logo" viewBox="0 0 28 28"><rect width="28" height="28" rx="7" fill="#15171c"/><circle cx="15" cy="12" r="6" fill="none" stroke="#ffe45e" stroke-width="2.6"/><path d="M10.4 16.8l-3.6 4.4" stroke="#ffe45e" stroke-width="2.6" stroke-linecap="round"/></symbol>
+</svg>
+
+<!-- 1. LANDING -->
+<section class="screen" id="landing">
+<div class="screen-label">1. Landing, guest</div>
+<header class="top"><div class="wrap">
+  <a class="logo" href="#landing"><svg aria-hidden="true"><use href="#logo"/></svg>JobLens</a>
+  <nav class="nav" aria-label="Main"><a href="#feed">Jobs</a><a href="#report">Check a job</a><a href="#apps">Applications</a><a href="#apps">Prep</a></nav>
+  <a class="btn sm" href="#landing">Sign in</a>
+</div></header>
+<div class="hero"><div class="wrap">
+  <div>
+    <h1>Jobs from every board, scored by your own resume lines.</h1>
+    <p class="lede">Upload your resume once. JobLens ranks open roles from company career pages and job boards, then checks the best ten against your resume and marks the line behind each point.</p>
+    <form class="drop" action="#feed" onsubmit="event.preventDefault()">
+      <div class="row"><button class="btn pri" type="submit">Upload your resume</button><a class="btn" href="#feed">Try a sample resume</a></div>
+      <label class="ai"><input type="checkbox" checked> <span>Check my top 10 with AI. Free, no account. Your resume text goes to a free AI provider; turn this off and nothing leaves JobLens.</span></label>
+      <small>PDF, DOCX or TXT, up to 5 MB. Or paste the text. Guest data is deleted after 24 hours.</small>
+    </form>
+  </div>
+  <figure class="sheet" style="margin:0">
+    <div class="hd"><span>Product Analyst, Tallowbird Health</span><span class="v s"><svg><use href="#i-s"/></svg>78 checked</span></div>
+    <ol>
+      <li><span class="lid">L3</span><span>Built the weekly merchant retention dashboard in Looker used by <mark style="--i:0">4 product teams</mark>.</span></li>
+      <li><span class="lid">L4</span><span>Wrote <mark style="--i:1">SQL models in dbt for 30 core tables</mark>, cutting report refresh from 6 hours to 40 minutes.</span></li>
+      <li><span class="lid">L5</span><span><mark style="--i:2">Designed and analysed 12 A/B tests</mark> on checkout flows; 3 shipped and raised conversion by 2.1 points.</span></li>
+      <li><span class="lid">L9</span><span>Healthcare data experience: <span class="miss">no line in this resume</span>.</span></li>
+    </ol>
+    <figcaption class="note"><span>Marked: the words that earned credit.</span><span>Example with a fictional resume and job.</span></figcaption>
+  </figure>
+</div>
+<div class="wrap">
+  <div class="how">
+    <div><h3>1. Upload once</h3><p>We read titles, years, level and skills. You can correct any of it.</p></div>
+    <div><h3>2. Get one ranked list</h3><p>Open jobs from career pages and boards, duplicates merged, newest first among equals.</p></div>
+    <div><h3>3. See the proof</h3><p>The top 10 are checked requirement by requirement. A missing must-have caps the score, and we say which.</p></div>
+  </div>
+  <div class="promise"><span>Free, with no account to start.</span><span>Your file is read and never stored.</span><span>No ads, no selling your data.</span><span>Delete everything in one click.</span></div>
+</div></div>
+</section>
+
+<!-- 2. FEED -->
+<section class="screen" id="feed">
+<div class="screen-label">2. Jobs, signed in, after a fit check</div>
+<header class="top"><div class="wrap">
+  <a class="logo" href="#landing"><svg aria-hidden="true"><use href="#logo"/></svg>JobLens</a>
+  <nav class="nav" aria-label="Main"><a href="#feed" aria-current="page">Jobs<span class="n">6 new</span></a><a href="#report">Check a job</a><a href="#apps">Applications</a><a href="#apps">Prep</a></nav>
+  <div class="me"><span>Jordan</span><div class="av" aria-label="Account menu">JV</div></div>
+</div></header>
+<div class="wrap">
+  <div class="page-hd">
+    <div><h1>Jobs for your resume</h1>
+    <div class="resume-chip"><span>From <b>Data analyst, 4 years, Pune</b></span><a href="#feed">Edit preferences</a><a href="#feed">Replace resume</a></div></div>
+    <div class="me" style="color:var(--ink2)">412 open jobs match</div>
+  </div>
+  <div class="filters"><button class="chip on">Last 14 days</button><button class="chip">High and Medium</button><button class="chip">Remote or Pune</button><button class="chip">Mid level</button><button class="chip">All sources</button></div>
+  <div class="fitbar"><b>Fit check done.</b><span>10 jobs checked against your resume: 3 good fits, 7 with a missing must-have.</span><span style="margin-left:auto;color:var(--muted)">Unlimited while signed in</span><a class="btn sm" href="#feed">Check the next 10</a></div>
+  <div class="split">
+    <div>
+      <div class="group">New since Tuesday <span>6</span></div>
+      <article class="card sel">
+        <div class="t"><div><h3><a href="#report">Product Analyst</a><span class="newtag">New</span></h3><div class="meta">Tallowbird Health · Bengaluru, hybrid · ₹18–24 LPA · 10 h ago</div></div>
+        <div class="score"><b>78</b><span>checked</span></div></div>
+        <p class="quote"><span class="lid">L5</span> <mark>Designed and analysed 12 A/B tests</mark> on checkout flows</p>
+        <div class="meta"><span class="v s"><svg><use href="#i-s"/></svg>6 backed</span> · <span class="v p"><svg><use href="#i-p"/></svg>2 partly</span> · <span class="v g"><svg><use href="#i-g"/></svg>1 missing</span></div>
+      </article>
+      <article class="card">
+        <div class="t"><div><h3><a href="#report">Data Analyst II</a><span class="newtag">New</span></h3><div class="meta">Quillmark Pay · Remote, India · 1 day ago</div></div>
+        <div class="score"><b>64</b><span>capped at 69</span></div></div>
+        <p class="quote"><span class="lid">L4</span> <mark>SQL models in dbt for 30 core tables</mark></p>
+        <div class="meta"><span class="v g"><svg><use href="#i-g"/></svg>Missing must-have: Spark at scale</span></div>
+      </article>
+      <div class="group" style="margin-top:18px">Checked against your resume <span>8 more</span></div>
+      <article class="card">
+        <div class="t"><div><h3><a href="#report">Analytics Engineer</a></h3><div class="meta">Ferngate Retail · Pune, on-site · 3 days ago</div></div>
+        <div class="score"><b>47</b><span>capped at 49</span></div></div>
+        <div class="meta"><span class="v g"><svg><use href="#i-g"/></svg>Missing 2 must-haves: Snowflake, dbt Cloud admin</span></div>
+      </article>
+      <div class="group" style="margin-top:18px">More matches, by estimate <span>400</span></div>
+      <article class="card">
+        <div class="t"><div><h3><a href="#report">Business Analyst, Payments</a></h3><div class="meta">Orrin Bank · Mumbai · 2 days ago</div></div>
+        <div class="score"><span class="est">High</span></div></div>
+        <div class="meta">Closest overlap: SQL, A/B testing, payments</div>
+      </article>
+    </div>
+    <aside class="pane" aria-label="Selected job">
+      <div class="meta">Tallowbird Health · Bengaluru, hybrid · ₹18–24 LPA · via Greenhouse</div>
+      <h2 style="margin-top:6px">Product Analyst</h2>
+      <div class="acts"><a class="btn pri" href="#pane">Apply on Greenhouse</a><a class="btn" href="#apps">Save</a><a class="btn" href="#report">Open fit report</a><a class="btn" href="#apps">Prepare</a></div>
+      <div class="sum"><div class="big">78<small>checked</small></div>
+        <div><p style="font-weight:600">A good fit. Every must-have is backed; healthcare data is the one gap.</p><div class="tally meta" style="margin-top:6px"><span class="v s"><svg><use href="#i-s"/></svg>6 backed</span><span class="v p"><svg><use href="#i-p"/></svg>2 partly</span><span class="v g"><svg><use href="#i-g"/></svg>1 missing</span></div></div></div>
+      <ul class="reqs">
+        <li><div class="need">A/B test design and analysis<small>Must-have</small></div><div class="q"><span class="lid">L5</span> <mark>Designed and analysed 12 A/B tests</mark> on checkout flows; 3 shipped and raised conversion by 2.1 points.</div></li>
+        <li><div class="need">Dashboards in Looker or Tableau<small>Must-have</small></div><div class="q"><span class="lid">L3</span> Built the weekly merchant retention <mark>dashboard in Looker</mark> used by 4 product teams.</div></li>
+        <li><div class="need">Healthcare data<small>Nice to have</small></div><div class="q miss"><span class="v g"><svg><use href="#i-g"/></svg>No line in your resume</span></div></li>
+      </ul>
+    </aside>
+  </div>
+</div>
+</section>
+
+<!-- 3. FIT REPORT -->
+<section class="screen" id="report">
+<div class="screen-label">3. Fit report</div>
+<header class="top"><div class="wrap">
+  <a class="logo" href="#landing"><svg aria-hidden="true"><use href="#logo"/></svg>JobLens</a>
+  <nav class="nav" aria-label="Main"><a href="#feed">Jobs</a><a href="#report" aria-current="page">Check a job</a><a href="#apps">Applications</a><a href="#apps">Prep</a></nav>
+  <div class="me"><span>Jordan</span><div class="av">JV</div></div>
+</div></header>
+<div class="wrap">
+<div class="report">
+  <article class="report-main">
+    <div class="meta">Fit report · Tallowbird Health · Bengaluru, hybrid</div>
+    <h1 style="font-size:clamp(30px,3.4vw,42px);font-weight:800;margin-top:6px">Product Analyst</h1>
+    <p class="verdict-line"><b>78, a good fit.</b> Your resume backs all 5 must-haves. Healthcare data is missing, and it is a nice-to-have, so it does not cap the score.</p>
+    <div class="tally meta" style="margin:8px 0 18px"><span class="v s"><svg><use href="#i-s"/></svg>6 backed</span><span class="v p"><svg><use href="#i-p"/></svg>2 partly backed</span><span class="v g"><svg><use href="#i-g"/></svg>1 missing</span></div>
+    <ul class="reqs">
+      <li><div class="need">3+ years of SQL analytics<small>Must-have</small></div><div class="q"><span class="lid">L1</span> Data analyst with <mark>4 years of experience in SQL</mark>, Python and dashboarding.</div></li>
+      <li><div class="need">A/B test design and analysis<small>Must-have</small></div><div class="q"><span class="lid">L5</span> <mark>Designed and analysed 12 A/B tests</mark> on checkout flows; 3 shipped and raised conversion by 2.1 points.</div></li>
+      <li><div class="need">Dashboards in Looker or Tableau<small>Must-have</small></div><div class="q"><span class="lid">L3</span> Built the weekly merchant retention <mark>dashboard in Looker</mark> used by 4 product teams.</div></li>
+      <li><div class="need">Python for analysis<small>Must-have</small></div><div class="q"><span class="lid">L6</span> Automated monthly KPI reporting <mark>with Python and pandas</mark>, saving 2 analyst days a month.</div></li>
+      <li><div class="need">Explain findings to non-technical teams<small>Must-have · partly backed</small></div><div class="q"><span class="lid">L3</span> Dashboard <mark>used by 4 product teams</mark>. Add a line on how you presented results.</div></li>
+      <li><div class="need">Healthcare data<small>Nice to have</small></div><div class="q miss"><span class="v g"><svg><use href="#i-g"/></svg>No line in your resume</span></div></li>
+    </ul>
+    <div class="tailor"><h2>Lines to sharpen for this job</h2>
+      <ol><li>Presented checkout test results to product and finance leads each month; 3 changes shipped on that evidence. <span class="meta">Based on L5. Edit before you use it.</span></li>
+      <li>Say whether any of your work touched insurance, claims or health data, if it did.</li></ol></div>
+  </article>
+  <aside class="rail">
+    <div class="box"><h3>Next step</h3><div style="display:grid;gap:8px"><a class="btn pri" href="#apps">Mark as applied</a><a class="btn" href="#apps">Prepare for the interview</a></div></div>
+    <div class="box"><h3>How this score works</h3><p>Each requirement is credited only when a resume line backs it. A missing must-have caps the score at 69; two or more cap it at 49.</p></div>
+    <div class="box"><h3>Something wrong?</h3><p>If a line was read wrongly, <a href="#report">tell us which one</a>. It improves the check, and nothing else is shared.</p></div>
+  </aside>
+</div></div>
+</section>
+
+<!-- 4. APPLICATIONS -->
+<section class="screen" id="apps">
+<div class="screen-label">4. Applications</div>
+<header class="top"><div class="wrap">
+  <a class="logo" href="#landing"><svg aria-hidden="true"><use href="#logo"/></svg>JobLens</a>
+  <nav class="nav" aria-label="Main"><a href="#feed">Jobs</a><a href="#report">Check a job</a><a href="#apps" aria-current="page">Applications</a><a href="#apps">Prep</a></nav>
+  <div class="me"><span>Jordan</span><div class="av">JV</div></div>
+</div></header>
+<div class="wrap">
+  <div class="page-hd"><div><h1>Applications</h1><p class="meta" style="margin-top:6px">7 jobs in progress. 1 follow-up is due today.</p></div>
+  <div class="toggle" role="group" aria-label="View"><a href="#apps" aria-current="page">Board</a><a href="#apps">List</a></div></div>
+  <div class="board">
+    <div class="col"><h3>Saved <span>2</span></h3>
+      <div class="app"><h4>Senior Data Analyst</h4><div class="meta">Lumen &amp; Lark · Remote</div><div class="when">Saved yesterday · Estimate High</div><div class="row"><a class="btn sm" href="#report">Check fit</a></div></div>
+      <div class="app"><h4>Analytics Engineer</h4><div class="meta">Ferngate Retail · Pune</div><div class="when">Saved 3 days ago · 47 checked</div></div>
+    </div>
+    <div class="col"><h3>Applied <span>3</span></h3>
+      <div class="app"><h4>Product Analyst</h4><div class="meta">Tallowbird Health · Bengaluru</div><div class="when">Applied 6 days ago</div><div class="next due">Follow up today</div></div>
+      <div class="app"><h4>Data Analyst II</h4><div class="meta">Quillmark Pay · Remote</div><div class="when">Applied 2 days ago</div><div class="next">Follow up Mon 15 Dec</div></div>
+      <div class="app"><h4>Business Analyst, Payments</h4><div class="meta">Orrin Bank · Mumbai</div><div class="when">Applied 9 days ago · no reply yet</div></div>
+    </div>
+    <div class="col"><h3>Interview <span>1</span></h3>
+      <div class="app"><h4>Data Analyst, Network</h4><div class="meta">Pinecrest Logistics · Pune</div><div class="when">Interview Tue 16 Dec, 11:00</div><div class="next">Prep pack: 14 of 22 practised</div><div class="row"><a class="btn sm" href="#apps">Open prep</a></div></div>
+    </div>
+    <div class="col"><h3>Offer <span>0</span></h3><p class="empty">Offers land here. Add the date and the terms when one arrives.</p></div>
+    <div class="col"><h3>Closed <span>1</span></h3>
+      <div class="app"><h4>Junior Data Scientist</h4><div class="meta">Corvel Labs · Remote</div><div class="when">Rejected 12 Nov · note kept</div></div>
+    </div>
+  </div>
+</div>
+</section>
+</body>
+</html>

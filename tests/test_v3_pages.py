@@ -61,7 +61,7 @@ def test_job_page_tracker_link_has_its_target_class(env):  # noqa: F811
     job_id = _first_job_id(client, pid)
     client.post(f"/saved/{job_id}", data={"next": "/saved"})
     page = _main(client.get(f"/jobs/{job_id}?p={pid}").text)
-    assert '<a class="rail-link" href="/tracker">Open the tracker</a>' in page
+    assert '<a class="rail-link" href="/applications">Open Applications</a>' in page
 
 
 def test_privacy_promise_icons_are_ink_not_a_verdict_colour():
@@ -78,8 +78,8 @@ def test_404_links_each_say_where_they_go(plain):  # noqa: F811
     items = re.findall(r"<li>(.*?)</li>", nav, re.S)
     assert len(items) == 4 and all("<p>" in li for li in items)
     assert 'class="btn' not in main
-    # review fix (honest copy): estimates cite nothing; only a deep check cites resume lines
-    assert "each score cites" not in main and "deep check cites your resume" in main
+    # review fix (honest copy): estimates cite nothing; only a fit check cites resume lines
+    assert "each score cites" not in main and "fit check cites your resume" in main
 
 
 # ---------------------------------------------------------------------------------------- group 2: job page header
@@ -96,13 +96,13 @@ def _checked_fit():
 
 def test_job_header_has_one_primary_and_no_fit_report_button():
     """J1/J2: Apply on the original site is the one primary; the header carries Save (secondary) only; the fit report
-    has one name ("Full fit report") and one place on the page."""
+    has one name ("Fit report") and one place on the page."""
     html = _job_page(fit=_checked_fit())
     head = _head(html)
     assert head.count("btn-primary") == 1 and "Apply on the original site" in head
-    assert "fit-report-link" not in head and "Full fit report" not in head
+    assert "fit-report-link" not in head and "Fit report" not in head
     main = html.split('<div class="report-grid">', 1)[1]
-    assert main.count("fit-report-link") == 1 and "Make the full fit report" not in html
+    assert main.count("fit-report-link") == 1 and "Make the fit report" not in html
     assert html.count("btn-primary") == 1
 
 
@@ -118,7 +118,7 @@ def test_estimate_state_has_no_second_primary_and_shows_the_score_up_top(env):  
     page = _main(client.get(f"/jobs/{job_id}?p={pid}").text)
     ev = page.split('id="evidence"', 1)[1].split("</section>", 1)[0]
     assert "Check this job" not in page and page.count("btn-primary") <= 1
-    assert "fit-report-link" in ev and "Full fit report" in ev
+    assert "fit-report-link" in ev and "Fit report" in ev
     assert 'class="est-score"' in ev and "estimate" in ev
 
 
@@ -249,12 +249,12 @@ def test_chip_remove_hit_area_stays_within_its_gap():
 
 
 def test_estimate_copy_names_the_action_under_it(env):  # noqa: F811
-    """Review minor 4: the estimate panel's sentence leads to the button under it (Full fit report), not to a
+    """Review minor 4: the estimate panel's sentence leads to the button under it (Fit report), not to a
     \"Check\" action that is not there."""
     client, pid = env
     html = client.get(f"/jobs/{_first_job_id(client, pid)}?p={pid}").text
     assert "Check it now: each requirement" not in html
-    assert "The full fit report runs it" in html
+    assert "The fit report runs it" in html
 
 
 def test_job_meta_uses_one_separator_style(env):  # noqa: F811

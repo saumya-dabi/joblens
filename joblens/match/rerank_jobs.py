@@ -487,7 +487,7 @@ def _json_dict(raw: str | None) -> dict[str, Any]:
 
 
 def advance(open_conn: OpenConn, profile_id: int, *, rank_fn: RankFn, client: Any) -> bool:
-    """One tick of a deep check in steps mode: run the next step when the lease is free. True while the check is
+    """One tick of a fit check in steps mode: run the next step when the lease is free. True while the check is
     still queued or running (the page keeps ticking), False once it has an end state or is gone."""
     conn, close = open_conn()
     try:

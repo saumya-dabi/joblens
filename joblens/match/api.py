@@ -465,7 +465,7 @@ def start_rerank(
 def tick_rerank(
     profile_id: int, request: Request, llm: Annotated[LLMClient, Depends(get_llm_client)]
 ) -> Response:
-    """Steps mode (DR-034): the feed posts this while its deep check is queued or running, and each tick that gets
+    """Steps mode (DR-034): the feed posts this while its fit check is queued or running, and each tick that gets
     the check's lease runs one bounded step. 200 = still running, tick again; 286 = nothing (more) to do."""
     from joblens import jobsteps
 

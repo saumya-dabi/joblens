@@ -160,7 +160,7 @@ def test_start_aside_lines_up_with_the_upload_panel_and_the_button_never_wraps(c
 
 
 def test_fit_start_page_is_one_centred_column(client, chrome, tmp_path):  # noqa: F811
-    """F2: crumbs, head and form of the "Full fit report" start page share one centred column."""
+    """F2: crumbs, head and form of the "Fit report" start page share one centred column."""
     path, _, q = _job_url(client).partition("?")
     f = page_file(client.get(f"{path}/fit?{q}").text, tmp_path, "fit-start.html")
     show(chrome, f, 1440, 900, mobile=False)

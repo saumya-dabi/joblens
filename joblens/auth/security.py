@@ -103,7 +103,7 @@ LIMITS: tuple[Limit, ...] = (
     Limit("profile", frozenset({"GET"}), re.compile(r"^/demo$"), 40, 3600.0),
     # Pasted links: each can fetch up to 6 outside URLs.
     Limit("paste", frozenset({"POST"}), re.compile(r"^/api/paste$"), 60, 3600.0),
-    # Stage 3 deep checks and JD Fit reports: each can spend free-tier LLM calls (/check may also fetch a link).
+    # Stage 3 fit checks and Fit reports: each can spend free-tier LLM calls (/check may also fetch a link).
     Limit(
         "deep_check",
         frozenset({"POST"}),

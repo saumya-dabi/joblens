@@ -1,7 +1,7 @@
 """Redesign fix Batch 2 (audit RA-3, RA-4): the feed tells the truth.
 
 - RA-3: page 1 of every feed (guest/signed-in feed, /demo, /jobs/sample) is ordered by the one score each card shows
-  (the checked score when a deep check exists, else the estimate; Stage 2 order breaks ties). Later pages keep Stage 2.
+  (the checked score when a fit check exists, else the estimate; Stage 2 order breaks ties). Later pages keep Stage 2.
 - RA-4: demo and sample fits attach only to the rerank window (the deep-checked set), and the deep-check bar counts
   exactly the cards that render as checked.
 
@@ -118,7 +118,7 @@ def assert_bar_matches_cards(html: str) -> int:
     checked = [c for c in cards(html) if c[2] == "checked"]
     n, tallies, sec = bar(html)
     if not checked:
-        assert n is None and "Deep check · 0 of" in sec, sec
+        assert n is None and "Fit check · 0 of" in sec, sec
         return 0
     assert n == len(checked), f"bar says Checked {n}, {len(checked)} cards render as checked"
     assert sum(tallies) == n, f"band tallies {tallies} do not sum to {n}"
@@ -177,7 +177,7 @@ def _checked_fit(score: int, *, capped: bool = False, gaps: tuple[str, ...] = ()
 
 
 def _fake_api(monkeypatch, *, total: int = 24):
-    """The JSON API as the feed page sees it: Stage 2 order A, B, C, D where A and B carry deep checks (49 capped,
+    """The JSON API as the feed page sees it: Stage 2 order A, B, C, D where A and B carry fit checks (49 capped,
     84) and C, D are estimates (90, 88)."""
     from joblens.web import router as web_router
 
@@ -239,7 +239,7 @@ def test_feed_pages_after_the_first_keep_stage2_order(env, monkeypatch):  # noqa
 
 
 def test_poll_that_sees_the_check_finish_offers_a_regroup_instead_of_reloading(env, monkeypatch):  # noqa: F811
-    """RA-3: fits land on the cards out of band while a deep check runs; the poll that sees it finish asks for the
+    """RA-3: fits land on the cards out of band while a fit check runs; the poll that sees it finish asks for the
     results once more, so page 1 is re-ordered by the new checked scores (filters kept). A poll while it runs and
     the full page itself carry no reload hook (no loop)."""
     from joblens.web import router as web_router
@@ -268,7 +268,7 @@ def test_poll_that_sees_the_check_finish_offers_a_regroup_instead_of_reloading(e
 
 
 def _low_window_fits(conn) -> list[int]:
-    """Deep checks inside the window that score below the estimates around them (23 capped, 84, 45 capped)."""
+    """Fit checks inside the window that score below the estimates around them (23 capped, 84, 45 capped)."""
     top = _sample_top_ids(conn)
     put_fits(
         conn,
@@ -304,7 +304,7 @@ def test_sample_feed_is_ordered_by_the_shown_score(client):  # noqa: F811
 
 
 def _fits_for_every_job(conn) -> list[int]:
-    """A cached deep check for every job the sample matches (more than the 10-job window)."""
+    """A cached fit check for every job the sample matches (more than the 10-job window)."""
     top = _sample_top_ids(conn, 50)
     assert len(top) > rerank_jobs.top_n_setting(), "the synthetic index must outgrow the rerank window"
     put_fits(conn, {jid: {"score": 90 - 3 * i, "capped": i % 4 == 3} for i, jid in enumerate(top)})

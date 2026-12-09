@@ -1,4 +1,4 @@
-"""Redesign: the job detail page, the JD Fit report and Check any JD keep the v2 class contract (DESIGN.md v2: the
+"""Redesign: the job detail page, the Fit report and Check any JD keep the v2 class contract (DESIGN.md v2: the
 one-score macro, the shared evidence-map rows with line ids, the receipt), render the citation server-side, and style
 every report state. Fictional data only."""
 
@@ -150,11 +150,11 @@ def test_states_generating_fallback_error_and_limit():
     lim = _body(
         st="fallback",
         trial_blocked=True,
-        trial_note="You've used today's 3 free deep checks.",
+        trial_note="You've used today's 3 free fit checks.",
         providers=[{"id": "google", "name": "Google"}],
     )  # fmt: skip
     assert (
-        "You&#39;ve used today&#39;s 3 free deep checks." in lim
+        "You&#39;ve used today&#39;s 3 free fit checks." in lim
         and 'class="panel state limit fit-trial"' in lim
     )
     assert (
@@ -193,7 +193,7 @@ def test_job_detail_renders_the_report_grid_evidence_rows_and_side_rail():
     assert "Evidence map" in html and '<div class="emap">' in html and html.count('<div class="erow">') == 3
     assert '<p class="has" id="L1">' in html and '<p class="has" id="L3">' in html
     assert html.count('<p class="has none">') == 1
-    assert 'href="/jobs/7/fit"' in html and "Full fit report" in html and "Deep checks" in html
+    assert 'href="/jobs/7/fit"' in html and "Fit report" in html and "Fit checks" in html
     assert static_link(html, "fit.css") and "fitmap" not in html
 
     with_sources = _job_page(
@@ -211,12 +211,12 @@ def test_job_detail_single_score_invariant():
             {**r, "evidence_text": "Fictional line." if r["evidence_line_id"] else None} for r in REQS
         ],
     }
-    # When a deep check exists (fit with requirements), the rail hides the first-pass estimate breakdown
+    # When a fit check exists (fit with requirements), the rail hides the first-pass estimate breakdown
     with_fit = _job_page(fit=fit, score=sc)
     assert 'class="panel side-score"' not in with_fit
     assert "Estimate" not in with_fit
 
-    # When no deep check exists, the rail renders the Estimate breakdown
+    # When no fit check exists, the rail renders the Estimate breakdown
     without_fit = _job_page(fit=None, score=sc)
     assert 'class="panel side-score"' in without_fit
     assert "Estimate" in without_fit
@@ -238,7 +238,7 @@ def static_link(html: str, name: str) -> bool:
 
 
 def test_report_assets_are_csp_safe():
-    """No inline script or handler on the job page, the report or Check a JD (they ship no page script at all since
+    """No inline script or handler on the job page, the report or Check a job (they ship no page script at all since
     fitmap.js went, RA-13), no inline style the CSP would block, and fit.css carries the v2 report classes."""
     assert not (STATIC / "fitmap.js").exists()
     for name in ("job.html", "fit_report.html", "check.html", "partials/fit_report_body.html"):

@@ -1,7 +1,7 @@
 """Daily AI trial attempts for guests and site-wide daily AI budget (INBOX 2026-10-30).
 
 Rules:
-1. Guests (no account): 3 AI deep checks and 3 AI resume reads per UTC day per guest
+1. Guests (no account): 3 AI fit checks and 3 AI resume reads per UTC day per guest
    session, with a looser backstop of 10 per client IP (main.client_ip) so clearing
    cookies can't reset it forever but guests sharing one network (an office, a campus,
    a phone carrier's NAT) don't spend each other's checks (DR-038). Signed-in users:

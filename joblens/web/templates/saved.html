@@ -1,7 +1,7 @@
 {% extends "base.html" %}
-{# Saved jobs (DESIGN.md v2 Saved, RA-15): compact cards with the one score, a stage select and a note #}
+{# Applications, list view (DR-043; was Saved jobs, RA-15): compact cards with the one score, a stage select and a note #}
 {% from "_macros.html" import icon %}
-{% block title %}Saved jobs · JobLens{% endblock %}
+{% block title %}Applications · JobLens{% endblock %}
 {% block robots %}<meta name="robots" content="noindex">{% endblock %}
 {% block main %}
 <div class="wrap"><div class="pagehead">
@@ -10,7 +10,7 @@
     <p class="lede">Everything you saved, with its stage and your notes.</p>
   </div>
   <div class="pagehead-side">
-    <a class="btn btn-quiet" href="/tracker">Board view</a>
+    <a class="btn btn-quiet" href="/applications">Board view</a>
   </div>
 </div></div>
 <div class="wrap">
@@ -25,20 +25,20 @@
   </section>
   {% else %}
   <nav class="tabs" aria-label="Filter by stage">
-    <a href="/saved"{% if not status %} aria-current="page"{% endif %}>All</a>
-    {% for s in statuses %}<a href="/saved?status={{ s }}"{% if status == s %} aria-current="page"{% endif %}>{{ STATUS_LABELS[s] }}</a>{% endfor %}
+    <a href="/applications?view=list"{% if not status %} aria-current="page"{% endif %}>All</a>
+    {% for s in statuses %}<a href="/applications?view=list&amp;status={{ s }}"{% if status == s %} aria-current="page"{% endif %}>{{ STATUS_LABELS[s] }}</a>{% endfor %}
   </nav>
   {% if rows %}
   <p class="saved-count"><strong>{{ rows|length }}</strong> {{ "job" if rows|length == 1 else "jobs" }}{% if status %} at {{ STATUS_LABELS[status] }}{% endif %}, newest activity first</p>
   <ul class="saved-list">
     {% for r in rows %}{% include "partials/saved_row.html" %}{% endfor %}
   </ul>
-  {% if not signed_in|default(false) %}<p class="hint saved-note">Guest saves last 24 hours. <a href="/signin?next={{ signin_next|default('/saved')|urlencode }}" data-signin data-signin-reason="keep">Signing in</a> keeps them.</p>{% endif %}
+  {% if not signed_in|default(false) %}<p class="hint saved-note">Guest saves last 24 hours. <a href="/signin?next={{ signin_next|default('/applications')|urlencode }}" data-signin data-signin-reason="keep">Signing in</a> keeps them.</p>{% endif %}
   {% else %}
   <section class="state" aria-labelledby="saved-empty-h">
     {% if status %}
     <h2 class="h2" id="saved-empty-h">No jobs at {{ STATUS_LABELS[status] }}</h2>
-    <p>Nothing you saved is at this stage. Change a job's stage on the <a href="/saved">full list</a> or the <a href="/tracker">tracker</a>.</p>
+    <p>Nothing you saved is at this stage. Change a job's stage on the <a href="/applications?view=list">full list</a> or the <a href="/applications">board</a>.</p>
     {% else %}
     <h2 class="h2" id="saved-empty-h">Nothing saved yet.</h2>
     <p>Save a job with the bookmark on any card.</p>

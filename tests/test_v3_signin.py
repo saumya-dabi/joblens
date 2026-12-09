@@ -150,7 +150,7 @@ def test_dialog_lists_every_provider_with_next(tmp_path):
     assert '<h2 id="signin-h" class="signin-h">Sign in to JobLens</h2>' in dlg
     text = _text(dlg)
     for line in (
-        "Keep your feed, saves and tracker, and get unlimited deep checks. Free.",
+        "Keep your feed, saves and tracker, and get unlimited fit checks. Free.",
         "What you did as a guest moves into your account.",
         "We get your name and email. Never a password, never your inbox.",
         "One click deletes everything.",
@@ -216,10 +216,10 @@ def test_signin_next_keeps_the_query_and_the_account_redirect_points_at_signin(t
         # an OAuth callback's query (code, state) is never echoed into a Sign in link
         page = c.get("/auth/callback/google?code=fake-code-xyz&state=fake-state-xyz").text
         assert "fake-code-xyz" not in page and "fake-state-xyz" not in page
-        bar = _header(c.get("/saved?status=applied").text)
-        assert 'href="/signin?next=/saved%3Fstatus%3Dapplied" data-signin' in bar
-        dlg = _dialog(c.get("/saved?status=applied").text)
-        assert 'href="/auth/login/google?next=/saved%3Fstatus%3Dapplied"' in dlg
+        bar = _header(c.get("/applications?view=list&status=applied").text)
+        assert 'href="/signin?next=/applications%3Fview%3Dlist%26status%3Dapplied" data-signin' in bar
+        dlg = _dialog(c.get("/applications?view=list&status=applied").text)
+        assert 'href="/auth/login/google?next=/applications%3Fview%3Dlist%26status%3Dapplied"' in dlg
         r = c.get("/account", follow_redirects=False)
         assert r.status_code == 303 and r.headers["location"] == "/signin?next=/account"
 
@@ -296,7 +296,7 @@ def test_fit_report_offer_is_one_sign_in_button():
 
     html = templates.env.get_template("partials/fit_report_body.html").render(
         rep={"id": "r1", "job_id": 7, "note": ""}, st="fallback", active=False, fit=None, mv=None, tailoring=None,
-        stage2={}, trial_blocked=True, trial_note="You've used today's 3 free deep checks.",
+        stage2={}, trial_blocked=True, trial_note="You've used today's 3 free fit checks.",
         providers=[{"id": "google", "name": "Google"}, {"id": "github", "name": "GitHub"}], fallback_note="",
         resume_label="your resume", next_url="/fit/r1",
     )  # fmt: skip

@@ -1,4 +1,4 @@
-"""JD Fit reports (INBOX 2026-10-30 item A): the full report for one job (or a pasted JD) against one resume.
+"""Fit reports (INBOX 2026-10-30 item A): the full report for one job (or a pasted JD) against one resume.
 
 A report = the evidence map (requirements, verdicts, the cited resume line behind each credit, must-have cap) +
 tailored bullets + gap talking points (joblens.match.jdfit.tailor), next to the deterministic Stage 2 match.

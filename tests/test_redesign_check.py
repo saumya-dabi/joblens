@@ -1,4 +1,4 @@
-"""Check a JD (/check) form redesign (.superpowers/jdcheck/critique.md): paste | link as two alternatives (tabs with JS,
+"""Check a job (/check) form redesign (.superpowers/jdcheck/critique.md): paste | link as two alternatives (tabs with JS,
 stacked with a full-width "or" divider without), a full-width JD box with persistent help, title + company in one row,
 one resume statement when there is only one choice, a short intro, and the CTA in the first screen.
 

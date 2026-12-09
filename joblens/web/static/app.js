@@ -303,12 +303,12 @@
     b.removeAttribute("aria-busy");
   });
 
-  /* steps mode (DR-034): on serverless hosting no work runs between requests, so an active fit report or deep check
+  /* steps mode (DR-034): on serverless hosting no work runs between requests, so an active fit report or fit check
      carries data-tick and this loop posts to it. Each tick runs one bounded step on the server (up to about 70 s);
      200 means "still running, tick again", anything else ends the loop. One loop per URL; a failed request ends its
      loop and the panel's next 2 s poll swap starts a new one. */
   var ticking = {};
-  /* The work must not stop when its page is left (2026-12-05: a deep check stalled the moment its owner opened
+  /* The work must not stop when its page is left (2026-12-05: a fit check stalled the moment its owner opened
      another page). Active tick URLs are kept for the tab in sessionStorage and every JobLens page resumes them,
      until the server answers anything but 200. Only same-origin paths this script stored are ever posted to. */
   var TICK_KEY = "jl_ticks";

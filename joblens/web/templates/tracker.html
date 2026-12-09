@@ -1,17 +1,16 @@
 {% extends "base.html" %}
-{# Application tracker (DESIGN.md v2 Tracker, RA-15): 5 columns >= 1061 px, a stage-grouped list below #}
+{# Applications, board view (DR-043; was the Application tracker, RA-15): 5 columns >= 1061 px, a stage-grouped list below #}
 {% from "_macros.html" import icon %}
-{% block title %}Application tracker · JobLens{% endblock %}
+{% block title %}Applications · JobLens{% endblock %}
 {% block robots %}<meta name="robots" content="noindex">{% endblock %}
 {% block main %}
 <div class="wrap"><div class="pagehead">
   <div>
-    <h1 class="h1">Application tracker</h1>
+    <h1 class="h1">Applications</h1>
     <p class="lede">Move each job through Saved, Applied, Interview, Offer or Rejected with its stage menu.</p>
   </div>
   <div class="pagehead-side">
-    <a class="btn btn-quiet" href="/saved">List view</a>
-    <a class="btn btn-quiet" href="/prep">Interview prep</a>
+    {% include "partials/apps_views.html" %}
   </div>
 </div></div>
 <div class="wrap">

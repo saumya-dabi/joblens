@@ -84,7 +84,7 @@ def test_spent_free_checks_are_announced_before_the_report_is_made(env):
     _spend_free_checks(client)
     check = client.get("/check").text
     assert "Check the fit without AI" in check and "Uses 1 of your" not in check
-    assert "0 of 3 deep checks left today, so this report shows the estimate" in check
+    assert "0 of 3 fit checks left today, so this report shows the estimate" in check
     assert (
         "Takes about a minute with the AI step" not in check and "Nothing is sent to an AI provider" in check
     )
@@ -99,8 +99,8 @@ def test_free_checks_left_keep_the_normal_cost_line(env):
     check = client.get("/check").text
     # RA-10: the count appears once (the old line repeated it in parentheses)
     assert (
-        "Uses 1 of your 3 deep checks left today.</span>" in check
-        and "(3 deep checks left today)" not in check
+        "Uses 1 of your 3 fit checks left today.</span>" in check
+        and "(3 fit checks left today)" not in check
     )
     assert "without AI" not in check and "fit-spent" not in check
 
@@ -112,18 +112,18 @@ def test_job_page_without_a_deep_check_offers_this_jobs_check_first(env):
     make_client, _ = env
     client, _, pid = make_client(FakeTailorGemini())
     ev = client.get("/jobs/1", params={"p": pid}).text.split('id="evidence"', 1)[1].split("</section>", 1)[0]
-    assert "Run the deep check from your feed" not in ev
+    assert "Run the fit check from your feed" not in ev
     # v3 (audit J2): Apply is the page's one primary, so this action is a secondary; it still comes first
     first_btn = re.search(r'<a class="btn btn-[a-z]+[^"]*" href="([^"]+)"', ev)
-    assert first_btn and first_btn.group(1) == "/jobs/1/fit"  # the card's "Deep check" lands on a real check
+    assert first_btn and first_btn.group(1) == "/jobs/1/fit"  # the card's "Fit check" lands on a real check
     assert (
         f'href="/p/{pid}/feed#deep-check"' in ev
-        and "free deep checks" not in ev
+        and "free fit checks" not in ev
         and "free AI checks" not in ev
     )
     _spend_free_checks(client)
     ev = client.get("/jobs/1", params={"p": pid}).text.split('id="evidence"', 1)[1].split("</section>", 1)[0]
-    assert "You've used today's 3 deep checks" in ev and "midnight UTC" in ev
+    assert "You've used today's 3 fit checks" in ev and "midnight UTC" in ev
 
 
 # ------------------------------------------------------------------------------------------- QA-21 report label

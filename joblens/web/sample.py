@@ -49,7 +49,7 @@ class SampleFeed:
     total: int  # jobs in the sample's unfiltered feed
     ranked_at: datetime  # UTC
     monotonic: float
-    # the rerank window: the top-N job ids in Stage 2 order, the only jobs that may carry a deep check (RA-4)
+    # the rerank window: the top-N job ids in Stage 2 order, the only jobs that may carry a fit check (RA-4)
     window: tuple[int, ...] = ()
 
 
@@ -80,7 +80,7 @@ def _compute(conn: Any) -> SampleFeed:
     _stats["computed"] += 1
     top_items = kept[:LIMIT]
     window = tuple(r.job_id for r in top_items[: rerank_jobs.top_n_setting()])
-    # RA-4: cached real fits only for the rerank window, the set a deep check of the sample's top N reads.
+    # RA-4: cached real fits only for the rerank window, the set a fit check of the sample's top N reads.
     items = _with_fits([r.to_dict() for r in top_items], web_demo.get_sample_fits(conn, list(window)))
     return SampleFeed(
         items=items,

@@ -27,16 +27,13 @@ the router, `/static` and the HTML error pages (API paths keep JSON errors). Tes
 
 ## Design notes
 
-- Direction: "field notebook under a loupe". Warm paper (`#f6f3ea`), blue-black ink (`#17202e`), one signal orange
-  (`#f26a2e`) for primary actions and freshness, highlighter yellow (`#ffe36e`) only for resume evidence and matched
-  skills. Fit bands use green / ochre / red with text labels (never colour alone).
-- Type: Bricolage Grotesque (display, numerals) and Atkinson Hyperlegible (body), self-hosted woff2 (OFL) in
-  `static/fonts/`. No CDN, no build step. HTMX 2.0.4 is vendored in `static/htmx.min.js` (version pinned in its first
-  line).
-- Surfaces: the landing page is the only page with a hero; the feed is an explore surface (filter rail plus a ranked
-  list, not a grid); the job page is an inspector; the profile is a configure form with a sticky save bar.
-- Two scores, two names: the Stage 2 number on cards and the detail table is the **match** score; the Stage 3 result is
-  the **deep check** band and score, shown as a chip with "Capped: N must-haves missing" when the cap applies.
+- Direction, type and colour: see `DESIGN.md` and DR-042 (the "Loupe" direction chosen on 2026-12-09, which
+  replaced "Cited", DR-023 and DR-024). The older "field notebook" notes that stood here are history only.
+- No CDN, no build step. HTMX 2.0.4 is vendored in `static/htmx.min.js` (version pinned in its first line).
+- Surfaces: the landing page is the only page with a hero; the feed is an explore surface (filter row plus a ranked
+  list and, on desktops, a detail pane); the job page is an inspector; the profile ("Your resume") is a configure form.
+- One score per job (DR-022, DR-037): an **estimate** shown as High / Medium / Low until a **fit check** gives a cited
+  0 to 100 score, with "Capped" when a must-have is missing. Names follow the DR-043 glossary.
 - Motion: the landing has no entrance animation (the example result is static and readable in the first frame);
   buttons, popovers and spinners animate briefly, and everything is off under `prefers-reduced-motion`.
 - Static files are versioned (`?v=mtime`) and served with `Cache-Control: public, max-age=86400`; every page and partial

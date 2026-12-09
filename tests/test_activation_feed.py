@@ -1,5 +1,5 @@
-"""Activation lane B (DR-026, rulings R2/R3): an upload lands on the feed, and the first deep check of the top 10
-starts by itself when the AI step can actually run, through the "Deep check top 10" button's own code path (one
+"""Activation lane B (DR-026, rulings R2/R3): an upload lands on the feed, and the first fit check of the top 10
+starts by itself when the AI step can actually run, through the "Fit check top 10" button's own code path (one
 guest trial, charged only when the job starts). The guest "Keep this feed" invitation waits for the first checked
 scores.
 
@@ -43,8 +43,8 @@ from tests.test_v3_feed import _live
 ROOT = Path(__file__).resolve().parents[1]
 RESUME = ROOT / "spikes" / "003-resume-parsing" / "resumes" / "r02_product_manager.txt"
 HX = {"HX-Request": "true"}
-STARTED = "deep check auto-started"
-BUTTON = "Deep check top 10"
+STARTED = "fit check auto-started"
+BUTTON = "Fit check top 10"
 BAR_STATE = re.compile(r'class="deepbar deep deep-(\w+)')
 
 
@@ -178,13 +178,13 @@ def test_js_upload_goes_to_the_feed():
 def test_start_page_discloses_the_auto_start(act):
     html = act(FakeGemini()).get("/start").text
     help_line = html.split('id="llm-help">', 1)[1].split("</p>", 1)[0]
-    assert "The deep check of your top 10 starts when your feed opens." in help_line
+    assert "The fit check of your top 10 starts when your feed opens." in help_line
     # final review I1: the guest's spent check is disclosed before the file is picked, and nothing calls it optional
-    assert "Unless you sign in, it uses 1 of your 3 free deep checks today." in help_line
+    assert "Unless you sign in, it uses 1 of your 3 free fit checks today." in help_line
     assert "nothing leaves JobLens" in help_line  # today's meaning stays
     aside = html.split('id="next-h"', 1)[1].split("</aside>", 1)[0]
-    assert "optional deep check" not in aside
-    assert "the deep check of your top 10 starts by itself (AI step on)" in aside
+    assert "optional fit check" not in aside
+    assert "the fit check of your top 10 starts by itself (AI step on)" in aside
 
 
 # ------------------------------------------------------------------------------------------------ auto-start
@@ -288,7 +288,7 @@ def test_an_auto_start_failure_still_renders_the_feed(act, caplog, monkeypatch):
         r = client.get(f"/p/{pid}/feed")
     assert r.status_code == 200 and BUTTON in r.text
     assert rerank_row(client, pid) is None and checks_used(client) == 0
-    assert any(rec.getMessage() == "deep check auto-start failed" for rec in caplog.records)
+    assert any(rec.getMessage() == "fit check auto-start failed" for rec in caplog.records)
 
 
 LLM_PROFILE = {
@@ -403,7 +403,7 @@ def test_auto_started_check_stops_waiting_for_a_stuck_profile_read(act, monkeypa
 def test_two_concurrent_first_renders_start_one_check(act, caplog, monkeypatch):
     """Finding 2: two full GETs of a fresh feed at once. Request B passes the "no rerank_jobs row" check before A
     inserts the row and reaches start only after A's job has finished; the auto-start lock makes B wait and see the
-    row instead, so there is one check, one guest trial and one "deep check auto-started" record."""
+    row instead, so there is one check, one guest trial and one "fit check auto-started" record."""
     client = act(FakeGemini())
     pid = upload(client, use_llm="1")
     original = A._ai_step_runs
@@ -458,7 +458,7 @@ def test_feed_invite_waits_for_the_first_checked_scores(act):
     fake = FakeGemini()
     client = act(fake)
     pid = upload(client, use_llm="1")
-    fake.gate = threading.Event()  # the upload's AI read is done; hold the deep check in queued/running
+    fake.gate = threading.Event()  # the upload's AI read is done; hold the fit check in queued/running
     try:
         first = client.get(f"/p/{pid}/feed")
         assert bar_state(first.text) in ("queued", "running")
@@ -501,6 +501,8 @@ def test_hero_upload_shows_checked_cards_without_a_click(act, chrome):  # noqa: 
         chrome.wait("document.querySelector('#hero-upload input[type=file]')", 20)
         chrome.set_file("#hero-upload input[type=file]", str(RESUME))
         chrome.wait("/^\\/p\\/\\d+\\/feed$/.test(location.pathname)", 30)
+        import time as _t, json as _j; _t.sleep(3)
+        print("DBG", _j.dumps(chrome.eval("document.body.innerText.slice(0,900)")), _j.dumps(chrome.errors()), _j.dumps(chrome.eval("[...document.querySelectorAll('[id]')].map(e=>e.id).join(',')")))
         chrome.wait("document.getElementById('deep-check')", 20)
         end = time.time() + 20
         seen_running = False
@@ -525,7 +527,7 @@ def test_hero_upload_shows_checked_cards_without_a_click(act, chrome):  # noqa: 
 
 
 def test_auto_start_tags_its_deep_check_event(act, ph_events):
-    """Activation x analytics: the auto-started deep check says so (trigger=auto), so the activation funnel can tell it
+    """Activation x analytics: the auto-started fit check says so (trigger=auto), so the activation funnel can tell it
     from a click on the bar's button (trigger=button), which keeps the default."""
     client = act(FakeGemini())
     pid = upload(client, use_llm="1")

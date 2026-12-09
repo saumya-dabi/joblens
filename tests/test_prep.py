@@ -126,7 +126,7 @@ def test_guest_is_asked_to_sign_in(env):
 
 
 def test_prep_is_easy_to_find(signed):
-    """2026-12-05: the feature shipped with its only links behind a finished deep check or an Applied job, and its
+    """2026-12-05: the feature shipped with its only links behind a finished fit check or an Applied job, and its
     owner could not find it. It is now in the nav, on every job page and on the landing page."""
     client, _, _ = signed(FakePrep())
     assert 'href="/prep"' in client.get("/tracker").text  # the nav, on any app page

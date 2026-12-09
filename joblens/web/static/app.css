@@ -624,6 +624,8 @@ progress::-moz-progress-bar { background: var(--ink); border-radius: 999px; }
   font-family: var(--font-text); font-size: 1.45rem; line-height: 1; }
 .pagehead-side { margin-left: auto; flex: none; }
 .pagehead-side .btn { white-space: nowrap; }
+.apps-views { display: inline-flex; gap: var(--s1); }
+.apps-views a[aria-current="page"] { background: var(--ink); color: var(--on-ink); border-color: var(--ink); }
 
 /* ---------- profile and preferences (v2, Task D9) ---------- */
 .profile-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr); gap: var(--s5); align-items: start; }
