@@ -98,6 +98,27 @@ def drop_owned_profiles(conn: sqlite3.Connection, session_id: str, keep_shas: se
         conn.execute(f"DELETE FROM profiles WHERE id IN ({marks})", old)
 
 
+def kept_preferences(conn: sqlite3.Connection, session_id: str) -> Preferences | None:
+    """DR-045: the preferences a new resume inherits. When the session (a signed-in session: the user) already has a
+    profile whose preferences the person set themselves (preferences_user_set), a replacing upload keeps them, so
+    target titles, places, the salary floor and dealbreakers survive a new resume. None when there is no such
+    profile; the fictional /demo sample never passes its preferences on."""
+    from joblens.web.demo import demo_sha256
+
+    where, args = owned_where(session_id)
+    row = conn.execute(
+        f"SELECT preferences_json FROM profiles WHERE {where} AND preferences_user_set = 1"
+        " AND resume_sha256 != ? ORDER BY id DESC LIMIT 1",
+        (*args, demo_sha256()),
+    ).fetchone()
+    if row is None:
+        return None
+    try:
+        return Preferences.model_validate_json(row[0])
+    except ValueError:
+        return None
+
+
 def insert_profile(
     conn: sqlite3.Connection,
     session_id: str,
@@ -107,11 +128,13 @@ def insert_profile(
     llm_status: str,
     resume_text: str | None = None,
     use_llm: bool = True,
+    preferences_user_set: bool = False,
 ) -> int:
     """Store a new profile for the session, replacing (and purging) the previous ones it owns: a guest's, or for a
     signed-in session every profile of the user (drop_owned_profiles; DR-020: one current profile on every device).
     `resume_text` is kept only when the user allows the LLM (DR-013); without it the rerank serves Stage 2
-    fallbacks."""
+    fallbacks. `preferences_user_set`: the preferences are the person's own (kept_preferences, DR-045), so the AI
+    resume read must not swap them for its defaults (finish_llm_merge)."""
     text = resume_text if (use_llm and resume_text and resume_text.strip()) else None
     tsha = text_sha256(text) if text else None
     with transaction(conn):
@@ -119,8 +142,8 @@ def insert_profile(
         # user_id: a signed-in session's profile belongs to the user (P6), so the guest purge leaves it alone.
         cur = conn.execute(
             "INSERT INTO profiles(session_id, user_id, resume_sha256, profile_json, preferences_json, parser,"
-            " llm_status, resume_text, resume_text_sha256, use_llm)"
-            " VALUES (?, (SELECT user_id FROM sessions WHERE id = ?), ?, ?, ?, 'rules', ?, ?, ?, ?)",
+            " llm_status, resume_text, resume_text_sha256, use_llm, preferences_user_set)"
+            " VALUES (?, (SELECT user_id FROM sessions WHERE id = ?), ?, ?, ?, 'rules', ?, ?, ?, ?, ?)",
             (
                 session_id,
                 session_id,
@@ -131,6 +154,7 @@ def insert_profile(
                 text,
                 tsha,
                 1 if use_llm else 0,
+                1 if preferences_user_set else 0,
             ),
         )
         return int(cur.lastrowid)

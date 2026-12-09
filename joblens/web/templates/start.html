@@ -5,8 +5,11 @@
 {% block main %}
 <div class="wrap"><div class="pagehead">
   <div>
-    <h1 class="h1">Upload your resume</h1>
+    <h1 class="h1">{{ "Replace your resume" if replacing else "Upload your resume" }}</h1>
     <p class="lede">We read it, build a profile you can correct, and rank open jobs against it.</p>
+    {%- if replacing %}
+    <p class="replace-note">{{ icon("file") }} This replaces your current resume.{% if replacing.kept %} The preferences you set stay: target titles, places, salary floor and dealbreakers.{% else %} We'll suggest preferences from the new one.{% endif %}</p>
+    {%- endif %}
   </div>
 </div></div>
 <div class="wrap start-grid">
