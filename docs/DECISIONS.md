@@ -49,6 +49,7 @@ the spike evidence, or its margin is more than 10 points.
 | DR-045 | A new resume keeps the preferences you set; sign-in asks before a different guest upload replaces the account resume | FROZEN (2026-12-09) | RESEARCH-4 J4 |
 | DR-046 | Applications: stage dates and a next step (migration 0025, nullable columns) | FROZEN (2026-12-09) | RESEARCH-4 J10 |
 | DR-047 | Return loop: welcome-back link to new jobs; opt-in email digest through Resend, shipped off (migration 0026) | FROZEN (2026-12-09) | RESEARCH-4 J9 |
+| DR-048 | Add jobs: paste, import, extension first; the Gmail card leads only when on | FROZEN (2026-12-09) | RESEARCH-4 J11 |
 
 > Audit note (run 3): run 2 marked every DR FROZEN without spike evidence and deleted the option analyses. They
 > were restored from commit 83773fe and re-scored below with the S1 to S5 evidence.
@@ -1370,5 +1371,23 @@ A signed-in person who came back saw "12 new matches since Tuesday" with no way 
 
 - A reason to come back, at $0, with the person in control of it.
 - One more scheduled job reads the user database. It is capped, and off until the owner actions above are done.
+
+**Status:** FROZEN.
+
+## DR-048: Add jobs: what works today first (2026-12-09)
+
+This decision amends the DESIGN.md Connect order (Gmail, extension, paste) and the page name (DR-043: "Add jobs"). Evidence: `docs/design/RESEARCH-4.md`, finding J11.
+
+### Context
+
+The page led with a Gmail card that said "Coming soon", because both Gmail ways (DR-029 sign-in sync, DR-030 forwarding inbox) are off in production. The extension, which needs developer mode, came second. The two tools that work for everyone today, paste a link and import an alert email, came last.
+
+### Decision
+
+- **Title and lead.** The page is "Add jobs" with a one-line lead.
+- **Order.** The sections and jump links are: paste a job link, import an alert email, the browser extension, then the Gmail card.
+  - Gmail moves back to first only when one of its ways is switched on (`JOBLENS_GMAIL_CONNECT` or the alerts inbox).
+  - The extension keeps its honest limits and its install steps behind a disclosure.
+- **Not done: the Chrome Web Store listing.** It needs the $5 developer fee, which is Saumya's call. Until then the extension installs in developer mode.
 
 **Status:** FROZEN.

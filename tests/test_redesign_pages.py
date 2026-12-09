@@ -177,7 +177,9 @@ def test_connect_opens_with_the_paper_band_and_ink_strip(plain):  # noqa: F811
     ink strip carrying the password promise; below it Gmail alerts, the extension, paste-a-link, alert import."""
     main = _main(plain.get("/connect").text)
     band = main.split('<section class="connect-band"', 1)[1].split("</section>", 1)[0]
-    assert '<h1 class="display" id="connect-h">Bring every alert into one ranked list.</h1>' in band
+    assert (
+        '<h1 class="display" id="connect-h">Add jobs from anywhere to your ranked list.</h1>' in band
+    )  # DR-048
     ink = band.split('<div class="connect-ink">', 1)[1]
     assert "JobLens never asks for a platform password" in ink
     assert main.count("<h1") == 1 and 'id="connect"' in main and 'id="providers"' in main

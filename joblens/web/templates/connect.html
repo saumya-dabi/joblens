@@ -1,18 +1,22 @@
 {% extends "base.html" %}
 {% from "_macros.html" import icon %}
-{% block title %}Connect your platforms · JobLens{% endblock %}
-{% block description %}Bring your own job alerts, the jobs you browse and any job link into one ranked feed, without ever giving JobLens a platform password.{% endblock %}
+{% block title %}Add jobs · JobLens{% endblock %}
+{% block description %}Add any job to your ranked feed: paste its link, import an alert email or sync the pages you browse, without ever giving JobLens a platform password.{% endblock %}
 {% block main %}
 {%- set pq = "?p=" ~ connect_profile_id if connect_profile_id else "" -%}
 <section class="connect-band" aria-labelledby="connect-h">
   <div class="wrap connect-paper">
-    <h1 class="display" id="connect-h">Bring every alert into one ranked list.</h1>
-    <p class="lede">Some boards don't allow anyone to pull their jobs from a server. Their listings can still reach your feed from your side: the alerts they already email you, the pages you already browse, or a link you paste. Jobs you bring in are private to you, scored like every other job, and marked in your feed.</p>
-    <ul class="connect-jump" aria-label="Ways to bring jobs in">
-      <li><a href="#signin">{% if settings.gmail_connect %}Gmail alerts, read-only{% else %}Gmail alerts{% endif %}</a></li>
-      <li><a href="#extension">Browser extension</a></li>
+    <h1 class="display" id="connect-h">Add jobs from anywhere to your ranked list.</h1>
+    <p class="lede">Found a job JobLens doesn't list? Paste its link, import an alert email, or sync the pages you browse. Jobs you add are private to you, scored like every other job, and marked in your feed.</p>
+    {#- DR-048: what works today comes first; Gmail leads only when one of its two ways is switched on #}
+    {%- set gmail_live = settings.gmail_connect or settings.alerts_inbox %}
+    {%- set gmail_jump %}<li><a href="#signin">{% if settings.gmail_connect %}Gmail alerts, read-only{% else %}Gmail alerts{% endif %}</a></li>{% endset %}
+    <ul class="connect-jump" aria-label="Ways to add jobs">
+      {% if gmail_live %}{{ gmail_jump }}{% endif %}
       <li><a href="#paste">Paste a job link</a></li>
       <li><a href="#alerts">Import an alert email</a></li>
+      <li><a href="#extension">Browser extension</a></li>
+      {% if not gmail_live %}{{ gmail_jump }}{% endif %}
     </ul>
   </div>
   <div class="connect-ink">
@@ -23,6 +27,7 @@
   <noscript><p class="banner banner-warn">These tools run in your browser and need JavaScript. Everything else on JobLens works without it.</p></noscript>
   {% if not connect_profile_id %}<p class="hint">Tip: <a href="/start">upload your resume</a> first, so the jobs you bring in get an estimate straight away.</p>{% endif %}
   <ul class="connect-list">
+    {%- set gmail_card %}
     <li class="connect-row" id="signin">
       <div class="connect-name">{{ icon("mail", cls="icon-lg") }}<h2 class="h3">Gmail job alerts</h2>
         {%- if settings.alerts_inbox and not settings.gmail_connect %}{# DR-030: the inbox's own pill; the sign-in script's "auth" pill would say "Coming soon" #}<span class="status-pill{{ ' status-live' if inbox_card.view }}" data-pill="inbox"{{ '' if inbox_card.view else ' hidden' }}>{{ "On" if inbox_card.view }}</span>
@@ -115,33 +120,8 @@
         {%- endif %}
       </div>
     </li>
-    <li class="connect-row" id="extension">
-      <div class="connect-name">{{ icon("puzzle", cls="icon-lg") }}<h2 class="h3">Browser extension</h2><span class="status-pill" data-pill="pairing" hidden></span></div>
-      <div class="connect-body">
-        <p><strong>What it does:</strong> a <em>Sync</em> button that captures the job cards you are already looking at on LinkedIn, Naukri, Indeed, Wellfound or Instahyre, in your own logged-in browser, and sends them to your feed. It pairs with a one-time code, never with a password.</p>
-        <p><strong>Honest limits:</strong> it only sees pages you open, it never browses on its own, and for now you load it by hand (developer mode).</p>
-        <div class="connect-tool">
-          {% if extension_zip_url %}<div class="connect-actions"><a class="btn btn-secondary" href="{{ extension_zip_url }}" download data-ux="extension_downloaded">Download the extension (v{{ extension_version }}, zip)</a></div>{% endif %}
-          <details>
-            <summary><strong>How to install</strong></summary>
-            <ol class="next-list">
-              <li>Download the zip and unzip it.</li>
-              <li>Open <code>chrome://extensions</code> in Chrome 110 or later, or in another Chromium browser such as Edge or Brave, and turn on <strong>Developer mode</strong>.</li>
-              <li>Click <strong>Load unpacked</strong> and pick the unzipped <code>joblens-extension-{{ extension_version }}</code> folder, the one with <code>manifest.json</code> inside.</li>
-              <li>Use <strong>Get a pairing code</strong> below and enter the code in the extension's popup.</li>
-            </ol>
-          </details>
-          <div class="connect-actions"><button class="btn btn-primary" type="button" id="pair-btn">Get a pairing code</button></div>
-          <div class="connect-result" id="pair-result" role="status" aria-live="polite"></div>
-          <div id="devices" hidden>
-            <h3 class="h3" id="devices-h">Paired browsers</h3>
-            <ul class="device-list" id="device-list" aria-labelledby="devices-h"></ul>
-            <div class="connect-actions"><button class="btn btn-sm btn-secondary" type="button" id="unpair-btn">Unpair all</button></div>
-          </div>
-          <p class="hint" id="device-status" role="status" aria-live="polite"></p>
-        </div>
-      </div>
-    </li>
+    {%- endset %}
+    {% if gmail_live %}{{ gmail_card }}{% endif %}
     <li class="connect-row" id="paste">
       <div class="connect-name">{{ icon("link", cls="icon-lg") }}<h2 class="h3">Paste a job link</h2><span class="status-pill" data-pill="paste" hidden></span></div>
       <div class="connect-body">
@@ -180,6 +160,34 @@
         </div>
       </div>
     </li>
+    <li class="connect-row" id="extension">
+      <div class="connect-name">{{ icon("puzzle", cls="icon-lg") }}<h2 class="h3">Browser extension</h2><span class="status-pill" data-pill="pairing" hidden></span></div>
+      <div class="connect-body">
+        <p><strong>What it does:</strong> a <em>Sync</em> button that captures the job cards you are already looking at on LinkedIn, Naukri, Indeed, Wellfound or Instahyre, in your own logged-in browser, and sends them to your feed. It pairs with a one-time code, never with a password.</p>
+        <p><strong>Honest limits:</strong> it only sees pages you open, it never browses on its own, and for now you load it by hand (developer mode).</p>
+        <div class="connect-tool">
+          {% if extension_zip_url %}<div class="connect-actions"><a class="btn btn-secondary" href="{{ extension_zip_url }}" download data-ux="extension_downloaded">Download the extension (v{{ extension_version }}, zip)</a></div>{% endif %}
+          <details>
+            <summary><strong>How to install</strong></summary>
+            <ol class="next-list">
+              <li>Download the zip and unzip it.</li>
+              <li>Open <code>chrome://extensions</code> in Chrome 110 or later, or in another Chromium browser such as Edge or Brave, and turn on <strong>Developer mode</strong>.</li>
+              <li>Click <strong>Load unpacked</strong> and pick the unzipped <code>joblens-extension-{{ extension_version }}</code> folder, the one with <code>manifest.json</code> inside.</li>
+              <li>Use <strong>Get a pairing code</strong> below and enter the code in the extension's popup.</li>
+            </ol>
+          </details>
+          <div class="connect-actions"><button class="btn btn-primary" type="button" id="pair-btn">Get a pairing code</button></div>
+          <div class="connect-result" id="pair-result" role="status" aria-live="polite"></div>
+          <div id="devices" hidden>
+            <h3 class="h3" id="devices-h">Paired browsers</h3>
+            <ul class="device-list" id="device-list" aria-labelledby="devices-h"></ul>
+            <div class="connect-actions"><button class="btn btn-sm btn-secondary" type="button" id="unpair-btn">Unpair all</button></div>
+          </div>
+          <p class="hint" id="device-status" role="status" aria-live="polite"></p>
+        </div>
+      </div>
+    </li>
+    {% if not gmail_live %}{{ gmail_card }}{% endif %}
   </ul>
 
   <section class="my-jobs-section" aria-labelledby="my-jobs-h" id="your-jobs">
