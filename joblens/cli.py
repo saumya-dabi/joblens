@@ -7,6 +7,7 @@ from __future__ import annotations
 
 import argparse
 import logging
+import os
 import sys
 from typing import TYPE_CHECKING
 
@@ -593,6 +594,34 @@ def cmd_purge(_: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_digest(args: argparse.Namespace) -> int:
+    """Send the due email digests (DR-047). Does nothing unless JOBLENS_DIGEST_ENABLED=1. --dry-run counts what would
+    be sent and records nothing. Needs RESEND_API_KEY and JOBLENS_DIGEST_FROM to send."""
+    import json
+
+    from joblens import digest
+
+    if not digest.enabled():
+        print(json.dumps({"digest": "off"}))
+        return 0
+    settings = get_settings()
+    conn = connect(settings.db_path)
+    migrate(conn)
+    key = os.environ.get("RESEND_API_KEY", "")
+    sender = None if args.dry_run else digest.resend_sender(key)
+    if sender is not None and not (key and os.environ.get("JOBLENS_DIGEST_FROM")):
+        print(json.dumps({"digest": "missing RESEND_API_KEY or JOBLENS_DIGEST_FROM"}))
+        return 2
+    counts = digest.run(
+        conn,
+        sender=sender,
+        from_addr=os.environ.get("JOBLENS_DIGEST_FROM", ""),
+        base_url=settings.public_base_url,
+    )
+    print(json.dumps({"digest": counts, "dry_run": bool(args.dry_run)}))
+    return 0
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(prog="joblens")
     sub = parser.add_subparsers(dest="cmd", required=True)
@@ -645,6 +674,13 @@ def main(argv: list[str] | None = None) -> int:
     sub.add_parser("purge", help="delete guest sessions/profiles older than 24 h").set_defaults(
         func=cmd_purge
     )
+    dig = sub.add_parser(
+        "digest", help="send the due email digests (DR-047; off unless JOBLENS_DIGEST_ENABLED=1)"
+    )
+    dig.add_argument(
+        "--dry-run", action="store_true", help="count what would be sent; send and record nothing"
+    )
+    dig.set_defaults(func=cmd_digest)
     supa = sub.add_parser("supa", help="Supabase durable sync commands")
     supa_sub = supa.add_subparsers(dest="supa_cmd", required=True)
     supa_mig = supa_sub.add_parser("migrate", help="apply Supabase migrations and configure sync role")

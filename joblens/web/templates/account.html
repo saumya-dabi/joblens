@@ -43,6 +43,24 @@
     {%- endif %}
   </section>
 
+  {%- if digest_on %}
+  {#- DR-047: the email digest, off until the person turns it on #}
+  <section class="panel acct-panel" id="digest" aria-labelledby="digest-h">
+    <h2 class="h3" id="digest-h">Email of new jobs</h2>
+    <p>New jobs for your resume, best estimate first, at most 10 per email. Nothing is sent when nothing is new. It goes to {{ user.email }}.</p>
+    <form class="digest-form" method="post" action="/account/digest">
+      <fieldset>
+        <legend class="visually-hidden">How often</legend>
+        {%- for value, label in (("off", "Off"), ("daily", "Daily"), ("weekly", "Weekly")) %}
+        <label class="radio"><input type="radio" name="digest" value="{{ value }}"{% if (digest_choice or "off") == value %} checked{% endif %}> {{ label }}</label>
+        {%- endfor %}
+      </fieldset>
+      <button class="btn btn-secondary btn-sm" type="submit">Save</button>
+      {%- if digest_saved %}<p class="hint" role="status">Saved. {% if digest_choice %}The next email goes out within a {{ "day" if digest_choice == "daily" else "week" }}.{% else %}No more emails.{% endif %}</p>{% endif %}
+    </form>
+  </section>
+  {%- endif %}
+
   <section class="panel acct-panel" id="stored" aria-labelledby="stored-h">
     <h2 class="h3" id="stored-h">What we keep, and where</h2>
     <ul class="acct-stored">
@@ -54,6 +72,9 @@
       <li>{{ icon("mail") }} <span>Your alert forwarding address. Each forwarded email is read and deleted within minutes; only the jobs in it are kept.</span></li>
       {%- endif %}
       <li>{{ icon("key") }} <span>Your email, name and the sign-in methods above.</span></li>
+      {%- if digest_on and digest_choice %}
+      <li>{{ icon("mail") }} <span>Your email choice ({{ digest_choice }}) and when the last one was sent. The emails go out through Resend.</span></li>
+      {%- endif %}
     </ul>
     <p>Signed-in data is kept until you delete it. It lives on {{ hosting.server(hosting_region) }}. {{ hosting.backup(supa_backup, hosting_region) }}</p>
     <p class="hint">The details, including what is encrypted: <a href="/privacy">Privacy</a>.</p>

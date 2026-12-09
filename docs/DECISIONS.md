@@ -48,6 +48,7 @@ the spike evidence, or its margin is more than 10 points.
 | DR-044 | First visit: the first automatic fit check is free; honest count, pane, expiry and read-limit states | FROZEN (2026-12-09) | RESEARCH-4, RESEARCH-3 F6 F7 |
 | DR-045 | A new resume keeps the preferences you set; sign-in asks before a different guest upload replaces the account resume | FROZEN (2026-12-09) | RESEARCH-4 J4 |
 | DR-046 | Applications: stage dates and a next step (migration 0025, nullable columns) | FROZEN (2026-12-09) | RESEARCH-4 J10 |
+| DR-047 | Return loop: welcome-back link to new jobs; opt-in email digest through Resend, shipped off (migration 0026) | FROZEN (2026-12-09) | RESEARCH-4 J9 |
 
 > Audit note (run 3): run 2 marked every DR FROZEN without spike evidence and deleted the option analyses. They
 > were restored from commit 83773fe and re-scored below with the S1 to S5 evidence.
@@ -1330,5 +1331,44 @@ Applications showed "Updated 3 days ago": the time of the last edit of any kind,
 
 - Applications answers "when did I apply?" and "what's next?".
 - A schema change on the live user database, additive and reversible: the columns can be ignored.
+
+**Status:** FROZEN.
+
+## DR-047: A return loop: new since your last visit, and an opt-in email digest (2026-12-09)
+
+Evidence: `docs/design/RESEARCH-4.md`, finding J9 (no return loop since email went with SES on 2026-12-04), and the desk scan (LinkedIn, Indeed, Wellfound, Welcome to the Jungle, Naukri and Jobright all send job alerts).
+
+### Context
+
+A signed-in person who came back saw "12 new matches since Tuesday" with no way to see them. Nothing brought anyone back between visits. Email went away with SES on 2026-12-04. SES's free tier ended for new customers on 2026-07-21, so bringing it back means an AWS bill. Saumya chose Resend's free plan ($0, 3,000 emails a month, 100 a day) on 2026-12-09.
+
+### Options
+
+| Option | User value (30) | $0 (25) | Risk (20) | Effort (15) | Differentiation (10) | Total |
+|---|---|---|---|---|---|---|
+| **A.** Welcome-back note links to the new jobs. An opt-in daily or weekly digest of new estimates through Resend, sent by a GitHub Actions cron and shipped off. | 9 | 9 | 8 | 7 | 6 | **83.0** |
+| **B.** In-app only: the link, plus a "New" count on the Jobs nav item. | 6 | 10 | 9 | 7 | 3 | 73.0 |
+| **C.** Browser push notifications. | 6 | 10 | 5 | 4 | 5 | 63.5 |
+
+### Decision
+
+**A.** It was in the plan Saumya approved on 2026-12-09.
+
+- **New since your last visit.** The welcome-back note ("12 new matches since Tuesday") gains "Show jobs posted since then". The link opens the feed with the narrowest Posted filter that covers the time since the last visit (24 hours, 3, 7, 14 or 30 days).
+  - **Not done: a count on the Jobs nav item.** It would cost one ranking per page view. The note already gives the count on the feed.
+- **Digest (migration 0026):**
+  - **Columns.** `users.digest` (NULL is off and the default; or 'daily' or 'weekly'), `digest_sent_at` and `digest_token` (for unsubscribing), all nullable.
+  - **Choice.** Signed-in users choose Off, Daily or Weekly on Account. The section exists only while `JOBLENS_DIGEST_ENABLED=1`.
+  - **Contents.** `python -m joblens.cli digest` (`.github/workflows/digest.yml`, 03:30 UTC) sends each due user the top 10 jobs of their feed first seen since the last email. The feed uses their newest profile and preferences, best estimate first.
+  - **Limits.** Nothing is sent when nothing is new. At most 90 emails go out a UTC day, under Resend's 100.
+  - **Unsubscribe.** Every email carries `List-Unsubscribe` and `List-Unsubscribe-Post: List-Unsubscribe=One-Click` (RFC 8058). The link's GET only shows a button, because link scanners follow GETs. The POST turns the digest off.
+  - **Privacy.** The email holds job titles, companies and places, never resume text. It has no images and no tracking pixel. Job links carry `?from=digest`, and the job page counts `digest_click` without content. Account lists the choice under "What we keep".
+- **Shipped off.** The workflow runs only when the repo variable `JOBLENS_DIGEST_ENABLED` is 1. It needs the secrets `RESEND_API_KEY` and `JOBLENS_DIGEST_FROM` (a sender on a domain verified at Resend). The Vercel app shows the Account choice only with `JOBLENS_DIGEST_ENABLED=1` in its environment.
+  - **Owner actions to switch on:** create the Resend account; verify joblens.club (three DNS records at GoDaddy); add the two secrets and the variable; set the Vercel env var and redeploy. Then run the workflow with `dry_run` first.
+
+### Consequences
+
+- A reason to come back, at $0, with the person in control of it.
+- One more scheduled job reads the user database. It is capped, and off until the owner actions above are done.
 
 **Status:** FROZEN.

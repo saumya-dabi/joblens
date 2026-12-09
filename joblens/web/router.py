@@ -18,6 +18,7 @@ import sqlite3
 import threading
 from collections.abc import Callable
 from contextvars import ContextVar
+from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 from urllib.parse import quote
@@ -27,7 +28,7 @@ from fastapi.responses import FileResponse, HTMLResponse, PlainTextResponse, Red
 from fastapi.templating import Jinja2Templates
 from pydantic import ValidationError
 
-from joblens import analytics, jobsteps
+from joblens import analytics, digest, jobsteps
 from joblens.analytics import identity
 from joblens.catalog.local import ensure_job
 from joblens.match import api as match_api
@@ -619,7 +620,42 @@ def account_page(request: Request):
         supa_backup=_supa_backup(request),
         counts=profile_store.session_data_counts(conn, sid) if sid else {},
         inbox_live=_inbox_live(request, uid),
+        digest_on=digest.enabled(),
+        digest_choice=digest.get_choice(conn, uid) if digest.enabled() else None,
+        digest_saved=request.query_params.get("digest") == "saved",
     )
+
+
+@router.post("/account/digest")
+async def account_digest(request: Request):
+    """DR-047: the signed-in user's digest choice (off, daily, weekly). 404 while the digest is switched off."""
+    if not digest.enabled():
+        return error_page(request, _not_found())
+    sid = _sid(request)
+    uid = _session_user_id(request, sid)
+    if uid is None:
+        return _redirect("/signin?next=/account")
+    form = await request.form()
+    choice = str(form.get("digest") or "off")
+    digest.set_choice(_db(request), uid, choice)
+    log.info("digest choice", extra={"user_id": uid, "digest": choice if choice in digest.FREQS else "off"})
+    return _redirect("/account?digest=saved#digest")
+
+
+@router.get("/digest/unsubscribe", response_class=HTMLResponse)
+def digest_unsubscribe_page(request: Request, t: str = ""):
+    """The link in every digest: a confirm button (a GET never changes anything; link scanners follow GETs)."""
+    return render(request, "digest_unsubscribe.html", page="account", token=t[:100], done=None)
+
+
+@router.post("/digest/unsubscribe", response_class=HTMLResponse)
+async def digest_unsubscribe(request: Request, t: str = ""):
+    """One-click unsubscribe (RFC 8058: mail apps POST List-Unsubscribe=One-Click to the link) and the page's
+    button. The token comes from the query (mail apps) or the form."""
+    form = await request.form()
+    token = (t or str(form.get("t") or ""))[:100]
+    done = digest.unsubscribe(_db(request), token)
+    return render(request, "digest_unsubscribe.html", page="account", token="", done=done)
 
 
 def _inbox_live(request: Request, uid: int | None) -> bool:
@@ -1390,8 +1426,21 @@ def _feed_notes(request: Request, sid: str, profile_id: int) -> list[dict[str, A
             "first": first,
             "n": n,
             "since": web_notes.since_label(prev),
+            "href": f"{nxt}?age={_age_since(prev)}" if n else "",  # DR-047: straight to the new jobs
         }
     ]
+
+
+def _age_since(prev: str) -> str:
+    """The narrowest Posted filter that still covers everything since the last visit (24 hours, 3, 7, 14, 30 days)."""
+    from joblens.match.score import parse_ts
+
+    seen = parse_ts(prev)
+    days = 1.0 if seen is None else max(0.0, (datetime.now(UTC) - seen).total_seconds() / 86400)
+    for v, _ in view.AGE_CHOICES:
+        if v and float(v) >= days:
+            return v
+    return "30"
 
 
 def _deep_response(
@@ -1610,6 +1659,10 @@ def job_page(job_id: int, request: Request, p: int | None = None):
     from joblens.web.fit import _trial_info  # lazy: fit.py imports this module
 
     _track_job_viewed(request, job, "page")
+    if (
+        request.query_params.get("from") == "digest"
+    ):  # DR-047: a click from the email, counted without content
+        analytics.track("digest_click", request=request)
     return render(
         request,
         "job.html",

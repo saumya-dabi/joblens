@@ -12,7 +12,7 @@
 {%- for n in notes %}
 {%- if n.kind == "welcome" %}
   <div class="rnote rnote-welcome" role="status">
-    <p>Welcome back{% if n.first %}, {{ n.first }}{% endif %}. {% if n.n == 0 %}No new matches{% elif n.n == 1 %}1 new match{% else %}{{ n.n }} new matches{% endif %} since <span class="nowrap">{{ n.since }}</span>.</p>
+    <p>Welcome back{% if n.first %}, {{ n.first }}{% endif %}. {% if n.n == 0 %}No new matches{% elif n.n == 1 %}1 new match{% else %}{{ n.n }} new matches{% endif %} since <span class="nowrap">{{ n.since }}</span>.{% if n.href %} <a href="{{ n.href }}">Show jobs posted since then</a>{% endif %}</p>
     {{ dismiss(n.key, n.next, "welcome message") }}
   </div>
 {%- elif n.kind == "continue" %}

@@ -189,6 +189,7 @@ Intent
 | `tracker_stage_changed` | tracker stage set | `from_stage`, `to_stage` (saved/applied/interview/offer/rejected) |
 | `tracker_note_saved` | a note saved | `chars` bucket (never the text) |
 | `tracker_next_step_saved` | a next step saved (DR-046, 2026-12-09) | `has_date` (never the text or the date) |
+| `digest_click` | a job page opened from the email digest (DR-047, 2026-12-09) | none |
 | `bullets_copied` | beacon: "Copy passing bullets" on a fit report | `count` |
 
 Accounts and data
