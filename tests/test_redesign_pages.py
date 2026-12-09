@@ -249,7 +249,9 @@ def test_delete_is_one_panel_with_an_ink_action_naming_the_consequence(env, plai
     c = chrome.eval("""(() => { const b = document.querySelector('.delete-form .btn-primary');
       const cs = getComputedStyle(b); return {bg: cs.backgroundColor, fg: cs.color, h: b.getBoundingClientRect().height,
       w: document.documentElement.scrollWidth}; })()""")
-    assert c["bg"] == "rgb(20, 23, 28)" and c["fg"] == "rgb(255, 255, 255)", c  # ink, white text: not #BD400D
+    assert c["bg"] == "rgb(76, 63, 224)" and c["fg"] == "rgb(255, 255, 255)", (
+        c
+    )  # lens violet (DR-042), not the gap red
     assert c["h"] >= 44 and c["w"] <= 390, c
     nothing = _main(plain.get("/delete").text)
     assert (
@@ -311,28 +313,30 @@ def test_job_page_shows_the_free_check_meter(env):  # noqa: F811
 
 
 # DESIGN.md v2 front matter: the "Cited" palette, defined once in app.css's first :root block (Plan D, Task D1).
-V2_TOKENS = {
+V2_TOKENS = {  # DR-042 "Loupe" values (were the DESIGN.md v2 "Cited" values)
     "--paper": "#ffffff",
-    "--ground": "#f6f7f9",
-    "--ink": "#14171c",
-    "--ink-2": "#3f4652",
-    "--ink-3": "#5b6370",
-    "--rule": "#e3e6ea",
-    "--rule-strong": "#848d98",
-    "--lens": "#2348c9",
-    "--lens-deep": "#1a3699",
-    "--lens-tint": "#eaeffc",
-    "--strong": "#005766",
-    "--strong-tint": "#e0f0f2",
-    "--partial": "#4a5260",
-    "--partial-tint": "#eef0f3",
-    "--gap": "#bd400d",
-    "--gap-ink": "#8f300a",
-    "--gap-tint": "#fdeee7",
+    "--ground": "#f1f2fa",
+    "--ink": "#17163a",
+    "--ink-2": "#43456a",
+    "--ink-3": "#5b5e80",
+    "--rule": "#e3e4f0",
+    "--rule-strong": "#8587a8",
+    "--lens": "#4c3fe0",
+    "--lens-deep": "#3a2fb8",
+    "--lens-tint": "#ece9ff",
+    "--strong": "#0b6b61",
+    "--strong-tint": "#e2f3f1",
+    "--partial": "#5c6278",
+    "--partial-tint": "#eef0f5",
+    "--gap": "#b0391a",
+    "--gap-ink": "#8f2e14",
+    "--gap-tint": "#fdeee8",
     "--brand-ink": "#0f1419",
     "--brand-amber": "#ffb000",
-    "--on-ink": "#f4f6f8",
-    "--on-ink-2": "#b9c0ca",
+    "--on-ink": "#ffffff",
+    "--on-ink-2": "#d9d8ff",
+    "--field": "#1e1a5c",
+    "--sky": "#c9e3ff",
 }
 LEGACY_ALIASES = (
     "--room", "--chart", "--lamp", "--lit", "--rule-2", "--duo-red", "--duo-green", "--font-display", "--hl",

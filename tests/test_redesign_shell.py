@@ -258,7 +258,7 @@ def test_brand_favicon_is_the_j_loupe():
     macros = (STATIC.parent / "templates" / "_macros.html").read_text()
     assert "#f05a4f" not in macros and "#46b873" not in macros
     assert not (STATIC / "fonts" / "optician-sans.woff2").exists()  # the v1 face is deleted (D11, RD-D11-1)
-    assert (STATIC / "fonts" / "OFL-public-sans.txt").exists() and (
+    assert (STATIC / "fonts" / "OFL-atkinson-next.txt").exists() and (
         STATIC / "fonts" / "OFL-atkinson-mono.txt"
     ).exists()
 

@@ -31,7 +31,7 @@ def client(tmp_path):
 def test_cache_policy_rules():
     assert static_cache_control("app.css", b"v=1793323315") == STATIC_IMMUTABLE
     assert static_cache_control("app.js", b"x=1&v=2") == STATIC_IMMUTABLE
-    assert static_cache_control("fonts/public-sans.woff2", b"") == STATIC_IMMUTABLE
+    assert static_cache_control("fonts/atkinson-next.woff2", b"") == STATIC_IMMUTABLE
     assert static_cache_control("app.css", b"") == STATIC_DEFAULT
     assert static_cache_control("og.png", b"version=1") == STATIC_DEFAULT
     assert "immutable" in STATIC_IMMUTABLE and "max-age=31536000" in STATIC_IMMUTABLE
@@ -49,11 +49,11 @@ def test_versioned_assets_from_the_page_are_immutable_and_page_is_no_store(clien
         assert r.headers["cache-control"] == STATIC_IMMUTABLE, url
 
 
-V2_FONTS = {"/static/fonts/public-sans.woff2", "/static/fonts/atkinson-mono.woff2"}
+V2_FONTS = {"/static/fonts/atkinson-next.woff2", "/static/fonts/atkinson-mono.woff2"}  # DR-042
 
 
 def test_fonts_are_immutable_and_preloads_match_css(client):
-    """v2 type (Plan D D1, DR-023): exactly two self-hosted OFL faces, Public Sans (text) and Atkinson Hyperlegible
+    """Type (DR-042, was DR-023): exactly two self-hosted OFL faces, Atkinson Hyperlegible Next (text) and Atkinson Hyperlegible
     Mono (line ids only), both preloaded and declared once each; nothing preloads the v1 faces (deleted in Task D11).
     Together they stay within the 50 KB font budget."""
     page = client.get("/").text
@@ -72,7 +72,7 @@ def test_fonts_are_immutable_and_preloads_match_css(client):
         assert data[:4] == b"wOF2", href  # a real woff2, not an HTML error page or a TTF renamed
         total += len(data)
     assert total <= 50 * 1024, total
-    for lic in ("OFL-public-sans.txt", "OFL-atkinson-mono.txt"):
+    for lic in ("OFL-atkinson-next.txt", "OFL-atkinson-mono.txt"):
         text = (STATIC / "fonts" / lic).read_text()
         assert "SIL OPEN FONT LICENSE Version 1.1" in text and "Reserved Font Name" in text, lic
     for href in preloads:

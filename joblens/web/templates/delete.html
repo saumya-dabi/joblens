@@ -16,7 +16,7 @@
       <div><dt>Profiles, with resume text and preferences</dt><dd>{{ deleted.get("profiles", 0) }}</dd></div>
       <div><dt>Saved and tracked jobs</dt><dd>{{ deleted.get("saved_jobs", 0) }}</dd></div>
       <div><dt>Cached AI reads of your resume</dt><dd>{{ deleted.get("llm_cache", 0) }}</dd></div>
-      <div><dt>Cached deep-check results</dt><dd>{{ deleted.get("rerank_cache", 0) }}</dd></div>
+      <div><dt>Cached fit-check results</dt><dd>{{ deleted.get("rerank_cache", 0) }}</dd></div>
       <div><dt>Jobs you brought in (alerts, extension, pasted links)</dt><dd>{{ deleted.get("user_jobs", 0) }}</dd></div>
       <div><dt>Private job copies only you could see</dt><dd>{{ deleted.get("private_jobs", 0) }}</dd></div>
       <div><dt>Paired browsers (extension access)</dt><dd>{{ deleted.get("paired_browsers", 0) }}</dd></div>
@@ -50,7 +50,7 @@
       {%- if counts.alert_inboxes %}
       <li>{{ icon("mail") }} <span>Your alert forwarding address: mail sent to it is deleted unread from then on</span></li>
       {%- endif %}
-      <li>{{ icon("lens") }} <span>Fit reports, with any job descriptions you pasted, and cached AI reads and deep-check results made from your resume</span></li>
+      <li>{{ icon("lens") }} <span>Fit reports, with any job descriptions you pasted, and cached AI reads and fit-check results made from your resume</span></li>
       {% if counts.signed_in %}
       <li>{{ icon("key") }} <span>Your account, its sign-in links and any Gmail access (we revoke it with Google)</span></li>
       {% else %}

@@ -378,7 +378,9 @@ def test_filter_pills_draw_one_pill_each_and_active_is_ink(client, chrome, tmp_p
     assert m["n"] == 5
     assert m["borders"] == [1] * m["n"], m["borders"]
     assert len({round(h) for h in m["heights"]}) == 1, m["heights"]
-    assert len(m["active"]) == 2 and all(c == "rgb(20, 23, 28)" for c in m["active"]), m["active"]  # --ink
+    assert len(m["active"]) == 2 and all(c == "rgb(30, 26, 92)" for c in m["active"]), m[
+        "active"
+    ]  # --field (DR-042)
 
 
 def test_phone_feed_head_stacks_and_filters_pill_groups_icon_label_and_count(client, chrome, tmp_path):  # noqa: F811

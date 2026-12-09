@@ -30,7 +30,7 @@
 <link rel="manifest" href="/manifest.webmanifest?v=2">
 {# Above-the-fold fonts start downloading with the HTML instead of after app.css parses (no late swap = no layout
    shift). The URLs must match app.css's @font-face src exactly, or the font is fetched twice. #}
-<link rel="preload" href="/static/fonts/public-sans.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/static/fonts/atkinson-next.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="/static/fonts/atkinson-mono.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="{{ static('app.css') }}">
 <script src="{{ static('htmx.min.js') }}" defer></script>
@@ -129,6 +129,14 @@
 </footer>
 {#- v3: the sign-in popup, once per guest page (not on /signin, which is its body as a page); opened by a click only. #}
 {% if guest and not htmx and not signin_page|default(false) %}{% include "partials/signin_dialog.html" %}{% endif %}
+{#- DR-042/DR-043: on phones (<= 600 px) the four places sit in a bottom tab bar; the top bar keeps the lockup, Sign in
+    or the account menu, and the menu sheet with the rest. Hidden by CSS above 600 px and in print. -#}
+{%- set tab_first = ("/p/" ~ nav_profile_id ~ "/feed", "feed") if nav_profile_id else ("/start", "start") %}
+<nav class="tabbar" aria-label="Main, phone">
+  {%- for href, label, key, ic in [(tab_first[0], "Jobs", tab_first[1], "lens"), ("/check", "Check a job", "check", "file"), ("/applications", "Applications", "applications", "bookmark"), ("/prep", "Prep", "prep", "users")] %}
+  <a href="{{ href }}"{% if page == key %} aria-current="page"{% endif %}>{{ icon(ic) }}<span>{{ label }}</span></a>
+  {%- endfor %}
+</nav>
 <div id="announcer" class="visually-hidden" role="status" aria-live="polite"></div>
 </body>
 </html>

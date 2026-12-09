@@ -72,7 +72,8 @@
    everything visual is aria-hidden. #}
 {% macro score(n, state, cap=None) -%}
 {%- set v = [[(n or 0)|float, 0]|max, 100]|min|round|int -%}
-<div class="onescore"><span class="onescore-num" aria-hidden="true">{{ v }}</span><span class="onescore-state is-{{ state }}" aria-hidden="true">{{ state }}</span>
+{#- DR-042 (Loupe): a checked score sits in the lens ring (data-ring, filled to the score; data-capped turns it brick) -#}
+<div class="onescore"{% if state == "checked" %} data-ring{% if cap is not none %} data-capped{% endif %} style="--pct: {{ v }}"{% endif %}><span class="onescore-num" aria-hidden="true">{{ v }}</span><span class="onescore-state is-{{ state }}" aria-hidden="true">{{ state }}</span>
 {%- if cap is not none %}<span class="onescore-capped" aria-hidden="true">capped</span>{% endif -%}
 <span class="sbar{% if state == 'estimate' %} sbar-estimate{% endif %}" aria-hidden="true">
 {%- if cap is not none %}<span class="sbar-capzone" style="left: {{ cap|int }}%"></span>{% endif -%}

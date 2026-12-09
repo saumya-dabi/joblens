@@ -1,33 +1,35 @@
-/* JobLens web UI. One stylesheet, no build step. World: "Cited" (DESIGN.md v2): a calm, white, exact, type-led page
-   where every point of a score cites the resume line that earned it. Lens blue is the only accent; verdicts are
-   shape + word + colour. Fonts are self-hosted (OFL 1.1, DR-023): Public Sans for all text, display and figures
-   (tabular), Atkinson Hyperlegible Mono for line ids only. */
+/* JobLens web UI. One stylesheet, no build step. Direction "Loupe" (DR-042, 2026-12-09; replaces "Cited", DR-023 and
+   DR-024): warm, steady and very legible, for a tense job hunt on a phone. A deep indigo field frames the app, cards
+   are white and rounded, lens violet marks actions, and a checked score sits in a lens ring. Verdicts stay shape +
+   word + colour. Fonts are self-hosted (OFL 1.1): Atkinson Hyperlegible Next for all text, Atkinson Hyperlegible Mono
+   for line ids only. The Loupe layer at the end of this file sets the look; the rules above it set the layout. */
 
-@font-face { font-family: "Public Sans"; src: url("fonts/public-sans.woff2") format("woff2");
-  font-weight: 100 900; font-style: normal; font-display: swap; }
+@font-face { font-family: "Atkinson Hyperlegible Next"; src: url("fonts/atkinson-next.woff2") format("woff2");
+  font-weight: 200 800; font-style: normal; font-display: swap; }
 @font-face { font-family: "Atkinson Hyperlegible Mono"; src: url("fonts/atkinson-mono.woff2") format("woff2");
   font-weight: 200 800; font-style: normal; font-display: swap; }
 
 :root {
   color-scheme: light;
-  /* DESIGN.md v2 colours: paper and ground, three inks, two rules */
-  --paper: #ffffff; --ground: #f6f7f9;
-  --ink: #14171c; --ink-2: #3f4652; --ink-3: #5b6370;
-  --rule: #e3e6ea; --rule-strong: #848d98;
-  /* lens blue: the one accent (links, focus, the citation token) */
-  --lens: #2348c9; --lens-deep: #1a3699; --lens-tint: #eaeffc; --lens-tint-hover: #dde5fb;
+  /* DR-042 "Loupe": the indigo field and sky frame the app; then paper and ground, three inks, two rules */
+  --field: #1e1a5c; --field-2: #2b2680; --on-field: #ffffff; --on-field-2: #d9d8ff; --on-field-3: #b9b6f5; --sky: #c9e3ff;
+  --paper: #ffffff; --ground: #f1f2fa;
+  --ink: #17163a; --ink-2: #43456a; --ink-3: #5b5e80;
+  --rule: #e3e4f0; --rule-strong: #8587a8;
+  /* lens violet: the one accent (actions, links, focus, the citation token) */
+  --lens: #4c3fe0; --lens-deep: #3a2fb8; --lens-tint: #ece9ff; --lens-tint-hover: #dedaff;
   /* verdicts: shape + word + colour, never decorative; gap is for verdicts only (never a button) */
-  --strong: #005766; --strong-tint: #e0f0f2;
-  --partial: #4a5260; --partial-tint: #eef0f3;
-  --gap: #bd400d; --gap-ink: #8f300a; --gap-tint: #fdeee7;
+  --strong: #0b6b61; --strong-tint: #e2f3f1;
+  --partial: #5c6278; --partial-tint: #eef0f5;
+  --gap: #b0391a; --gap-ink: #8f2e14; --gap-tint: #fdeee8;
   /* brand: the J-loupe tile and the ink band */
-  --brand-ink: #0f1419; --brand-amber: #ffb000; --on-ink: #f4f6f8; --on-ink-2: #b9c0ca;
+  --brand-ink: #0f1419; --brand-amber: #ffb000; --on-ink: #ffffff; --on-ink-2: #d9d8ff;
 
-  --font-text: "Public Sans", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-text: "Atkinson Hyperlegible Next", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
   --font-data: "Atkinson Hyperlegible Mono", ui-monospace, "SFMono-Regular", Menlo, monospace;
 
   --s1: 4px; --s2: 8px; --s3: 12px; --s4: 16px; --s5: 24px; --s6: 32px; --s7: 48px; --s8: 64px; --s9: 96px;
-  --r-token: 4px; --r-sm: 6px; --r-control: 8px; --r-md: 10px; --r-lg: 14px; --r-pill: 999px;
+  --r-token: 4px; --r-sm: 6px; --r-control: 12px; --r-md: 16px; --r-lg: 20px; --r-pill: 999px;
   --gutter: clamp(16px, 4vw, 40px);
   /* the sticky top bar's row height (56 px on phones): sticky panels and anchor targets sit below it */
   --bar-h: 64px;
@@ -78,7 +80,7 @@ q { quotes: "\201C" "\201D"; }
 .hint { color: var(--ink-3); font-size: 0.9375rem; }
 .js .js-hide { display: none !important; }
 
-/* ---------- type: Public Sans throughout; display sizes per DESIGN.md (700, tightened), never all caps ---------- */
+/* ---------- type: Atkinson Hyperlegible Next throughout; display sizes per DESIGN.md (700, tightened), never all caps ---------- */
 .display { font-family: var(--font-text); font-weight: 700; letter-spacing: -0.03em; line-height: 1.02; }
 .h1 { font-family: var(--font-text); font-weight: 700; font-size: clamp(1.625rem, 1.3rem + 1vw, 2rem); line-height: 1.15; letter-spacing: -0.02em; }
 .h2 { font-family: var(--font-text); font-weight: 700; font-size: 1.375rem; line-height: 1.2; letter-spacing: -0.015em; }
@@ -87,20 +89,15 @@ q { quotes: "\201C" "\201D"; }
 .fineprint { font-size: 0.9375rem; color: var(--ink-3); }
 
 /* ---------- buttons (DESIGN.md v2): one primary per view; labels name the action ---------- */
-.btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px; padding: 0 18px;
-  border-radius: var(--r-control); border: 1px solid var(--rule-strong); background: var(--paper); color: var(--ink);
-  font: 600 0.9375rem/1.15 var(--font-text); text-decoration: none; cursor: pointer; white-space: nowrap;
-  transition-property: background-color, border-color, transform; transition-duration: 150ms;
-  transition-timing-function: var(--ease); }
+.btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 48px; padding: 0 20px; border-radius: var(--r-pill); border: 1px solid var(--rule-strong); background: var(--paper); color: var(--ink); font: 600 0.9375rem/1.15 var(--font-text); text-decoration: none; cursor: pointer; white-space: nowrap; transition-property: background-color, border-color, transform; transition-duration: 150ms; transition-timing-function: var(--ease); font-weight: 700; }
 .btn:hover { border-color: var(--ink); color: var(--ink); }
 .btn:active { transform: translateY(1px); }
 .btn svg { width: 18px; height: 18px; }
 .btn-primary { background: var(--ink); color: var(--paper); border-color: var(--ink); }
 .btn-primary:hover { background: #2a2f37; border-color: #2a2f37; color: var(--paper); }
-.btn-secondary { background: var(--paper); color: var(--ink); border-color: var(--rule-strong); }
+.btn-secondary { background: var(--paper); color: var(--lens); border-color: var(--rule-strong); border: 2px solid var(--lens); }
 .btn-secondary:hover { border-color: var(--ink); }
-.btn-quiet { background: transparent; color: var(--ink); border-color: var(--rule); min-height: 36px; padding: 0 12px;
-  font-size: 0.875rem; }
+.btn-quiet { background: transparent; color: var(--ink); border-color: var(--rule); min-height: 36px; padding: 0 12px; font-size: 0.875rem; border: 1.5px solid #cfd1e6; }
 .btn-quiet:hover { border-color: var(--rule-strong); }
 .btn-lg { min-height: 52px; padding: 0 24px; font-size: 1rem; }
 .btn-sm { min-height: 36px; padding: 0 12px; font-size: 0.875rem; }
@@ -117,8 +114,7 @@ q { quotes: "\201C" "\201D"; }
   border-color: var(--rule); cursor: not-allowed; transform: none; }
 
 /* icon button: 40 x 40, rule border, 18 px icon; aria-label names the action and the object */
-.icon-btn { display: inline-grid; place-items: center; width: 40px; height: 40px; flex: none; padding: 0; border-radius: var(--r-md);
-  border: 1px solid var(--rule); background: var(--paper); color: var(--ink-2); cursor: pointer; text-decoration: none; }
+.icon-btn { display: inline-grid; place-items: center; width: 40px; height: 40px; flex: none; padding: 0; border-radius: var(--r-pill); border: 1px solid var(--rule); background: var(--paper); color: var(--ink-2); cursor: pointer; text-decoration: none; }
 .icon-btn:hover { border-color: var(--rule-strong); }
 .icon-btn:where(:hover) { color: var(--ink); }  /* (0,1,0): a component colour still wins */
 .icon-btn svg { width: 18px; height: 18px; }
@@ -126,7 +122,7 @@ q { quotes: "\201C" "\201D"; }
 .icon-btn[aria-pressed="true"] svg { fill: currentColor; }
 
 /* ---------- top bar: paper, 64 px (56 on phones), sticky; lockup, nav, meter, Sign in / account, Menu ---------- */
-.topbar { background: var(--paper); color: var(--ink); border-bottom: 1px solid var(--rule); position: sticky; top: 0; z-index: 30; }
+.topbar { background: var(--field); color: var(--on-field); border-bottom: 0; position: sticky; top: 0; z-index: 30; }
 .topbar-inner { display: flex; align-items: center; gap: var(--s5); min-height: var(--bar-h); }
 .lockup { display: inline-flex; align-items: center; gap: 10px; min-height: 44px; flex: none; color: var(--ink);
   text-decoration: none; font-weight: 700; font-size: 1.1875rem; letter-spacing: -0.015em; line-height: 1; }
@@ -154,8 +150,7 @@ q { quotes: "\201C" "\201D"; }
 .menu-m summary, .acct summary { list-style: none; }
 .menu-m summary::-webkit-details-marker, .acct summary::-webkit-details-marker { display: none; }
 .menu-m[open] > summary, .acct[open] > summary { border-color: var(--ink); }
-.menu-sheet { position: absolute; right: 0; top: calc(100% + 8px); z-index: 40; display: grid; min-width: 210px; padding: 6px;
-  background: var(--paper); border: 1px solid var(--rule); border-radius: var(--r-md); box-shadow: var(--shadow-pop); }
+.menu-sheet { position: absolute; right: 0; top: calc(100% + 8px); z-index: 40; display: grid; min-width: 210px; padding: 6px; background: var(--paper); border: 1px solid var(--rule); border-radius: var(--r-md); box-shadow: var(--shadow-pop); color: var(--ink); }
 .menu-sheet a, .menu-sheet .menu-item { display: flex; align-items: center; width: 100%; min-height: 44px; padding: 0 12px;
   border: 0; border-radius: var(--r-sm); background: transparent; color: var(--ink); text-decoration: none;
   font: 600 0.9375rem/1.2 var(--font-text); text-align: left; cursor: pointer; }
@@ -195,8 +190,7 @@ q { quotes: "\201C" "\201D"; }
 
 /* ---------- citation token [L4] and its popover (hover and focus; Esc and viewport clamping in app.js) ---------- */
 .tok-wrap { position: relative; display: inline-block; }
-.tok { position: relative; display: inline-block; font: 600 0.8125rem/1.35 var(--font-data); color: var(--lens); background: var(--lens-tint);
-  border-radius: var(--r-token); padding: 1px 5px; text-decoration: none; white-space: nowrap; }
+.tok { position: relative; display: inline-block; font: 600 0.8125rem/1.2 var(--font-data); color: var(--lens); background: var(--lens-tint); border-radius: 6px; padding: 1px 5px; text-decoration: none; white-space: nowrap; }
 /* RA-19: a hit area of at least 24 px around the token without changing its visual size (44 px on phone cards) */
 .tok::after { content: ""; position: absolute; inset: -4px -2px; }
 .tok:hover, .tok:focus-visible { color: var(--lens-deep); background: var(--lens-tint-hover); }
@@ -371,9 +365,7 @@ q { quotes: "\201C" "\201D"; }
 .count:empty { display: none; }
 /* Filter chip (DESIGN.md "Filter chip", RA-7): one pill, selected = ink (the feed's "Remote only" toggle). Its own
    class, so the profile's tag-input .chips/.chip never adds a second pill. */
-.fchip { position: relative; display: inline-flex; align-items: center; height: 32px; padding: 0 12px; border: 1px solid var(--rule);
-  border-radius: var(--r-pill); background: var(--paper); color: var(--ink-2); font-size: 0.875rem; font-weight: 500; cursor: pointer;
-  transition: background-color 150ms var(--ease), border-color 150ms var(--ease); }
+.fchip { position: relative; display: inline-flex; align-items: center; height: 40px; padding: 0 16px; border: 1.5px solid #cfd1e6; border-radius: var(--r-pill); background: var(--paper); color: var(--ink); font-size: 0.875rem; font-weight: 700; cursor: pointer; transition: background-color 150ms var(--ease), border-color 150ms var(--ease); }
 .fchip input { position: absolute; inset: 0; opacity: 0; margin: 0; cursor: pointer; }
 .fchip:where(:hover) { border-color: var(--rule-strong); }
 .fchip:has(input:checked) { background: var(--ink); border-color: var(--ink); color: var(--paper); }
@@ -387,9 +379,7 @@ q { quotes: "\201C" "\201D"; }
 .results-head .explain { font-size: 0.9375rem; color: var(--ink-2); max-width: 78ch; margin: 0; line-height: 1.5; }
 .results-head .explain b { color: var(--ink); }
 
-.deepbar { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 10px 24px; align-items: center;
-  background: var(--paper); border: 1px solid var(--rule); border-radius: var(--r-md); padding: 14px 18px;
-  margin-bottom: 16px; }
+.deepbar { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 10px 24px; align-items: center; background: var(--sky); border: 0; border-radius: var(--r-md); padding: 14px 18px; margin-bottom: 16px; }
 .deepbar h2, .deepbar .deep-h { font-size: 0.9375rem; font-weight: 700; display: inline; margin: 0 6px 0 0; color: var(--ink); }
 .deepbar h2 .sep, .deepbar .deep-h .sep { color: var(--ink-3); margin: 0 4px; font-weight: 400; }
 .deepbar p { margin: 0; font-size: 0.9375rem; color: var(--ink-2); max-width: 70ch; }
@@ -408,8 +398,8 @@ q { quotes: "\201C" "\201D"; }
 .deepbar.deep-limit { align-items: start; }
 .deepbar .hint { margin-top: 6px; font-size: 0.8125rem; color: var(--ink-3); }
 
-.jobs { list-style: none; margin: 0; padding: 0; background: var(--paper); border: 1px solid var(--rule); border-radius: var(--r-md); }
-.job { display: grid; grid-template-columns: 84px minmax(0, 1fr) 40px; gap: 6px 22px; padding: 20px 22px; border-top: 1px solid var(--rule); background: var(--paper); }
+.jobs { list-style: none; margin: 0; padding: 0; background: transparent; border: 0; border-radius: 0; display: grid; gap: 12px; }
+.job { display: grid; grid-template-columns: 84px minmax(0, 1fr) 40px; gap: 6px 22px; padding: 20px 22px; background: var(--paper); border: 0; border-radius: 18px; box-shadow: 0 12px 30px -24px rgb(23 22 58 / 0.45); }
 .job:first-child { border-top: 0; }
 .job .fit-slot { display: contents; }
 .job .onescore, .job .score { grid-row: 1 / span 2; }
@@ -1669,3 +1659,88 @@ html:has(.fbar.is-sheet) { overflow: hidden; }
 .inbox-status { color: var(--ink); font-weight: 600; }
 /* the signed-out card ends at its hint line (the stored-grant tool box below it stays hidden) */
 #signin .connect-tool.inbox-signin > p:last-child { margin-bottom: 0; }
+
+
+/* ===== Loupe (DR-042): the look. Tokens first, then the parts that change shape. ===== */
+h1, h2, h3, .h1, .h2, .display, .page-head h1 { font-weight: 800; letter-spacing: -0.02em; }
+:focus-visible { outline: 3px solid var(--lens); outline-offset: 3px; border-radius: 8px; }
+
+/* buttons: pills. Primary is lens violet; secondary a violet outline on white; quiet a rule outline */
+.btn-sm, .btn-quiet { min-height: 40px; padding: 0 14px; }
+.btn-primary, .btn-saved { background: var(--lens); border-color: var(--lens); color: #fff; }
+.btn-primary:hover, .btn-saved:hover, .upload-btn:hover .btn { background: var(--lens-deep); border-color: var(--lens-deep); color: #fff; }
+.btn-secondary:hover { border-color: var(--lens-deep); color: var(--lens-deep); background: var(--lens-tint); }
+.fchip:has(input:checked), .fp[data-on] > summary { background: var(--field); border-color: var(--field); color: var(--on-field); }
+
+/* top bar: the indigo field; nav items are pills, the current one white */
+.lockup, .lockup:hover { color: var(--on-field); font-weight: 800; }
+.topnav a { color: var(--on-field-2); font-weight: 700; border-radius: var(--r-pill); height: 40px; padding: 0 16px; }
+.topnav a:hover { color: var(--on-field); background: var(--field-2); }
+.topnav a[aria-current="page"] { color: var(--field); background: var(--on-field); box-shadow: none; border-radius: var(--r-pill); }
+.topbar :focus-visible { outline-color: var(--sky); }
+.topbar .meter { color: var(--on-field-2); }
+.topbar .meter .dots i { background: var(--sky); }
+.topbar .meter .dots i.used { box-shadow: inset 0 0 0 1.5px var(--on-field-3); }
+.topbar .icon-btn { background: transparent; border-color: #8f8ae6; color: var(--on-field); }
+.topbar .icon-btn:hover { border-color: var(--on-field); color: var(--on-field); }
+.topbar .acct-btn { background: var(--sky); border-color: var(--sky); color: var(--field); font-weight: 800; }
+.topbar .btn-signin, .topbar .btn-secondary { background: var(--on-field); border-color: var(--on-field); color: var(--field); }
+.topbar .btn-signin:hover, .topbar .btn-secondary:hover { background: var(--sky); border-color: var(--sky); color: var(--field); }
+.menu-sheet a[aria-current="page"] { box-shadow: inset 3px 0 0 var(--lens); }
+
+/* surfaces: white rounded cards on the cool ground, no hairline boxes */
+.job[aria-current="true"] { box-shadow: inset 0 0 0 2px var(--lens), 0 12px 30px -24px rgb(23 22 58 / 0.45); }  /* no border: phone cards keep their height budget */
+.deepbar p, .deepbar .tally { color: var(--ink); }
+.job-pane .pane-state, .job-pane > * { border-radius: 22px; }
+.panel, .card, .state { border-radius: var(--r-lg); }
+.badge, .tag { border-radius: var(--r-pill); }
+
+/* the lens ring (the signature): a checked score sits in a ring that fills with the score; capped fills brick.
+   Estimates keep the word and a hatched bar, so only a checked score is ever "under the loupe". */
+.onescore[data-ring] { justify-items: center; }
+.onescore[data-ring] .onescore-num { width: var(--ring-size, 60px); height: var(--ring-size, 60px); border-radius: 50%;
+  display: grid; place-items: center; font-size: var(--ring-font, 1.375rem); font-weight: 800;
+  background: radial-gradient(closest-side, var(--paper) calc(100% - var(--ring-w, 7px)), transparent calc(100% - var(--ring-w, 7px) + 1px)),
+    conic-gradient(var(--ring, var(--strong)) calc(var(--pct, 0) * 1%), #d9dbe8 0); }
+/* phone cards keep their height budget: a smaller ring (the job page and landing keep the full size) */
+@media (max-width: 1060px) { .job .onescore[data-ring] { --ring-size: 36px; --ring-w: 4px; --ring-font: 0.9375rem; } }
+.onescore[data-ring][data-capped] { --ring: var(--gap); }
+.onescore[data-ring] .sbar { display: none; }
+.onescore[data-ring] .onescore-state, .onescore[data-ring] .onescore-capped { text-align: center; }
+.cardhead .onescore[data-ring] { justify-items: end; }
+
+/* landing hero: the field, with white type and the product window as a white card */
+.page-home .hero { background: var(--field); color: var(--on-field); }
+.page-home .hero h1 { color: var(--on-field); }
+.page-home .hero-copy .lede, .page-home .hero-copy .ai-help, .page-home .hero-copy .switch-label { color: var(--on-field-2); }
+.page-home .hero-copy .fineprint, .page-home .hero-copy .upload-status { color: var(--on-field-3); }
+.page-home .hero-copy a:not(.btn) { color: var(--sky); }
+.page-home .hero .hero-window { color: var(--ink); }  /* the product window is a white card inside the field */
+.page-home .hero .btn-primary { background: var(--on-field); border-color: var(--on-field); color: var(--field); }
+.page-home .hero .upload-btn:hover .btn { background: var(--sky); border-color: var(--sky); color: var(--field); }
+.page-home .hero .btn-secondary { background: transparent; border-color: #8f8ae6; color: var(--on-field); }
+.page-home .hero .btn-secondary:hover { border-color: var(--on-field); background: var(--field-2); }
+.page-home .hero :focus-visible, .page-home .hero .upload-btn:focus-within .btn { outline-color: var(--sky); }
+.page-home .footer { background: var(--field); border-top-color: var(--field-2); }
+
+/* phones: a bottom tab bar with the four places (DR-043); the top bar keeps the lockup, Sign in and the menu */
+.tabbar { display: none; }
+@media (max-width: 600px) {
+  .tabbar { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); position: fixed; left: 0; right: 0; bottom: 0;
+    z-index: 30; background: var(--paper); border-top: 1px solid var(--rule); padding-bottom: env(safe-area-inset-bottom); }
+  .tabbar a { display: grid; justify-items: center; gap: 2px; min-height: 56px; padding: 8px 0 6px; font-size: 0.78rem;
+    font-weight: 700; color: var(--ink-3); text-decoration: none; }
+  .tabbar a[aria-current="page"] { color: var(--lens); }
+  .tabbar svg { width: 22px; height: 22px; }
+  body { padding-bottom: calc(64px + env(safe-area-inset-bottom)); }
+}
+@media print { .tabbar { display: none; } }
+/* switches: on is lens violet; in the field, on is sky with a field thumb, off a light outline */
+.switch input:checked + .switch-track { background: var(--lens); }
+.switch input:focus-visible + .switch-track { outline-color: var(--lens); }
+.page-home .hero-copy .switch-track { background: transparent; box-shadow: inset 0 0 0 2px var(--on-field-3); }
+.page-home .hero-copy .switch input:checked + .switch-track { background: var(--sky); box-shadow: none; }
+.page-home .hero-copy .switch input:checked + .switch-track .switch-thumb { background: var(--field); }
+.page-home .hero-copy .switch input:focus-visible + .switch-track { outline-color: var(--sky); box-shadow: none; }
+.jobhead .btn-saved, .jobhead .btn-saved:hover { color: var(--lens); border: 2px solid var(--lens); background: var(--paper); }
+.jobhead .btn-saved::before { background: var(--lens); }

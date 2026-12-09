@@ -188,7 +188,7 @@ def test_v1_fonts_classes_and_duplicate_blocks_are_gone():
     for name in V1_FONTS:
         assert not (STATIC / "fonts" / name).exists(), name
     assert sorted(p.name for p in (STATIC / "fonts").iterdir()) == [
-        "OFL-atkinson-mono.txt", "OFL-public-sans.txt", "atkinson-mono.woff2", "public-sans.woff2",
+        "OFL-atkinson-mono.txt", "OFL-atkinson-next.txt", "atkinson-mono.woff2", "atkinson-next.woff2",
     ]  # fmt: skip
     css = (STATIC / "app.css").read_text()
     fit = (STATIC / "fit.css").read_text()

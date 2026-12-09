@@ -222,6 +222,17 @@ components:
     padding: "32px 0 40px"
 ---
 
+> **2026-12-09, DR-042: the look is now "Loupe"** (`docs/design/prototype-3/c-loupe.html`). It replaces the "Cited"
+> colours and type below (DR-023, DR-024): a deep indigo field (`#1e1a5c`) for the top bar, landing hero and footer;
+> white rounded cards on a cool ground (`#f1f2fa`); lens violet (`#4c3fe0`) for actions, links and focus; sky
+> (`#c9e3ff`) for the fit-check bar and the account mark; verdicts teal `#0b6b61` / slate `#5c6278` / brick `#b0391a`,
+> still shape + word + colour. Type: Atkinson Hyperlegible Next (text, 800 for titles) and Atkinson Hyperlegible Mono
+> (line ids only). Buttons and nav items are pills. A checked score sits in a **lens ring** filled to the score
+> (brick when capped); an estimate keeps its word and hatched bar. Phones get a bottom tab bar with the four places
+> (DR-043). Layout, components and copy rules below still hold; where a colour or font below disagrees, the tokens
+> at the end of `joblens/web/static/app.css` win.
+
+
 # Design System: JobLens
 
 Version 2, direction A "Cited" (replaces the eye-test world of v1). Companion files:
