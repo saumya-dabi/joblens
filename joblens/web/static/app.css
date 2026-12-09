@@ -1757,7 +1757,7 @@ h1, h2, h3, .h1, .h2, .display, .page-head h1 { font-weight: 800; letter-spacing
 #replace-help { flex-basis: 100%; margin: 0; text-align: right; }
 /* ===== Applications loop (DR-046) ===== */
 .step-line { display: flex; gap: var(--s1); align-items: baseline; margin: var(--s1) 0 0; font-size: 0.875rem; color: var(--ink); }
-.step-line svg { flex: none; align-self: center; }
+.step-line svg { flex: none; align-self: flex-start; margin-top: 0.2em; } /* beside the first line when the step wraps */
 .step-when { color: var(--ink-2); }
 .step-edit { margin-top: var(--s2); font-size: 0.875rem; }
 .step-edit > summary { cursor: pointer; color: var(--lens-deep); font-weight: 600; }
