@@ -1,0 +1,4 @@
+{#- DR-046: the next step, when there is one, as one line: what, then when. -#}
+{%- if r.next_step or r.next_step_on %}
+<p class="step-line">{{ icon("clock", cls="icon-xs") }} <span><b>Next:</b> {{ r.next_step or "Next step" }}{% if r.next_step_on %}<span class="step-when">, {{ step_date_label(r.next_step_on) }}</span>{% endif %}</span></p>
+{%- endif %}

@@ -55,6 +55,8 @@ templates.env.globals.update(
     view=view,
     source_label=view.source_label,
     age_label=view.age_label,
+    step_date_label=view.step_date_label,
+    stage_since_label=view.stage_since_label,
     is_fresh=view.is_fresh,
     score_parts=view.score_parts,
     salary_label=view.salary_label,
@@ -1600,11 +1602,11 @@ def job_page(job_id: int, request: Request, p: int | None = None):
     if job is None:
         return error_page(request, _not_found("job"))
     note = None
+    saved_item: dict[str, Any] = {}
     t = _tracker()
     if job.get("saved") and t is not None and owner is not None:
-        note = next(
-            (r.get("note") for r in t.list_saved(_db(request), owner) if r.get("job_id") == job_id), None
-        )
+        saved_item = next((r for r in t.list_saved(_db(request), owner) if r.get("job_id") == job_id), {})
+        note = saved_item.get("note")
     from joblens.web.fit import _trial_info  # lazy: fit.py imports this module
 
     _track_job_viewed(request, job, "page")
@@ -1617,6 +1619,7 @@ def job_page(job_id: int, request: Request, p: int | None = None):
         profile_id=profile_id,
         saved_status=job.get("saved"),
         saved_note=note,
+        saved_item=saved_item,
         use_llm=_use_llm(request, profile_id) if profile_id else False,
         trial=_trial_info(request, sid),  # the top bar's free-check meter and the side panel
         can_save=owner is not None,  # activation R4: no session -> Save is a sign-in trigger, not a POST form
@@ -1878,7 +1881,12 @@ async def _tracker_update(job_id: int, request: Request):
             kwargs["status"] = status
         if note is not None:
             kwargs["note"] = str(note)[:2000]
+        for field, cap in (("next_step_on", 10), ("next_step", t.NEXT_STEP_MAX)):  # DR-046
+            value = form.get(field)
+            if value is not None:
+                kwargs[field] = str(value)[:cap]
         kwargs_saved = kwargs
+        failed = None
         if kwargs:
             # analytics only: tracker_stage_changed's from_stage (I5: no read while analytics is off)
             before = analytics.lazy(lambda: t.saved_status_map(conn, owner, [job_id]).get(job_id))
@@ -1886,10 +1894,25 @@ async def _tracker_update(job_id: int, request: Request):
                 t.update_saved(conn, owner, job_id, **kwargs)
             except Exception as exc:
                 log.info("tracker update failed", extra={"job_id": job_id, "error": type(exc).__name__})
+                failed = (
+                    "That date or next step wasn't saved. Pick the date again."
+                    if isinstance(exc, ValueError)
+                    else None
+                )
             else:
                 track_saved_change(request, before, kwargs.get("status"), kwargs.get("note"))
-        if "status" in kwargs and "note" in kwargs:
+                if kwargs.get("next_step") or kwargs.get("next_step_on"):  # DR-046: whether, never what
+                    analytics.track(
+                        "tracker_next_step_saved",
+                        request=request,
+                        props={"has_date": bool(kwargs.get("next_step_on"))},
+                    )
+        if failed:
+            announce = failed
+        elif "status" in kwargs and "note" in kwargs:
             announce = "Changes saved."
+        elif "next_step_on" in kwargs or "next_step" in kwargs:
+            announce = "Note and next step saved."
         elif "status" in kwargs:
             announce = f"Moved to {view.STATUS_LABELS.get(kwargs['status'], kwargs['status'])}."
         elif "note" in kwargs:
@@ -1903,10 +1926,20 @@ async def _tracker_update(job_id: int, request: Request):
         )
         return render(
             request, "partials/saved_row.html", r=rows[0] if rows else None, job_id=job_id, statuses=list(t.STATUSES),
-            announce=announce, profile_id=profile_id, focus="note" if "note" in kwargs_saved else "stage",
+            announce=announce, profile_id=profile_id,
+            focus="note" if ("note" in kwargs_saved or "next_step" in kwargs_saved) else "stage",
         )  # fmt: skip
     return render(
-        request, "partials/board.html", **_board_ctx(request, t, owner, focus_job=job_id, announce=announce)
+        request,
+        "partials/board.html",
+        **_board_ctx(
+            request,
+            t,
+            owner,
+            focus_job=job_id,
+            announce=announce,
+            focus_note=any(k in kwargs_saved for k in ("note", "next_step", "next_step_on")),
+        ),
     )
 
 

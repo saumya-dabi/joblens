@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import math
 import re
-from datetime import UTC, datetime, timedelta
+from datetime import UTC, date, datetime, timedelta
 from typing import Any
 
 SOURCE_LABELS = {
@@ -150,6 +150,38 @@ def age_label(value: str | None, now: datetime | None = None) -> str:
     if days < 60:
         return f"{int(days)} days ago"
     return f"{int(days // 30)} months ago"
+
+
+STAGE_SINCE = {
+    "saved": "Saved",
+    "applied": "Applied",
+    "interview": "Moved to Interview",
+    "offer": "Moved to Offer",
+    "rejected": "Marked Rejected",
+}
+
+
+def stage_since_label(status: str | None, value: str | None) -> str:
+    """DR-046: when the job reached its stage, e.g. "Applied 6 days ago"."""
+    return f"{STAGE_SINCE.get(status or 'saved', 'Saved')} {age_label(value)}"
+
+
+def step_date_label(value: str | None, today: date | None = None) -> str:
+    """A next-step date (YYYY-MM-DD, DR-046) as people say it: "today", "tomorrow", "Mon 14 Dec, in 5 days",
+    "Fri 4 Dec, 5 days ago". Neutral words: a passed date is a fact, not a failure. "" when unknown."""
+    try:
+        d = date.fromisoformat((value or "")[:10])
+    except ValueError:
+        return ""
+    n = (d - (today or datetime.now(UTC).date())).days
+    if n == 0:
+        return "today"
+    if n == 1:
+        return "tomorrow"
+    if n == -1:
+        return "yesterday"
+    day = f"{d.strftime('%a')} {d.day} {d.strftime('%b')}"
+    return f"{day}, in {n} days" if n > 0 else f"{day}, {-n} days ago"
 
 
 def date_label(value: str | None) -> str:

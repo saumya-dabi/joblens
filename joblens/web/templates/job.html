@@ -134,8 +134,15 @@
             </select>
             <button class="btn btn-secondary btn-sm" type="submit">Update</button>
           </div>
+          {%- if saved_item and saved_item.stage_since %}<p class="hint">{{ stage_since_label(saved_status, saved_item.stage_since) }}</p>{% endif %}
+          {#- DR-046: the next step, as on Applications #}
+          <label for="track-step">Next step</label>
+          <input id="track-step" name="next_step" type="text" maxlength="140" value="{{ saved_item.next_step or '' }}" placeholder="Follow up with the recruiter" autocomplete="off">
+          <label for="track-step-on">Date</label>
+          <input id="track-step-on" name="next_step_on" type="date" value="{{ saved_item.next_step_on or '' }}">
           <label for="track-note">Note</label>
-          <textarea id="track-note" name="note" rows="3" maxlength="2000" placeholder="Referral, recruiter name, next step…">{{ saved_note or "" }}</textarea>
+          <textarea id="track-note" name="note" rows="3" maxlength="2000" placeholder="Referral, recruiter name, salary talked about…">{{ saved_note or "" }}</textarea>
+          <button class="btn btn-secondary btn-sm" type="submit">Save</button>
         </form>
         <p class="hint"><a class="rail-link" href="/applications">Open Applications</a></p>
         {% else %}

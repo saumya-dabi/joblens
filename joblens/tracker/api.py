@@ -37,6 +37,8 @@ class SaveBody(BaseModel):
 class PatchBody(BaseModel):
     status: Status | None = None
     note: str | None = Field(default=None, max_length=store.NOTE_MAX)
+    next_step_on: str | None = Field(default=None, max_length=10, description="YYYY-MM-DD; '' clears it")
+    next_step: str | None = Field(default=None, max_length=store.NEXT_STEP_MAX, description="'' clears it")
 
 
 def chars_bucket(text: str) -> str:
@@ -89,7 +91,15 @@ def patch_saved(job_id: int, body: PatchBody, request: Request) -> dict[str, Any
     # analytics only: tracker_stage_changed's from_stage (I5: no read while analytics is off)
     before = analytics.lazy(lambda: store.saved_status_map(db, owner, [job_id]).get(job_id))
     try:
-        item = store.update_saved(db, owner, job_id, status=body.status, note=body.note)
+        item = store.update_saved(
+            db,
+            owner,
+            job_id,
+            status=body.status,
+            note=body.note,
+            next_step_on=body.next_step_on,
+            next_step=body.next_step,
+        )
     except LookupError as exc:
         raise HTTPException(404, "This job isn't saved.") from exc
     except ValueError as exc:

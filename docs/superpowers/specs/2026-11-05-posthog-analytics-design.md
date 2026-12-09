@@ -188,6 +188,7 @@ Intent
 | `job_saved` / `job_unsaved` | save toggle | `job_id`, `from` (feed/pane/job_page/fit_report/saved/api) |
 | `tracker_stage_changed` | tracker stage set | `from_stage`, `to_stage` (saved/applied/interview/offer/rejected) |
 | `tracker_note_saved` | a note saved | `chars` bucket (never the text) |
+| `tracker_next_step_saved` | a next step saved (DR-046, 2026-12-09) | `has_date` (never the text or the date) |
 | `bullets_copied` | beacon: "Copy passing bullets" on a fit report | `count` |
 
 Accounts and data
