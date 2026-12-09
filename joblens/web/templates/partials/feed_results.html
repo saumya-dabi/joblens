@@ -4,8 +4,9 @@
   <div class="results-head">
     <p class="count"><b>{{ "{:,}".format(total) }}</b> {{ "job matches" if total == 1 else "jobs match" }}{% if filter_query %} these filters{% endif %}{% if items %}{% if n_checked_first|default(0) %}: checked jobs first, then the rest by estimate{% else %}, best estimate first{% endif %}{% endif %}.</p>
     {#- v3: the explanation once, behind a disclosure, instead of an always-on paragraph. -#}
-    {#- DR-037: open until the first checked scores show, so the first feed explains the two kinds of score. -#}
-    <details class="how-scores"{% if not n_checked_first|default(0) and not offset|default(0) %} open{% endif %}>
+    {#- DR-044 (RESEARCH-4 J5): closed at every width, so the first job card sits in the first phone screen; the running
+        fit-check bar already says in one line why checked scores run lower (was open on the first feed, DR-037). -#}
+    <details class="how-scores">
       <summary>How scores work</summary>
       <p class="explain">An <b>estimate</b> adds up seven signals from the posting and your profile, such as title, skills and location, and shows as High, Medium or Low. A <b>checked</b> score, from 0 to 100, means the fit check read the posting requirement by requirement: every credited line is cited, like <span class="nw"><span class="tok-wrap"><a class="tok" href="/#how" aria-describedby="pop-feed-L4">[L4]</a><span class="pop" role="tooltip" id="pop-feed-L4"><span class="pop-src">Line 4 of your resume · Brightline Health, 2021–2025</span><q>Wrote the SQL behind the weekly self-serve funnel dashboard used by 6 teams.</q></span></span>,</span> and a missing must-have caps the score on the same bar. A checked score usually runs lower than its estimate, because it credits only what your resume backs: 80+ is a strong fit, 60 to 79 good.</p>
     </details>
@@ -33,9 +34,11 @@
     </div>
     {#- R3: filled by app.js only at >= 1061 px (GET /jobs/{id}/pane); hidden below, so phones never load it. -#}
     <aside id="job-pane" class="job-pane" aria-label="Selected job">
-      <div class="pane-state pane-empty">
-        <h2 class="pane-h">Select a job</h2>
-        <p>Pick a job in the list to see its score, the evidence behind it and the apply link here.</p>
+      {#- DR-044 (RESEARCH-3 F7): the pane only shows with JS, which opens the first job at once, so it says that
+          instead of asking for a choice; app.js swaps in a retry line if the request fails. -#}
+      <div class="pane-state pane-empty" aria-busy="true">
+        <h2 class="pane-h">Opening the top job&hellip;</h2>
+        <p>Its score, the evidence behind it and the apply link appear here. Pick any job in the list to switch.</p>
       </div>
     </aside>
   </div>

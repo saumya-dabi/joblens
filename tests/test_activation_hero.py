@@ -358,7 +358,7 @@ def test_static_window_is_unchanged_when_not_live(client):  # noqa: F811
     assert len(_rows(win)) == 3 and STATIC_CAPTION in win and 'href="/jobs/' not in win.split("</ol>", 1)[0]
     assert (
         '<p class="ai-help" id="hero-ai-help">On: your resume text goes to a free AI provider, which checks your top '
-        "10 jobs when your feed opens (1 of 3 free checks today). Off: nothing leaves JobLens.</p>"
+        "10 jobs when your feed opens. That first check is free. Off: nothing leaves JobLens.</p>"
     ) in page
 
 

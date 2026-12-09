@@ -390,6 +390,8 @@ async def upload_profile(
         "status": "rules",
         "llm": "pending" if llm_on else "disabled",
         "poll": f"/api/profile/{profile_id}",
+        # DR-044: the guest's AI resume reads for today are spent, so the rules parser read this one; the feed says so
+        "read_limited": ai_reason == "guest limit reached",
     }
     response = JSONResponse(body, status_code=201, background=background)
     if new_token:

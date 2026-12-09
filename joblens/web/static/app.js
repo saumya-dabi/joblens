@@ -175,7 +175,7 @@
         var body = xhr.response || {};
         if (xhr.status === 201 && body.profile_id) {
           bar.value = 100; status.textContent = "Done. Opening your ranked jobs…";
-          window.location.assign("/p/" + body.profile_id + "/feed");
+          window.location.assign("/p/" + body.profile_id + "/feed" + (body.read_limited ? "?read=rules" : ""));
           return;
         }
         var detail = body.detail;
@@ -232,7 +232,7 @@
         var body = xhr.response || {};
         if (xhr.status === 201 && body.profile_id) {
           say("Done. Opening your ranked jobs\u2026");
-          window.location.assign("/p/" + body.profile_id + "/feed");
+          window.location.assign("/p/" + body.profile_id + "/feed" + (body.read_limited ? "?read=rules" : ""));
           return;
         }
         var detail = body.detail;
@@ -1132,6 +1132,16 @@
     pane.setAttribute("data-loaded", "1");
     paneSelect(a, false);
   }
+  /* DR-044 (F7): a pane request that fails says so, with the job page as the way through, instead of an empty pane */
+  function paneFailed(e) {
+    var t = e.detail && e.detail.target;
+    if (!t || t.id !== "job-pane") return;
+    var href = paneLast ? paneLast.replace(/\/pane(\?|$)/, "$1") : "";
+    t.innerHTML = '<div class="pane-state pane-empty"><h2 class="pane-h">This job didn\'t load</h2><p>Pick it again in the list' +
+      (href ? ', or <a href="' + href + '">open its page</a>' : "") + ".</p></div>";
+  }
+  document.addEventListener("htmx:responseError", paneFailed);
+  document.addEventListener("htmx:sendError", paneFailed);
   document.addEventListener("click", function (e) {
     var a = e.target && e.target.closest ? e.target.closest(".job-list .job-title a[data-pane]") : null;
     if (!a || !paneWide()) return;

@@ -45,6 +45,7 @@ the spike evidence, or its margin is more than 10 points.
 | DR-041 | `deep_check_first_result` measures time to the first checked score | FROZEN (2026-12-08) | RESEARCH-3 F8 |
 | DR-042 | The "Loupe" look: indigo field, Atkinson Hyperlegible Next, lens ring, phone tab bar (supersedes DR-023, DR-024) | FROZEN (2026-12-09) | owner pick, docs/design/prototype-3 |
 | DR-043 | One navigation (Jobs, Check a job, Applications, Prep) and one name per feature | FROZEN (2026-12-09) | RESEARCH-4 |
+| DR-044 | First visit: the first automatic fit check is free; honest count, pane, expiry and read-limit states | FROZEN (2026-12-09) | RESEARCH-4, RESEARCH-3 F6 F7 |
 
 > Audit note (run 3): run 2 marked every DR FROZEN without spike evidence and deleted the option analyses. They
 > were restored from commit 83773fe and re-scored below with the S1 to S5 evidence.
@@ -1192,5 +1193,55 @@ The 2026-12-09 revamp asked for a new look. Three directions were prototyped wit
 - Pill buttons.
 - Checked scores read as rings, so they never look like estimates.
 - **Not done, deferred:** bringing `app.css` under 40 KB. It is about 128 KB. The Loupe layer overrides the "Cited" rules instead of rewriting them.
+
+**Status:** FROZEN.
+
+## DR-044: First visit, the free first check and honest states (2026-12-09)
+
+This decision amends DR-038 (fit checks counted per guest session) and DR-037 (the score explainer open on the first feed). Evidence: `docs/design/RESEARCH-4.md`, findings J5, J7, J8 and J12, and RESEARCH-3 findings F6 and F7.
+
+### Context
+
+A guest's first fit check (the automatic top 10) cost 1 of their 3 daily checks. That check was not something they chose, yet the bar then read "2 left today" before they had asked for anything.
+
+Other problems on the first feed:
+- **Phones:** at 390 px the first job card began about 790 px down, under the open score explainer and a long fit-check paragraph.
+- **F6:** the bar's checked count could change after a reload, because it counted only the checked jobs on the current page.
+- **F7:** the desktop pane said "Select a job" while the first job loaded, and stayed empty if that request failed.
+- **Expired feeds:** an expired guest feed showed the generic 404.
+- **Silent fallback:** a guest whose AI resume reads were used up got the rules parser without being told.
+
+### Options
+
+| Option | User value (30) | $0 (25) | Risk (20) | Effort (15) | Differentiation (10) | Total |
+|---|---|---|---|---|---|---|
+| **A.** The first automatic check is free: its own allowance of 1 per session, under the same per-IP backstop of 10 and the 600-call site cap. Plus the state fixes below. | 9 | 9 | 8 | 8 | 8 | **86.5** |
+| **B.** Keep charging the first check; fix only the states. | 6 | 10 | 9 | 9 | 5 | 77.5 |
+| **C.** Raise the guest allowance to 4 a day. | 7 | 8 | 7 | 10 | 5 | 74.0 |
+
+### Decision
+
+**A.** It is in the plan Saumya approved on 2026-12-09.
+
+- **Free first check:**
+  - `trial.SESSION_LIMITS["first_check"] = 1`.
+  - The automatic check (`deep_check_trigger == "auto"`) spends `first_check` while one is left, and falls back to the usual `deep_check` allowance otherwise.
+  - A button press always spends `deep_check`.
+  - The per-IP backstop counts `first_check` and `deep_check` separately, so one network can use at most 20 AI checks a day, still under the site cap.
+- **Copy:** the landing and `/start` say the first check is free.
+- **F6:** the bar counts every fit the check produced (`n_checked`); only the cards are limited to the page.
+- **F7:** the pane's placeholder says "Opening the top job…", and a failed pane request shows a retry line with a link to the job page.
+- **First screen:**
+  - "How scores work" is closed at every width.
+  - The running bar is one line shorter and gives the measured time: 15 to 45 seconds for 10 jobs (RESEARCH-4: 12 to 40 s).
+- **Expired feed:** "This feed has expired", with "Upload again" and the sign-in invitation.
+- **Read limit:** the upload passes `read_limited`; the feed then opens with `?read=rules` and says the rules parser read this resume.
+- **Not done:** CDN caching of `/` and `/jobs/sample` for visitors without a session. Vercel's CDN leaves cookies out of the cache key and has no cookie condition for caching, so one cached copy would be served to signed-in visitors too. A safe version needs a cookie-free landing (the personal parts fetched separately) or a static landing built at deploy time. Cold first hits measured 2026-12-09: `/` 9.3 s, `/jobs/sample` 13.4 to 14.5 s.
+
+### Consequences
+
+- A guest sees a cited result and still has 3 checks to spend.
+- The first phone screen shows the fit-check bar sooner.
+- The count, the pane and the expired feed now say what is true.
 
 **Status:** FROZEN.

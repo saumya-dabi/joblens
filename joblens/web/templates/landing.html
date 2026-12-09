@@ -20,7 +20,7 @@
           <span class="switch-track" aria-hidden="true"><span class="switch-thumb"></span></span>
           <span class="switch-label">Use the AI step</span>
         </label>
-        <p class="ai-help" id="hero-ai-help">On: your resume text goes to a free AI provider, which checks your top 10 jobs when your feed opens (1 of {{ GUEST_DAILY_LIMIT }} free checks today). Off: nothing leaves JobLens.</p>
+        <p class="ai-help" id="hero-ai-help">On: your resume text goes to a free AI provider, which checks your top 10 jobs when your feed opens. That first check is free. Off: nothing leaves JobLens.</p>
       </div>
       <label class="upload-btn"><span class="btn btn-primary btn-lg"><span class="upload-label">Upload your resume</span></span>
         <input type="file" name="file" accept=".pdf,.docx,.txt,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document,text/plain" aria-label="Upload your resume (PDF, DOCX or TXT, up to 5 MB)" aria-describedby="hero-fine"></label>
@@ -226,6 +226,6 @@
   <h2 id="close-h">See your ranked jobs in under a minute.</h2>
   <p>Upload a resume, or open the sample first to see a ranked, cited feed.</p>
   <div class="actions"><a class="btn btn-on-ink btn-lg" href="/start">Upload your resume</a><a class="btn btn-ghost-on-ink btn-lg" href="/demo" rel="nofollow">Try with a sample resume</a></div>
-  <p class="fineprint">No account. {{ GUEST_DAILY_LIMIT }} free fit checks a day; <a href="/signin?next=/" data-signin>sign in free</a> for unlimited.</p>
+  <p class="fineprint">No account. Your first fit check is free, then {{ GUEST_DAILY_LIMIT }} a day; <a href="/signin?next=/" data-signin>sign in free</a> for unlimited.</p>
 </div></section>
 {% endblock %}

@@ -7,7 +7,7 @@
 {%- set fits = deep.fits if deep and deep.fits else {} -%}
 {%- set n_done = deep.n_done if deep and deep.n_done is defined else 0 -%}
 {%- set n_total = deep.n_total if deep and deep.n_total is defined else 10 -%}
-{%- set n_checked = fits|length -%}
+{%- set n_checked = deep.n_checked if deep and deep.n_checked is defined else fits|length -%}
 {%- set n_other = [n_total - n_checked, 0]|max -%}
 {%- set counts = deep.counts if deep and deep.counts is defined else {} -%}
 {%- set s80 = counts.r80 if counts.r80 is defined else (fits.values() | selectattr("score", "defined") | selectattr("score", "ge", 80) | list | length) -%}
@@ -42,7 +42,7 @@
         <p><strong>Getting ready.</strong> Reading your resume and ranking the jobs first&hellip; The whole check usually takes about a minute and keeps going while you browse JobLens.</p>
         <progress max="10" value="0" aria-label="Fit check progress">Getting ready</progress>
         {% else %}
-        <p><strong>{{ n_done }} of {{ n_total }}</strong> checked. Reading your top {{ n_total }} against your resume, requirement by requirement&hellip; Each card changes from an estimate to a checked score when its check finishes, usually within a minute. A checked score usually runs lower than the estimate: it credits only what a resume line backs.</p>
+        <p><strong>{{ n_done }} of {{ n_total }}</strong> checked. Each card switches from an estimate to a checked score as it finishes, usually 15 to 45 seconds for all {{ n_total }}. Checked scores run lower: they credit only what a resume line backs.</p>
         <progress max="{{ n_total or 10 }}" value="{{ n_done }}" aria-label="Fit check progress">{{ n_done }} of {{ n_total }}</progress>
         {% endif %}
       </div>

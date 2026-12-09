@@ -445,3 +445,19 @@ def test_saved_and_tracker_redirect_permanently_to_applications(plain):
     ):
         r = plain.get(old, follow_redirects=False)
         assert r.status_code == 301 and r.headers["location"] == new, old
+
+
+def test_expired_feed_says_so_and_offers_both_ways_back(env):  # noqa: F811
+    """DR-044: a feed link whose guest data is gone names what happened, with Upload again and the sign-in invite."""
+    client, pid = env
+    r = client.get(f"/p/{pid + 999}/feed")
+    assert r.status_code == 404
+    assert "This feed has expired" in r.text and 'href="/start"' in r.text and "Upload again" in r.text
+
+
+def test_feed_says_when_the_rules_parser_read_the_resume(env):  # noqa: F811
+    """DR-044: ?read=rules (set by the upload when today's AI resume reads are spent) shows one status line."""
+    client, pid = env
+    assert "AI resume reads" not in client.get(f"/p/{pid}/feed").text
+    r = client.get(f"/p/{pid}/feed?read=rules")
+    assert "the rules parser read this resume" in r.text and 'data-signin-reason="keep"' in r.text

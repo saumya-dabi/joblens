@@ -136,6 +136,11 @@ def checks_used(client: TestClient) -> int:
     return get_guest_usage(client.app.state.db, "deep_check", sid_of(client), "testclient")[0]
 
 
+def first_checks_used(client: TestClient) -> int:
+    """DR-044: the automatic first check spends its own free allowance, never one of the guest's fit checks."""
+    return get_guest_usage(client.app.state.db, "first_check", sid_of(client), "testclient")[0]
+
+
 def rerank_row(client: TestClient, pid: int) -> dict | None:
     row = client.app.state.db.execute("SELECT * FROM rerank_jobs WHERE profile_id = ?", (pid,)).fetchone()
     return dict(row) if row else None
@@ -171,16 +176,19 @@ def test_upload_lands_on_the_feed(act):
 
 def test_js_upload_goes_to_the_feed():
     js = (ROOT / "joblens" / "web" / "static" / "app.js").read_text()
-    assert 'window.location.assign("/p/" + body.profile_id + "/feed")' in js
+    assert (
+        'window.location.assign("/p/" + body.profile_id + "/feed" + (body.read_limited ? "?read=rules" : ""))'
+        in js
+    )
     assert 'window.location.assign("/p/" + body.profile_id);' not in js
 
 
 def test_start_page_discloses_the_auto_start(act):
     html = act(FakeGemini()).get("/start").text
     help_line = html.split('id="llm-help">', 1)[1].split("</p>", 1)[0]
-    assert "The fit check of your top 10 starts when your feed opens." in help_line
-    # final review I1: the guest's spent check is disclosed before the file is picked, and nothing calls it optional
-    assert "Unless you sign in, it uses 1 of your 3 free fit checks today." in help_line
+    assert "The fit check of your top 10 starts when your feed opens, and it is free" in help_line
+    # DR-044: the first check costs none of the guest's checks, and the page says so before the file is picked
+    assert "your 3 fit checks a day stay for the jobs you choose." in help_line
     assert "nothing leaves JobLens" in help_line  # today's meaning stays
     aside = html.split('id="next-h"', 1)[1].split("</aside>", 1)[0]
     assert "optional fit check" not in aside
@@ -198,13 +206,13 @@ def test_first_feed_render_starts_the_deep_check_once(act, caplog):
         first = client.get(f"/p/{pid}/feed")
         assert first.status_code == 200
         assert rerank_row(client, pid) is not None
-        assert checks_used(client) == 1
+        assert checks_used(client) == 0 and first_checks_used(client) == 1  # DR-044: free
         assert bar_state(first.text) in ("queued", "running", "done")
         assert BUTTON not in first.text
         assert rerank_jobs.wait_idle(30)
         second = client.get(f"/p/{pid}/feed")
     assert second.status_code == 200 and bar_state(second.text) == "done"
-    assert checks_used(client) == 1
+    assert checks_used(client) == 0 and first_checks_used(client) == 1  # the reload starts nothing
     assert len(started_lines(caplog)) == 1
     assert started_lines(caplog)[0].profile_id == pid
 
@@ -220,8 +228,10 @@ def _ai_disabled(make):
 
 
 def _out_of_checks(make):
+    """DR-044: no auto-start only when the free first check AND the guest's fit checks are spent."""
     client = make(FakeGemini())
     pid = upload(client, use_llm="1")
+    record_guest_trial(client.app.state.db, "first_check", sid_of(client), "testclient")
     for _ in range(GUEST_DAILY_LIMIT):
         record_guest_trial(client.app.state.db, "deep_check", sid_of(client), "testclient")
     return client, pid, None
@@ -447,7 +457,7 @@ def test_two_concurrent_first_renders_start_one_check(act, caplog, monkeypatch):
         "SELECT count(*) FROM rerank_jobs WHERE profile_id = ?", (pid,)
     ).fetchone()[0]
     assert n_rows == 1
-    assert checks_used(client) == 1
+    assert checks_used(client) == 0 and first_checks_used(client) == 1  # DR-044: one free first check
     assert len(started_lines(caplog)) == 1
 
 
@@ -540,3 +550,19 @@ def test_auto_start_tags_its_deep_check_event(act, ph_events):
     assert rerank_jobs.wait_idle(30)
     for ev in ph_events.by("deep_check_requested"):
         assert ev["properties"]["trigger"] == "button"
+
+
+def test_first_check_is_free_even_with_no_fit_checks_left(act, caplog):
+    """DR-044: a guest who spent today's fit checks still gets the automatic first check of a new feed, from its own
+    allowance (1 per session); the guest's fit checks stay where they were."""
+    client = act(FakeGemini())
+    pid = upload(client, use_llm="1")
+    for _ in range(GUEST_DAILY_LIMIT):
+        record_guest_trial(client.app.state.db, "deep_check", sid_of(client), "testclient")
+    with web_logs(caplog):
+        r = client.get(f"/p/{pid}/feed")
+        assert r.status_code == 200
+        assert rerank_row(client, pid) is not None
+        assert first_checks_used(client) == 1 and checks_used(client) == GUEST_DAILY_LIMIT
+        assert rerank_jobs.wait_idle(30)
+    assert len(started_lines(caplog)) == 1
