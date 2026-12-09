@@ -1,0 +1,49 @@
+# Daily email digest of new jobs (DR-047), sent through Resend against the user database on Turso (DR-033). Off
+# until the repo variable JOBLENS_DIGEST_ENABLED is 1 and the secrets RESEND_API_KEY and JOBLENS_DIGEST_FROM exist
+# (a sender on a domain verified at Resend). Capped at 90 emails a UTC day in code (joblens.digest.DAILY_CAP).
+name: digest
+
+on:
+  schedule:
+    - cron: "30 3 * * *" # 09:00 IST
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: "count what would be sent; send nothing"
+        type: boolean
+        default: true
+
+concurrency:
+  group: digest
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  digest:
+    if: vars.JOBLENS_DIGEST_ENABLED == '1'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      JOBLENS_DIGEST_ENABLED: "1"
+      JOBLENS_DB_PATH: ${{ secrets.JOBLENS_DB_URL }}
+      JOBLENS_DB_AUTH_TOKEN: ${{ secrets.JOBLENS_DB_AUTH_TOKEN }}
+      JOBLENS_CATALOG: pg
+      CATALOG_DB_URL: ${{ secrets.CATALOG_DB_URL }}
+      CATALOG_DB_PASSWORD: ${{ secrets.CATALOG_DB_PASSWORD }}
+      TURSO_DATABASE_URL: ${{ secrets.TURSO_DATABASE_URL }}
+      TURSO_AUTH_TOKEN: ${{ secrets.TURSO_AUTH_TOKEN }}
+      RESEND_API_KEY: ${{ secrets.RESEND_API_KEY }}
+      JOBLENS_DIGEST_FROM: ${{ secrets.JOBLENS_DIGEST_FROM }}
+      PUBLIC_BASE_URL: https://joblens.club
+      JOBLENS_LOG_JSON: "1"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - run: pip install -r requirements.txt
+      - name: Send the due digests
+        run: python -m joblens.cli digest ${{ (github.event_name == 'workflow_dispatch' && inputs.dry_run) && '--dry-run' || '' }}

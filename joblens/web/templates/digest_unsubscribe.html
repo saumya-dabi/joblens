@@ -1,0 +1,24 @@
+{% extends "base.html" %}
+{# DR-047: the digest's unsubscribe link. A GET only shows the button; the POST (the button, or a mail app's one-click) turns it off. #}
+{% block title %}Stop the job emails · JobLens{% endblock %}
+{% block robots %}<meta name="robots" content="noindex">{% endblock %}
+{% block main %}
+<div class="wrap readcol" style="padding-top: var(--s6)">
+  <section class="panel confirm" aria-labelledby="unsub-h">
+    {%- if done is none %}
+    <h1 class="h1" id="unsub-h">Stop the emails of new jobs?</h1>
+    <p>You'll get no more of them. Your account, resume and applications stay.</p>
+    <form method="post" action="/digest/unsubscribe">
+      <input type="hidden" name="t" value="{{ token }}">
+      <button class="btn btn-primary" type="submit">Stop the emails</button>
+    </form>
+    {%- elif done %}
+    <h1 class="h1" id="unsub-h">No more job emails</h1>
+    <p>You can turn them on again from <a href="/account#digest">your account</a>.</p>
+    {%- else %}
+    <h1 class="h1" id="unsub-h">This link didn't work</h1>
+    <p>It may be from an older email. Sign in and turn the emails off from <a href="/account#digest">your account</a>.</p>
+    {%- endif %}
+  </section>
+</div>
+{% endblock %}
