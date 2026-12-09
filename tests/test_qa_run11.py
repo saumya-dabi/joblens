@@ -99,8 +99,7 @@ def test_free_checks_left_keep_the_normal_cost_line(env):
     check = client.get("/check").text
     # RA-10: the count appears once (the old line repeated it in parentheses)
     assert (
-        "Uses 1 of your 3 fit checks left today.</span>" in check
-        and "(3 fit checks left today)" not in check
+        "Uses 1 of your 3 fit checks left today.</span>" in check and "(3 fit checks left today)" not in check
     )
     assert "without AI" not in check and "fit-spent" not in check
 

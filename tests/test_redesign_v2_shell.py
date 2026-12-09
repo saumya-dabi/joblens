@@ -133,7 +133,12 @@ def test_top_bar_is_the_paper_bar_with_lockup_nav_and_menu_disclosure(plain):  #
     )
     nav = bar.split('<nav class="topnav" aria-label="Main">', 1)[1].split("</nav>", 1)[0]
     assert '<a href="/check" aria-current="page">Check a job</a>' in nav
-    assert [_text(a) for a in re.findall(r"<a [^>]*>.*?</a>", nav)] == ["Jobs", "Check a job", "Applications", "Prep"]
+    assert [_text(a) for a in re.findall(r"<a [^>]*>.*?</a>", nav)] == [
+        "Jobs",
+        "Check a job",
+        "Applications",
+        "Prep",
+    ]
     menu = bar.split('<details class="menu-m">', 1)[1].split("</details>", 1)[0]
     assert re.search(r'<summary class="icon-btn" aria-label="Menu">', menu)
     assert '<nav class="menu-sheet" aria-label="Main, small screens">' in menu
@@ -150,7 +155,12 @@ def test_app_nav_shows_feed_for_a_profile_and_the_landing_keeps_its_own_nav(env,
     # DR-043: one nav on every page, the landing included; Your resume and Add jobs live in the menus
     bar = _header(client.get("/applications").text)
     nav = bar.split('aria-label="Main">', 1)[1].split("</nav>", 1)[0]
-    assert [_text(a) for a in re.findall(r"<a [^>]*>.*?</a>", nav)] == ["Jobs", "Check a job", "Applications", "Prep"]
+    assert [_text(a) for a in re.findall(r"<a [^>]*>.*?</a>", nav)] == [
+        "Jobs",
+        "Check a job",
+        "Applications",
+        "Prep",
+    ]
     assert (
         f'<a href="/p/{pid}/feed">Jobs</a>' in nav
         and '<a href="/applications" aria-current="page">Applications</a>' in nav
@@ -158,7 +168,12 @@ def test_app_nav_shows_feed_for_a_profile_and_the_landing_keeps_its_own_nav(env,
     sheet = bar.split('<nav class="menu-sheet"', 1)[1].split("</nav>", 1)[0]
     assert f'<a href="/p/{pid}">Your resume</a>' in sheet and '<a href="/connect">Add jobs</a>' in sheet
     home = _header(plain.get("/").text).split('aria-label="Main">', 1)[1].split("</nav>", 1)[0]
-    assert [_text(a) for a in re.findall(r"<a [^>]*>.*?</a>", home)] == ["Jobs", "Check a job", "Applications", "Prep"]
+    assert [_text(a) for a in re.findall(r"<a [^>]*>.*?</a>", home)] == [
+        "Jobs",
+        "Check a job",
+        "Applications",
+        "Prep",
+    ]
 
 
 def test_top_bar_meter_for_guests_and_account_menu_when_signed_in(env):  # noqa: F811

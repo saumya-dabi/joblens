@@ -501,8 +501,6 @@ def test_hero_upload_shows_checked_cards_without_a_click(act, chrome):  # noqa: 
         chrome.wait("document.querySelector('#hero-upload input[type=file]')", 20)
         chrome.set_file("#hero-upload input[type=file]", str(RESUME))
         chrome.wait("/^\\/p\\/\\d+\\/feed$/.test(location.pathname)", 30)
-        import time as _t, json as _j; _t.sleep(3)
-        print("DBG", _j.dumps(chrome.eval("document.body.innerText.slice(0,900)")), _j.dumps(chrome.errors()), _j.dumps(chrome.eval("[...document.querySelectorAll('[id]')].map(e=>e.id).join(',')")))
         chrome.wait("document.getElementById('deep-check')", 20)
         end = time.time() + 20
         seen_running = False

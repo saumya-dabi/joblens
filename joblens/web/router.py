@@ -1700,7 +1700,9 @@ def _saved_view(request: Request, status: str = ""):
         statuses=statuses,
         status=status if status in statuses else "",
         has_owner=owner is not None,
-        notes=_invite_notes(request, "saved", APPS_LIST, signed_in=owner is None or owner.user_id is not None),
+        notes=_invite_notes(
+            request, "saved", APPS_LIST, signed_in=owner is None or owner.user_id is not None
+        ),
     )
 
 
@@ -1714,7 +1716,12 @@ def _board_view(request: Request):
         )
     notes = _invite_notes(request, "tracker", APPS, signed_in=owner.user_id is not None)
     return render(
-        request, "tracker.html", page="applications", has_owner=True, notes=notes, **_board_ctx(request, t, owner)
+        request,
+        "tracker.html",
+        page="applications",
+        has_owner=True,
+        notes=notes,
+        **_board_ctx(request, t, owner),
     )
 
 

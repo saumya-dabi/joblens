@@ -114,7 +114,10 @@ def test_guest_sees_sign_in_on_every_page(plain, path, text):
         ("/connect", "Gmail job alerts"),
         ("/privacy", "Your resume file: never."),
         ("/delete", "Delete my data"),
-        ("/applications", "Sign in to save jobs"),  # activation R4: no session -> 401 that asks to sign in (DR-043)
+        (
+            "/applications",
+            "Sign in to save jobs",
+        ),  # activation R4: no session -> 401 that asks to sign in (DR-043)
     ],
 )
 def test_public_pages_render(plain, path, text):
@@ -435,6 +438,10 @@ def test_every_page_links_versioned_brand_icons_and_the_extension_ships_j_loupe(
 
 def test_saved_and_tracker_redirect_permanently_to_applications(plain):
     """DR-043: the two old pages are one Applications page; old links and bookmarks keep working."""
-    for old, new in (("/saved", "/applications?view=list"), ("/saved?status=applied", "/applications?view=list&status=applied"), ("/tracker", "/applications")):
+    for old, new in (
+        ("/saved", "/applications?view=list"),
+        ("/saved?status=applied", "/applications?view=list&status=applied"),
+        ("/tracker", "/applications"),
+    ):
         r = plain.get(old, follow_redirects=False)
         assert r.status_code == 301 and r.headers["location"] == new, old
