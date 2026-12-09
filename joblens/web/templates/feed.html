@@ -10,6 +10,10 @@
     <h1>Your ranked jobs</h1>
     <a class="edit" href="/p/{{ profile_id }}">Edit profile and preferences</a>
   </div>
+  {%- if read_limited|default(false) %}
+  {#- DR-044: say when today's AI resume reads are spent instead of switching parsers without a word -#}
+  <p class="banner banner-info" role="status">You've used today's {{ GUEST_DAILY_LIMIT|default(3) }} AI resume reads, so the rules parser read this resume. Check the profile for anything it missed. <a href="/signin?next={{ ('/p/' ~ profile_id ~ '/feed')|urlencode }}" data-signin data-signin-reason="keep">Sign in free</a> for unlimited reads.</p>
+  {%- endif %}
   {#- Layout pass R1: one filter row above the results at every width (feed_filter_form.html); at >= 1061 px the
       results split into the list and the selected job's pane (feed_results.html); below that one column, no pane.
       One ranked list (owner decision 2026-11-06): the jobs the user brought in are ordinary cards in that list at

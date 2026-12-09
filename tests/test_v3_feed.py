@@ -75,7 +75,7 @@ def test_feed_has_list_and_pane_slots(env):  # noqa: F811
     html = client.get(f"/p/{pid}/feed").text
     # the pane slot (branch review: not one big aria-live region; the title is announced instead)
     assert '<aside id="job-pane" class="job-pane" aria-label="Selected job">' in html
-    assert "Select a job" in html
+    assert "Opening the top job" in html  # DR-044 (F7): JS opens the first job at once
     assert 'class="feed-split' in html
     cards = _cards(html)
     assert cards

@@ -365,6 +365,7 @@ def start_rerank(
     db = request.app.state.db
     fallback_reason = None
     charge_trial = False
+    trial_kind = "deep_check"
     # RA-14 (DR-016): budget and cooldown first (as web.fit._ai_gate does), so a guest is never charged a trial
     # for a check whose AI step can't run; the bar then truthfully says "this check wasn't counted".
     if not check_global_budget(db, getattr(request.app.state.settings, "llm_daily_calls", 600)):
@@ -372,7 +373,13 @@ def start_rerank(
     elif llm.all_cooling():
         fallback_reason = "all models in cooldown"
     elif not is_signed_in:
-        allowed, _ = check_guest_trial(db, "deep_check", sid, ip)
+        # DR-044: the feed's automatic first check spends the free first-check allowance when one is left
+        if (
+            getattr(request.state, "deep_check_trigger", "button") == "auto"
+            and check_guest_trial(db, "first_check", sid, ip)[0]
+        ):
+            trial_kind = "first_check"
+        allowed, _ = check_guest_trial(db, trial_kind, sid, ip)
         if not allowed:
             fallback_reason = "guest limit reached"
         else:
@@ -442,7 +449,7 @@ def start_rerank(
         raise HTTPException(404, "Profile not found.") from exc
     if started and charge_trial:
         # Only a check that actually started costs a guest trial: a refusal (already running, 429) is free.
-        record_guest_trial(db, "deep_check", sid, ip)
+        record_guest_trial(db, trial_kind, sid, ip)
     requested("started" if started else "already_running", st.get("top_n"))
     if started and fallback_reason in profile_api.LIMIT_FOR:
         analytics.track(

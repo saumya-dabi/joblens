@@ -45,7 +45,9 @@ def test_feed_shows_bands_for_estimates_and_groups_checked_jobs(env, steps):  # 
     client, _, pid = make_client_r(FakeGemini())
     first = client.get(f"/p/{pid}/feed").text
     assert "estimate" in first and "Not checked yet" not in first
-    assert 'class="how-scores" open' in first  # explained until the first checked score
+    assert (
+        '<details class="how-scores">' in first
+    )  # DR-044: closed, so the first card is in the first phone screen
     assert "Estimated match:" in first
     client.post(f"/api/feed/{pid}/rerank")
     tick_until_done(client, f"/api/feed/{pid}/rerank/tick")

@@ -308,9 +308,22 @@ def _no_session() -> PageError:
     return PageError(
         401,
         "Your session has ended",
-        "Guest sessions last 24 hours, and this one has ended or was deleted. Upload your resume again to get a"
-        " fresh ranked feed.",
-        ("/start", "Upload a resume"),
+        "Guest sessions last 24 hours, and this one has ended or was deleted. Upload your resume again for a fresh"
+        " feed, or sign in if you saved your jobs to an account.",
+        ("/start", "Upload again"),
+        invite="ended",
+    )
+
+
+def _profile_gone() -> PageError:
+    """DR-044: a feed or profile link whose guest data has expired. It says what happened and offers both ways back
+    (upload again; sign in, for anyone who kept their jobs in an account) instead of the generic 404."""
+    return PageError(
+        404,
+        "This feed has expired",
+        "Guest feeds are deleted after 24 hours. Upload your resume again for a fresh one, or sign in if you saved"
+        " your jobs to an account.",
+        ("/start", "Upload again"),
         invite="ended",
     )
 
@@ -339,7 +352,7 @@ def _owned_profile(request: Request, profile_id: int) -> tuple[str, sqlite3.Row]
         raise _no_session()
     row = profile_store.get_profile_row(_db(request), profile_id, sid)
     if row is None:
-        raise _not_found("profile")
+        raise _profile_gone()
     return sid, row
 
 
@@ -823,7 +836,7 @@ async def start_upload(request: Request):
             error=exc.detail,
         )
     body = json.loads(bytes(resp.body))
-    out = _redirect(f"/p/{body['profile_id']}/feed")
+    out = _redirect(f"/p/{body['profile_id']}/feed" + ("?read=rules" if body.get("read_limited") else ""))
     out.background = resp.background
     for key, value in resp.raw_headers:
         if key.lower() == b"set-cookie":
@@ -1048,13 +1061,15 @@ def _deep_state(
 
     Fits come from the profile's rerank row. A demo profile whose row holds none (created on a cold cache, or no row
     at all) shows the cached real sample fits, but only for the rerank window: the row's job ids, else the first
-    top-N of `window_ids` (page 1 in Stage 2 order). With `page_ids`, only fits for jobs on the page count, so the
-    bar's "Checked N" is exactly the number of cards that render as checked."""
+    top-N of `window_ids` (page 1 in Stage 2 order). With `page_ids`, only fits for jobs on the page reach the cards;
+    the bar's counts cover every fit the check produced (DR-044)."""
     body, fits_by_id = _card_fits(request, profile_id, lambda: list(window_ids or []))
+    # DR-044 (RESEARCH-3 F6): the bar counts every job the check scored, wherever it sits, so the live bar and the
+    # reloaded page say the same number. Only the cards are limited to the page.
+    fits = list(fits_by_id.values())
     if page_ids is not None:
         on_page = set(page_ids)
         fits_by_id = {j: f for j, f in fits_by_id.items() if j in on_page}
-    fits = list(fits_by_id.values())
 
     from joblens.auth.store import session_for_token, session_user
     from joblens.main import client_ip
@@ -1088,6 +1103,7 @@ def _deep_state(
         "n_total": body.get("n_total") or body.get("top_n") or 10,
         "error": body.get("error"),
         "fits": fits_by_id,
+        "n_checked": len(fits),
         "counts": {
             "High": sum(1 for f in fits if f.get("band") == "High"),
             "Medium": sum(1 for f in fits if f.get("band") == "Medium"),
@@ -1128,8 +1144,12 @@ def _auto_start_deep_check(request: Request, profile_id: int, sid: str, f: dict[
             if not check_global_budget(db, request.app.state.settings.llm_daily_calls) or llm.all_cooling():
                 return
             if _session_user_id(request, sid) is None:
-                allowed, _ = check_guest_trial(db, "deep_check", sid, _client_ip(request))
-                if not allowed:
+                ip = _client_ip(request)
+                # DR-044: the first automatic check is free; after that it needs one of the guest's fit checks
+                if not (
+                    check_guest_trial(db, "first_check", sid, ip)[0]
+                    or check_guest_trial(db, "deep_check", sid, ip)[0]
+                ):
                     return
             request.state.deep_check_trigger = "auto"  # analytics: deep_check_requested.trigger
             resp = match_api.start_rerank(
@@ -1159,6 +1179,7 @@ def feed_page(
     min_fit: str = "0",
     offset: int = 0,
     fragment: str = "",
+    read: str = "",
 ):
     try:
         sid, _row = _owned_profile(request, profile_id)
@@ -1245,6 +1266,7 @@ def feed_page(
         return render(request, "partials/feed_results.html", _sid=sid, **ctx)
     if not is_htmx(request) and offset == 0:
         ctx["notes"] = _feed_notes(request, sid, profile_id)
+    ctx["read_limited"] = read == "rules"
     return render(request, "feed.html", _sid=sid, **ctx)
 
 

@@ -24,7 +24,10 @@ GUEST_DAILY_LIMIT = 3
 IP_DAILY_LIMIT = 10
 DEFAULT_DAILY_AI_BUDGET = 600
 
-TrialKind = Literal["deep_check", "resume_read"]
+TrialKind = Literal["deep_check", "resume_read", "first_check"]
+# DR-044: the automatic fit check on a guest's first feed is free: it has its own allowance of 1 per session, under the
+# same per-IP backstop, so it never spends one of the 3 fit checks the guest chooses to run.
+SESSION_LIMITS: dict[str, int] = {"first_check": 1}
 
 
 def today_utc(now: datetime | None = None) -> str:
@@ -62,8 +65,9 @@ def get_guest_usage(
         ).fetchone()
         if row:
             ip_hits = int(row[0])
-    remaining = max(0, min(GUEST_DAILY_LIMIT - sess_hits, IP_DAILY_LIMIT - ip_hits))
-    return GUEST_DAILY_LIMIT - remaining, remaining
+    limit = SESSION_LIMITS.get(kind, GUEST_DAILY_LIMIT)
+    remaining = max(0, min(limit - sess_hits, IP_DAILY_LIMIT - ip_hits))
+    return limit - remaining, remaining
 
 
 def check_guest_trial(
