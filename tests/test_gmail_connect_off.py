@@ -148,3 +148,15 @@ def test_off_card_has_no_empty_tool_box_below_the_text(tmp_path, chrome):  # noq
               return Math.round(body.getBoundingClientRect().bottom - last.getBoundingClientRect().bottom); })()"""
         )
         assert gap <= 1, (w, gap)
+
+
+def test_off_the_coming_soon_card_comes_last(tmp_path):
+    """DR-048: with both Gmail ways off, the card that only promises comes after the three that work today."""
+    with _client(tmp_path) as c:
+        main = _main(c.get("/connect").text)
+    rows = re.findall(r'<li class="connect-row" id="([\w-]+)"', main)
+    assert rows == ["paste", "alerts", "extension", "signin"], rows
+    jumps = re.findall(
+        r'<li><a href="#([\w-]+)">', main.split('<ul class="connect-jump"', 1)[1].split("</ul>", 1)[0]
+    )
+    assert jumps == rows

@@ -160,11 +160,11 @@ def test_copy_button_hidden_without_js_and_announces():
 
 
 def test_connect_sections_follow_the_design_order(tmp_path):
-    """DESIGN.md Connect: the top band, then Gmail read-only sync, the extension, paste-a-link (the jump links read in
-    the same order as the sections)."""
-    main = _connect(tmp_path, **ALL)
+    """DR-048 (Add jobs): what works today first: paste a link, import an alert email, the extension. Gmail leads
+    only when one of its ways is on (here: Gmail sign-in sync). The jump links read in the same order as the sections."""
+    main = _connect(tmp_path, **ALL, JOBLENS_GMAIL_CONNECT=True)
     rows = re.findall(r'<li class="connect-row" id="([\w-]+)"', main)
-    assert rows[:3] == ["signin", "extension", "paste"], rows
+    assert rows == ["signin", "paste", "alerts", "extension"], rows
     jumps = re.findall(
         r'<li><a href="#([\w-]+)">', main.split('class="connect-jump"', 1)[1].split("</ul>", 1)[0]
     )
