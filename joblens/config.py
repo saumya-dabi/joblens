@@ -82,6 +82,8 @@ class Settings(BaseSettings):
     posthog_token: str | None = Field(default=None, validation_alias="JOBLENS_POSTHOG_TOKEN")
     posthog_host: str = Field(default="https://us.i.posthog.com", validation_alias="JOBLENS_POSTHOG_HOST")
     analytics_enabled: bool = Field(default=True, validation_alias="JOBLENS_ANALYTICS")
+    # Serverless (Vercel): send queued events after each response, before the function freezes (DR-049)
+    analytics_flush: bool = Field(default=False, validation_alias="JOBLENS_ANALYTICS_FLUSH")
     # person:write only: "Delete my data" queues a PostHog bulk_delete of the account's events (spec 5.1).
     posthog_delete_key: SecretStr | None = Field(default=None, validation_alias="JOBLENS_POSTHOG_DELETE_KEY")
     posthog_project_id: int = Field(default=712125, validation_alias="JOBLENS_POSTHOG_PROJECT_ID")

@@ -1459,6 +1459,27 @@
       var m = /(?:^|\s)page-([a-z_-]+)/.exec(document.body ? document.body.className : "");
       ux("signin_prompt_opened", { reason: reason, page: m ? m[1] : "other" });
     }, true);
+    function pageName() {
+      var m = /(?:^|\s)page-([a-z_-]+)/.exec(document.body ? document.body.className : "");
+      return m ? m[1] : "other";
+    }
+    /* DR-049: a page that ran this script, once per tab session; server pageviews also count clients without JS. */
+    try {
+      if (window.sessionStorage && !sessionStorage.getItem("jl_ready")) {
+        sessionStorage.setItem("jl_ready", "1");
+        ux("page_ready", { page: pageName() });
+      }
+    } catch (err) { /* storage off: skip, never break the page */ }
+    /* DR-049: a resume file picked (landing or /start), before the upload starts: the type and size checks only. */
+    document.addEventListener("change", function (e) {
+      var input = e.target;
+      if (!input || input.tagName !== "INPUT" || input.type !== "file" || input.name !== "file") return;
+      var f = input.files && input.files[0];
+      if (!f) return;
+      var ext = /\.(pdf|docx|txt)$/i.exec(f.name || "");
+      var tooBig = f.size > 5 * 1048576;
+      ux("resume_file_chosen", { page: pageName(), kind: ext ? ext[1].toLowerCase() : "other", ok: !!ext && !tooBig, too_big: tooBig });
+    }, true);
   })();
   /* ===== end analytics beacon ===== */
 

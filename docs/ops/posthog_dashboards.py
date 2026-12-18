@@ -9,7 +9,7 @@ Usage:
     python docs/ops/posthog_dashboards.py --check    # only run every insight query through /query (creates nothing)
     python docs/ops/posthog_dashboards.py --verify   # only verify existing objects (creates nothing)
 
-Auth: POSTHOG_PERSONAL_API_KEY is read from /home/opc/.hermes/.env and sent only in an
+Auth: POSTHOG_PERSONAL_API_KEY from the environment, else /home/opc/.hermes/.env; sent only in an
 Authorization: Bearer header. It is never printed or written anywhere.
 
 Scope: creates/updates insights, dashboards and dashboard tiles only. Never changes project settings,
@@ -36,6 +36,11 @@ UI = f"{API}/project/{PROJECT}"
 
 
 def _key() -> str:
+    import os
+
+    given = os.environ.get("POSTHOG_PERSONAL_API_KEY", "").strip()
+    if given:
+        return given
     with open(ENV_FILE, encoding="utf-8") as fh:
         for line in fh:
             line = line.strip()
@@ -171,6 +176,126 @@ GROUP BY week ORDER BY week DESC
 """.replace("{real}", REAL_TRAFFIC)
 
 
+# DR-049: the funnel's visitors. Server pageviews also come from scanners and scripts that never run JavaScript (on
+# 2026-12-18, 3,388 landing ids in 6 weeks, 288 with a second page, 1,218 more that landed on a 404), so a visit
+# counts here only from a browser user agent on a real page. The 2026-12-18 delivery probes are left out by their agent.
+PROBES = "NOT (coalesce(properties.$raw_user_agent, '') ILIKE '%jl-delivery-probe%')"
+REAL = "properties.app = 'joblens' AND " + REAL_TRAFFIC + " AND " + PROBES
+PEOPLE = (
+    REAL + " AND NOT match(lower(coalesce(properties.$raw_user_agent, '')), "
+    "'headless|lighthouse|playwright|puppeteer|python|curl|wget|httpx|go-http|node|java/|okhttp|scrapy|^$')"
+)
+
+# DR-049: visit to value per week, one row per anonymous visitor (v_), joined to its guest session through
+# `visitor_id` (no people merged, spec 5). js_confirmed and file_chosen exist from DR-049's deploy onward.
+STITCHED = """
+SELECT toStartOfWeek(v.t0) AS week,
+  count() AS landed,
+  countIf(v.pvs >= 2) AS second_page,
+  countIf(coalesce(b.ready, 0) > 0) AS js_confirmed,
+  countIf(coalesce(b.chosen, 0) > 0) AS file_chosen,
+  countIf(coalesce(s.up, 0) > 0) AS uploaded,
+  countIf(coalesce(s.dm, 0) > 0) AS demo,
+  countIf(coalesce(g.feed, 0) > 0) AS feed,
+  countIf(coalesce(g.dcr, 0) > 0) AS deep_check_asked,
+  countIf(coalesce(g.df, 0) > 0) AS first_checked_score,
+  countIf(coalesce(g.dc, 0) > 0) AS deep_check_done,
+  countIf(coalesce(g.intent, 0) > 0) AS saved_or_applied,
+  countIf(coalesce(g.si, 0) > 0) AS signed_in
+FROM (
+  SELECT distinct_id AS vid, min(timestamp) AS t0, countIf(toInt(properties.status) < 400) AS pvs,
+         argMin(properties.$pathname, timestamp) AS ep
+  FROM events
+  WHERE event = '$pageview' AND startsWith(distinct_id, 'v_') AND timestamp > now() - INTERVAL 90 DAY AND {people}
+  GROUP BY distinct_id
+  HAVING ep != '(not found)'
+) AS v
+LEFT JOIN (
+  SELECT distinct_id AS vid, countIf(event = 'page_ready') AS ready, countIf(event = 'resume_file_chosen') AS chosen
+  FROM events
+  WHERE event IN ('page_ready', 'resume_file_chosen') AND timestamp > now() - INTERVAL 90 DAY AND {real}
+  GROUP BY distinct_id
+) AS b ON b.vid = v.vid
+LEFT JOIN (
+  SELECT properties.visitor_id AS vid, countIf(event = 'resume_uploaded') AS up, countIf(event = 'demo_started') AS dm
+  FROM events
+  WHERE event IN ('resume_uploaded', 'demo_started', 'fit_check_started') AND properties.visitor_id IS NOT NULL
+    AND timestamp > now() - INTERVAL 90 DAY AND {real}
+  GROUP BY properties.visitor_id
+) AS s ON s.vid = v.vid
+LEFT JOIN (
+  SELECT m.vid AS vid, sum(e.feed) AS feed, sum(e.dcr) AS dcr, sum(e.df) AS df, sum(e.dc) AS dc,
+         sum(e.intent) AS intent, sum(e.si) AS si
+  FROM (
+    SELECT DISTINCT properties.visitor_id AS vid, distinct_id AS gid FROM events
+    WHERE event IN ('resume_uploaded', 'demo_started', 'fit_check_started') AND properties.visitor_id IS NOT NULL
+      AND timestamp > now() - INTERVAL 90 DAY AND {real}
+  ) AS m
+  INNER JOIN (
+    SELECT distinct_id AS gid,
+      countIf(event = 'feed_viewed') AS feed,
+      countIf(event = 'deep_check_requested') AS dcr,
+      countIf(event = 'deep_check_first_result' AND coalesce(properties.is_demo, false) != true) AS df,
+      countIf(event = 'deep_check_completed' AND properties.status IN ('done', 'partial')
+              AND coalesce(properties.is_demo, false) != true) AS dc,
+      countIf(event IN ('job_saved', 'apply_clicked')) AS intent,
+      countIf(event = 'signed_in') AS si
+    FROM events
+    WHERE timestamp > now() - INTERVAL 90 DAY AND {real}
+    GROUP BY distinct_id
+  ) AS e ON e.gid = m.gid
+  GROUP BY m.vid
+) AS g ON g.vid = v.vid
+GROUP BY week
+ORDER BY week DESC
+""".replace("{people}", PEOPLE).replace("{real}", REAL)
+
+ENTRY_PAGES = """
+SELECT ep AS entry_page, count() AS visitors, countIf(pvs >= 2) AS saw_a_second_page,
+       round(100 * countIf(pvs >= 2) / count(), 1) AS second_page_pct
+FROM (
+  SELECT distinct_id, argMin(properties.$pathname, timestamp) AS ep, countIf(toInt(properties.status) < 400) AS pvs
+  FROM events
+  WHERE event = '$pageview' AND startsWith(distinct_id, 'v_') AND timestamp > now() - INTERVAL 30 DAY AND {people}
+  GROUP BY distinct_id
+)
+GROUP BY ep ORDER BY visitors DESC LIMIT 20
+""".replace("{people}", PEOPLE)
+
+SOURCES = """
+SELECT src AS source, count() AS visitors, countIf(pvs >= 2) AS saw_a_second_page,
+       round(100 * countIf(pvs >= 2) / count(), 1) AS second_page_pct
+FROM (
+  SELECT distinct_id,
+    argMin(coalesce(nullIf(properties.utm_source, ''), properties.$referring_domain, '(direct)'), timestamp) AS src,
+    argMin(properties.$pathname, timestamp) AS ep, countIf(toInt(properties.status) < 400) AS pvs
+  FROM events
+  WHERE event = '$pageview' AND startsWith(distinct_id, 'v_') AND timestamp > now() - INTERVAL 30 DAY AND {people}
+  GROUP BY distinct_id
+  HAVING ep != '(not found)'
+)
+GROUP BY src ORDER BY visitors DESC LIMIT 15
+""".replace("{people}", PEOPLE)
+
+TRAFFIC_QUALITY = """
+SELECT toDate(timestamp) AS day,
+  countIf(properties.$pathname = '(not found)') AS pageviews_404,
+  countIf(properties.$pathname != '(not found)' AND match(lower(coalesce(properties.$raw_user_agent, '')),
+    'headless|lighthouse|playwright|puppeteer|python|curl|wget|httpx|go-http|node|java/|okhttp|scrapy|^$')) AS scripted,
+  countIf(properties.$pathname != '(not found)' AND NOT match(lower(coalesce(properties.$raw_user_agent, '')),
+    'headless|lighthouse|playwright|puppeteer|python|curl|wget|httpx|go-http|node|java/|okhttp|scrapy|^$')) AS browser_pages
+FROM events
+WHERE event = '$pageview' AND timestamp > now() - INTERVAL 30 DAY AND {real}
+GROUP BY day ORDER BY day DESC
+""".replace("{real}", REAL)
+
+TRACKED_EVENTS = [
+    "resume_uploaded", "resume_parsed", "demo_started", "feed_viewed", "job_viewed", "deep_check_requested",
+    "deep_check_first_result", "deep_check_completed", "job_saved", "apply_clicked", "signin_started", "signed_in",
+    "page_ready", "resume_file_chosen", "limit_reached", "$exception",
+]  # fmt: skip
+
+
 def node(event, name=None, math=None, props=None, **extra) -> dict:
     n = {"kind": "EventsNode", "event": event, "name": name or event or "All events"}
     if math:
@@ -250,7 +375,11 @@ TEXT_TILES = {
         "- **guest sessions (g_)** are *sessions*, not people: a guest gets a new id per JobLens session "
         "and no tracking cookie is set, so a returning guest counts again.\n"
         "- **accounts + guest sessions** is their sum, never read it as unique people.\n\n"
-        "The funnel counts unique `$session_id`s (one per browser visit across `v_` → `g_` → `u_`)."
+        "The funnel counts unique `$session_id`s (one per browser visit across `v_` → `g_` → `u_`).\n\n"
+        "### DR-049: read the stitched table first\n"
+        "- **People-like visitors** = `v_` ids with a browser user agent that landed on a real page. Server pageviews "
+        "also count scanners; `js_confirmed` (`page_ready`) is the stronger test from DR-049's deploy on.\n"
+        "- `v_` is salted per day, so a row is a visit-day, not a person. Small numbers: read counts, not rates."
     ),
     DASH_PF: (
         "### Portfolio · recruiter signals\n"
@@ -303,7 +432,8 @@ INSIGHTS = [
     {
         "name": "JL · Activation funnel by unique sessions",
         "description": "Of browser visits (unique $session_id), how many start a session (upload, demo or fit "
-        "check), view the feed, finish a deep check, then save a job or click apply?",
+        "check), view the feed, finish a deep check, then save a job or click apply? Caveat (DR-049): on Vercel the "
+        "$session_id is kept per function instance, so one visit can split; read the stitched table instead.",
         "dashboard": DASH_ACT,
         "source": funnel(
             FUNNEL_STEPS,
@@ -339,6 +469,108 @@ INSIGHTS = [
         "per day?",
         "dashboard": DASH_ACT,
         "source": trends([node("signin_started", "Sign-in started"), node("signed_in", "Signed in")], APP_JL),
+    },
+    {
+        "name": "JL · Visit to value, stitched (weekly, people-like visitors)",
+        "description": "DR-049. Each anonymous browser visitor (v_, browser user agent, landed on a real page) and how "
+        "far it got: a second page, JavaScript ran (page_ready), a resume file picked, uploaded or demo, feed, deep "
+        "check asked, first checked score, deep check done, saved or applied, signed in. Joined through visitor_id; "
+        "v_ is salted per day, so a visitor is a visit-day, not a person.",
+        "dashboard": DASH_ACT,
+        "source": {"kind": "HogQLQuery", "query": STITCHED},
+        "table": True,
+    },
+    {
+        "name": "JL · Entry pages, people-like visitors (30 days)",
+        "description": "DR-049. Where browser visitors land and how many open a second page.",
+        "dashboard": DASH_ACT,
+        "source": {"kind": "HogQLQuery", "query": ENTRY_PAGES},
+        "table": True,
+    },
+    {
+        "name": "JL · Sources, people-like visitors (30 days)",
+        "description": "DR-049. Which referrer or utm_source sends browser visitors, and how many open a second page.",
+        "dashboard": DASH_ACT,
+        "source": {"kind": "HogQLQuery", "query": SOURCES},
+        "table": True,
+    },
+    {
+        "name": "JL · Sign-in: prompt, start from a page, completed (weekly)",
+        "description": "DR-049. signin_started also counts scanners that GET every sign-in link; from_page=true keeps "
+        "the starts that came from a JobLens page (same-site referer).",
+        "dashboard": DASH_ACT,
+        "source": trends(
+            [
+                node("signin_prompt_opened", "Sign-in prompt opened"),
+                node("signin_started", "Started from a JobLens page", props=[ev("from_page", ["true"])]),
+                node("signed_in", "Signed in"),
+            ],
+            APP_JL,
+            interval="week",
+            date_from="-90d",
+        ),
+    },
+    {
+        "name": "JL · Time to first checked score, p50 / p90 seconds (weekly)",
+        "description": "DR-041. Seconds from queueing a deep check to its first checked score, real (non-demo) checks.",
+        "dashboard": DASH_ACT,
+        "source": trends(
+            [
+                node(
+                    "deep_check_first_result",
+                    "p50",
+                    math="median",
+                    math_property="seconds",
+                    props=[hogql("coalesce(properties.is_demo, false) != true")],
+                ),
+                node(
+                    "deep_check_first_result",
+                    "p90",
+                    math="p90",
+                    math_property="seconds",
+                    props=[hogql("coalesce(properties.is_demo, false) != true")],
+                ),
+            ],
+            APP_JL,
+            interval="week",
+            date_from="-90d",
+            trends_filter={"aggregationAxisFormat": "duration"},
+        ),
+    },
+    {
+        "name": "JL · Deep-check verdicts by band (J6, weekly)",
+        "description": "DR-049. How AI-checked scores fall on finished real deep checks: High (70+), Medium (50-69), "
+        'Low (under 50). A feed where Low dominates reads as "not qualified" (J6).',
+        "dashboard": DASH_ACT,
+        "source": trends(
+            [
+                node(
+                    "deep_check_completed",
+                    "High",
+                    math="sum",
+                    math_property="band_high",
+                    props=[hogql("coalesce(properties.is_demo, false) != true")],
+                ),
+                node(
+                    "deep_check_completed",
+                    "Medium",
+                    math="sum",
+                    math_property="band_medium",
+                    props=[hogql("coalesce(properties.is_demo, false) != true")],
+                ),
+                node(
+                    "deep_check_completed",
+                    "Low",
+                    math="sum",
+                    math_property="band_low",
+                    props=[hogql("coalesce(properties.is_demo, false) != true")],
+                ),
+            ],
+            APP_JL,
+            interval="week",
+            date_from="-90d",
+            display="ActionsBar",
+        ),
     },
     # ---------------------------------------------------------------- JobLens · health
     {
@@ -399,6 +631,58 @@ INSIGHTS = [
                 "aggregationAxisFormat": "percentage",
             },
         ),
+    },
+    {
+        "name": "JL · Tracked events per day (a gap means broken tracking)",
+        "description": "DR-049. Daily count of each funnel event. An event that drops to zero while pageviews go on "
+        "is a tracking break or a dead step.",
+        "dashboard": DASH_HEALTH,
+        "source": trends(
+            [
+                node(
+                    None,
+                    "events",
+                    props=[hogql("event IN (" + ", ".join(f"'{e}'" for e in TRACKED_EVENTS) + ")")],
+                )
+            ],
+            APP_JL,
+            breakdown=("event", "hogql"),
+            display="ActionsBar",
+        ),
+    },
+    {
+        "name": "JL · Traffic quality per day (404 probes, scripts, browser pages)",
+        "description": "DR-049. Pageviews split into 404s (path probes), scripted or headless clients, and browser "
+        "pages. Only the last feeds the funnel.",
+        "dashboard": DASH_HEALTH,
+        "source": {"kind": "HogQLQuery", "query": TRAFFIC_QUALITY},
+        "table": True,
+    },
+    {
+        "name": "JL · Server time per page, p95 ms, cold vs warm",
+        "description": "DR-049 (J8). The handler's time for full pages (server_ms), p95, split by cold (the first "
+        "request a new function instance served) and warm.",
+        "dashboard": DASH_HEALTH,
+        "source": trends(
+            [
+                node(
+                    "$pageview",
+                    "p95 server_ms",
+                    math="p95",
+                    math_property="server_ms",
+                    props=[hogql("properties.server_ms IS NOT NULL")],
+                )
+            ],
+            APP_JL,
+            breakdown="cold",
+        ),
+    },
+    {
+        "name": "JL · Events by release",
+        "description": "DR-049. Which deployed commit sent the events (release), so a change can be read before "
+        "and after.",
+        "dashboard": DASH_HEALTH,
+        "source": trends([node(None, "events")], APP_JL, breakdown="release", display="ActionsBar"),
     },
     # ---------------------------------------------------------------- Portfolio · recruiter signals
     {

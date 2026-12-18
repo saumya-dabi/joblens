@@ -285,6 +285,17 @@ def providers(request: Request) -> dict[str, Any]:
     return {"providers": out, "user": store.user_info(conn, uid) if uid is not None else None}
 
 
+def _same_site_referer(request: Request, settings) -> bool:
+    from urllib.parse import urlsplit
+
+    try:
+        ref = urlsplit(request.headers.get("referer", "")).netloc.rsplit("@", 1)[-1].split(":", 1)[0].lower()
+        own = urlsplit(settings.public_base_url).netloc.split(":", 1)[0].lower()
+    except ValueError:
+        return False
+    return bool(ref) and ref.removeprefix("www.") == own.removeprefix("www.")
+
+
 def _truthy(value: str | None) -> bool:
     return (value or "").strip().lower() in ("1", "true", "yes", "on")
 
@@ -337,7 +348,13 @@ def login(
     analytics.track(
         "signin_started",
         request=request,
-        props={"provider": p.id, "gmail": want_gmail, "link_mode": link_uid is not None},
+        props={
+            "provider": p.id,
+            "gmail": want_gmail,
+            "link_mode": link_uid is not None,
+            # DR-049: a click on a JobLens page sends a same-site Referer; scanners that GET every sign-in link do not
+            "from_page": _same_site_referer(request, settings),
+        },
     )
     return response
 
