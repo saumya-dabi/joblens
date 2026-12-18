@@ -123,6 +123,8 @@ LIMITS: tuple[Limit, ...] = (
     ),
     # The same-origin UX beacon (joblens.analytics.beacon): cheap, but each hit is a PostHog event.
     Limit("ux", frozenset({"POST"}), re.compile(r"^/api/ux$"), 120, 3600.0),
+    # DR-050: the sample refresher ranks at most once per 10 minutes anyway; this caps the calls themselves.
+    Limit("sample_refresh", frozenset({"POST"}), re.compile(r"^/api/sample/refresh$"), 30, 3600.0),
 )
 
 
