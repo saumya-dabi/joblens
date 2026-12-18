@@ -1,0 +1,29 @@
+# DR-050: keep the public sample ranking fresh in the shared page_cache, so no visitor waits for it. Every 10 minutes
+# (GitHub may run a schedule late) one POST re-ranks it on a live function instance, which also stays warm. The app
+# ranks at most once per 10 minutes whoever calls it. curl's user agent sends no pageview; the answer is counts only.
+name: warm
+
+on:
+  schedule:
+    - cron: "*/10 * * * *"
+  workflow_dispatch:
+
+concurrency:
+  group: warm
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  warm:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Refresh the sample ranking
+        run: |
+          curl -sS --fail-with-body --max-time 150 -X POST https://joblens.club/api/sample/refresh
+          echo
+      - name: Check the sample page
+        run: |
+          curl -sS -o /dev/null --max-time 30 -w "sample %{http_code} ttfb=%{time_starttransfer}s\n" https://joblens.club/jobs/sample

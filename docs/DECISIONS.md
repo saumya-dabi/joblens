@@ -1426,4 +1426,31 @@ The first funnel read found five problems in the data before any product questio
 
 One extra function call per tab session (`page_ready`) and one per picked file. The flush runs after the response is sent, so whether it adds anything to time-to-first-byte on Vercel has to be checked after deploy.
 
-**Status:** PROPOSED (PR open; merge and deploy are Saumya's call).
+**Status:** FROZEN (live 2026-12-18, `2d9584d`).
+
+## DR-050: The sample ranking is shared by every instance (2026-12-18)
+
+Evidence: the funnel read of 2026-12-18 (DR-049). Right after the DR-049 deploy, `/jobs/sample` reported `server_ms` 23,409 with `cold=false`, and earlier the same day it took 13.1 s on a first hit. The time is the ranking itself inside the handler, not process start-up.
+
+### Context
+
+`joblens/web/sample.py` caches the sample ranking in process memory for 10 minutes. On Vercel that cache is empty on every new function instance, so the first visitor to reach each instance waits for a full ranking. The background refresh thread is frozen with the function (DR-034).
+
+The landing page's live card reads the same cache and never ranks (DR-026 R1). On a cold instance it falls back to the fictional window. So `/`, the most visited page, usually showed the static card on Vercel.
+
+A CDN cache of the page was ruled out: `render()` puts per-visitor content into every page (account initial, sign-in links, the last profile), and Vercel's cache key ignores cookies (DR-044).
+
+### Decision
+
+- **Migration 0027 adds `page_cache`** (`k`, `v`, `made_at`) to the user database. It is one additive table and no row is rewritten. It holds only the sample ranking: public jobs and the fictional sample's cached fits, with no personal data.
+- **`JOBLENS_SAMPLE_CACHE_DB=1`** (set in the Vercel entry point; off by default and in tests) makes `sample_feed` and `cached_sample_feed` read the stored ranking before ranking. After any ranking, `sample_feed` writes it back. A copy older than 24 hours (`MAX_STALE_S`) is ranked again in the request, which is the old behaviour, so a stopped refresher cannot leave the page stale forever.
+- **`POST /api/sample/refresh`** ranks and stores the sample only if the stored copy is older than 10 minutes. It answers counts and timings only, and is rate-limited to 30 calls an hour per IP.
+- **`.github/workflows/warm.yml`** calls the refresh every 10 minutes, then times `/jobs/sample`. The repo is public, so the schedule costs no Actions minutes.
+
+### Options not taken
+
+- **CDN caching of `/jobs/sample`.** The pages carry per-visitor content.
+- **Ranking in the collector and publishing to the catalog.** The collector ranks over its local state, not the served catalog (DR-032 overlap@10 is 0.92), so the sample could differ from what the app ranks.
+- **A warm-only ping.** It cannot reach new instances, which are exactly the slow case.
+
+**Status:** FROZEN.

@@ -9,10 +9,18 @@ Cost bound: the top of the ranking is cached in memory per (database, sample fil
 that finds a stale entry gets it at once and starts at most one background refresh; only the very first request
 after a restart ranks synchronously, and concurrent first requests share one ranking (single flight). So a crawler
 can't make this page cost more than one ranking per `TTL_S` per process.
+
+Durable copy (DR-050, 2026-12-18). On Vercel every new function instance starts with an empty cache, ranked in the
+visitor's request (23.4 s measured on 2026-12-18), and a background refresh freezes with the function. With
+`JOBLENS_SAMPLE_CACHE_DB` on, the ranking (with its cached fits: public jobs and the fictional sample only) is also
+kept in the user database's `page_cache` table (migration 0027). A cold instance reads it in one query, a scheduled
+`POST /api/sample/refresh` (.github/workflows/warm.yml) re-ranks it every 10 minutes, and a visitor ranks only
+when no copy younger than `MAX_STALE_S` exists.
 """
 
 from __future__ import annotations
 
+import json
 import logging
 import threading
 import time
@@ -21,7 +29,7 @@ from datetime import UTC, datetime
 from typing import Any
 
 from fastapi import APIRouter, Request
-from fastapi.responses import HTMLResponse
+from fastapi.responses import HTMLResponse, JSONResponse
 
 from joblens.match import api as match_api
 from joblens.match import rerank_jobs
@@ -37,6 +45,10 @@ log = logging.getLogger("joblens.web.sample")
 PATH = "/jobs/sample"
 TTL_S = 600.0  # recompute at most every 10 minutes per process
 LIMIT = 20
+MAX_STALE_S = (
+    24 * 3600.0
+)  # a durable copy older than this is ranked again in the request (the refresher stopped)
+DURABLE_PREFIX = "sample:"
 
 router = APIRouter(include_in_schema=False)
 # base.html shows the footer link only when this module is loaded (a template edit goes live before a restart).
@@ -105,6 +117,94 @@ def _fresh(entry: SampleFeed | None, now: float) -> bool:
     return entry is not None and now - entry.monotonic < TTL_S
 
 
+# ------------------------------------------------------------------------------------------------ durable copy
+
+
+def _durable_on(request: Request) -> bool:
+    return bool(getattr(request.app.state.settings, "sample_cache_db", False))
+
+
+def _durable_key(key: tuple) -> str:
+    """The page_cache key: the sample file's hash and the month (the database is the one the row lives in)."""
+    return DURABLE_PREFIX + f"{key[1]}:{key[2]}"
+
+
+def _to_json(entry: SampleFeed) -> str:
+    return json.dumps(
+        {
+            "items": entry.items,
+            "total": entry.total,
+            "ranked_at": entry.ranked_at.isoformat(),
+            "window": list(entry.window),
+        },
+        separators=(",", ":"),
+        default=str,
+    )
+
+
+def _from_json(raw: str) -> SampleFeed | None:
+    """The stored copy, with `monotonic` set back by its age so `_fresh` and TTL_S apply to it unchanged."""
+    try:
+        d = json.loads(raw)
+        ranked_at = datetime.fromisoformat(d["ranked_at"])
+        if ranked_at.tzinfo is None:
+            ranked_at = ranked_at.replace(tzinfo=UTC)
+        age = max(0.0, (datetime.now(UTC) - ranked_at).total_seconds())
+        return SampleFeed(
+            items=list(d["items"]),
+            total=int(d["total"]),
+            ranked_at=ranked_at,
+            monotonic=time.monotonic() - age,
+            window=tuple(int(j) for j in d.get("window") or ()),
+        )
+    except (TypeError, ValueError, KeyError):
+        return None
+
+
+def _age_s(entry: SampleFeed) -> float:
+    return time.monotonic() - entry.monotonic
+
+
+def read_durable(conn: Any, key: tuple) -> SampleFeed | None:
+    """The stored ranking for `key`, or None (no row, no table yet, or a read error). Never raises."""
+    try:
+        row = conn.execute("SELECT v FROM page_cache WHERE k = ?", (_durable_key(key),)).fetchone()
+    except Exception:  # noqa: BLE001 - the table may not exist before migration 0027: rank as before
+        log.debug("sample durable read failed", exc_info=True)
+        return None
+    return _from_json(row[0]) if row else None
+
+
+def write_durable(conn: Any, key: tuple, entry: SampleFeed) -> bool:
+    """Store the ranking for every instance. Best effort: False on any error (read-only database, no table)."""
+    try:
+        conn.execute(
+            "INSERT OR REPLACE INTO page_cache (k, v, made_at) VALUES (?, ?, ?)",
+            (_durable_key(key), _to_json(entry), entry.ranked_at.isoformat()),
+        )
+        commit = getattr(conn, "commit", None)
+        if callable(commit):
+            commit()
+        return True
+    except Exception:  # noqa: BLE001
+        log.warning("sample durable write failed", exc_info=True)
+        return False
+
+
+def _from_durable(request: Request, key: tuple) -> SampleFeed | None:
+    """The durable copy into this process's cache (when it is not older than MAX_STALE_S)."""
+    if not _durable_on(request):
+        return None
+    entry = read_durable(request.app.state.db, key)
+    if entry is None or _age_s(entry) > MAX_STALE_S:
+        return None
+    with _lock:
+        mine = _cache.get(key)
+        if mine is None or mine.monotonic < entry.monotonic:
+            _cache[key] = entry
+    return entry
+
+
 def _refresh_in_background(key: tuple, db_path: str) -> None:
 
     def run() -> None:
@@ -142,6 +242,9 @@ def sample_feed(request: Request) -> SampleFeed:
                 _refreshing.add(key)
                 _refresh_in_background(key, db_path)
             return entry
+    stored = _from_durable(request, key)  # DR-050: another instance's ranking, one query instead of a ranking
+    if stored is not None:
+        return stored
     with _compute_lock:
         with _lock:
             entry = _cache.get(key)
@@ -152,6 +255,8 @@ def sample_feed(request: Request) -> SampleFeed:
             if len(_cache) > 8:
                 _cache.clear()
             _cache[key] = entry
+    if _durable_on(request):
+        write_durable(request.app.state.db, key, entry)
     log.info("sample feed ranked", extra={"total": entry.total})
     return entry
 
@@ -170,10 +275,33 @@ def cached_sample_feed(request: Request, refresh: bool = True) -> SampleFeed | N
         entry = _cache.get(key)
         if _fresh(entry, time.monotonic()):
             return entry
+    if entry is None:  # DR-050: a cold instance shows the stored ranking instead of no live card
+        entry = _from_durable(request, key)
+        if _fresh(entry, time.monotonic()):
+            return entry
+    with _lock:
         if refresh and key not in _refreshing and db_path != ":memory:":
             _refreshing.add(key)
             _refresh_in_background(key, db_path)
     return entry
+
+
+def refresh_durable(request: Request, force: bool = False) -> dict[str, Any]:
+    """DR-050: rank the sample now and store it, unless the stored copy is younger than TTL_S (so callers can't make
+    it rank more than once per TTL_S). Runs in the caller's request: on Vercel nothing may outlive it."""
+    if not _durable_on(request):
+        return {"refreshed": False, "reason": "off"}
+    key = _key(str(request.app.state.settings.db_path))
+    stored = read_durable(request.app.state.db, key)
+    if stored is not None and not force and _age_s(stored) < TTL_S:
+        return {"refreshed": False, "reason": "fresh", "age_s": round(_age_s(stored))}
+    t0 = time.monotonic()
+    with _compute_lock:
+        entry = _compute(match_api._read_conn(request))
+    with _lock:
+        _cache[key] = entry
+    ok = write_durable(request.app.state.db, key, entry)
+    return {"refreshed": ok, "seconds": round(time.monotonic() - t0, 1), "total": entry.total}
 
 
 def _item_list_ld(request: Request, items: list[dict[str, Any]]) -> dict[str, Any]:
@@ -225,3 +353,14 @@ def sample_feed_page(request: Request):
         deep=deep,
         ids=",".join(str(it["job_id"]) for it in items),
     )
+
+
+@router.post("/api/sample/refresh")
+def sample_refresh(request: Request) -> JSONResponse:
+    """DR-050: the scheduled refresher (.github/workflows/warm.yml). Ranks at most once per TTL_S whoever calls it,
+    rate-limited per IP (joblens.auth.security), and answers only counts and timings."""
+    try:
+        return JSONResponse(refresh_durable(request))
+    except Exception:  # noqa: BLE001
+        log.warning("sample refresh failed", exc_info=True)
+        return JSONResponse({"refreshed": False, "reason": "error"}, status_code=503)
