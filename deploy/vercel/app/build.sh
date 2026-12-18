@@ -10,6 +10,8 @@ models="${2:-models}"
 rm -rf "$out"; mkdir -p "$out"
 cp -r "$here/api" "$here/vercel.json" "$here/requirements.txt" "$out/"
 rsync -a --exclude '__pycache__' --exclude '*.pyc' joblens "$out/"
+# DR-049: the analytics release tag (joblens.analytics._release) is the deployed commit, not "dev"
+( git rev-parse --short HEAD 2>/dev/null || echo unknown ) | tr -d '\n' > "$out/joblens/RELEASE"
 # Static files go to the CDN too (public/static): a page's CSS, JS, fonts and icons then never start a function, so a
 # page view is one function call instead of about ten, most of them cold starts (measured 2026-12-05).
 mkdir -p "$out/public"

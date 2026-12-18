@@ -1,5 +1,5 @@
 """The same-origin UX beacon (spec 6.1): `POST /api/ux` with JSON `{"e": name, "p": {...}}`, sent by app.js with
-`navigator.sendBeacon` for the four actions only the browser sees.
+`navigator.sendBeacon` for the actions only the browser sees.
 
 An allow-list of event names, and per event of property keys with their type and allowed values. Unknown events,
 unknown keys, wrongly typed or out-of-range values, bad JSON and bodies over `MAX_BODY` are dropped. The answer is
@@ -75,6 +75,17 @@ ALLOWED: dict[str, dict[str, Callable[[Any], bool]]] = {
         "page": lambda v: isinstance(v, str) and v in PAGES,
     },
     "extension_downloaded": {},
+    # DR-049: a page that ran app.js, once per browser tab session. Server pageviews also count clients that never run
+    # JavaScript (scanners with a browser user agent: 2026-12-18, 3,388 landing ids, 288 with a second page), so this
+    # is the visit a funnel starts from.
+    "page_ready": {"page": lambda v: isinstance(v, str) and v in PAGES},
+    # DR-049: a resume file picked on the landing page or /start, before any upload: intent, and why it stopped
+    "resume_file_chosen": {
+        "page": lambda v: isinstance(v, str) and v in PAGES,
+        "kind": _one_of("pdf", "docx", "txt", "other"),
+        "ok": lambda v: type(v) is bool,
+        "too_big": lambda v: type(v) is bool,
+    },
 }
 
 

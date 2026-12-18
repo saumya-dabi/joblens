@@ -7,9 +7,11 @@ from __future__ import annotations
 
 import logging
 import re
+import time
 from urllib.parse import urlsplit
 
 from fastapi import FastAPI, Request
+from starlette.background import BackgroundTask
 
 from joblens import analytics
 
@@ -108,17 +110,43 @@ def pageview_props(request: Request, status: int) -> dict:
 
 def install_pageviews(app: FastAPI) -> None:
     """Send `$pageview` after each full-page HTML response. Never raises into the request; a no-op while analytics
-    is off."""
+    is off. The pageview carries `server_ms` (the handler's time) and `cold` (the first request this process served),
+    so slow first hits (J8) show up per page. With `analytics_flush` on, queued events are sent after the response
+    (DR-049)."""
+    served = {"n": 0}
 
     @app.middleware("http")
     async def pageviews(request: Request, call_next):
+        t0 = time.perf_counter()
+        cold = served["n"] == 0
+        served["n"] += 1
         response = await call_next(request)
         if analytics.enabled():
             try:
                 if _wanted(request, response.status_code, response.headers.get("content-type", "")):
-                    analytics.track(
-                        "$pageview", request=request, props=pageview_props(request, response.status_code)
-                    )
+                    props = pageview_props(request, response.status_code)
+                    props["server_ms"] = int((time.perf_counter() - t0) * 1000)
+                    props["cold"] = cold
+                    analytics.track("$pageview", request=request, props=props)
             except Exception:  # noqa: BLE001 - analytics must never break a page
                 log.debug("pageview_failed", exc_info=True)
+            if getattr(request.app.state.settings, "analytics_flush", False):
+                _flush_after(response)
         return response
+
+
+def _flush_after(response) -> None:
+    """Run `analytics.flush` once the response has been sent, after any background work the handler queued."""
+    try:
+        before = response.background
+
+        async def run() -> None:
+            if before is not None:
+                await before()
+            from starlette.concurrency import run_in_threadpool
+
+            await run_in_threadpool(analytics.flush)
+
+        response.background = BackgroundTask(run)
+    except Exception:  # noqa: BLE001
+        log.debug("flush_attach_failed", exc_info=True)

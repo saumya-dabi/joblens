@@ -237,6 +237,36 @@ def _summary(fr: FitResult) -> dict[str, Any]:
     return {"source": fr.source, "score": fr.score, "band": fr.band, "note": fr.note, "cached": fr.cached}
 
 
+def _band_props(results: dict[str, Any]) -> dict[str, int]:
+    """DR-049 (J6): how the AI-checked scores fall, as counts per band and the median score. Never a job or a line."""
+    scored = [v for v in results.values() if isinstance(v, dict) and v.get("source") == "llm"]
+    out = {"band_high": 0, "band_medium": 0, "band_low": 0}
+    for v in scored:
+        key = "band_" + str(v.get("band") or "").strip().lower()
+        if key in out:
+            out[key] += 1
+    scores = sorted(int(v.get("score") or 0) for v in scored)
+    if scores:
+        mid = len(scores) // 2
+        out["score_median"] = scores[mid] if len(scores) % 2 else round((scores[mid - 1] + scores[mid]) / 2)
+    return out
+
+
+def _results_now(open_conn: OpenConn, profile_id: int) -> dict[str, Any]:
+    def read() -> dict[str, Any]:
+        conn, close = open_conn()
+        try:
+            row = conn.execute(
+                "SELECT results_json FROM rerank_jobs WHERE profile_id = ?", (profile_id,)
+            ).fetchone()
+            return _json_dict(row[0]) if row else {}
+        finally:
+            if close:
+                conn.close()
+
+    return analytics.lazy(read) or {}
+
+
 def _owner(open_conn: OpenConn, profile_id: int) -> tuple[str | None, bool]:
     """The profile owner's analytics id and whether the profile is the /demo one (spec 6: `is_demo`), looked up
     before the job runs (the profile may be deleted meanwhile). (None, False) while analytics is off or on failure."""
@@ -694,7 +724,7 @@ def _track_first_result(conn: sqlite3.Connection, open_conn: OpenConn, profile_i
                 "deep_check_first_result",
                 props={
                     "seconds": round(min(_age_s(row["created_at"]), 3600.0), 1), "jobs": int(after[0]),
-                    "ai_scored": ai, "is_demo": is_demo,
+                    "ai_scored": ai, "is_demo": is_demo, **_band_props(results),
                 },
             )  # fmt: skip
     except Exception:
@@ -706,12 +736,13 @@ def _track_steps(
 ) -> None:
     owner, is_demo = _owner(open_conn, profile_id)
     status, jobs, ai_scored = end
+    bands = _band_props(_results_now(open_conn, profile_id))
     with analytics.bind(owner):
         analytics.track(
             "deep_check_completed",
             props={
                 "status": status, "jobs": jobs, "ai_scored": ai_scored,
-                "seconds": round(min(_age_s(created_at), 3600.0), 1), "is_demo": is_demo,
+                "seconds": round(min(_age_s(created_at), 3600.0), 1), "is_demo": is_demo, **bands,
             },
         )  # fmt: skip
 

@@ -49,8 +49,22 @@ def release_for(path: Path) -> str:
 
 
 def _release() -> str:
+    """`JOBLENS_RELEASE`, else the `RELEASE` file a deploy build writes next to the package (Vercel: the git commit,
+    deploy/vercel/app/build.sh), else the release folder name, else "dev"."""
+    import os
+
     import joblens
 
+    given = (os.environ.get("JOBLENS_RELEASE") or "").strip()
+    if given:
+        return given[:40]
+    stamp = Path(joblens.__file__).resolve().parent / "RELEASE"
+    try:
+        text = stamp.read_text(encoding="utf-8").strip()
+        if text:
+            return text[:40]
+    except OSError:
+        pass
     return release_for(Path(joblens.__file__))
 
 
@@ -144,6 +158,27 @@ def shutdown(timeout_s: float = 3.0) -> None:
 
 def enabled() -> bool:
     return _ph is not None
+
+
+def flush(timeout_s: float = 2.0) -> None:
+    """Send the queued events now, waiting at most `timeout_s`. A serverless function (Vercel) freezes as soon as the
+    response is done, so the SDK's consumer thread may never run again: events then arrive late, with the next request
+    on the same instance, or never (2026-12-18: 18 of 20 probe pageviews in 5 minutes). The web app calls this after
+    each response when `JOBLENS_ANALYTICS_FLUSH` is on. Never raises; a test client is left alone."""
+    with _lock:
+        ph = _ph if _owned else None
+    if ph is None:
+        return
+    worker = threading.Thread(target=_flush_now, args=(ph,), name="joblens-analytics-flush", daemon=True)
+    worker.start()
+    worker.join(timeout_s)
+
+
+def _flush_now(ph: Any) -> None:
+    try:
+        ph.flush()
+    except Exception:  # noqa: BLE001
+        log.debug("analytics_flush_failed", exc_info=True)
 
 
 def lazy[T](fn: Callable[[], T], default: T | None = None) -> T | None:

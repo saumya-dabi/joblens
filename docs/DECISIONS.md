@@ -1391,3 +1391,39 @@ The page led with a Gmail card that said "Coming soon", because both Gmail ways 
 - **Not done: the Chrome Web Store listing.** It needs the $5 developer fee, which is Saumya's call. Until then the extension installs in developer mode.
 
 **Status:** FROZEN.
+
+## DR-049: Analytics a funnel can be read from (2026-12-18)
+
+Evidence: the PostHog read of 2026-12-18 (project 712125, events since 2026-11-06), the repo at `68eef6e`, and a delivery probe against production. The vault note "JobLens — Funnel Analysis 2026-12" holds the full read.
+
+### Context
+
+The first funnel read found five problems in the data before any product question could be answered:
+
+- **Events can arrive late or not at all on Vercel.** The SDK queues events for a background thread (`joblens/analytics/client.py`), and nothing flushes them before the function freezes. Of 20 probe pageviews sent on 2026-12-18, 2 had arrived after about 2 minutes and 18 after about 5.
+- **Server pageviews count scanners.** In 6 weeks there were 3,388 landing ids on real pages and 1,218 more on 404s. Only 288 of the 3,388 opened a second page, and most came from datacentre countries with no referrer. There was no signal that a page's JavaScript had run.
+- **`signin_started` counts link scanners.** It was split almost evenly across Google, LinkedIn and GitHub (253, 235, 234). Most of its sessions held one provider and no pageview. `signed_in` came from 1 person.
+- **Every event says `release: dev`.** The release tag reads a path that only existed on the VM, so before and after a deploy cannot be compared.
+- **J6 and J8 cannot be read.** Deep-check events carry no score bands, and pageviews carry no server time.
+
+### Decision
+
+- **Flush after each response on Vercel.** `JOBLENS_ANALYTICS_FLUSH=1` is set in `deploy/vercel/app/api/index.py`. The pageview middleware then runs `analytics.flush`, which waits at most 2 seconds, as a background task after the response.
+- **Release tag.** It comes from `JOBLENS_RELEASE`, else from a `joblens/RELEASE` file that `build.sh` writes with the deployed commit, else from the VM path.
+- **`page_ready` beacon.** It is sent once per tab session from `app.js`, with the page name. It is the funnel's JavaScript-confirmed visit.
+- **`resume_file_chosen` beacon.** It is sent when a resume file is picked, before upload, with the page, the file kind (pdf, docx, txt or other), `ok` and `too_big`. It never sends the file name or size.
+- **Pageview timing.** `$pageview` carries `server_ms` and `cold`, which is true for the first request a process serves.
+- **Score bands.** `deep_check_first_result` and `deep_check_completed` (steps mode) carry `band_high`, `band_medium`, `band_low` and `score_median` over the AI-checked jobs. They never name a job or a resume line.
+- **Sign-in source.** `signin_started` carries `from_page`, which is true when the referer is the same site.
+- **Dashboards.** `docs/ops/posthog_dashboards.py` reads the key from the environment first. It adds the stitched weekly visit-to-value table, entry pages, sources, sign-in from a page, time to first checked score, verdict bands, tracked events per day, traffic quality, server time cold against warm, and events by release.
+
+### Options not taken
+
+- **PostHog `sync_mode`.** It sends each event inside the request, which adds a network round trip to every page before it renders.
+- **posthog-js in the browser.** It means a third-party script and cookie on every page, against DR-027, which keeps analytics server-side only. The two beacons go through the existing same-origin `/api/ux`.
+
+### Cost
+
+One extra function call per tab session (`page_ready`) and one per picked file. The flush runs after the response is sent, so whether it adds anything to time-to-first-byte on Vercel has to be checked after deploy.
+
+**Status:** PROPOSED (PR open; merge and deploy are Saumya's call).

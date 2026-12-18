@@ -20,6 +20,7 @@ os.environ.setdefault("JOBLENS_MIGRATE_ON_START", "0")
 os.environ.setdefault("JOBLENS_ALERTS_INBOX", "0")
 os.environ.setdefault("JOBLENS_LOG_JSON", "1")
 os.environ.setdefault("JOBLENS_BACKGROUND", "steps")  # DR-034: no thread outlives its request here
+os.environ.setdefault("JOBLENS_ANALYTICS_FLUSH", "1")  # DR-049: send events before the function freezes
 os.environ.setdefault("JOBLENS_HOSTING_REGION", "vercel-turso")  # what /privacy and /account say (DR-033)
 
 BUNDLED_MODELS = Path(__file__).resolve().parent.parent / "models"
